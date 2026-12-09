@@ -1,17 +1,21 @@
 ---
 // The one catch-all page (docs/spec/07-frontend.md#routing-one-catch-all-route): resolve the path through the Query
-// API, then render the template for the entry's type. It matches / too.
+// API, then render the template for the entry's type inside the site's shell. It matches / too.
 import { pageHead, resolvePage, seoHead } from "@aronia-cms/astro";
 import PageTemplate from "@aronia-cms/astro/PageTemplate.astro";
 import Layout from "../layouts/Layout.astro";
-import type { Schema } from "../aronia.gen";
+import { loadShell } from "../lib/site";
+import type { Locale, Schema } from "../aronia.gen";
 import { templates } from "../templates";
 
 const result = await resolvePage(Astro);
 if (result.kind !== "page") return result.response;
-const { page, preview } = result;
+const { page, preview, client } = result;
+const locale = page.route.locale as Locale;
+const shell = await loadShell(client, locale);
 const { title, description } = pageHead<Schema>(templates, page);
+const isHome = page.entry.sys.parent === null;
 ---
-<Layout head={seoHead(page, { title, description, noIndex: preview !== null })} preview={preview}>
+<Layout head={seoHead(page, { title: isHome ? title : `${title} · Aronia`, description, noIndex: preview !== null })} preview={preview} shell={shell} locale={locale}>
   <PageTemplate templates={templates} page={page} />
 </Layout>

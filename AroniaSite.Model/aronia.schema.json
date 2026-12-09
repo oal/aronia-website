@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:c28ff7b55d0bbda8d0797888cabd85c5778ca1e483eb54cdba52db094f6bf0eb",
+  "hash": "sha256:544984ba1e1a4a33722ca283d62ed056b011284b61387335748def13928cc1a2",
   "sites": [
     {
       "id": "main",
@@ -10,6 +10,321 @@
     }
   ],
   "types": [
+    {
+      "key": "featureGroups",
+      "name": "FeatureGroups",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Feature groups",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "groups",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 4
+          },
+          "builtIn": false,
+          "object": "FeatureGroup",
+          "label": "Groups"
+        }
+      ]
+    },
+    {
+      "key": "figures",
+      "name": "Figures",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Figures",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"numbers\" for #numbers."
+        },
+        {
+          "key": "items",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 4
+          },
+          "builtIn": false,
+          "object": "Figure",
+          "label": "Figures"
+        },
+        {
+          "key": "source",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "link"]
+          },
+          "label": "Source",
+          "description": "How and where they were measured."
+        }
+      ]
+    },
+    {
+      "key": "getStarted",
+      "name": "GetStarted",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Get started",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"start\" for #start."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 400
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "commands",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 8
+          },
+          "builtIn": false,
+          "object": "Command",
+          "label": "Commands",
+          "description": "Shell commands, one per line, in order."
+        },
+        {
+          "key": "status",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Status",
+          "description": "A line under the commands, such as the release's status and licence."
+        },
+        {
+          "key": "primaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Main button"
+        },
+        {
+          "key": "secondaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Second button"
+        }
+      ]
+    },
+    {
+      "key": "hero",
+      "name": "Hero",
+      "kind": "component",
+      "localized": false,
+      "titleField": "headline",
+      "route": null,
+      "standalone": false,
+      "label": "Hero",
+      "fields": [
+        {
+          "key": "headline",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Headline"
+        },
+        {
+          "key": "headlineAccent",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Headline, second line",
+          "description": "Shown on its own line in the accent colour."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 400
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "primaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Main button"
+        },
+        {
+          "key": "secondaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Second button"
+        }
+      ]
+    },
     {
       "key": "menu",
       "name": "Menu",
@@ -102,6 +417,8 @@
         "tokens": ["parent", "slug"],
         "tree": true
       },
+      "label": "Page",
+      "description": "A page in the site's tree, such as the front page.",
       "fields": [
         {
           "key": "slug",
@@ -125,7 +442,9 @@
           "constraints": {
             "maxLength": 120
           },
-          "builtIn": false
+          "builtIn": false,
+          "label": "Heading",
+          "description": "The page's name in the admin, menus and the browser tab."
         },
         {
           "key": "summary",
@@ -138,7 +457,10 @@
           "constraints": {
             "maxLength": 300
           },
-          "builtIn": false
+          "builtIn": false,
+          "label": "Summary",
+          "description": "A sentence or two for search engines and link previews.",
+          "multiLine": true
         },
         {
           "key": "body",
@@ -155,7 +477,24 @@
             "content": []
           },
           "constraints": {},
-          "builtIn": false
+          "builtIn": false,
+          "label": "Text",
+          "description": "Shown under the heading on plain pages."
+        },
+        {
+          "key": "sections",
+          "kind": "components",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {},
+          "builtIn": false,
+          "components": ["featureGroups", "figures", "getStarted", "hero", "roleSwitcher", "steps"],
+          "interface": "ISection",
+          "label": "Sections",
+          "description": "The page's sections, in order."
         }
       ]
     },
@@ -207,6 +546,482 @@
           "builtIn": false
         }
       ]
+    },
+    {
+      "key": "roleSwitcher",
+      "name": "RoleSwitcher",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Role switcher",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading",
+          "description": "Read by screen readers; the picker sentence is what people see."
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"product\" for #product."
+        },
+        {
+          "key": "lead",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": "I am",
+          "constraints": {
+            "maxLength": 20
+          },
+          "builtIn": false,
+          "label": "Lead",
+          "description": "The words before the picker."
+        },
+        {
+          "key": "roles",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 3
+          },
+          "builtIn": false,
+          "object": "RoleCopy",
+          "label": "Roles",
+          "description": "One per role, in the picker's order."
+        },
+        {
+          "key": "note",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Note under the demo"
+        }
+      ]
+    },
+    {
+      "key": "siteSettings",
+      "name": "SiteSettings",
+      "kind": "entry",
+      "localized": true,
+      "titleField": null,
+      "route": null,
+      "singleton": true,
+      "label": "Site settings",
+      "fields": [
+        {
+          "key": "headerAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Header button",
+          "description": "The button at the end of the main menu."
+        },
+        {
+          "key": "footerNote",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "link"]
+          },
+          "label": "Footer note",
+          "description": "The line beside the logo in the footer."
+        }
+      ]
+    },
+    {
+      "key": "steps",
+      "name": "Steps",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Steps",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"rules\" for #rules."
+        },
+        {
+          "key": "items",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 6
+          },
+          "builtIn": false,
+          "object": "Step",
+          "label": "Steps"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "name": "CallToAction",
+      "fields": [
+        {
+          "key": "label",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Label"
+        },
+        {
+          "key": "target",
+          "kind": "link",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Link to"
+        }
+      ]
+    },
+    {
+      "name": "Command",
+      "fields": [
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Command"
+        }
+      ]
+    },
+    {
+      "name": "Feature",
+      "fields": [
+        {
+          "key": "name",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Name"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Text"
+        }
+      ]
+    },
+    {
+      "name": "FeatureGroup",
+      "fields": [
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Title"
+        },
+        {
+          "key": "features",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 8
+          },
+          "builtIn": false,
+          "object": "Feature",
+          "label": "Features"
+        }
+      ]
+    },
+    {
+      "name": "Figure",
+      "fields": [
+        {
+          "key": "value",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 12
+          },
+          "builtIn": false,
+          "label": "Value",
+          "description": "As shown, such as \"1.98\"."
+        },
+        {
+          "key": "unit",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 6
+          },
+          "builtIn": false,
+          "label": "Unit",
+          "description": "Such as \"ms\"."
+        },
+        {
+          "key": "label",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "What it measures"
+        }
+      ]
+    },
+    {
+      "name": "RoleCopy",
+      "fields": [
+        {
+          "key": "role",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "Role",
+          "label": "Role"
+        },
+        {
+          "key": "label",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 30
+          },
+          "builtIn": false,
+          "label": "In the picker",
+          "description": "Completes the sentence, such as \"an editor\"."
+        },
+        {
+          "key": "lead",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Lead",
+          "description": "The paragraph's first sentence, in bold."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 400
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        }
+      ]
+    },
+    {
+      "name": "Step",
+      "fields": [
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Role",
+      "values": ["editor", "developer", "agent"],
+      "labels": {
+        "editor": "Editor",
+        "developer": "Developer",
+        "agent": "Agent"
+      }
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "ISection",
+      "kind": "component",
+      "types": ["featureGroups", "figures", "getStarted", "hero", "roleSwitcher", "steps"],
+      "fields": []
     }
   ]
 }

@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:c28ff7b55d0bbda8d0797888cabd85c5778ca1e483eb54cdba52db094f6bf0eb). The model build writes it; don't edit it by hand.
+# manifest (sha256:544984ba1e1a4a33722ca283d62ed056b011284b61387335748def13928cc1a2). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -205,6 +205,119 @@ input StringsFilter {
   exists: Boolean
 }
 
+"Components of the interface ISection."
+union Section = FeatureGroups | Figures | GetStarted | Hero | RoleSwitcher | Steps
+
+enum Role {
+  editor
+  developer
+  agent
+}
+
+input RoleFilter {
+  eq: Role
+  ne: Role
+  in: [Role!]
+  nin: [Role!]
+  exists: Boolean
+}
+
+"The plain object CallToAction."
+type CallToAction {
+  "In a list of objects: the item's key."
+  key: String
+  label: String
+  target: Link
+}
+
+"The plain object Command."
+type Command {
+  "In a list of objects: the item's key."
+  key: String
+  text: String
+}
+
+"The plain object Feature."
+type Feature {
+  "In a list of objects: the item's key."
+  key: String
+  name: String
+  text: String
+}
+
+"The plain object FeatureGroup."
+type FeatureGroup {
+  "In a list of objects: the item's key."
+  key: String
+  title: String
+  features: [Feature!]!
+}
+
+"The plain object Figure."
+type Figure {
+  "In a list of objects: the item's key."
+  key: String
+  value: String
+  unit: String
+  label: String
+}
+
+"The plain object RoleCopy."
+type RoleCopy {
+  "In a list of objects: the item's key."
+  key: String
+  role: Role
+  label: String
+  lead: String
+  text: String
+}
+
+"The plain object Step."
+type Step {
+  "In a list of objects: the item's key."
+  key: String
+  title: String
+  text: String
+}
+
+"FeatureGroups: the component type 'featureGroups'."
+type FeatureGroups {
+  key: String
+  heading: String
+  groups: [FeatureGroup!]!
+}
+
+"Figures: the component type 'figures'."
+type Figures {
+  key: String
+  heading: String
+  anchor: String
+  items: [Figure!]!
+  source: RichText
+}
+
+"GetStarted: the component type 'getStarted'."
+type GetStarted {
+  key: String
+  heading: String
+  anchor: String
+  text: String
+  commands: [Command!]!
+  status: String
+  primaryAction: CallToAction
+  secondaryAction: CallToAction
+}
+
+"Hero: the component type 'hero'."
+type Hero {
+  key: String
+  headline: String
+  headlineAccent: String
+  text: String
+  primaryAction: CallToAction
+  secondaryAction: CallToAction
+}
+
 "Menu: the entry type 'menu' (a singleton)."
 type Menu implements Entry {
   id: ID!
@@ -231,6 +344,7 @@ type Page implements Entry {
   heading: String
   summary: String
   body: RichText
+  sections: [Section!]!
 }
 
 input PageWhere {
@@ -311,11 +425,39 @@ type RedirectEntryConnection {
   totalCount: Int
 }
 
+"RoleSwitcher: the component type 'roleSwitcher'."
+type RoleSwitcher {
+  key: String
+  heading: String
+  anchor: String
+  lead: String
+  roles: [RoleCopy!]!
+  note: String
+}
+
+"SiteSettings: the entry type 'siteSettings' (a singleton)."
+type SiteSettings implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  headerAction: CallToAction
+  footerNote: RichText
+}
+
+"Steps: the component type 'steps'."
+type Steps {
+  key: String
+  heading: String
+  anchor: String
+  items: [Step!]!
+}
+
 "The entry types, as entries and search take them."
 enum EntryType {
   menu
   page
   redirect
+  siteSettings
 }
 
 "What a listing of several types filters on: the fields every entry has."
@@ -405,4 +547,6 @@ type Query {
   pages(site: String, locale: String, where: PageWhere, sort: [PageSort!], first: Int, after: String): PageConnection
   "A listing of 'redirect' entries, filtered, sorted and paged."
   redirects(site: String, locale: String, where: RedirectEntryWhere, sort: [RedirectEntrySort!], first: Int, after: String): RedirectEntryConnection
+  "The site's 'siteSettings'."
+  siteSettings(site: String, locale: String): SiteSettings
 }

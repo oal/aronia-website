@@ -1,10 +1,14 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { cms } from "../cms";
+import { loadShell } from "../lib/site";
+
+const shell = await loadShell(cms, "en");
 ---
-<Layout head={{ title: "Page not found", description: null, noIndex: true, canonical: null, alternates: [] }} preview={null}>
-  <article>
+<Layout head={{ title: "Page not found · Aronia", description: null, noIndex: true, canonical: null, alternates: [] }} preview={null} shell={shell} locale="en">
+  <article class="prose-page">
     <h1>Page not found</h1>
-    <p>Nothing is published at this address.</p>
-    <p><a href="/">Go to the front page</a></p>
+    <p class="sub">Nothing is published at this address.</p>
+    <p><a class="pill big" href="/">Go to the front page</a></p>
   </article>
 </Layout>

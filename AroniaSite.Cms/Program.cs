@@ -18,7 +18,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddAronia(cms => cms
     .UsePostgres(builder.Configuration.GetConnectionString("aronia")
         ?? throw new InvalidOperationException("Set ConnectionStrings:aronia."))
-    .AddContentModel<StarterModel>()
+    .AddContentModel<SiteModel>()
     .AddSite<MainSite>()
     // Uploads on the local disk. For S3 (or MinIO) or Azure Blob, add the Aronia.Blobs.S3 or Aronia.Blobs.Azure package
     // and use .UseS3Blobs() or .UseAzureBlobs() here, configured under Aronia:Blobs:S3 or Aronia:Blobs:Azure.

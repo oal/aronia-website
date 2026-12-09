@@ -1,0 +1,19 @@
+---
+import AroniaLink from "../AroniaLink.astro";
+import type { HeroFields } from "../../aronia.gen";
+import type { Edit } from "./edit";
+
+interface Props { fields: HeroFields; edit: Edit; first: boolean }
+const { fields, edit, first } = Astro.props;
+const Heading = first ? "h1" : "h2";
+---
+<section class="hero" aria-labelledby="hero-h">
+  <Heading id="hero-h" class="hero-h" {...edit("headline")}>{fields.headline}{fields.headlineAccent && <><br /> <span {...edit("headlineAccent")}>{fields.headlineAccent}</span></>}</Heading>
+  {fields.text && <p class="sub" {...edit("text")}>{fields.text}</p>}
+  {(fields.primaryAction || fields.secondaryAction) && (
+    <div class="actions">
+      {fields.primaryAction && <AroniaLink class="pill big" link={fields.primaryAction.target} {...edit("primaryAction")}>{fields.primaryAction.label}</AroniaLink>}
+      {fields.secondaryAction && <AroniaLink class="pill big ghost" link={fields.secondaryAction.target} {...edit("secondaryAction")}>{fields.secondaryAction.label}</AroniaLink>}
+    </div>
+  )}
+</section>

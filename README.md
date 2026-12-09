@@ -1,25 +1,37 @@
 # aronia-website
 
-The website for [Aronia](https://github.com/oal/aronia), the agent-first headless CMS. It will run on Aronia itself
-(an Aronia host with an Astro front end) and replaces `../podots-site`.
+The website for [Aronia](https://github.com/oal/aronia), the agent-first headless CMS, running on Aronia itself: an
+Aronia host with an Astro front end, started from the published template (`Aronia.Templates` 0.1.0-preview.1). It
+replaces `../podots-site`.
 
-## Now: prototypes
+## Run it
 
-Static HTML, no build step. Open `prototypes/index.html` in a browser (or serve the folder:
-`python3 -m http.server -d . 8080` and go to http://localhost:8080/prototypes/).
+You need the .NET 10 SDK, Node.js with pnpm, and Podman or Docker.
 
-- `prototypes/a-framed`, `b-console`, `c-studio`: three directions for the start page.
-- `shared/berry.js`: the berry as a live WebGL element. Shaders, mesh and lighting are copied verbatim from the logo
-  studio (`assets/brand/aronia-logo-studio.html`, preset "default"); only the mounting, drag and poses are new.
-- `shared/wordmark.js`: the Organic Flare wordmark outlines.
-- `shared/demos.js` and `demos.css`: the editor, developer and agent demos (the admin mock uses the admin's own tokens).
-- `shared/switcher.js`: the "I am an [editor | developer | agent]" tabs with swipe and arrow keys.
-- `assets/brand/`: the logo files.
+```sh
+dotnet tool restore
+(cd web && pnpm install)
+dotnet aronia dev --pg-port 55532   # Postgres, the host on :5280 (admin at /admin), the seed, codegen and the front end on :5281
+```
 
-`PRODUCT.md` holds the product facts the site may use (no invented customers or numbers; performance figures come from
-`docs/perf/v1.md` in the Aronia repo).
+The first run applies `seed/plan.yaml`; `dotnet aronia login` then `dotnet aronia seed` applies it again later (it
+changes only what drifted). Under a coding agent, prefix CLI commands with `ARONIA_AGENT=0` to act as yourself.
 
-## Next
+## Layout
 
-Pick a direction, then build it as an Aronia site: a C# model for the pages (start page sections, docs, changelog),
-the Astro front end, and the content as a seed.
+- `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections (`hero`,
+  `roleSwitcher`, `steps`, `figures`, `featureGroups`, `getStarted`); `siteSettings` holds the header button and the
+  footer note; the header and footer links are the built-in `menu` singletons `main` and `footer`. The build rewrites
+  `aronia.schema.json` and `aronia.graphql`: commit them with a model change, and run `dotnet aronia codegen` for
+  `web/src/aronia.gen.ts`.
+- `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
+  Aspire, if you prefer `aspire run`.
+- `seed/plan.yaml`: the site's content, the source of truth until the site is deployed.
+- `web/`: the Astro front end. `src/components/sections/` has one component per section type (`Sections.astro` fails
+  to typecheck until a new type has one); `src/layouts/Layout.astro` is the shell; `public/js/` holds the berry logo
+  (WebGL), the role demos and the picker, as classic scripts.
+- `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was chosen). `DESIGN.md` is the
+  design system as built, `PRODUCT.md` the product facts the site may use (no invented customers or numbers;
+  performance figures come from `docs/perf/v1.md` in the Aronia repo).
+
+Checks: `dotnet build AroniaSite.slnx`, `dotnet test AroniaSite.Tests`, and in `web/` `pnpm typecheck` and `pnpm build`.

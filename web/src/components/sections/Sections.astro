@@ -1,0 +1,30 @@
+---
+// A page's sections, each by its component. The switch covers every section type, so a new one in the model is a type
+// error here until it has a component.
+import { editableFor, type TemplateProps } from "@aronia-cms/astro";
+import type { Schema } from "../../aronia.gen";
+import FeatureGroups from "./FeatureGroups.astro";
+import Figures from "./Figures.astro";
+import GetStarted from "./GetStarted.astro";
+import Hero from "./Hero.astro";
+import RoleSwitcher from "./RoleSwitcher.astro";
+import Steps from "./Steps.astro";
+
+interface Props { entry: TemplateProps<Schema, "page">["entry"] }
+const { entry } = Astro.props;
+const sections = entry.fields.sections;
+// In preview each section's fields name their path (sections[k:…].heading), so a click in the preview opens the field.
+const editable = editableFor(Astro.locals.aronia.preview);
+const editFor = (section: (typeof sections)[number]) => (path: string) => editable.component(entry, "sections", section, path as never);
+---
+{sections.map((section, index) => {
+  switch (section.type) {
+    case "hero": return <Hero fields={section.fields} edit={editFor(section)} first={index === 0} />;
+    case "roleSwitcher": return <RoleSwitcher fields={section.fields} edit={editFor(section)} />;
+    case "steps": return <Steps fields={section.fields} edit={editFor(section)} index={index} />;
+    case "figures": return <Figures fields={section.fields} edit={editFor(section)} index={index} />;
+    case "featureGroups": return <FeatureGroups fields={section.fields} edit={editFor(section)} index={index} />;
+    case "getStarted": return <GetStarted fields={section.fields} edit={editFor(section)} index={index} />;
+    default: { const never: never = section; return never; }
+  }
+})}

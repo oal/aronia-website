@@ -1,32 +1,65 @@
 ---
 import type { AroniaHead, PreviewSession } from "@aronia-cms/astro";
+import { isProblem, type Link } from "@aronia-cms/client";
 import AroniaPreview from "@aronia-cms/astro/AroniaPreview.astro";
+import RichText from "@aronia-cms/astro/RichText.astro";
 import SeoHead from "@aronia-cms/astro/SeoHead.astro";
+import AroniaLink from "../components/AroniaLink.astro";
+import Wordmark from "../components/Wordmark.astro";
+import type { Shell } from "../lib/site";
+import "../styles/demos.css";
+import "../styles/site.css";
 
 interface Props {
   head: AroniaHead;
   preview: PreviewSession | null;
+  shell: Shell;
+  locale: string;
 }
 
-const { head, preview } = Astro.props;
+const { head, preview, shell, locale } = Astro.props;
+const settings = isProblem(shell.settings) ? null : shell.settings.fields;
+const main = isProblem(shell.main) ? [] : shell.main.fields.items;
+const footer = isProblem(shell.footer) ? [] : shell.footer.fields.items;
+// Links to a place on a page (Product, Performance) give way first on narrow screens; Docs and GitHub stay.
+const onPage = (link: Link | null) => link?.kind === "internal" && link.anchor !== null;
+// On the narrowest screens only the first two other links stay.
+const offPage = main.filter((item) => !onPage(item.fields.link));
+const narrow = (item: (typeof main)[number]) => offPage.indexOf(item) >= 2;
 ---
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <SeoHead head={head} />
-    <style is:global>
-      :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #5f6368; --bg: #fdfdfc; --accent: #1f5fbf; }
-      @media (prefers-color-scheme: dark) { :root { --fg: #e8e8e6; --muted: #a0a4a8; --bg: #161617; --accent: #8ab4f8; } }
-      body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 system-ui, sans-serif; }
-      main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
-      a { color: var(--accent); }
-      .summary { font-size: 1.15rem; color: var(--muted); }
-    </style>
+    <link rel="icon" href="/brand/aronia-berry-icon.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <main><slot /></main>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="head">
+      <a class="brand" href="/" aria-label="Aronia, home">
+        <span class="logo-berry"><canvas id="berry" aria-hidden="true"></canvas><img class="berry-fallback" src="/brand/aronia-berry-icon.webp" alt="" hidden /></span>
+        <Wordmark />
+      </a>
+      <nav aria-label="Main">
+        {main.map((item) => <AroniaLink link={item.fields.link} class:list={[{ wide: onPage(item.fields.link), narrow: narrow(item) }]}>{item.fields.label}</AroniaLink>)}
+        {settings?.headerAction && <AroniaLink class="pill" link={settings.headerAction.target}>{settings.headerAction.label}</AroniaLink>}
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="foot">
+      <Wordmark />
+      {settings && <RichText value={settings.footerNote} class="foot-note" />}
+      <nav aria-label="Footer">{footer.map((item) => <AroniaLink link={item.fields.link}>{item.fields.label}</AroniaLink>)}</nav>
+    </footer>
+    <script is:inline src="/js/berry.js"></script>
+    <script is:inline src="/js/demos.js"></script>
+    <script is:inline src="/js/switcher.js"></script>
+    <script is:inline src="/js/site.js"></script>
     <!-- In preview: the badge, the editing overlay, and a reload when a draft in the stack changes. -->
     <AroniaPreview session={preview} />
   </body>

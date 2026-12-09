@@ -1,5 +1,5 @@
-# The starter content. `aspire run` applies it once the host is ready, and `aronia seed` repairs it later: ids are
-# UUIDv5(namespace, key), so applying it again finds every entry and changes only what drifted.
+# The site's content. `aronia dev` (or `aspire run`) applies it once the host is ready, and `aronia seed` repairs it
+# later: ids are UUIDv5(namespace, key), so applying it again finds every entry and changes only what drifted.
 version: 1
 namespace: 9b1e5c2a-7d34-4f0e-8a61-2c5d9e7f3b10
 changeset:
@@ -12,18 +12,144 @@ steps:
     locale: en
     fields:
       slug: home
-      heading: Welcome
-      summary: Your Aronia site is running.
-      body:
-        $markdown: |
-          This page comes from `seed/plan.yaml`. Edit it with `aronia`, or through an assistant over MCP, and
-          publish: the front end serves the new content as soon as the revalidate webhook arrives.
-  - create: page
-    key: about
+      heading: Aronia, the agent-first CMS
+      summary: Aronia is an open-source, agent-first headless CMS on .NET and PostgreSQL. Agents draft in changesets of their own; people review and publish.
+      sections:
+        - type: hero
+          key: hero
+          fields:
+            headline: Agents draft.
+            headlineAccent: People publish.
+            text: Aronia is the open-source headless CMS for .NET and PostgreSQL where editors, developers and AI agents work on the same content, through the same operations and under the same rules.
+            primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+            secondaryAction: { label: See how review works, target: { kind: internal, ref: { $key: home }, anchor: rules } }
+        - type: roleSwitcher
+          key: roles
+          fields:
+            heading: Aronia for your role
+            anchor: product
+            lead: I am
+            note: Demonstration content
+            roles:
+              - key: editor
+                fields:
+                  role: editor
+                  label: an editor
+                  lead: Edit without worrying.
+                  text: Every keystroke is saved with its history, the real site is previewed beside the fields, related changes publish together, and an agent’s suggestions arrive as a change you approve.
+              - key: developer
+                fields:
+                  role: developer
+                  label: a developer
+                  lead: Content types are C# records.
+                  text: TypeScript types are generated for the front end, model changes apply as reviewed plans instead of hand-written migrations, and aronia dev runs the whole stack.
+              - key: agent
+                fields:
+                  role: agent
+                  label: an agent
+                  lead: You work through the same operations as people.
+                  text: Connect over MCP or the CLI, write into a changeset of your own, and dry-run anything destructive. A person reviews it and publishes.
+        - type: steps
+          key: rules
+          fields:
+            heading: Nothing goes live without a person
+            anchor: rules
+            items:
+              - key: catalog
+                fields: { title: One catalog, text: "Every action is one operation. The admin, the HTTP API, the CLI and the MCP tools are all generated from it." }
+              - key: core
+                fields: { title: Rules in the core, text: "Permissions and validation are checked in one place, so no tool, agent or script can go around them." }
+              - key: changeset
+                fields: { title: A changeset per agent, text: "Each agent writes into a changeset of its own, never into the live site." }
+              - key: review
+                fields: { title: "Review, then publish", text: "A person reads the diff and publishes. Approvals can require a fresh passkey check and a second person." }
+        - type: figures
+          key: numbers
+          fields:
+            heading: Fast where it counts
+            anchor: numbers
+            items:
+              - key: resolve
+                fields: { value: "1.98", unit: ms, label: "to find the page for a URL without a cache, across 100 000 entries (p95)" }
+              - key: publish
+                fields: { value: "0.31", unit: s, label: "to publish 500 changes at once, all or nothing" }
+              - key: startup
+                fields: { value: "0.58", unit: s, label: "from start to serving, schema check included" }
+            source:
+              $markdown: From the v1 quality bars, Postgres 18 on a Ryzen 9 9950X. [Method and full results](https://github.com/oal/aronia/blob/main/docs/perf/v1.md).
+        - type: featureGroups
+          key: features
+          fields:
+            heading: Built in
+            groups:
+              - key: editing
+                fields:
+                  title: For editing
+                  features:
+                    - { key: changesets, fields: { name: Changesets, text: "Group related changes, schedule them, and merge field by field" } }
+                    - { key: approvals, fields: { name: Review, text: "Approvals with an optional second reviewer" } }
+                    - { key: preview, fields: { name: Preview, text: "See the site as it will look after a changeset publishes" } }
+                    - { key: locales, fields: { name: Locales, text: "A variant per language and a side-by-side translation mode" } }
+              - key: building
+                fields:
+                  title: For building
+                  features:
+                    - { key: richtext, fields: { name: Rich text, text: "Components inside the text, Markdown in and out" } }
+                    - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text and vector search" } }
+                    - { key: frontends, fields: { name: Front ends, text: "Packages for React, TanStack Start and Astro" } }
+                    - { key: urls, fields: { name: Pages and URLs, text: "A page tree, with redirects made for every move" } }
+              - key: running
+                fields:
+                  title: For running
+                  features:
+                    - { key: agents, fields: { name: Agents, text: "MCP, the CLI and a generated skill for coding agents" } }
+                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, OIDC providers and invitations" } }
+                    - { key: media, fields: { name: Media, text: "Focal points, AVIF and WebP, and where each file is used" } }
+                    - { key: operations, fields: { name: Operations, text: "Webhooks, jobs, environment sync, S3 and Azure storage" } }
+        - type: getStarted
+          key: start
+          fields:
+            heading: Start a project
+            anchor: start
+            text: The template gives you a model, a host, an Astro front end and seed content. You need the .NET 10 SDK, Node.js and Podman or Docker.
+            commands:
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates::0.1.0-preview.1" } }
+              - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
+              - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
+              - { key: dev, fields: { text: "dotnet aronia dev" } }
+            status: A preview release. Open source under MPL-2.0.
+            primaryAction: { label: Read the docs, target: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } }
+            secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
+
+  - create: siteSettings
+    key: settings
     site: main
     locale: en
-    parent: { $key: home }
     fields:
-      slug: about
-      heading: About
-      summary: A second page, under the front page.
+      headerAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+      footerNote:
+        $markdown: Open source under MPL-2.0. Starter code under MIT-0.
+
+  - create: menu
+    key: main-menu
+    site: main
+    locale: en
+    fields:
+      key: main
+      items:
+        - { type: menuItem, key: product, fields: { label: Product, link: { kind: internal, ref: { $key: home }, anchor: product } } }
+        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } } }
+        - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: home }, anchor: numbers } } }
+        - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
+        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: external, href: "https://github.com/oal/aronia/releases" } } }
+
+  - create: menu
+    key: footer-menu
+    site: main
+    locale: en
+    fields:
+      key: footer
+      items:
+        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } } }
+        - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
+        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: external, href: "https://github.com/oal/aronia/releases" } } }
