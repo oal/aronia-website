@@ -5,5 +5,17 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "createdAt": "2026-12-09T19:43:39.851Z",
+        "reason": "agent decision: Georgia is the fictional site's serif inside the editor demo's preview pane (shared/demos.css .adm-page), not a site font; DESIGN.md's Demos rule covers it"
+      }
+    ]
   }
 }
