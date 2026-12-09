@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T21:00:00Z",
+  "title": "Design System: Aronia",
+  "extensions": {
+    "colorMeta": {
+      "sweep": {
+        "role": "neutral",
+        "displayName": "Plum Sweep",
+        "canonical": "#12071b",
+        "tonalRamp": [
+          "#150d1c",
+          "#2a1839",
+          "#4b2669",
+          "#6b2f9d",
+          "#8c3ecb",
+          "#ad7dd4",
+          "#ceb6e2",
+          "#eee7f4"
+        ]
+      },
+      "sweep-2": {
+        "role": "neutral",
+        "displayName": "Plum Sweep Raised",
+        "canonical": "#1c0c29",
+        "tonalRamp": [
+          "#150d1b",
+          "#2a1938",
+          "#4b2867",
+          "#6b3399",
+          "#8b43c6",
+          "#ad80d1",
+          "#ceb8e0",
+          "#eee7f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Lilac White",
+        "canonical": "#f5f0fb",
+        "tonalRamp": [
+          "#140d1c",
+          "#271839",
+          "#442669",
+          "#61309c",
+          "#7e3fca",
+          "#a47dd3",
+          "#cab6e2",
+          "#ede7f3"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Muted Lilac",
+        "canonical": "#c5b8d6",
+        "tonalRamp": [
+          "#141118",
+          "#282130",
+          "#453857",
+          "#634d7f",
+          "#8064a5",
+          "#a694bc",
+          "#cbc2d6",
+          "#edeaf0"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Dim Lilac",
+        "canonical": "#9d8fb1",
+        "tonalRamp": [
+          "#141217",
+          "#28242e",
+          "#463d52",
+          "#635577",
+          "#816f9a",
+          "#a69bb6",
+          "#cbc5d3",
+          "#edebef"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(245 240 251 / .12)",
+        "tonalRamp": [
+          "#140d1c",
+          "#271839",
+          "#442669",
+          "#61309c",
+          "#7e3fca",
+          "#a47dd3",
+          "#cab6e2",
+          "#ede7f3"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "rgb(245 240 251 / .3)",
+        "tonalRamp": [
+          "#140d1c",
+          "#271839",
+          "#442669",
+          "#61309c",
+          "#7e3fca",
+          "#a47dd3",
+          "#cab6e2",
+          "#ede7f3"
+        ]
+      },
+      "pink": {
+        "role": "primary",
+        "displayName": "Berry Highlight Pink",
+        "canonical": "#ff9edb",
+        "tonalRamp": [
+          "#210818",
+          "#450c30",
+          "#810e56",
+          "#c3097e",
+          "#fd0ca4",
+          "#f35ebb",
+          "#f1a7d6",
+          "#f8e2f0"
+        ]
+      },
+      "hot": {
+        "role": "secondary",
+        "displayName": "Berry Lit Magenta",
+        "canonical": "#e01b84",
+        "tonalRamp": [
+          "#1e0a15",
+          "#3f132a",
+          "#741a4a",
+          "#af1d6b",
+          "#e3268b",
+          "#e36eac",
+          "#e9afce",
+          "#f6e5ee"
+        ]
+      },
+      "key-light": {
+        "role": "neutral",
+        "displayName": "Key Light",
+        "canonical": "rgb(76 13 130 / .42)",
+        "tonalRamp": [
+          "#150a1f",
+          "#2b1240",
+          "#4b1976",
+          "#6c1ab2",
+          "#8c22e7",
+          "#ad6ce5",
+          "#ceaeea",
+          "#eee4f6"
+        ]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "Scrollbar",
+        "canonical": "#4a3560",
+        "tonalRamp": [
+          "#141118",
+          "#292131",
+          "#473758",
+          "#654b81",
+          "#8462a7",
+          "#a893be",
+          "#ccc1d7",
+          "#edeaf0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The hero headline only; second line in pink. clamp(32px, 9.4vw, 44px) at 720px and below."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every section h2, 32px above its content."
+      },
+      "picker": {
+        "displayName": "Picker",
+        "purpose": "The \"I am\" sentence and its wheel options; clamp(26px, 8vw, 32px) at 360px and below."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Measured numbers; unit at .38em in pink."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Flow step names (group item names: 650 at 18px)."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The hero sub, max 40em."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, antialiased."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Pills and group headings at 650; nav links at 500."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "The demo credit."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code at .86em in pink; the command block."
+      }
+    },
+    "shadows": [
+      {
+        "name": "seat",
+        "value": "inset 0 0 0 1px rgb(245 240 251 / .12), 0 50px 100px -40px rgb(0 0 0 / .8)",
+        "purpose": "The demo frame only: seats the product on the studio floor."
+      },
+      {
+        "name": "band",
+        "value": "inset 0 0 0 1px rgb(245 240 251 / .3), 0 10px 30px -12px rgb(0 0 0 / .6)",
+        "purpose": "The picker's lit band."
+      },
+      {
+        "name": "inset-edge",
+        "value": "inset 0 0 0 1px rgb(245 240 251 / .12)",
+        "purpose": "The command block."
+      },
+      {
+        "name": "ghost-ring",
+        "value": "inset 0 0 0 1.5px rgb(245 240 251 / .45)",
+        "purpose": "Ghost pill border; full ink on hover."
+      },
+      {
+        "name": "halo",
+        "value": "0 0 0 4px #12071b",
+        "purpose": "Cuts the flow line around each dot."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid #ff9edb; outline-offset: 3px; border-radius: 4px",
+        "purpose": "Every :focus-visible; wheel options offset 6px radius 6px, chevrons offset 1px."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "The house ease for every movement (pills, wheel, entrances, demo timelines)."
+      },
+      {
+        "name": "pill",
+        "value": ".2s",
+        "purpose": "Pill background and 1px lift on hover."
+      },
+      {
+        "name": "wheel",
+        "value": "transform .55s, opacity .45s, color .3s",
+        "purpose": "Picker options moving on the drum; a wrap round the back jumps without animating."
+      },
+      {
+        "name": "copy-in",
+        "value": ".5s: from opacity 0, translateY(8px)",
+        "purpose": "Role copy entrance."
+      },
+      {
+        "name": "demo-in",
+        "value": ".6s: from opacity 0, translateX(±32px), scale(.99), blur(3px)",
+        "purpose": "Demo entrance from the side the user moved toward."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Turns off smooth scroll, entrances, wheel transitions, demo timelines and caret; holds the berry still."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1000px"
+      },
+      {
+        "name": "phone",
+        "value": "720px"
+      },
+      {
+        "name": "narrow",
+        "value": "460px"
+      },
+      {
+        "name": "tiny",
+        "value": "360px"
+      },
+      {
+        "name": "demo-container",
+        "value": "760px (container query)"
+      },
+      {
+        "name": "demo-container-narrow",
+        "value": "440px (container query)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "The primary action: white pill that turns pink and lifts on hover.",
+      "html": "<a class=\"ds-pill\" href=\"#\">Get started</a>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; background: var(--ink, #f5f0fb); color: var(--sweep, #12071b); text-decoration: none; font: 650 15px Figtree, system-ui, sans-serif; padding: 9px 18px; border-radius: 999px; transition: background .2s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1); white-space: nowrap; } .ds-pill:hover { background: var(--pink, #ff9edb); transform: translateY(-1px); } .ds-pill:focus-visible { outline: 2px solid var(--pink, #ff9edb); outline-offset: 3px; }"
+    },
+    {
+      "name": "Big Pill",
+      "kind": "button",
+      "refersTo": "button-pill-big",
+      "description": "Hero and start actions.",
+      "html": "<a class=\"ds-pill-big\" href=\"#\">Read the docs</a>",
+      "css": ".ds-pill-big { display: inline-flex; align-items: center; background: var(--ink, #f5f0fb); color: var(--sweep, #12071b); text-decoration: none; font: 650 16.5px Figtree, system-ui, sans-serif; padding: 14px 24px; border-radius: 999px; transition: background .2s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1); } .ds-pill-big:hover { background: var(--pink, #ff9edb); transform: translateY(-1px); } .ds-pill-big:focus-visible { outline: 2px solid var(--pink, #ff9edb); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Pill",
+      "kind": "button",
+      "refersTo": "button-pill-ghost",
+      "description": "The secondary action beside a primary pill.",
+      "html": "<a class=\"ds-pill-ghost\" href=\"#\">See how review works</a>",
+      "css": ".ds-pill-ghost { display: inline-flex; align-items: center; background: transparent; color: var(--ink, #f5f0fb); text-decoration: none; font: 650 16.5px Figtree, system-ui, sans-serif; padding: 14px 24px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgb(245 240 251 / .45); transition: background .2s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1); } .ds-pill-ghost:hover { background: rgb(245 240 251 / .1); box-shadow: inset 0 0 0 1.5px var(--ink, #f5f0fb); transform: translateY(-1px); } .ds-pill-ghost:focus-visible { outline: 2px solid var(--pink, #ff9edb); outline-offset: 3px; }"
+    },
+    {
+      "name": "Header Nav",
+      "kind": "nav",
+      "description": "Muted links ending in a pill; .wide links hide at 720px, the pill at 460px.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Product</a><a href=\"#\">Docs</a><a href=\"#\">GitHub</a><a class=\"ds-nav-pill\" href=\"#\">Get started</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); font: 500 15px Figtree, system-ui, sans-serif; background: #12071b; padding: 18px 24px; } .ds-nav a { color: #c5b8d6; text-decoration: none; padding-block: 6px; } .ds-nav a:hover { color: #f5f0fb; } .ds-nav a:focus-visible { outline: 2px solid #ff9edb; outline-offset: 3px; border-radius: 4px; } .ds-nav .ds-nav-pill { background: #f5f0fb; color: #12071b; font-weight: 650; padding: 9px 18px; border-radius: 999px; transition: background .2s cubic-bezier(.16,1,.3,1); } .ds-nav .ds-nav-pill:hover { background: #ff9edb; color: #12071b; }"
+    },
+    {
+      "name": "Picker Wheel",
+      "kind": "custom",
+      "refersTo": "picker-band",
+      "description": "The signature tablist: roles on a drum behind a lit band, with step chevrons. Static snapshot of the selected state.",
+      "html": "<div class=\"ds-iam\"><span>I am</span><span class=\"ds-picker\"><span class=\"ds-wheel\" role=\"tablist\" aria-label=\"I am\" aria-orientation=\"vertical\"><button role=\"tab\" aria-selected=\"false\" tabindex=\"-1\" style=\"--o:-1\">an agent</button><button role=\"tab\" aria-selected=\"true\" style=\"--o:0\">an editor</button><button role=\"tab\" aria-selected=\"false\" tabindex=\"-1\" style=\"--o:1\">a developer</button></span><span class=\"ds-steps\"><button class=\"ds-step\" aria-label=\"Previous role\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 15 6-6 6 6\"/></svg></button><button class=\"ds-step\" aria-label=\"Next role\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></span></span></div>",
+      "css": ".ds-iam { display: flex; align-items: center; gap: .42em; font: 650 44px/1.1 Figtree, system-ui, sans-serif; letter-spacing: -0.03em; color: #c5b8d6; background: #12071b; padding: 1.2em .5em; } .ds-picker { position: relative; display: inline-flex; align-items: center; padding: 0 .3em 0 .5em; gap: .45em; isolation: isolate; } .ds-picker::before { content: \"\"; position: absolute; z-index: -1; left: 0; right: 0; top: 50%; height: 1.5em; transform: translateY(-50%); border-radius: .36em; background: rgb(245 240 251 / .07); box-shadow: inset 0 0 0 1px rgb(245 240 251 / .3), 0 10px 30px -12px rgb(0 0 0 / .6); transition: background .25s; } .ds-picker:hover::before { background: rgb(245 240 251 / .1); } .ds-wheel { display: inline-grid; perspective: 600px; touch-action: pan-y; cursor: ns-resize; } .ds-wheel [role=tab] { grid-area: 1 / 1; justify-self: start; font: inherit; letter-spacing: inherit; color: #f5f0fb; background: none; border: 0; padding: 0; white-space: nowrap; cursor: pointer; transform-origin: 0 50%; --a: max(var(--o, 0), calc(var(--o, 0) * -1)); transform: translateY(calc(var(--o, 0) * 1.1em)) rotateX(calc(var(--o, 0) * -34deg)) scale(calc(1 - var(--a) * 0.34)); opacity: calc(1 - var(--a) * 0.42); transition: transform .55s cubic-bezier(.16,1,.3,1), opacity .45s cubic-bezier(.16,1,.3,1), color .3s; } .ds-wheel [aria-selected=false] { color: #c5b8d6; } .ds-wheel [role=tab]:focus-visible { outline: 2px solid #ff9edb; outline-offset: 6px; border-radius: 6px; } .ds-steps { display: grid; gap: 2px; } .ds-step { display: grid; place-items: center; width: 30px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #c5b8d6; cursor: pointer; transition: background .2s, color .2s; } .ds-step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .ds-step:hover { background: rgb(245 240 251 / .12); color: #f5f0fb; } .ds-step:focus-visible { outline: 2px solid #ff9edb; outline-offset: 1px; }"
+    },
+    {
+      "name": "Demo Frame",
+      "kind": "card",
+      "refersTo": "demo-frame",
+      "description": "The one container for the product depiction; each demo inside is role=\"img\" with a one-sentence label.",
+      "html": "<div class=\"ds-frame\"><div class=\"ds-frame-demo\" role=\"img\" aria-label=\"The Aronia admin with an article open in the editor.\"></div></div><p class=\"ds-credit\">Demonstration content</p>",
+      "css": ".ds-frame { border-radius: 16px; padding: 10px; background: rgb(245 240 251 / .05); box-shadow: inset 0 0 0 1px rgb(245 240 251 / .12), 0 50px 100px -40px rgb(0 0 0 / .8); } .ds-frame-demo { height: 160px; border-radius: 12px; background: #f4f3f7; } .ds-credit { margin: 10px 4px 0; font: 13px Figtree, system-ui, sans-serif; color: #9d8fb1; }"
+    },
+    {
+      "name": "Flow Step",
+      "kind": "custom",
+      "description": "One step of the flow: rule on top, pink dot with halo, title and description.",
+      "html": "<ol class=\"ds-flow\"><li><b>A changeset per agent</b><span>Each agent writes into a changeset of its own, never into the live site.</span></li><li><b>Review, then publish</b><span>A person reads the diff and publishes.</span></li></ol>",
+      "css": ".ds-flow { list-style: none; margin: 0; padding: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #12071b; font-family: Figtree, system-ui, sans-serif; } .ds-flow li { position: relative; padding: 26px 24px 0 0; border-top: 1px solid rgb(245 240 251 / .3); } .ds-flow li::before { content: \"\"; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: #ff9edb; box-shadow: 0 0 0 4px #12071b; } .ds-flow b { display: block; font: 650 20px/1.2 Figtree, system-ui, sans-serif; color: #f5f0fb; margin-bottom: 8px; } .ds-flow span { color: #c5b8d6; font-size: 16px; }"
+    },
+    {
+      "name": "Command Block",
+      "kind": "custom",
+      "refersTo": "command-block",
+      "description": "Commands to copy, with an unselectable pink prompt; scrolls sideways rather than wrapping.",
+      "html": "<div class=\"ds-cmd\"><code><span>$</span> dotnet new aronia -n MySite --frontend astro</code><code><span>$</span> dotnet aronia dev</code></div>",
+      "css": ".ds-cmd { display: inline-grid; gap: 6px; max-width: 100%; background: #12071b linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .3)); box-shadow: inset 0 0 0 1px rgb(245 240 251 / .12); border-radius: 12px; padding: 18px 24px; font: 15px 'JetBrains Mono', ui-monospace, monospace; overflow-x: auto; } .ds-cmd code { color: #f5f0fb; white-space: nowrap; font: inherit; } .ds-cmd span { color: #ff9edb; margin-right: 10px; user-select: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Product Studio",
+    "overview": "The site is a photographer's seamless sweep in deep plum, lit by one soft key light, with the product set on it at product scale. Everything on the page either says what Aronia does in one plain sentence or shows it: the headline names the mechanism (\"Agents draft. People publish.\"), and a picker sentence, \"I am an editor / a developer / an agent\", heads the demo it controls. The demos are the real admin, the real C# model and CLI, and a real MCP transcript, drawn in the admin's own Enamel tokens so they read as the product rather than as page decoration.\n\nThe world is dark only, by decision (color-scheme: dark; there is no light theme and no theme switch). Density is calm: one column of centred hero, then a wide 1320px content measure with generous section spacing, hairline rules instead of cards, and white type with a single pink accent. Figtree carries everything, the same face as the admin; JetBrains Mono appears only in code and commands.\n\nThe berry is the logo and nothing more: the live WebGL berry sits in the header beside the Organic Flare wordmark, and the same plum its shadows are made of becomes the hero's key light. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.",
+    "keyCharacteristics": [
+      "Dark plum sweep (sweep) as the only ground; depth from one radial key light and inset hairlines, not from cards.",
+      "Figtree throughout, heavy and tightly tracked at display sizes; one accent, pink.",
+      "White pill buttons that turn pink on hover; a ghost pill as the secondary action.",
+      "A picker-wheel tablist as the signature interaction, controlling a framed product demo.",
+      "Every role reserves the same space, so switching never moves the page."
+    ],
+    "rules": [
+      {
+        "name": "The One Key Light Rule",
+        "body": "The page has exactly one light source: the hero's plum radial (radial-gradient(closest-side, rgb(76 13 130 / .42), rgb(76 13 130 / .12) 55%, rgb(18 7 27 / 0)), 1000px wide by 640px tall, starting 120px above the hero). It is the world's key light and is deliberately kept. No other section adds a glow, gradient or second colour of light.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Accent Rule",
+        "body": "Pink is the only accent on the site's own surfaces. The admin's violet, teal and agent pink appear only inside the demos.",
+        "section": "colors"
+      },
+      {
+        "name": "The Demos in Admin Tokens Rule",
+        "body": "Anything that depicts the product is drawn in the admin's Enamel tokens (--a-* in shared/demos.css: violet actions #5a3fb0, plum rail #17121f, teal changesets #0f6b66, agent pink #a43e72, light surfaces) and code windows in neutral plum-dark (--code-*). Page tokens never leak into a demo, and admin tokens never leak onto the page.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Eyebrows Rule",
+        "body": "No kicker, eyebrow or uppercase tracked label above a heading. A section opens with its h2. Group headings (\"For editing\") are real h3s in sentence case naming the list below them, not decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Voice Rule",
+        "body": "Headings state what the product does, in glossary words (entry, changeset, review, operation). Market the CMS; no wordplay on the berry.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Not Card Rule",
+        "body": "Lists, steps and numbers are separated by 1px rules (line or rule), never boxed. Only the product demo and the command block get a container.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the page dark only, on the plum sweep, with color-scheme: dark.",
+      "Do keep the hero's plum radial as the single key light (The One Key Light Rule).",
+      "Do use pink as the only accent on the site's surfaces, and draw product depictions in the admin's Enamel tokens.",
+      "Do open sections with an h2 in headline type, 32px above the content.",
+      "Do separate rows and steps with 1px hairlines (line or rule) and reserve containers for the demo and the command block.",
+      "Do give every role-switched element a shared grid cell and keep hidden panels visibility: hidden, so the page never moves.",
+      "Do use the house ease (cubic-bezier(.16, 1, .3, 1)) for movement and gate every entrance on reduced motion.",
+      "Do show real commands, real tool names and measured numbers with their source.",
+      "Do keep the berry the live logo in the header only, with its lighting and the wordmark exactly as exported."
+    ],
+    "donts": [
+      "Don't add eyebrows, kickers or uppercase tracked labels above headings.",
+      "Don't add a second glow, gradient or coloured light to any section.",
+      "Don't use the berry as illustration, mascot, pattern or metaphor, or write berry, health or botanical wordplay.",
+      "Don't change the role on scroll or block vertical page panning on the picker.",
+      "Don't let switching roles change the height of the page.",
+      "Don't put page tokens inside a demo or admin tokens on the page.",
+      "Don't use glyph icons or icon fonts; icons are inline SVG strokes.",
+      "Don't invent customers, testimonials, pricing or download counts."
+    ]
+  }
+}

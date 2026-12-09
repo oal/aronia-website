@@ -8,7 +8,6 @@
   --line: rgb(245 240 251 / .12);
   --pink: #ff9edb;
   --hot: #e01b84;
-  --violet: #8e74ff;
   --display: "Figtree", system-ui, sans-serif;
   --text: "Figtree", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -30,7 +29,7 @@ code { font-family: var(--mono); font-size: .86em; color: var(--pink); }
 .nw { white-space: nowrap; }
 
 .head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px var(--gutter); }
-.brand { color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand .wordmark { height: 24px; width: auto; display: block; }
 .head nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); font: 500 15px var(--text); }
 .head nav a:not(.pill) { text-decoration: none; color: var(--ink-2); padding-block: 6px; }
@@ -46,7 +45,6 @@ code { font-family: var(--mono); font-size: .86em; color: var(--pink); }
 /* Hero: one key light behind the headline, the same plum the berry's shadows are made of */
 .logo-berry { position: relative; width: 40px; height: 40px; flex: none; }
 .logo-berry canvas, .logo-berry .berry-fallback { position: absolute; inset: -4px; width: 48px; height: 48px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .hero { position: relative; text-align: center; padding: clamp(32px, 5svh, 60px) var(--gutter) 0; isolation: isolate; overflow-x: clip; }
 .hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -120px; width: min(1000px, 100%); height: 640px; transform: translateX(-50%); background: radial-gradient(closest-side, rgb(76 13 130 / .42), rgb(76 13 130 / .12) 55%, rgb(18 7 27 / 0)); pointer-events: none; }
 h1 { font: 700 clamp(44px, 4.7vw, 68px)/1 var(--display); letter-spacing: -0.035em; margin: 0 auto; max-width: 12em; text-wrap: balance; }
@@ -118,9 +116,8 @@ section > h2 { font: 700 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-sp
 .start { text-align: center; padding: clamp(80px, 10vw, 150px) var(--gutter); }
 .start p { color: var(--ink-2); max-width: 32em; margin: 0 auto 28px; }
 .cmd { display: inline-grid; gap: 6px; max-width: 100%; text-align: left; background: rgb(0 0 0 / .3); box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; padding: 18px 24px; margin-bottom: 18px; font-size: 15px; overflow-x: auto; }
-.cmd code { white-space: nowrap; }
+.cmd code { color: var(--ink); white-space: nowrap; }
 .start .status { margin-bottom: 28px; color: var(--ink-3); font-size: 15px; }
-.cmd code { color: var(--ink); }
 .cmd span { color: var(--pink); margin-right: 10px; user-select: none; }
 .start .actions { justify-content: center; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 28px var(--gutter); font-size: 14px; color: var(--ink-3); border-top: 1px solid var(--line); }
