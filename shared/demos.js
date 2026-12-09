@@ -68,18 +68,17 @@
             <span class="input"><span class="txt">A weekend in <span class="typed">Bergen</span></span><span class="caret"></span></span></div>
           <div class="f"><span class="fl">Summary <em>Optional</em></span>
             <span class="input tall">Three days, two mountains and the fish market, in any weather.</span></div>
-          <div class="f"><span class="fl">Author</span><span class="ref"><span class="av">IB</span>Ingrid Berg<small>Author</small></span></div>
-          <div class="f"><span class="fl">Tags</span><span class="tags"><span>Travel</span><span>Norway</span><span class="add">+ Add</span></span></div>
+          <div class="f"><span class="fl">Author</span><span class="ref"><span class="av">IB</span>Ingrid Berg</span></div>
+        <aside class="adm-review">
+          <header>${icon('spark', 'agent')}<div><strong>Claude</strong> asked you to review <strong>Norwegian edition</strong><small>2 changes · 1 entry · checks passed</small></div></header>
+          <ol class="diff">
+            <li><span class="k">Heading · Norwegian <em>new</em></span><ins>En helg i Bergen</ins></li>
+            <li><span class="k">Summary · Norwegian <em>new</em></span><ins>Tre dager, to fjell og Fisketorget, i all slags vær.</ins></li>
+          </ol>
+          <footer><span class="adm-ghost sm">View diff</span><span class="adm-primary sm">${icon('check')}Approve</span></footer>
+        </aside>
         </section>
       </div>
-      <aside class="adm-review">
-        <header>${icon('spark', 'agent')}<div><strong>Claude</strong> asked you to review <strong>Norwegian edition</strong><small>2 changes · 1 entry · checks passed</small></div></header>
-        <ol class="diff">
-          <li><span class="k">Heading · Norwegian <em>new</em></span><ins>En helg i Bergen</ins></li>
-          <li><span class="k">Summary · Norwegian <em>new</em></span><ins>Tre dager, to fjell og Fisketorget, i all slags vær.</ins></li>
-        </ol>
-        <footer><span class="adm-ghost sm">View diff</span><span class="adm-primary sm">${icon('check')}Approve</span></footer>
-      </aside>
     </div>
   </div>`;
 
@@ -90,7 +89,8 @@
 <pre><code>[<span class="c-t">Page</span>(<span class="c-s">"article"</span>), <span class="c-t">Localized</span>]
 <span class="c-k">public sealed partial record</span> <span class="c-t">Article</span> : <span class="c-t">IPage</span>&lt;<span class="c-t">Article</span>&gt;
 {
-    <span class="c-k">public static</span> <span class="c-t">RoutePattern</span>&lt;<span class="c-t">Article</span>&gt; Route { <span class="c-k">get</span>; } = <span class="c-t">RoutePattern</span>.For&lt;<span class="c-t">Article</span>&gt;()
+    <span class="c-k">public static</span> <span class="c-t">RoutePattern</span>&lt;<span class="c-t">Article</span>&gt; Route { <span class="c-k">get</span>; } =
+        <span class="c-t">RoutePattern</span>.For&lt;<span class="c-t">Article</span>&gt;()
         .MountedAt&lt;<span class="c-t">SiteSettings</span>&gt;(s =&gt; s.Journal)
         .Segment(a =&gt; a.PublishedOn, <span class="c-s">"yyyy"</span>)
         .Slug();
@@ -104,7 +104,7 @@
     [<span class="c-t">Invariant</span>]
     <span class="c-k">public required</span> <span class="c-t">DateOnly</span> PublishedOn { <span class="c-k">get</span>; <span class="c-k">init</span>; }
 
-    <span class="c-k">public</span> <span class="c-t">RichText</span>&lt;<span class="c-t">Quote</span>&gt; Body { <span class="c-k">get</span>; <span class="c-k">init</span>; } = <span class="c-t">RichText</span>&lt;<span class="c-t">Quote</span>&gt;.Empty;
+    <span class="c-k">public</span> <span class="c-t">RichText</span>&lt;<span class="c-t">Quote</span>&gt; Body { <span class="c-k">get</span>; <span class="c-k">init</span>; }
 
     [<span class="c-t">Invariant</span>]
     <span class="c-k">public</span> <span class="c-t">Ref</span>&lt;<span class="c-t">Author</span>&gt;? Author { <span class="c-k">get</span>; <span class="c-k">init</span>; }
@@ -166,10 +166,11 @@
         <div><dt>HTTP</dt><dd><code>PATCH /entries/{entry}</code></dd></div>
       </dl>
       <ul class="checks">
-        <li><span>✓</span>permission <code>content:write</code> on articles</li>
+        <li><span>✓</span>scope <code>content:write</code> on the token</li>
         <li><span>✓</span>heading at most 120 characters</li>
         <li><span>✓</span>written to <b>Norwegian edition</b>, not the live site</li>
       </ul>
+      <div class="refused"><span class="rk">refused · 403</span><span><code>publish_changeset</code> without <code>content:publish</code></span><span class="rr">reason: <code>missingScope</code></span></div>
     </section>
   </div>`;
 

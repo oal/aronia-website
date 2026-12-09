@@ -59,6 +59,7 @@ h1 span { color: var(--pink); }
 .selector { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px clamp(32px, 5vw, 80px); padding: .2em 0; }
 .iam { margin: 0; font: 650 clamp(32px, 3.6vw, 52px)/1.1 var(--display); letter-spacing: -0.03em; display: flex; align-items: center; gap: .42em; color: var(--ink-2); padding: .9em 0; }
 /* The picker: a lit band marks the chosen row, chevrons at its end step through the roles. */
+.iam .lead { white-space: nowrap; }
 .picker { position: relative; display: inline-flex; align-items: center; padding: 0 .3em 0 .5em; gap: .45em; }
 .picker::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 50%; height: 1.5em; transform: translateY(-50%); border-radius: .36em; background: rgb(245 240 251 / .07); box-shadow: inset 0 0 0 1px rgb(245 240 251 / .3), 0 10px 30px -12px rgb(0 0 0 / .6); transition: background .25s; }
 .picker:hover::before { background: rgb(245 240 251 / .1); }
@@ -104,7 +105,7 @@ section > h2 { font: 700 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-sp
 .flow b { display: block; font: 650 20px/1.2 var(--display); margin-bottom: 8px; }
 .flow span { color: var(--ink-2); font-size: 16px; }
 .nums { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
-.nums div { padding: 26px 28px 0 0; display: grid; gap: 8px; align-content: start; }
+.nums div { padding: 26px 28px 0 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 8px; }
 .nums dd { margin: 0; font: 650 clamp(56px, 6.2vw, 96px)/1 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .nums dd small { font-size: .38em; letter-spacing: 0; margin-left: .15em; color: var(--pink); }
 .nums dt { color: var(--ink-2); max-width: 22em; }
@@ -114,7 +115,7 @@ section > h2 { font: 700 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-sp
 .group ul { list-style: none; margin: 0; padding: 0; }
 .group li { padding: 16px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 15.5px; }
 .group b { display: block; color: var(--ink); font: 650 18px var(--display); margin-bottom: 2px; }
-.start { text-align: center; padding: clamp(80px, 10vw, 150px) var(--gutter); margin-top: clamp(72px, 9vw, 130px); background: radial-gradient(50% 70% at 50% 100%, #3a1857, rgb(18 7 27 / 0) 75%); }
+.start { text-align: center; padding: clamp(80px, 10vw, 150px) var(--gutter); }
 .start p { color: var(--ink-2); max-width: 32em; margin: 0 auto 28px; }
 .cmd { display: inline-grid; gap: 6px; max-width: 100%; text-align: left; background: rgb(0 0 0 / .3); box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; padding: 18px 24px; margin-bottom: 18px; font-size: 15px; overflow-x: auto; }
 .cmd code { white-space: nowrap; }
@@ -133,6 +134,7 @@ section > h2 { font: 700 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-sp
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; }
   .groups { grid-template-columns: 1fr; row-gap: 40px; }
 }
+@media (max-width: 360px) { .iam { font-size: clamp(26px, 8vw, 32px); } }
 @media (max-width: 460px) { .head nav .pill { display: none; } }
 @media (max-width: 720px) {
   .head nav a.wide { display: none; }
