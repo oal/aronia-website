@@ -1,0 +1,83 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+Prototypes: plain static HTML/CSS/JS (no build step), one folder per prototype under `prototypes/`, shared modules in
+`shared/` (the WebGL berry, the wordmark). The chosen direction becomes a real site running on Aronia itself (C# model,
+Aronia host, Astro front end via `dotnet new aronia --frontend astro`), replacing `../podots-site`, whose model, seed and
+docs carry over. Hosting/deploy target: undecided.
+
+## Users
+
+Primary: decision makers choosing a content platform for their organisation or their clients (agencies, product teams,
+digital leads), and the editors who will live in it. They need to see quickly that editing is calm and safe, and that the
+platform is modern. Secondary: developers and tech leads who install and model it (.NET + any JS front end), and teams
+wiring AI agents into content work (CLI, MCP).
+
+## Product Purpose
+
+Aronia is an open-source headless CMS where agents are first-class: everything an editor or developer can do is one
+operation in one catalog, reachable from the admin, the Authoring API, the CLI and MCP, with the same rules and
+permissions everywhere. Success for the site: a visitor understands within seconds that Aronia is a modern, agent-first
+CMS, sees what it is like for their role (editor, developer, agent), and goes to the docs or GitHub.
+
+## Positioning
+
+Agent-first by construction, not by plugin: one operation catalog generates the HTTP routes, CLI verbs and MCP tools;
+rules live in the domain core, so an agent can't do what the editor's rules forbid. Agents work in their own changesets
+(per-client), go through review and approval (step-up, four-eyes) before anything publishes. Content types are C# records
+(typed end to end into generated TypeScript). Changesets with field-level merge, scheduling, preview stacks.
+
+## Operating Context
+
+Editors work in the admin at `/admin`: entry editor with autosave, live preview pane, rich text, media library, the
+content tree, changesets and review. Developers model content in C# (`[Page("article")]`, `RichText`, `Ref<T>`,
+`Components<T>`), run `aronia dev`, `aronia codegen`, and front ends via `@aronia-cms/*` (React, TanStack Start, Astro).
+Agents use the `aronia` CLI (acts as an agent under Claude Code: agent token, own changeset) or MCP (stdio or remote with
+OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changeset`, `validate_changeset`,
+`request_review`.
+
+## Capabilities and Constraints
+
+- Stack: ASP.NET Core (.NET 10) + Postgres 18; front end any JS framework; GraphQL read-only and REST Query API.
+- Licence: MPL-2.0 (template content MIT-0). Repository: github.com/oal/aronia.
+- Packages: npm `@aronia-cms/*` and `aronia-cms`, NuGet `Aronia.*` (names decided; publication status: preview).
+- Localisation (e.g. en + nb), approvals, passkeys, OIDC providers, webhooks, S3/Azure blobs, vector search.
+- Out of scope (don't claim): commerce, GraphQL mutations, embedded AI chat, search analytics, multi-tenant isolation.
+
+## Brand Commitments
+
+- The logo: a 3D aronia berry with a five-point star calyx, rendered in WebGL (from the logo studio), and the "Organic
+  Flare" wordmark (SVG outlines, Optima-inspired, petal dot on the i). Keep the berry's lighting and the wordmark
+  exactly as designed; the berry may live on the site as a live WebGL element. Source files:
+  `assets/brand/` (copied from the logo studio).
+- Berry colours (lighting preset "default"): shadow #0b031a, mid #4c0d82, lit #e01b84, highlight #ff9edb, rim #6285ff.
+- Tone: the site markets the CMS. No berry, health or antioxidant puns and no jokey framing (the user rejected "A CMS
+  high in antioxidants" and botanical/magazine metaphors, 2026-12-09). The berry is the logo, nothing more.
+- Voice: plain, precise, confident; glossary words (entry, variant, changeset, component, reference).
+
+## Evidence on Hand
+
+- Measured quality bars (docs/perf/v1.md in the Aronia repo, AMD Ryzen 9 9950X, Postgres 18): cache-miss route resolve
+  on 100 000 entries p95 1.98 ms; a 500-change changeset publishes in 0.31 s (edits) / 0.42 s (500 new pages),
+  atomically; startup to ready 0.58 s.
+- Real admin UI (violet "Enamel" tokens in `packages/admin/src/styles.css`); old teal screenshots in
+  `artifacts/admin-shots` are outdated and must not be used.
+- No customers, testimonials, pricing or download counts exist: never invent them.
+
+## Product Principles
+
+1. One operation, every surface: show the same action as admin click, CLI verb and MCP tool.
+2. Safe by default for agents: changesets, review, rules in the core.
+3. Typed end to end: C# model to TypeScript without `any`.
+4. Prove, don't claim: real code, real commands, real numbers.
+
+## Accessibility & Inclusion
+
+WCAG 2.2 AA (the admin meets it; the site should too), reduced-motion respected for the WebGL berry and transitions.

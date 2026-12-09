@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aronia 3D Logo WebGL Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 28px;
+      height: 22px;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      overflow: hidden;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #ecebef;
+    }
+
+    .light-pad {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      background: radial-gradient(circle at 50% 50%, rgba(194, 32, 120, 0.18) 0%, rgba(90, 18, 125, 0.08) 55%, rgba(24, 6, 42, 0.16) 100%);
+      border: 1px solid var(--border);
+    }
+    .light-pad::before {
+      content: "";
+      position: absolute;
+      inset: 22%;
+      border-radius: 9999px;
+      border: 1px dashed var(--border);
+      pointer-events: none;
+    }
+    .light-pad::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .light-pad-h {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--border);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .light-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 35%, #fff 0%, #f59bcb 55%, #b82274 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(240, 142, 194, 0.85), 0 1px 4px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+    .tab-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: transparent;
+    }
+    .preset-btn[data-active="true"],
+    .font-btn[data-active="true"] {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .stage-canvas {
+      touch-action: none;
+      cursor: grab;
+    }
+    .stage-canvas:active {
+      cursor: grabbing;
+    }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Top Toolbar -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+           style="background: radial-gradient(circle at 65% 32%, #f4a4ce 0%, #b82274 42%, #4a106e 76%, #18062a 100%);">
+      </div>
+      <div>
+        <h1 class="text-sm font-semibold leading-tight tracking-tight">Aronia 3D Logo Studio</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">Real-time WebGL sphere · sculpted 5-point calyx · drag berry to orbit</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button id="btnResetPose" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+        Reset Angle
+      </button>
+      <button id="btnWireframe" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+        Mesh: Off
+      </button>
+      <button id="btnCopyJson" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+        Copy Config
+      </button>
+      <button id="btnExportPng" class="px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+        Export PNG
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_360px] min-h-0">
+
+    <!-- Left: Interactive WebGL Stage -->
+    <section class="flex flex-col min-h-[440px] lg:min-h-[600px] border-b lg:border-b-0 lg:border-r border-[var(--border)]">
+
+      <!-- Presets Strip -->
+      <div class="px-4 py-2.5 border-b border-[var(--border)] bg-[var(--card)] flex items-center gap-2 overflow-x-auto thin-scroll">
+        <span class="text-xs font-medium text-[var(--muted-foreground)] shrink-0 mr-1">Presets:</span>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="default" data-active="true">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 65% 30%, #ff9edb, #e01b84 42%, #4c0d82 74%, #0b031a 98%);"></span>
+          Aronia Default
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="glossy">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 65% 30%, #f5b4d5, #b82274 45%, #23083b 95%);"></span>
+          Concept 1 · Glossy
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="banded">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #250b3b 0%, #5e175b 40%, #9b3578 72%, #c9629b 100%);"></span>
+          Concept 2 · Banded
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="botanical">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 60% 30%, #7d5b9c, #2f1448 52%, #11061c 95%);"></span>
+          Botanical Waxy
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="glass">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 70% 25%, #ffd2ea, #d82a88 45%, #37085a 90%);"></span>
+          Berry Glass
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="velvet">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 60% 35%, #d97cb0, #76256c 55%, #240c36 98%);"></span>
+          Soft Velvet
+        </button>
+        <button class="preset-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-pointer flex items-center gap-1.5 transition" data-preset="neon">
+          <span class="w-2.5 h-2.5 rounded-full" style="background: radial-gradient(circle at 65% 30%, #ff85d0, #7b1fa2 50%, #0d0521 95%);"></span>
+          Dark Neon Rim
+        </button>
+      </div>
+
+      <!-- Wordmark Typography Switcher Strip -->
+      <div class="px-4 py-2 border-b border-[var(--border)] bg-[var(--background)] flex items-center gap-2 overflow-x-auto thin-scroll">
+        <span class="text-xs font-medium text-[var(--muted-foreground)] shrink-0 mr-1">Wordmark:</span>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition" data-font="flare" data-active="true">
+          Organic Flare
+        </button>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition" data-font="editorial">
+          Botanical Serif
+        </button>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition" data-font="caps">
+          Luxury Caps
+        </button>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition" data-font="humanist">
+          Humanist Sans
+        </button>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition" data-font="plump">
+          Plump Display
+        </button>
+        <button class="font-btn px-2.5 py-1 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--card)] shrink-0 cursor-pointer transition opacity-75" data-font="geometric">
+          Original Geo
+        </button>
+      </div>
+
+      <!-- Stage Container -->
+      <div id="stageWrapper" class="relative flex-1 flex flex-col items-center justify-center p-6 transition-colors duration-200 overflow-hidden" style="background-color: #f8f7f3;">
+
+        <!-- Optional Website Navbar Mockup Overlay -->
+        <div id="webHeaderMock" class="hidden w-full max-w-3xl rounded-xl border shadow-sm px-5 py-3 mb-8 items-center justify-between transition-colors" style="background: rgba(255,255,255,0.78); border-color: rgba(33,14,48,0.1); backdrop-filter: blur(8px);">
+          <div class="flex items-center gap-2.5">
+            <canvas id="miniCanvas" width="76" height="76" class="w-9 h-9 shrink-0"></canvas>
+            <svg id="miniWordmark" viewBox="0 0 398 112" class="h-5 w-auto overflow-visible" style="color: #1f0d2e;"></svg>
+          </div>
+          <div class="hidden sm:flex items-center gap-5 text-xs font-medium opacity-70" id="mockNavLinks" style="color: #1f0d2e;">
+            <span>Products</span>
+            <span>Antioxidants</span>
+            <span>Science</span>
+            <span class="px-3 py-1 rounded-full text-white opacity-100" style="background: #3d1259;">Explore</span>
+          </div>
+        </div>
+
+        <!-- Primary Logo Lockup Stage -->
+        <div id="lockupContainer" class="flex items-center justify-center gap-6 sm:gap-9 select-none max-w-full">
+          <!-- WebGL 3D Berry Container -->
+          <div id="berryBox" class="relative flex items-center justify-center shrink-0" style="width: 260px; height: 260px;">
+            <!-- Dynamic Ground Shadow -->
+            <div id="groundShadow" class="absolute pointer-events-none rounded-full transition-opacity duration-150"
+                 style="bottom: 10px; width: 64%; height: 14%; filter: blur(12px); background: radial-gradient(ellipse at center, rgba(28,8,44,0.34) 0%, rgba(28,8,44,0) 72%);">
+            </div>
+            <canvas id="glCanvas" class="stage-canvas relative z-10 w-full h-full"></canvas>
+          </div>
+
+          <!-- Dynamic Bespoke 'aronia' SVG Wordmark -->
+          <div id="wordmarkBox" class="flex items-center transition-all duration-200">
+            <svg id="mainWordmark" viewBox="0 0 398 112" class="w-[210px] sm:w-[275px] h-auto overflow-visible" style="color: #1f0d2e;"></svg>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Quick Bar on Stage -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <!-- Interaction Mode Pills -->
+          <div class="pointer-events-auto flex items-center gap-1 px-2 py-1 rounded-full border text-xs shadow-sm"
+               style="background: rgba(25, 16, 34, 0.72); border-color: rgba(255,255,255,0.14); color: #f6f2fa; backdrop-filter: blur(8px);">
+            <button class="motion-btn px-2 py-0.5 rounded-full cursor-pointer transition" data-motion="orbit" style="background: rgba(255,255,255,0.2);">Orbit</button>
+            <button class="motion-btn px-2 py-0.5 rounded-full cursor-pointer transition hover:bg-white/10" data-motion="cursor">Cursor Follow</button>
+            <button class="motion-btn px-2 py-0.5 rounded-full cursor-pointer transition hover:bg-white/10" data-motion="float">Float</button>
+            <button class="motion-btn px-2 py-0.5 rounded-full cursor-pointer transition hover:bg-white/10" data-motion="spin">Spin</button>
+          </div>
+
+          <!-- Backdrop Swatches -->
+          <div class="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border shadow-sm"
+               style="background: rgba(25, 16, 34, 0.72); border-color: rgba(255,255,255,0.14); backdrop-filter: blur(8px);">
+            <span class="text-[11px] text-white/75 mr-0.5">BG</span>
+            <button class="bg-swatch w-4 h-4 rounded-full border-2 border-white cursor-pointer" data-bg="cream" title="Logo Cream (#f8f7f3)" style="background:#f8f7f3;"></button>
+            <button class="bg-swatch w-4 h-4 rounded-full border border-white/40 cursor-pointer" data-bg="white" title="Pure White" style="background:#ffffff;"></button>
+            <button class="bg-swatch w-4 h-4 rounded-full border border-white/40 cursor-pointer" data-bg="plum" title="Deep Plum (#13071f)" style="background:#13071f;"></button>
+            <button class="bg-swatch w-4 h-4 rounded-full border border-white/40 cursor-pointer" data-bg="charcoal" title="Dark Charcoal (#16161a)" style="background:#16161a;"></button>
+            <button class="bg-swatch w-4 h-4 rounded-full border border-white/40 cursor-pointer checkerboard" data-bg="alpha" title="Transparent Alpha"></button>
+          </div>
+        </div>
+
+        <!-- Subtle Telemetry Badge -->
+        <div id="hudInfo" class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-mono pointer-events-none"
+             style="background: rgba(25, 16, 34, 0.62); color: rgba(255,255,255,0.88); backdrop-filter: blur(6px);">
+          30,720 tris · Star-Aligned WebGL
+        </div>
+
+        <!-- Toast Feedback -->
+        <div id="toast" class="absolute top-3 right-3 px-3 py-1.5 rounded-md text-xs font-medium pointer-events-none opacity-0 transition-opacity duration-200"
+             style="background: #1f0d2e; color: #fff;">
+          Copied!
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Controls Inspector -->
+    <aside class="bg-[var(--card)] flex flex-col min-h-0 max-h-[75vh] lg:max-h-[calc(100vh-56px)]">
+      <!-- Tabs -->
+      <div class="grid grid-cols-4 gap-1 p-2 border-b border-[var(--border)] bg-[var(--background)]">
+        <button class="tab-btn py-1.5 text-xs font-medium rounded-md border border-transparent cursor-pointer transition" data-tab="lighting" data-active="true">Lighting</button>
+        <button class="tab-btn py-1.5 text-xs font-medium rounded-md border border-transparent cursor-pointer transition" data-tab="shading">Shading</button>
+        <button class="tab-btn py-1.5 text-xs font-medium rounded-md border border-transparent cursor-pointer transition" data-tab="geometry">3D Berry</button>
+        <button class="tab-btn py-1.5 text-xs font-medium rounded-md border border-transparent cursor-pointer transition" data-tab="lockup">Lockup</button>
+      </div>
+
+      <!-- Scrollable Controls Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 thin-scroll text-xs">
+
+        <!-- TAB 1: LIGHTING -->
+        <div id="tab-lighting" class="tab-panel space-y-4">
+          <div class="flex items-center gap-4 pb-3 border-b border-[var(--border)]">
+            <div class="light-pad shrink-0" id="lightPad" title="Drag to aim key light">
+              <div class="light-pad-h"></div>
+              <div class="light-dot" id="lightDot" style="left: 65%; top: 32%;"></div>
+            </div>
+            <div class="space-y-1.5 flex-1">
+              <div class="font-semibold text-[var(--foreground)]">Key Light Direction</div>
+              <p class="text-[var(--muted-foreground)] leading-snug">Drag the glowing dot on the hemisphere to orbit the primary light around the berry.</p>
+              <div class="font-mono text-[11px] text-[var(--muted-foreground)] pt-0.5" id="lightCoords">Az 32° · El 36°</div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Key Light Intensity</label><span id="val-keyIntensity" class="font-mono tabular-nums">1.15</span></div>
+              <input id="ctrl-keyIntensity" type="range" min="0" max="2" step="0.02" value="1.15" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Light Wrap (Softness)</label><span id="val-lightWrap" class="font-mono tabular-nums">0.38</span></div>
+              <input id="ctrl-lightWrap" type="range" min="0" max="1" step="0.02" value="0.38" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Ambient Fill</label><span id="val-ambient" class="font-mono tabular-nums">0.22</span></div>
+              <input id="ctrl-ambient" type="range" min="0" max="0.8" step="0.02" value="0.22" class="w-full" />
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)] space-y-3">
+              <div class="font-semibold text-[var(--foreground)]">Rim &amp; Studio Reflections</div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Rim / Backlight</label><span id="val-rimIntensity" class="font-mono tabular-nums">0.55</span></div>
+                <input id="ctrl-rimIntensity" type="range" min="0" max="1.6" step="0.02" value="0.55" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Rim Angle</label><span id="val-rimAngle" class="font-mono tabular-nums">-135°</span></div>
+                <input id="ctrl-rimAngle" type="range" min="-180" max="180" step="1" value="-135" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Studio Arc Highlights</label><span id="val-studioArcs" class="font-mono tabular-nums">0.95</span></div>
+                <input id="ctrl-studioArcs" type="range" min="0" max="1.6" step="0.02" value="0.95" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Ground Shadow</label><span id="val-shadowOpacity" class="font-mono tabular-nums">0.35</span></div>
+                <input id="ctrl-shadowOpacity" type="range" min="0" max="1" step="0.02" value="0.35" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SHADING -->
+        <div id="tab-shading" class="tab-panel hidden space-y-4">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-[var(--foreground)] block">Shading Model</label>
+            <select id="ctrl-shaderMode" class="w-full px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs cursor-pointer">
+              <option value="0">Glossy Studio (Concept 1)</option>
+              <option value="1">Layered Banded Cel (Concept 2)</option>
+              <option value="2">Botanical PBR (Waxy Berry)</option>
+              <option value="3">Berry Glass / Translucent</option>
+              <option value="4">Velvet Matte</option>
+            </select>
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Roughness</label><span id="val-roughness" class="font-mono tabular-nums">0.24</span></div>
+              <input id="ctrl-roughness" type="range" min="0.04" max="0.95" step="0.01" value="0.24" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Specular Intensity</label><span id="val-specIntensity" class="font-mono tabular-nums">0.85</span></div>
+              <input id="ctrl-specIntensity" type="range" min="0" max="2" step="0.02" value="0.85" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Fresnel / Waxy Bloom</label><span id="val-fresnelBloom" class="font-mono tabular-nums">0.30</span></div>
+              <input id="ctrl-fresnelBloom" type="range" min="0" max="1.2" step="0.02" value="0.30" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Subsurface Berry Glow</label><span id="val-sss" class="font-mono tabular-nums">0.35</span></div>
+              <input id="ctrl-sss" type="range" min="0" max="1.2" step="0.02" value="0.35" class="w-full" />
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)] space-y-3">
+              <div class="font-semibold text-[var(--foreground)]">Cel / Layered Banding</div>
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Band Levels (0 = Smooth)</label><span id="val-bandSteps" class="font-mono tabular-nums">0</span></div>
+                <input id="ctrl-bandSteps" type="range" min="0" max="7" step="1" value="0" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Band Edge Softness</label><span id="val-bandSoftness" class="font-mono tabular-nums">0.10</span></div>
+                <input id="ctrl-bandSoftness" type="range" min="0.01" max="0.45" step="0.01" value="0.10" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Skin Micro-Texture</label><span id="val-microTex" class="font-mono tabular-nums">0.04</span></div>
+                <input id="ctrl-microTex" type="range" min="0" max="1" step="0.02" value="0.04" class="w-full" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)] space-y-2.5">
+              <div class="font-semibold text-[var(--foreground)]">Berry Color Ramp</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-md border border-[var(--border)] bg-[var(--background)]">
+                  <span class="text-[var(--muted-foreground)]">Shadow</span>
+                  <input id="ctrl-colorShadow" type="color" value="#170629" />
+                </label>
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-md border border-[var(--border)] bg-[var(--background)]">
+                  <span class="text-[var(--muted-foreground)]">Midtone</span>
+                  <input id="ctrl-colorMid" type="color" value="#5a137d" />
+                </label>
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-md border border-[var(--border)] bg-[var(--background)]">
+                  <span class="text-[var(--muted-foreground)]">Berry Lit</span>
+                  <input id="ctrl-colorLit" type="color" value="#c32177" />
+                </label>
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-md border border-[var(--border)] bg-[var(--background)]">
+                  <span class="text-[var(--muted-foreground)]">Highlight</span>
+                  <input id="ctrl-colorHi" type="color" value="#f4a6cf" />
+                </label>
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] col-span-2">
+                  <span class="text-[var(--muted-foreground)]">Rim / Bloom Tint</span>
+                  <input id="ctrl-colorRim" type="color" value="#8f54df" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: GEOMETRY & CALYX -->
+        <div id="tab-geometry" class="tab-panel hidden space-y-4">
+          <div class="space-y-3">
+            <div class="font-semibold text-[var(--foreground)]">5-Pointed Star Calyx</div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Star Size</label><span id="val-calyxSize" class="font-mono tabular-nums">0.34</span></div>
+              <input id="ctrl-calyxSize" type="range" min="0.16" max="0.52" step="0.01" value="0.34" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Carve Depth (3D Indent)</label><span id="val-calyxDepth" class="font-mono tabular-nums">0.12</span></div>
+              <input id="ctrl-calyxDepth" type="range" min="0.01" max="0.26" step="0.005" value="0.12" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Edge Bevel Softness</label><span id="val-calyxBevel" class="font-mono tabular-nums">0.048</span></div>
+              <input id="ctrl-calyxBevel" type="range" min="0.015" max="0.10" step="0.002" value="0.048" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Star Point Ratio</label><span id="val-calyxInner" class="font-mono tabular-nums">0.54</span></div>
+              <input id="ctrl-calyxInner" type="range" min="0.35" max="0.72" step="0.01" value="0.54" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Crown Rim Puff</label><span id="val-calyxLip" class="font-mono tabular-nums">0.022</span></div>
+              <input id="ctrl-calyxLip" type="range" min="0" max="0.06" step="0.002" value="0.022" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Star Twist</label><span id="val-calyxTwist" class="font-mono tabular-nums">4°</span></div>
+              <input id="ctrl-calyxTwist" type="range" min="-72" max="72" step="1" value="4" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Calyx Darkening (AO)</label><span id="val-calyxDark" class="font-mono tabular-nums">0.80</span></div>
+              <input id="ctrl-calyxDark" type="range" min="0" max="1" step="0.02" value="0.80" class="w-full" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)] space-y-3">
+            <div class="font-semibold text-[var(--foreground)]">Sphere &amp; Organic Form</div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Organic Berry Shape</label><span id="val-organic" class="font-mono tabular-nums">0.12</span></div>
+              <input id="ctrl-organic" type="range" min="0" max="1" step="0.02" value="0.12" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Camera Perspective (FOV)</label><span id="val-fov" class="font-mono tabular-nums">26°</span></div>
+              <input id="ctrl-fov" type="range" min="14" max="52" step="1" value="26" class="w-full" />
+            </div>
+
+            <div class="p-2.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] leading-relaxed">
+              Tip: Drag the berry sideways until the star reaches the silhouette edge to see the true 3D recessed geometry, or toggle <strong>Mesh</strong> in the top bar.
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: LOCKUP & WEB PREVIEW -->
+        <div id="tab-lockup" class="tab-panel hidden space-y-4">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-[var(--foreground)] block">Wordmark Typography</label>
+            <select id="ctrl-wordmarkStyle" class="w-full px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs cursor-pointer">
+              <option value="flare">Organic Flare — sculpted botanical stems</option>
+              <option value="editorial">Botanical Serif — high-contrast editorial luxury</option>
+              <option value="caps">Luxury Caps — wide-tracked ARONIA</option>
+              <option value="humanist">Humanist Sans — crisp double-story modern</option>
+              <option value="plump">Plump Display — bold juicy superfood brand</option>
+              <option value="geometric">Original Geometric — monoline baseline</option>
+            </select>
+            <p id="wmStyleNote" class="text-[11px] text-[var(--muted-foreground)] leading-snug pt-0.5">
+              Gently flared botanical stems with a petal-shaped dot on the i.
+            </p>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <label class="font-semibold text-[var(--foreground)] block">Logo Layout</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button class="layout-btn px-2 py-1.5 rounded-md border border-[var(--primary)] bg-[var(--background)] font-medium cursor-pointer" data-layout="horizontal">Horizontal</button>
+              <button class="layout-btn px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] font-medium cursor-pointer" data-layout="stacked">Stacked</button>
+              <button class="layout-btn px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] font-medium cursor-pointer" data-layout="icon">Icon Only</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-md border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+              <div>
+                <div class="font-medium text-[var(--foreground)]">Website Navbar Preview</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Live miniature 3D berry at real header scale</div>
+              </div>
+              <input id="ctrl-webHeader" type="checkbox" class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+            </label>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Berry Scale</label><span id="val-berryScale" class="font-mono tabular-nums">260px</span></div>
+              <input id="ctrl-berryScale" type="range" min="120" max="360" step="10" value="260" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Wordmark Scale</label><span id="val-wmScale" class="font-mono tabular-nums">1.08×</span></div>
+              <input id="ctrl-wmScale" type="range" min="0.72" max="1.40" step="0.02" value="1.08" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Letter Spacing</label><span id="val-wmTrack" class="font-mono tabular-nums">0</span></div>
+              <input id="ctrl-wmTrack" type="range" min="-6" max="16" step="1" value="0" class="w-full" />
+            </div>
+
+            <div id="wmWeightRow" class="space-y-1 hidden">
+              <div class="flex justify-between"><label class="text-[var(--muted-foreground)]">Stroke Weight (Geo only)</label><span id="val-wmWeight" class="font-mono tabular-nums">11.8</span></div>
+              <input id="ctrl-wmWeight" type="range" min="7.5" max="15.5" step="0.2" value="11.8" class="w-full" />
+            </div>
+
+            <label class="flex items-center justify-between gap-2 p-2 rounded-md border border-[var(--border)] bg-[var(--background)]">
+              <span class="text-[var(--muted-foreground)]">Wordmark Color</span>
+              <input id="ctrl-wmColor" type="color" value="#1f0d2e" />
+            </label>
+
+            <button id="btnCopySvg" class="w-full py-1.5 px-3 rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 font-medium transition cursor-pointer">
+              Copy Wordmark SVG
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. State & Presets
+    // =========================================================================
+    const PRESETS = {
+      default: {
+        shaderMode: 0,
+        lightAz: 34, lightEl: 29,
+        keyIntensity: 0.72, lightWrap: 0.34, ambient: 0.14,
+        rimIntensity: 1.25, rimAngle: -114, studioArcs: 0.88, shadowOpacity: 0.36,
+        roughness: 0.16, specIntensity: 1.25, fresnelBloom: 0.52, sss: 0.55,
+        bandSteps: 0, bandSoftness: 0.10, microTex: 0.02,
+        colorShadow: '#0b031a', colorMid: '#4c0d82', colorLit: '#e01b84',
+        colorHi: '#ff9edb', colorRim: '#6285ff',
+        calyxSize: 0.35, calyxDepth: 0.13, calyxBevel: 0.049, calyxInner: 0.52, calyxLip: 0.022,
+        calyxTwist: 5, calyxDark: 0.80, organic: 0.64, fov: 26,
+        bg: 'cream'
+      },
+      glossy: {
+        shaderMode: 0,
+        lightAz: 32, lightEl: 36,
+        keyIntensity: 1.18, lightWrap: 0.40, ambient: 0.20,
+        rimIntensity: 0.58, rimAngle: -135, studioArcs: 0.96, shadowOpacity: 0.32,
+        roughness: 0.22, specIntensity: 0.90, fresnelBloom: 0.26, sss: 0.34,
+        bandSteps: 0, bandSoftness: 0.10, microTex: 0.03,
+        colorShadow: '#160528', colorMid: '#5a137e', colorLit: '#c72279',
+        colorHi: '#f6a8d2', colorRim: '#8d53e0',
+        calyxSize: 0.36, calyxDepth: 0.125, calyxBevel: 0.044, calyxInner: 0.54, calyxLip: 0.020,
+        calyxTwist: 4, calyxDark: 0.80, organic: 0.08, fov: 26,
+        bg: 'cream'
+      },
+      banded: {
+        shaderMode: 1,
+        lightAz: 34, lightEl: 34,
+        keyIntensity: 1.08, lightWrap: 0.45, ambient: 0.24,
+        rimIntensity: 0.42, rimAngle: -140, studioArcs: 0.0, shadowOpacity: 0.24,
+        roughness: 0.52, specIntensity: 0.18, fresnelBloom: 0.22, sss: 0.14,
+        bandSteps: 4, bandSoftness: 0.04, microTex: 0.0,
+        colorShadow: '#1e0b36', colorMid: '#5c185b', colorLit: '#9a2f74',
+        colorHi: '#cb639d', colorRim: '#6d399c',
+        calyxSize: 0.37, calyxDepth: 0.105, calyxBevel: 0.036, calyxInner: 0.55, calyxLip: 0.012,
+        calyxTwist: 6, calyxDark: 0.72, organic: 0.05, fov: 24,
+        bg: 'cream'
+      },
+      botanical: {
+        shaderMode: 2,
+        lightAz: 28, lightEl: 42,
+        keyIntensity: 1.25, lightWrap: 0.22, ambient: 0.18,
+        rimIntensity: 0.48, rimAngle: -130, studioArcs: 0.12, shadowOpacity: 0.42,
+        roughness: 0.34, specIntensity: 0.65, fresnelBloom: 0.78, sss: 0.42,
+        bandSteps: 0, bandSoftness: 0.10, microTex: 0.48,
+        colorShadow: '#0d0418', colorMid: '#2a0f42', colorLit: '#5b1a5e',
+        colorHi: '#a34886', colorRim: '#9997d9',
+        calyxSize: 0.33, calyxDepth: 0.15, calyxBevel: 0.056, calyxInner: 0.50, calyxLip: 0.030,
+        calyxTwist: 4, calyxDark: 0.88, organic: 0.42, fov: 28,
+        bg: 'cream'
+      },
+      glass: {
+        shaderMode: 3,
+        lightAz: 36, lightEl: 38,
+        keyIntensity: 1.35, lightWrap: 0.48, ambient: 0.16,
+        rimIntensity: 0.85, rimAngle: -145, studioArcs: 1.15, shadowOpacity: 0.26,
+        roughness: 0.09, specIntensity: 1.45, fresnelBloom: 0.62, sss: 0.85,
+        bandSteps: 0, bandSoftness: 0.10, microTex: 0.0,
+        colorShadow: '#1c0430', colorMid: '#680f87', colorLit: '#df2385',
+        colorHi: '#ffd0ea', colorRim: '#cf7dff',
+        calyxSize: 0.36, calyxDepth: 0.13, calyxBevel: 0.046, calyxInner: 0.53, calyxLip: 0.024,
+        calyxTwist: 4, calyxDark: 0.68, organic: 0.10, fov: 26,
+        bg: 'white'
+      },
+      velvet: {
+        shaderMode: 4,
+        lightAz: 30, lightEl: 32,
+        keyIntensity: 1.05, lightWrap: 0.58, ambient: 0.28,
+        rimIntensity: 0.62, rimAngle: -135, studioArcs: 0.0, shadowOpacity: 0.28,
+        roughness: 0.78, specIntensity: 0.15, fresnelBloom: 0.58, sss: 0.32,
+        bandSteps: 0, bandSoftness: 0.12, microTex: 0.16,
+        colorShadow: '#1c0a2e', colorMid: '#5a1e6c', colorLit: '#a83c7e',
+        colorHi: '#df8cb9', colorRim: '#c483d4',
+        calyxSize: 0.36, calyxDepth: 0.12, calyxBevel: 0.055, calyxInner: 0.55, calyxLip: 0.018,
+        calyxTwist: 4, calyxDark: 0.78, organic: 0.14, fov: 25,
+        bg: 'cream'
+      },
+      neon: {
+        shaderMode: 0,
+        lightAz: 38, lightEl: 34,
+        keyIntensity: 1.30, lightWrap: 0.34, ambient: 0.14,
+        rimIntensity: 1.25, rimAngle: -125, studioArcs: 1.10, shadowOpacity: 0.55,
+        roughness: 0.16, specIntensity: 1.25, fresnelBloom: 0.52, sss: 0.55,
+        bandSteps: 0, bandSoftness: 0.10, microTex: 0.02,
+        colorShadow: '#0b031a', colorMid: '#4c0d82', colorLit: '#e01b84',
+        colorHi: '#ff9edb', colorRim: '#6285ff',
+        calyxSize: 0.36, calyxDepth: 0.13, calyxBevel: 0.044, calyxInner: 0.53, calyxLip: 0.022,
+        calyxTwist: 4, calyxDark: 0.85, organic: 0.08, fov: 26,
+        bg: 'plum'
+      }
+    };
+
+    const state = {
+      ...PRESETS.default,
+      // Berry orientation (yaw/pitch in radians, default matches logo upper-right-front calyx)
+      yaw: 0.50,
+      pitch: -0.36,
+      targetYaw: 0.50,
+      targetPitch: -0.36,
+      velYaw: 0,
+      velPitch: 0,
+      motion: 'orbit', // orbit | cursor | float | spin
+      wireframe: false,
+      layout: 'horizontal',
+      webHeader: false,
+      berryScale: 260,
+      wordmarkStyle: 'flare',
+      wmScale: 1.08,
+      wmWeight: 11.8,
+      wmTrack: 0,
+      wmColor: '#1f0d2e',
+      customWmColor: false
+    };
+
+    // Bespoke SVG Wordmark Library (zero external fonts, deterministic vector outlines)
+    const WORDMARKS = {
+      flare: {
+        name: 'Organic Flare',
+        note: 'Optima-inspired sculpted botanical stems with gentle terminal flares and a petal-shaped dot on the i.',
+        viewBox: '0 0 398 112',
+        widthFactor: 1.04,
+        svg: `
+          <g data-glyph="0" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 21 46 C 26 38, 35.5 34.5, 46.5 34.5 C 60.5 34.5, 68.5 41.8, 68.5 54.5 C 68.5 66, 68.2 78, 71 91.5 L 57.5 91.5 C 57.2 88.5, 57 85.8, 56.8 83.2 C 51.2 89.8, 43.2 93.2, 34 93.2 C 21.8 93.2, 14.5 85.8, 14.5 75.5 C 14.5 64.2, 24 58.8, 41.5 57.2 L 56.5 55.8 L 56.5 52.8 C 56.5 45.2, 51.8 41.5, 43.8 41.5 C 36.2 41.5, 30.8 45, 27.5 50.2 Z M 56.5 62.5 L 43 63.8 C 32.2 64.8, 27.2 68.8, 27.2 75.2 C 27.2 81.2, 32 85.5, 38.8 85.5 C 46.8 85.5, 53.5 81, 56.5 74 Z"/></g>
+          <g data-glyph="1" data-bx="0"><path fill="currentColor" d="M 88 36.5 L 102.5 36.5 C 101.6 41.5, 101.4 45.5, 101.4 48.5 C 106 39.5, 113.5 34.8, 122.5 34.8 C 125.5 34.8, 128 35.3, 130 36.2 L 127 47.8 C 124.8 46.8, 122.5 46.2, 119.5 46.2 C 110.5 46.2, 103.5 52.2, 101.8 62.8 C 101.5 72, 101.8 82.5, 103.8 91.5 L 87.8 91.5 C 89.8 82.5, 90.2 71, 90.2 57.5 C 90.2 48.5, 89.6 42, 88 36.5 Z"/></g>
+          <g data-glyph="2" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 169 34.5 C 188 34.5, 200.5 46.8, 200.5 63.8 C 200.5 80.8, 188 93.2, 169 93.2 C 150 93.2, 137.5 80.8, 137.5 63.8 C 137.5 46.8, 150 34.5, 169 34.5 Z M 169 41.8 C 157.5 41.8, 151.2 50.5, 151.2 63.8 C 151.2 77.2, 157.5 85.8, 169 85.8 C 180.5 85.8, 186.8 77.2, 186.8 63.8 C 186.8 50.5, 180.5 41.8, 169 41.8 Z"/></g>
+          <g data-glyph="3" data-bx="0"><path fill="currentColor" d="M 215 36.5 L 229.5 36.5 L 229.5 45.8 C 235.2 38.2, 243.5 34.5, 253 34.5 C 266.5 34.5, 274 42.8, 274 56.5 C 274 68, 274.2 80.5, 276.2 91.5 L 260 91.5 C 261.8 82.5, 262 70.5, 262 59.2 C 262 49.2, 257.2 43.8, 248.8 43.8 C 240.2 43.8, 232.8 49.5, 229.5 58.2 C 229.3 70, 229.8 82, 231.5 91.5 L 215.2 91.5 C 217 82, 217.5 70.5, 217.5 57.5 C 217.5 48.5, 216.8 42, 215 36.5 Z"/></g>
+          <g data-glyph="4" data-bx="0"><path fill="currentColor" d="M 292 36.5 L 308 36.5 C 306.4 45.5, 306 54.5, 306 64 C 306 73.5, 306.4 82.5, 308 91.5 L 292 91.5 C 293.6 82.5, 294 73.5, 294 64 C 294 54.5, 293.6 45.5, 292 36.5 Z"/><path fill="currentColor" d="M 300 11.5 C 304.5 14.5, 307 18.2, 307 22 C 307 25.8, 303.8 28.2, 300 28.2 C 296.2 28.2, 293 25.8, 293 22 C 293 18.2, 295.5 14.5, 300 11.5 Z"/></g>
+          <g data-glyph="5" data-bx="309"><path fill="currentColor" fill-rule="evenodd" d="M 21 46 C 26 38, 35.5 34.5, 46.5 34.5 C 60.5 34.5, 68.5 41.8, 68.5 54.5 C 68.5 66, 68.2 78, 71 91.5 L 57.5 91.5 C 57.2 88.5, 57 85.8, 56.8 83.2 C 51.2 89.8, 43.2 93.2, 34 93.2 C 21.8 93.2, 14.5 85.8, 14.5 75.5 C 14.5 64.2, 24 58.8, 41.5 57.2 L 56.5 55.8 L 56.5 52.8 C 56.5 45.2, 51.8 41.5, 43.8 41.5 C 36.2 41.5, 30.8 45, 27.5 50.2 Z M 56.5 62.5 L 43 63.8 C 32.2 64.8, 27.2 68.8, 27.2 75.2 C 27.2 81.2, 32 85.5, 38.8 85.5 C 46.8 85.5, 53.5 81, 56.5 74 Z"/></g>
+        `
+      },
+      editorial: {
+        name: 'Botanical Serif',
+        note: 'High-contrast modern editorial serif (Canela / Didone feel) for an elevated botanical luxury brand.',
+        viewBox: '0 0 400 112',
+        widthFactor: 1.06,
+        svg: `
+          <g data-glyph="0" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 24 47 C 24 41, 31 35, 44 35 C 59 35, 68 42, 68 54 L 68 84 C 68 87.5, 70 88.5, 73 88.5 C 74.5 88.5, 76 87.8, 77 87 L 77.5 89.5 C 74.5 92, 70 93, 66 93 C 60 93, 56.5 89.5, 56 84.5 C 50.5 90.5, 42.5 93.5, 34 93.5 C 22.5 93.5, 15 86.5, 15 76.5 C 15 65.5, 25 60.5, 42 58.5 L 56 56.8 L 56 52 C 56 42.5, 51 38.2, 42 38.2 C 35 38.2, 31.5 41.2, 31.5 44.8 C 31.5 46.8, 32.5 48.5, 32.5 50.5 C 32.5 54, 29.8 56.5, 26.2 56.5 C 22.5 56.5, 20 53.8, 20 50.2 C 20 48.5, 21.5 47.5, 24 47 Z M 56 60.2 L 44 61.8 C 32 63.4, 27.5 68, 27.5 75.5 C 27.5 82.8, 32.5 87.5, 39.5 87.5 C 46.5 87.5, 52.5 83.2, 56 77.5 Z"/></g>
+          <g data-glyph="1" data-bx="0"><path fill="currentColor" d="M 86 41.5 L 104 35.5 L 106 35.5 L 106 50.5 C 110.5 41.5, 117.5 35.5, 125.5 35.5 C 131.2 35.5, 135 39.2, 135 44.2 C 135 48.5, 131.8 51.5, 127.6 51.5 C 124 51.5, 121.8 49.4, 120.5 46.5 C 119.5 44.2, 118.2 43.2, 116.2 43.2 C 112 43.2, 107.8 48.5, 106 56.5 L 106 87.5 L 116 89.2 L 116 91.8 L 86 91.8 L 86 89.2 L 94.5 87.5 L 94.5 45.2 L 86 44 Z"/></g>
+          <g data-glyph="2" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 173 35 C 191.5 35, 204 47.5, 204 64.2 C 204 81, 191.5 93.5, 173 93.5 C 154.5 93.5, 142 81, 142 64.2 C 142 47.5, 154.5 35, 173 35 Z M 173 38.8 C 161.2 38.8, 155.2 49, 155.2 64.2 C 155.2 79.5, 161.2 89.7, 173 89.7 C 184.8 89.7, 190.8 79.5, 190.8 64.2 C 190.8 49, 184.8 38.8, 173 38.8 Z"/></g>
+          <g data-glyph="3" data-bx="0"><path fill="currentColor" d="M 212 41.5 L 230 35.5 L 232 35.5 L 232 47.2 C 237.8 39.5, 245.5 35, 255 35 C 267 35, 273.5 42.5, 273.5 55.5 L 273.5 87.5 L 282 89.2 L 282 91.8 L 254.5 91.8 L 254.5 89.2 L 262 87.5 L 262 56.5 C 262 46, 257.2 41.2, 249.5 41.2 C 242 41.2, 236 45.8, 232 53.5 L 232 87.5 L 240 89.2 L 240 91.8 L 212 91.8 L 212 89.2 L 220.5 87.5 L 220.5 45.2 L 212 44 Z"/></g>
+          <g data-glyph="4" data-bx="0"><path fill="currentColor" d="M 290 41.5 L 308 35.5 L 310 35.5 L 310 87.5 L 318.5 89.2 L 318.5 91.8 L 290 91.8 L 290 89.2 L 298.5 87.5 L 298.5 45.2 L 290 44 Z"/><circle cx="304.2" cy="19.5" r="6.8" fill="currentColor"/></g>
+          <g data-glyph="5" data-bx="312"><path fill="currentColor" fill-rule="evenodd" d="M 24 47 C 24 41, 31 35, 44 35 C 59 35, 68 42, 68 54 L 68 84 C 68 87.5, 70 88.5, 73 88.5 C 74.5 88.5, 76 87.8, 77 87 L 77.5 89.5 C 74.5 92, 70 93, 66 93 C 60 93, 56.5 89.5, 56 84.5 C 50.5 90.5, 42.5 93.5, 34 93.5 C 22.5 93.5, 15 86.5, 15 76.5 C 15 65.5, 25 60.5, 42 58.5 L 56 56.8 L 56 52 C 56 42.5, 51 38.2, 42 38.2 C 35 38.2, 31.5 41.2, 31.5 44.8 C 31.5 46.8, 32.5 48.5, 32.5 50.5 C 32.5 54, 29.8 56.5, 26.2 56.5 C 22.5 56.5, 20 53.8, 20 50.2 C 20 48.5, 21.5 47.5, 24 47 Z M 56 60.2 L 44 61.8 C 32 63.4, 27.5 68, 27.5 75.5 C 27.5 82.8, 32.5 87.5, 39.5 87.5 C 46.5 87.5, 52.5 83.2, 56 77.5 Z"/></g>
+        `
+      },
+      caps: {
+        name: 'Luxury Caps',
+        note: 'Architectural all-caps ARONIA with subtle stroke modulation and refined wide tracking.',
+        viewBox: '0 0 448 112',
+        widthFactor: 1.15,
+        svg: `
+          <g data-glyph="0" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 40 22 L 46.5 22 L 76 92 L 64.5 92 L 56.2 71.5 L 27.2 71.5 L 18.8 92 L 10.5 92 Z M 53.5 64.5 L 42 35.5 L 30.2 64.5 Z"/></g>
+          <g data-glyph="1" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 96 22 L 122 22 C 138.5 22, 148 30.2, 148 42.5 C 148 52.8, 141.5 60, 130.5 62.2 L 151.5 92 L 139.2 92 L 120 63.6 L 106.2 63.6 L 106.2 92 L 96 92 Z M 106.2 29.5 L 106.2 56.2 L 121 56.2 C 131.5 56.2, 137.2 51.2, 137.2 42.8 C 137.2 34.4, 131.5 29.5, 121 29.5 Z"/></g>
+          <g data-glyph="2" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 203 20.5 C 224.5 20.5, 239 36, 239 57 C 239 78, 224.5 93.5, 203 93.5 C 181.5 93.5, 167 78, 167 57 C 167 36, 181.5 20.5, 203 20.5 Z M 203 28.2 C 187.5 28.2, 178 40.2, 178 57 C 178 73.8, 187.5 85.8, 203 85.8 C 218.5 85.8, 228 73.8, 228 57 C 228 40.2, 218.5 28.2, 203 28.2 Z"/></g>
+          <g data-glyph="3" data-bx="0"><path fill="currentColor" d="M 260 22 L 269.5 22 L 309 75.5 L 309 22 L 317.5 22 L 317.5 92 L 308.5 92 L 268.5 38 L 268.5 92 L 260 92 Z"/></g>
+          <g data-glyph="4" data-bx="0"><rect x="342" y="22" width="10.2" height="70" fill="currentColor"/></g>
+          <g data-glyph="5" data-bx="362"><path fill="currentColor" fill-rule="evenodd" d="M 40 22 L 46.5 22 L 76 92 L 64.5 92 L 56.2 71.5 L 27.2 71.5 L 18.8 92 L 10.5 92 Z M 53.5 64.5 L 42 35.5 L 30.2 64.5 Z"/></g>
+        `
+      },
+      humanist: {
+        name: 'Humanist Sans',
+        note: 'Clean contemporary web sans with a double-story a and oval o — crisp and modern without the Android look.',
+        viewBox: '0 0 388 112',
+        widthFactor: 1.02,
+        svg: `
+          <g data-glyph="0" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 18 48.5 C 22.5 39.2, 31.8 34.5, 44.5 34.5 C 59.5 34.5, 67.5 42.2, 67.5 55.2 L 67.5 91.5 L 55.8 91.5 L 55.8 83.2 C 50.5 89.8, 42.8 93, 33.8 93 C 21.8 93, 14.5 85.8, 14.5 75.8 C 14.5 64.8, 23.2 59.2, 40.5 57.6 L 55.5 56.2 L 55.5 54.2 C 55.5 47.2, 50.8 43.5, 43.2 43.5 C 36.2 43.5, 31.2 46.5, 28.8 51.8 Z M 55.5 64.5 L 42.5 65.8 C 32.2 66.8, 27.2 70, 27.2 75.5 C 27.2 80.8, 31.5 84.2, 38.2 84.2 C 46.5 84.2, 53.2 79.8, 55.5 73 Z"/></g>
+          <g data-glyph="1" data-bx="0"><path fill="currentColor" d="M 86 36 L 98 36 L 98 46.5 C 102.5 38.5, 109.5 34.8, 118.2 34.8 C 120.5 34.8, 122.8 35.1, 124.5 35.6 L 122.5 47.2 C 120.8 46.6, 118.8 46.2, 116.5 46.2 C 106.5 46.2, 98.5 52.8, 98.5 64.5 L 98.5 91.5 L 86 91.5 Z"/></g>
+          <g data-glyph="2" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 162 34.5 C 179.8 34.5, 191.5 46.8, 191.5 63.8 C 191.5 80.8, 179.8 93, 162 93 C 144.2 93, 132.5 80.8, 132.5 63.8 C 132.5 46.8, 144.2 34.5, 162 34.5 Z M 162 44.2 C 151.2 44.2, 145 52, 145 63.8 C 145 75.6, 151.2 83.4, 162 83.4 C 172.8 83.4, 179 75.6, 179 63.8 C 179 52, 172.8 44.2, 162 44.2 Z"/></g>
+          <g data-glyph="3" data-bx="0"><path fill="currentColor" d="M 207 36 L 219 36 L 219 45.2 C 224.2 38.2, 232 34.5, 241.8 34.5 C 255.5 34.5, 263.5 43, 263.5 57.5 L 263.5 91.5 L 251 91.5 L 251 60 C 251 50.2, 246.2 44.8, 237.8 44.8 C 228.5 44.8, 219.5 51, 219.5 61.5 L 219.5 91.5 L 207 91.5 Z"/></g>
+          <g data-glyph="4" data-bx="0"><rect x="282" y="36" width="12.5" height="55.5" fill="currentColor"/><rect x="281.5" y="14.5" width="13.5" height="13.5" rx="6.75" fill="currentColor"/></g>
+          <g data-glyph="5" data-bx="298"><path fill="currentColor" fill-rule="evenodd" d="M 18 48.5 C 22.5 39.2, 31.8 34.5, 44.5 34.5 C 59.5 34.5, 67.5 42.2, 67.5 55.2 L 67.5 91.5 L 55.8 91.5 L 55.8 83.2 C 50.5 89.8, 42.8 93, 33.8 93 C 21.8 93, 14.5 85.8, 14.5 75.8 C 14.5 64.8, 23.2 59.2, 40.5 57.6 L 55.5 56.2 L 55.5 54.2 C 55.5 47.2, 50.8 43.5, 43.2 43.5 C 36.2 43.5, 31.2 46.5, 28.8 51.8 Z M 55.5 64.5 L 42.5 65.8 C 32.2 66.8, 27.2 70, 27.2 75.5 C 27.2 80.8, 31.5 84.2, 38.2 84.2 C 46.5 84.2, 53.2 79.8, 55.5 73 Z"/></g>
+        `
+      },
+      plump: {
+        name: 'Plump Display',
+        note: 'Bold, juicy, softly rounded display typography that echoes the plump tactile weight of the 3D berry.',
+        viewBox: '0 0 402 112',
+        widthFactor: 1.05,
+        svg: `
+          <g data-glyph="0" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 17.5 45.2 C 21.8 36.8, 31.8 33.2, 45.5 33.2 C 62.5 33.2, 71 41.2, 71 55.8 L 71 84.5 C 71 89, 67.5 92.2, 63 92.2 C 58.2 92.2, 55.5 89.5, 54.8 85.2 C 49.5 90.8, 41.8 93.8, 33.2 93.8 C 20.2 93.8, 12.8 85.8, 12.8 75 C 12.8 63.5, 22 57.5, 39.8 56.2 L 53.5 55.2 L 53.5 54 C 53.5 48.2, 49.8 45.5, 43.5 45.5 C 38.2 45.5, 34.8 47.4, 32.8 50.6 C 30.8 53.8, 27.2 55.2, 23.2 54.4 C 18.8 53.5, 15.6 49.2, 17.5 45.2 Z M 53.5 66.2 L 42.5 67.2 C 33.8 68, 30.2 70.5, 30.2 74.8 C 30.2 79, 33.5 81.5, 39 81.5 C 46.5 81.5, 52 77.5, 53.5 71.5 Z"/></g>
+          <g data-glyph="1" data-bx="0"><path fill="currentColor" d="M 85 41.5 C 85 36.8, 88.8 34, 93.5 34 C 98 34, 101.2 36.5, 101.8 41.2 C 106 35.8, 111.8 33.2, 118.8 33.2 C 124.2 33.2, 128 36.8, 128 42 C 128 47.2, 124.2 50.8, 118.2 50.8 C 108.5 50.8, 103 55.2, 103 65.5 L 103 84.5 C 103 89.2, 99.2 92.5, 94 92.5 C 88.8 92.5, 85 89.2, 85 84.5 Z"/></g>
+          <g data-glyph="2" data-bx="0"><path fill="currentColor" fill-rule="evenodd" d="M 164 33.2 C 183.5 33.2, 196 46, 196 63.5 C 196 81, 183.5 93.8, 164 93.8 C 144.5 93.8, 132 81, 132 63.5 C 132 46, 144.5 33.2, 164 33.2 Z M 164 49 C 155.5 49, 150.2 54.8, 150.2 63.5 C 150.2 72.2, 155.5 78, 164 78 C 172.5 78, 177.8 72.2, 177.8 63.5 C 177.8 54.8, 172.5 49, 164 49 Z"/></g>
+          <g data-glyph="3" data-bx="0"><path fill="currentColor" d="M 209 41.5 C 209 36.8, 212.8 34, 217.5 34 C 221.8 34, 225 36.2, 225.8 40.5 C 231 35.5, 237.8 33.2, 245.5 33.2 C 260 33.2, 269 42.5, 269 57.8 L 269 84.5 C 269 89.2, 265.2 92.5, 260 92.5 C 254.8 92.5, 251 89.2, 251 84.5 L 251 60.5 C 251 52.8, 247 48.8, 240.2 48.8 C 233 48.8, 227 53.2, 227 61.5 L 227 84.5 C 227 89.2, 223.2 92.5, 218 92.5 C 212.8 92.5, 209 89.2, 209 84.5 Z"/></g>
+          <g data-glyph="4" data-bx="0"><rect x="284" y="34.5" width="18" height="58" rx="9" fill="currentColor"/><circle cx="293" cy="17.5" r="9.8" fill="currentColor"/></g>
+          <g data-glyph="5" data-bx="306"><path fill="currentColor" fill-rule="evenodd" d="M 17.5 45.2 C 21.8 36.8, 31.8 33.2, 45.5 33.2 C 62.5 33.2, 71 41.2, 71 55.8 L 71 84.5 C 71 89, 67.5 92.2, 63 92.2 C 58.2 92.2, 55.5 89.5, 54.8 85.2 C 49.5 90.8, 41.8 93.8, 33.2 93.8 C 20.2 93.8, 12.8 85.8, 12.8 75 C 12.8 63.5, 22 57.5, 39.8 56.2 L 53.5 55.2 L 53.5 54 C 53.5 48.2, 49.8 45.5, 43.5 45.5 C 38.2 45.5, 34.8 47.4, 32.8 50.6 C 30.8 53.8, 27.2 55.2, 23.2 54.4 C 18.8 53.5, 15.6 49.2, 17.5 45.2 Z M 53.5 66.2 L 42.5 67.2 C 33.8 68, 30.2 70.5, 30.2 74.8 C 30.2 79, 33.5 81.5, 39 81.5 C 46.5 81.5, 52 77.5, 53.5 71.5 Z"/></g>
+        `
+      },
+      geometric: {
+        name: 'Original Geometric',
+        note: 'Original monoline single-story geometric wordmark (kept for side-by-side comparison).',
+        viewBox: '0 0 385 112',
+        widthFactor: 1.00,
+        stroked: true,
+        svg: `
+          <g class="wm-geo-strokes" fill="none" stroke="currentColor" stroke-width="11.8" stroke-linecap="butt" stroke-linejoin="round">
+            <g data-glyph="0" data-bx="0"><circle cx="34" cy="64" r="28.1"/><line x1="62.1" y1="30" x2="62.1" y2="98"/></g>
+            <g data-glyph="1" data-bx="0"><line x1="90" y1="30" x2="90" y2="98"/><path d="M 90 62 A 26.2 26.2 0 0 1 116.2 35.8 L 122 35.8"/></g>
+            <g data-glyph="2" data-bx="0"><circle cx="160" cy="64" r="28.1"/></g>
+            <g data-glyph="3" data-bx="0"><line x1="214" y1="30" x2="214" y2="98"/><path d="M 214 61.4 A 25.5 25.5 0 0 1 265 61.4 L 265 98"/></g>
+            <g data-glyph="4" data-bx="0"><line x1="291" y1="30" x2="291" y2="98"/></g>
+            <g data-glyph="5" data-bx="0"><circle cx="346" cy="64" r="28.1"/><line x1="374.1" y1="30" x2="374.1" y2="98"/></g>
+          </g>
+          <g data-glyph="4" data-bx="0"><circle cx="291" cy="12" r="6.8" fill="currentColor"/></g>
+        `
+      }
+    };
+
+    const DEFAULT_POSE = { yaw: 0.50, pitch: -0.36 };
+
+    const BACKDROPS = {
+      cream:    { bg: '#f8f7f3', cls: '',             wm: '#1f0d2e', dark: false },
+      white:    { bg: '#ffffff', cls: '',             wm: '#1f0d2e', dark: false },
+      plum:     { bg: '#13071f', cls: '',             wm: '#f7f3fc', dark: true  },
+      charcoal: { bg: '#16161a', cls: '',             wm: '#f5f4f8', dark: true  },
+      alpha:    { bg: 'transparent', cls: 'checkerboard', wm: '#1f0d2e', dark: false }
+    };
+
+    // =========================================================================
+    // 2. Star-Conforming Polar Sphere Mesh Generator
+    //    Edge-loops follow the exact 5-pointed star contour in the vertex shader,
+    //    eliminating diagonal triangle sawtooth aliasing along the calyx cutout!
+    // =========================================================================
+    function buildStarConformingSphere(nRings, nTheta) {
+      const params = [];
+      for (let j = 0; j <= nRings; j++) {
+        const u = j / nRings;
+        for (let i = 0; i <= nTheta; i++) {
+          const theta = (i / nTheta) * Math.PI * 2.0;
+          params.push(u, theta);
+        }
+      }
+
+      const stride = nTheta + 1;
+      const triIndices = [];
+      const wireIndices = [];
+
+      for (let j = 0; j < nRings; j++) {
+        for (let i = 0; i < nTheta; i++) {
+          const a = j * stride + i;
+          const b = (j + 1) * stride + i;
+          const c = (j + 1) * stride + (i + 1);
+          const d = j * stride + (i + 1);
+
+          // Outward CCW winding: (+drho) x (+dtheta) = +p
+          triIndices.push(a, b, c, a, c, d);
+
+          // Clean quad-topology wireframe (ring loops + meridians)
+          wireIndices.push(a, b, a, d);
+        }
+      }
+
+      return {
+        params: new Float32Array(params),
+        indices: new Uint16Array(triIndices),
+        wireIndices: new Uint16Array(wireIndices),
+        triCount: triIndices.length / 3
+      };
+    }
+
+    // =========================================================================
+    // 3. GLSL Shaders (Shared C-infinity smooth 5-point star + 3D berry math)
+    // =========================================================================
+    const SHARED_BERRY_GLSL = `
+      uniform float uCalyxSize;
+      uniform float uCalyxDepth;
+      uniform float uCalyxBevel;
+      uniform float uCalyxInner;
+      uniform float uCalyxLip;
+      uniform float uCalyxTwist;
+      uniform float uOrganic;
+      uniform float uMicroTex;
+
+      // Smooth 3D value noise for botanical skin micro-dimples & waxy bloom
+      float hash31(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
+
+      float noise3D(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+        float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+        float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+        float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+        float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+        float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+        float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+        float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+        float nx00 = mix(n000, n100, f.x);
+        float nx10 = mix(n010, n110, f.x);
+        float nx01 = mix(n001, n101, f.x);
+        float nx11 = mix(n011, n111, f.x);
+        float nxy0 = mix(nx00, nx10, f.y);
+        float nxy1 = mix(nx01, nx11, f.y);
+        return mix(nxy0, nxy1, f.z);
+      }
+
+      // C-infinity smooth 5-pointed star angular radius R(theta) in radians
+      // Tip at cos(5*theta)=+1 (rOut), valley at cos(5*theta)=-1 (rOut * uCalyxInner)
+      float starRadius(float theta) {
+        float rOut = uCalyxSize;
+        float rIn = uCalyxSize * uCalyxInner;
+        float c5 = clamp(cos(5.0 * theta) * 0.970, -1.0, 1.0);
+        float phi = acos(c5) * 0.2;
+        const float s36 = 0.587785252292; // sin(pi/5)
+        const float pi5 = 0.628318530718; // pi/5
+        return (rOut * rIn * s36) / (rOut * sin(phi) + rIn * sin(pi5 - phi));
+      }
+
+      // Returns vec3(displacedRadius, calyxMask, calyxRim)
+      vec3 evalBerryMetrics(vec3 p, bool includeMicro) {
+        float rho = acos(clamp(p.z, -1.0, 1.0));
+        float frontGate = smoothstep(0.05, 0.45, p.z);
+
+        float xyLen = length(p.xy);
+        float theta = (xyLen > 0.0001) ? (atan(p.y, p.x) - uCalyxTwist) : 0.0;
+
+        // Exact perpendicular arc-length signed distance to the smooth 5-point star
+        float R = uCalyxSize * uCalyxInner;
+        float sd = -R;
+        if (xyLen > 0.0001) {
+          R = starRadius(theta);
+          float R2 = starRadius(theta + 0.002);
+          float dRdTh = (R2 - R) / 0.002;
+          float slopeScale = sqrt(1.0 + (dRdTh * dRdTh) / max(R * R, 0.01));
+          sd = (rho - R) / slopeScale;
+        }
+
+        // Smooth C2 bevel into star cavity (strictly ascending smoothstep for GLSL ES 1.00)
+        float bevel = max(0.014, uCalyxBevel);
+        float cavity = (1.0 - smoothstep(-bevel * 0.85, bevel * 0.85, sd)) * frontGate;
+        float cavitySmooth = cavity * cavity * (3.0 - 2.0 * cavity);
+
+        // Subtle inner basin dome (sculpted botanical calyx floor)
+        float distFrac = clamp(rho / max(0.05, R), 0.0, 1.0);
+        float innerShape = 0.78 + 0.22 * smoothstep(0.0, 0.90, distFrac);
+
+        // Raised fleshy crown rim just outside star boundary
+        float rimWidth = max(0.052, bevel * 1.45);
+        float rimDist = (sd - bevel * 0.95) / rimWidth;
+        float rim = exp(-rimDist * rimDist) * frontGate;
+
+        // Subtle botanical shape: slightly oblate along calyx axis + faint 5-fold berry lobes
+        float equator = 1.0 - p.z * p.z;
+        float lobes = cos(5.0 * theta) * equator * 0.018 * uOrganic;
+        float oblate = -0.042 * p.z * p.z * uOrganic;
+        float asym = (noise3D(p * 2.4 + 1.7) - 0.5) * 0.028 * uOrganic;
+
+        float micro = 0.0;
+        if (includeMicro && uMicroTex > 0.001) {
+          float n1 = noise3D(p * 18.0) * 0.65 + noise3D(p * 38.0) * 0.35;
+          micro = (n1 - 0.5) * 0.0085 * uMicroTex * (1.0 - 0.5 * cavitySmooth);
+        }
+
+        float radius = 1.0 + oblate + lobes + asym - uCalyxDepth * cavitySmooth * innerShape + uCalyxLip * rim + micro;
+        return vec3(radius, cavitySmooth, rim);
+      }
+
+      vec3 berryPos(vec3 p, bool includeMicro) {
+        vec3 m = evalBerryMetrics(p, includeMicro);
+        return p * m.x;
+      }
+    `;
+
+    const VERT_SRC = `
+      precision highp float;
+      attribute vec2 aParam; // x = ring u in [0,1], y = thetaBase in [0, 2*pi]
+
+      uniform mat4 uModel;
+      uniform mat4 uViewProj;
+      uniform float uWirePush;
+
+      ${SHARED_BERRY_GLSL}
+
+      varying vec3 vSpherePos;
+      varying vec3 vWorldPos;
+
+      void main() {
+        float u = aParam.x;
+        float thetaBase = aParam.y;
+
+        // Place concentric mesh edge loops directly along the star's constant-distance bevel contours
+        float R = starRadius(thetaBase);
+        float R2 = starRadius(thetaBase + 0.002);
+        float dRdTh = (R2 - R) / 0.002;
+        float slopeScale = sqrt(1.0 + (dRdTh * dRdTh) / max(R * R, 0.01));
+
+        float bevel = max(0.014, uCalyxBevel);
+        float bIn = min(bevel * 1.15 * slopeScale, R * 0.55);
+        float bOut = min(bevel * 1.85 * slopeScale, 0.45);
+
+        float rho;
+        if (u <= 0.22) {
+          float t = u / 0.22;
+          rho = t * (R - bIn);
+        } else if (u <= 0.52) {
+          float t = (u - 0.22) / 0.30;
+          rho = (R - bIn) + t * (bIn + bOut);
+        } else {
+          float t = (u - 0.52) / 0.48;
+          float tEase = 0.55 * t + 0.45 * t * t;
+          rho = (R + bOut) + (3.14159265 - (R + bOut)) * tEase;
+        }
+
+        float thetaWorld = thetaBase + uCalyxTwist;
+        float sinR = sin(rho);
+        vec3 unitP = vec3(sinR * cos(thetaWorld), sinR * sin(thetaWorld), cos(rho));
+
+        vec3 localPos = berryPos(unitP, false);
+        localPos += unitP * uWirePush;
+        vec4 worldPos = uModel * vec4(localPos, 1.0);
+        vSpherePos = unitP;
+        vWorldPos = worldPos.xyz;
+        gl_Position = uViewProj * worldPos;
+      }
+    `;
+
+    const FRAG_SRC = `
+      precision highp float;
+
+      uniform mat4 uModel;
+      uniform vec3 uCamPos;
+      uniform vec3 uLightDir;
+      uniform vec3 uRimDir;
+
+      uniform int uShaderMode;
+      uniform float uKeyIntensity;
+      uniform float uLightWrap;
+      uniform float uAmbient;
+      uniform float uRimIntensity;
+      uniform float uStudioArcs;
+      uniform float uRoughness;
+      uniform float uSpecIntensity;
+      uniform float uFresnelBloom;
+      uniform float uSSS;
+      uniform float uBandSteps;
+      uniform float uBandSoftness;
+      uniform float uCalyxDark;
+
+      uniform vec3 uColorShadow;
+      uniform vec3 uColorMid;
+      uniform vec3 uColorLit;
+      uniform vec3 uColorHi;
+      uniform vec3 uColorRim;
+
+      ${SHARED_BERRY_GLSL}
+
+      varying vec3 vSpherePos;
+      varying vec3 vWorldPos;
+
+      // Smooth stepped banding helper for Concept 2 cel look
+      float bandQuantize(float x, float steps, float softness) {
+        if (steps < 1.5) return x;
+        float scaled = clamp(x, 0.0, 0.9999) * steps;
+        float idx = floor(scaled);
+        float frac = fract(scaled);
+        float s = clamp(softness * steps, 0.02, 0.49);
+        float edge = smoothstep(0.5 - s, 0.5 + s, frac);
+        return (idx + edge) / steps;
+      }
+
+      // 4-stop berry color gradient
+      vec3 berryRamp(float t) {
+        t = clamp(t, 0.0, 1.0);
+        vec3 c1 = mix(uColorShadow, uColorMid, smoothstep(0.0, 0.40, t));
+        vec3 c2 = mix(c1, uColorLit, smoothstep(0.32, 0.74, t));
+        vec3 c3 = mix(c2, uColorHi, smoothstep(0.68, 1.0, t));
+        return c3;
+      }
+
+      // GGX Microfacet specular distribution
+      float ggxSpec(vec3 N, vec3 V, vec3 L, float rough) {
+        vec3 H = normalize(V + L);
+        float NdotH = max(dot(N, H), 0.0);
+        float NdotL = max(dot(N, L), 0.0);
+        float NdotV = max(dot(N, V), 0.001);
+        float a = rough * rough;
+        float a2 = a * a;
+        float denom = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
+        float D = a2 / (3.14159265 * denom * denom + 0.00001);
+        float F = 0.04 + 0.96 * pow(max(1.0 - max(dot(H, V), 0.0), 0.0001), 5.0);
+        float k = (rough + 1.0) * (rough + 1.0) * 0.125;
+        float Gv = NdotV / (NdotV * (1.0 - k) + k);
+        float Gl = NdotL / (NdotL * (1.0 - k) + k);
+        return (D * F * Gv * Gl) / (4.0 * NdotV * NdotL + 0.001) * NdotL;
+      }
+
+      void main() {
+        vec3 p = normalize(vSpherePos);
+
+        // Build orthonormal tangent frame on the unit sphere
+        vec3 refUp = abs(p.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 T = normalize(cross(refUp, p));
+        vec3 B = cross(p, T);
+
+        // Compute exact pixel-accurate 3D normal from displaced surface
+        float eps = 0.0028;
+        vec3 P0 = berryPos(p, true);
+        vec3 Pt = berryPos(normalize(p + T * eps), true);
+        vec3 Pb = berryPos(normalize(p + B * eps), true);
+        vec3 N_local = normalize(cross(Pt - P0, Pb - P0));
+
+        // Base smooth sphere normal (GLSL ES 1.00 safe transform)
+        vec3 N_smooth = normalize((uModel * vec4(p, 0.0)).xyz);
+        vec3 N = normalize((uModel * vec4(N_local, 0.0)).xyz);
+
+        vec3 metrics = evalBerryMetrics(p, false);
+        float calyxMask = metrics.y;
+        float calyxRim = metrics.z;
+
+        vec3 V = normalize(uCamPos - vWorldPos);
+        vec3 L = normalize(uLightDir);
+        vec3 Lrim = normalize(uRimDir);
+        vec3 H = normalize(V + L);
+
+        float NdotL = dot(N, L);
+        float NdotV = max(dot(N, V), 0.0);
+        float NdotH = max(dot(N, H), 0.0);
+        float oneMinusV = max(1.0 - NdotV, 0.0001);
+        float fresnel = pow(oneMinusV, 3.0);
+        float fresnelSoft = pow(oneMinusV, 1.85);
+
+        // Wrap diffuse response
+        float wrapDiff = clamp((NdotL + uLightWrap) / (1.0 + uLightWrap), 0.0, 1.0);
+        float litVal = clamp(wrapDiff * uKeyIntensity, 0.0, 1.0);
+
+        // Optional cel banding (works in any mode if bandSteps > 0, or automatically strong in mode 1)
+        float effectiveBands = uBandSteps;
+        float bandedLit = (effectiveBands > 0.5)
+          ? bandQuantize(litVal, effectiveBands, uBandSoftness)
+          : litVal;
+
+        vec3 col = vec3(0.0);
+
+        // -------------------------------------------------------------------
+        // MODE 0: Glossy Studio (Concept 1)
+        // -------------------------------------------------------------------
+        if (uShaderMode == 0) {
+          float baseT = clamp(uAmbient * 0.45 + bandedLit * 0.92, 0.0, 1.0);
+          col = berryRamp(baseT);
+
+          // Soft radiant key bloom
+          float broadSpec = pow(max(NdotH, 0.0001), mix(24.0, 5.0, uRoughness)) * (0.42 * uSpecIntensity);
+          float tightSpec = ggxSpec(N, V, L, max(0.08, uRoughness)) * (0.45 * uSpecIntensity);
+          vec3 specColor = mix(uColorHi, vec3(1.0, 0.93, 0.97), 0.55);
+          col += specColor * (broadSpec + tightSpec) * (1.0 - 0.72 * calyxMask);
+
+          // Subsurface berry magenta glow near shadow terminator
+          float termArg = (NdotL - 0.08) / 0.42;
+          float terminator = exp(-termArg * termArg);
+          col += uColorLit * terminator * uSSS * 0.35 * (1.0 - 0.6 * calyxMask);
+
+          // Rim & bottom-left bounce light
+          float rimDot = max(dot(N, Lrim), 0.0);
+          float rimBand = pow(oneMinusV, 2.2) * (0.35 + 0.65 * rimDot);
+          col += uColorRim * rimBand * uRimIntensity * 0.85;
+
+          // Subtle powdery Fresnel edge
+          col = mix(col, mix(uColorRim, uColorHi, 0.35), fresnel * uFresnelBloom * 0.45);
+        }
+
+        // -------------------------------------------------------------------
+        // MODE 1: Layered Banded Cel (Concept 2)
+        // -------------------------------------------------------------------
+        else if (uShaderMode == 1) {
+          float steps = max(effectiveBands, 3.0);
+          float soft = uBandSoftness;
+
+          // Primary directional bands
+          float b1 = bandQuantize(clamp(wrapDiff * uKeyIntensity, 0.0, 1.0), steps, soft);
+
+          // Secondary offset overlapping crescent arc (gives Concept 2's layered sweeping arcs!)
+          vec3 L_arc = normalize(vec3(L.x - 0.62, L.y + 0.38, L.z + 0.25));
+          float d2 = clamp((dot(N_smooth, L_arc) + 0.32) / 1.32, 0.0, 1.0);
+          float arc2 = smoothstep(0.56 - soft, 0.56 + soft, d2);
+
+          // Lower-left sweeping crescent shadow/rim overlap
+          vec3 L_arc3 = normalize(vec3(-L.x * 0.7 - 0.35, -L.y * 0.6 - 0.2, 0.45));
+          float d3 = clamp((dot(N_smooth, L_arc3) + 0.25) / 1.25, 0.0, 1.0);
+          float arc3 = smoothstep(0.62 - soft, 0.62 + soft, d3);
+
+          // Combine overlapping tonal layers
+          float layered = clamp(uAmbient * 0.45 + b1 * 0.72 + arc2 * 0.22 - arc3 * 0.14, 0.0, 1.0);
+          col = berryRamp(layered);
+
+          // Crisp overlapping translucent highlight veil from secondary arc
+          float outerRim = smoothstep(0.55 - soft, 0.55 + soft, 1.0 - NdotV);
+          col = mix(col, mix(uColorShadow, uColorRim, 0.42), outerRim * 0.28 * (0.4 + 0.6 * uRimIntensity));
+
+          // Soft graphic specular disc
+          float celSpec = smoothstep(0.88 - uRoughness * 0.2, 0.92 - uRoughness * 0.15, NdotH);
+          col += uColorHi * celSpec * uSpecIntensity * 0.28 * (1.0 - 0.8 * calyxMask);
+        }
+
+        // -------------------------------------------------------------------
+        // MODE 2: Botanical PBR (Waxy Chokeberry with Epicuticular Bloom)
+        // -------------------------------------------------------------------
+        else if (uShaderMode == 2) {
+          float diff = clamp(max(NdotL, 0.0) * uKeyIntensity, 0.0, 1.0);
+          float baseT = clamp(uAmbient * 0.35 + bandedLit * 0.88, 0.0, 1.0);
+          vec3 albedo = berryRamp(baseT);
+
+          // Organic skin patchiness
+          float skinPatch = noise3D(p * 6.5) * 0.6 + noise3D(p * 15.0) * 0.4;
+          float roughLocal = clamp(uRoughness + (skinPatch - 0.5) * 0.14 * uMicroTex, 0.08, 0.92);
+
+          // Physically inspired GGX highlight
+          float spec = ggxSpec(N, V, L, roughLocal) * uSpecIntensity * 0.95;
+          vec3 specCol = mix(vec3(0.96, 0.90, 1.0), uColorHi, 0.25);
+
+          // Characteristic powdery bluish-lavender waxy "bloom" on real aronia berries
+          float bloomNoise = 0.72 + 0.28 * noise3D(p * 8.5 + vec3(2.1, 0.7, 4.3));
+          float bloom = fresnelSoft * uFresnelBloom * bloomNoise * (1.0 - 0.55 * calyxMask);
+          vec3 bloomTint = mix(uColorRim, vec3(0.76, 0.78, 0.95), 0.45);
+
+          // Warm ruby subsurface scatter
+          float backArg = clamp(dot(-V, L) * 0.5 + 0.5, 0.0001, 1.0);
+          float sssBell = (NdotL - 0.05) / 0.35;
+          float sssTerm = (backArg * backArg) * fresnelSoft + exp(-sssBell * sssBell) * 0.5;
+          vec3 sssCol = vec3(0.68, 0.09, 0.32) * sssTerm * uSSS * 0.65;
+
+          float rimDot = max(dot(N, Lrim), 0.0);
+          vec3 rimCol = uColorRim * pow(oneMinusV, 2.5) * (0.25 + 0.75 * rimDot) * uRimIntensity * 0.75;
+
+          col = albedo * (0.28 + 0.72 * diff + uAmbient * 0.5) + sssCol + rimCol + specCol * spec * (1.0 - 0.7 * calyxMask);
+          col = mix(col, bloomTint, clamp(bloom * 0.58, 0.0, 0.68));
+        }
+
+        // -------------------------------------------------------------------
+        // MODE 3: Berry Glass / Translucent Gem
+        // -------------------------------------------------------------------
+        else if (uShaderMode == 3) {
+          // Beer-Lambert depth absorption: darker near edges, luminous berry core
+          float thickness = pow(max(NdotV, 0.0001), 0.75);
+          vec3 absorption = mix(uColorShadow, uColorMid, thickness);
+
+          // Internal backlit caustic glow opposite the key light
+          float backGlow = pow(clamp(-NdotL * 0.65 + 0.45, 0.0001, 1.0), 1.8) * (0.35 + 0.65 * thickness);
+          vec3 internal = mix(uColorLit, uColorHi, backGlow) * (backGlow * uSSS * 1.15 + bandedLit * 0.55);
+
+          // Sharp dual Fresnel & glass specular
+          float spec1 = ggxSpec(N, V, L, max(0.04, uRoughness)) * uSpecIntensity * 1.35;
+          vec3 H2 = normalize(V + Lrim);
+          float spec2 = pow(max(dot(N, H2), 0.0001), 42.0) * uRimIntensity * 0.65;
+
+          float rimGlass = pow(oneMinusV, 2.6);
+          col = absorption * (0.4 + uAmbient * 0.7) + internal * 0.92;
+          col += mix(uColorHi, vec3(1.0), 0.75) * spec1 * (1.0 - 0.65 * calyxMask);
+          col += mix(uColorRim, uColorHi, 0.5) * (rimGlass * (0.55 + uFresnelBloom * 0.85) + spec2);
+        }
+
+        // -------------------------------------------------------------------
+        // MODE 4: Velvet Matte
+        // -------------------------------------------------------------------
+        else {
+          float baseT = clamp(uAmbient * 0.52 + bandedLit * 0.85, 0.0, 1.0);
+          col = berryRamp(baseT);
+
+          // Soft Charlie/velvet sheen along grazing angles
+          float velvetSheen = pow(oneMinusV, 2.1) * (0.45 + 0.55 * clamp(NdotL * 0.5 + 0.5, 0.0, 1.0));
+          col += mix(uColorRim, uColorHi, 0.48) * velvetSheen * (0.45 + uFresnelBloom * 0.65);
+
+          // Very soft broad diffuse lift
+          float softSpec = pow(max(NdotH, 0.0001), 6.0) * uSpecIntensity * 0.22;
+          col += uColorHi * softSpec * (1.0 - 0.7 * calyxMask);
+
+          float rimDot = max(dot(N, Lrim), 0.0);
+          col += uColorRim * pow(oneMinusV, 2.4) * rimDot * uRimIntensity * 0.5;
+        }
+
+        // -------------------------------------------------------------------
+        // Curved Studio Softbox Reflection Arcs (Signature Concept 1 Look!)
+        // -------------------------------------------------------------------
+        if (uStudioArcs > 0.005) {
+          vec3 R = reflect(-V, mix(N, N_smooth, 0.45));
+          // Build light-oriented reflection basis (pole-safe)
+          vec3 lUp = abs(L.y) < 0.96 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+          vec3 lRight = normalize(cross(lUp, L));
+          vec3 lOrthoUp = cross(L, lRight);
+
+          // Arc 1: Upper-left sweeping glossy highlight strip (Concept 1 top-left curve)
+          vec3 arc1Dir = normalize(-lRight * 0.52 + lOrthoUp * 0.62 + vec3(0.0, 0.0, 0.58));
+          float ring1 = abs(dot(N_smooth, V) - 0.52);
+          float along1 = dot(N_smooth, arc1Dir);
+          float arc1 = (1.0 - smoothstep(0.025, 0.11, ring1)) * smoothstep(0.50, 0.74, along1);
+          float rGlide1 = smoothstep(0.55, 0.85, dot(R, normalize(vec3(-0.55, 0.68, 0.48))));
+          float glossArc1 = clamp(arc1 * 0.75 + rGlide1 * arc1 * 0.45, 0.0, 1.0);
+
+          // Arc 2: Lower-right curved accent highlight strip (Concept 1 bottom-right curve)
+          vec3 arc2Dir = normalize(lRight * 0.58 - lOrthoUp * 0.54 + vec3(0.0, 0.0, 0.60));
+          float ring2 = abs(dot(N_smooth, V) - 0.44);
+          float along2 = dot(N_smooth, arc2Dir);
+          float arc2 = (1.0 - smoothstep(0.018, 0.075, ring2)) * smoothstep(0.56, 0.80, along2);
+
+          vec3 arcCol1 = mix(uColorHi, vec3(0.95, 0.78, 1.0), 0.38);
+          vec3 arcCol2 = mix(uColorRim, vec3(0.84, 0.72, 1.0), 0.55);
+
+          float maskOutCalyx = 1.0 - 0.92 * calyxMask;
+          col += arcCol1 * glossArc1 * 0.48 * uStudioArcs * maskOutCalyx;
+          col += arcCol2 * arc2 * 0.42 * uStudioArcs * maskOutCalyx;
+        }
+
+        // -------------------------------------------------------------------
+        // Sculpted 5-Pointed Star Calyx Shading & Cavity AO
+        // -------------------------------------------------------------------
+        // Catchlight along the raised calyx crown rim
+        float rimCatch = calyxRim * max(NdotL, 0.0) * 0.22 * uKeyIntensity;
+        col += uColorHi * rimCatch * (1.0 - calyxMask);
+
+        // Deep plum recessed star cavity with real 3D wall directional lighting
+        float wallLit = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
+        vec3 calyxBase = mix(uColorShadow * 0.78, uColorMid * 0.82, wallLit * 0.72 + 0.12);
+        // Subtle inner highlight on the star floor (like Concept 1's delicate inner star sheen)
+        float innerSheen = pow(max(dot(N, H), 0.0001), 10.0) * 0.16 * uSpecIntensity;
+        calyxBase += mix(uColorMid, uColorHi, 0.45) * innerSheen;
+
+        float cavityDarken = mix(1.0, 0.36 + 0.50 * wallLit, uCalyxDark);
+        col = mix(col, calyxBase * cavityDarken + uColorShadow * 0.18, calyxMask * (0.55 + 0.45 * uCalyxDark));
+
+        // Subtle silhouette edge darkening for crisp logo definition on light backgrounds
+        float edgeDef = smoothstep(0.0, 0.24, NdotV);
+        col = mix(uColorShadow * 0.75 + col * 0.35, col, mix(0.65, 1.0, edgeDef));
+
+        // Gentle filmic highlight rolloff so vivid pinks stay lush without harsh clipping
+        col = col / (1.0 + col * 0.18);
+        col = clamp(col, 0.0, 1.0);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const WIRE_FRAG_SRC = `
+      precision mediump float;
+      void main() {
+        gl_FragColor = vec4(1.0, 0.85, 0.98, 0.38);
+      }
+    `;
+
+    // =========================================================================
+    // 4. Matrix & Color Utilities
+    // =========================================================================
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    }
+
+    function mat4Perspective(fovDeg, aspect, near, far) {
+      const f = 1.0 / Math.tan((fovDeg * Math.PI / 180) * 0.5);
+      const nf = 1.0 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
+    }
+
+    function mat4Multiply(a, b) {
+      const out = new Float32Array(16);
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          out[j * 4 + i] =
+            a[0 * 4 + i] * b[j * 4 + 0] +
+            a[1 * 4 + i] * b[j * 4 + 1] +
+            a[2 * 4 + i] * b[j * 4 + 2] +
+            a[3 * 4 + i] * b[j * 4 + 3];
+        }
+      }
+      return out;
+    }
+
+    function mat4RotYX(yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cx = Math.cos(pitch), sx = Math.sin(pitch);
+      // Column-major Ry * Rx
+      return new Float32Array([
+        cy,       0,     -sy,     0,
+        sy * sx,  cx,    cy * sx, 0,
+        sy * cx,  -sx,   cy * cx, 0,
+        0,        0,     0,       1
+      ]);
+    }
+
+    function mat4TranslateZ(z) {
+      return new Float32Array([
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, z, 1
+      ]);
+    }
+
+    // =========================================================================
+    // 5. WebGL Context Setup (Supports both main stage + optional mini navbar)
+    // =========================================================================
+    function createRenderer(canvas, hiMesh, wireMesh) {
+      const gl = canvas.getContext('webgl', {
+        antialias: true,
+        alpha: true,
+        premultipliedAlpha: true,
+        preserveDrawingBuffer: true
+      });
+      if (!gl) return null;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error('Shader error:', gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+
+      function link(vsSrc, fsSrc) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error('Program error:', gl.getProgramInfoLog(prog));
+          return null;
+        }
+        return prog;
+      }
+
+      const mainProg = link(VERT_SRC, FRAG_SRC);
+      const wireProg = link(VERT_SRC, WIRE_FRAG_SRC);
+
+      // Hi-res star-conforming polar sphere buffers
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, hiMesh.params, gl.STATIC_DRAW);
+
+      const ibo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, hiMesh.indices, gl.STATIC_DRAW);
+
+      // Clean star-aligned quad wireframe buffers
+      const wireVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, wireVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, wireMesh.params, gl.STATIC_DRAW);
+
+      const wireIbo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wireIbo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wireMesh.wireIndices, gl.STATIC_DRAW);
+
+      const uniformNames = [
+        'uModel', 'uViewProj', 'uCamPos', 'uLightDir', 'uRimDir', 'uWirePush',
+        'uShaderMode', 'uKeyIntensity', 'uLightWrap', 'uAmbient', 'uRimIntensity',
+        'uStudioArcs', 'uRoughness', 'uSpecIntensity', 'uFresnelBloom', 'uSSS',
+        'uBandSteps', 'uBandSoftness', 'uCalyxDark',
+        'uColorShadow', 'uColorMid', 'uColorLit', 'uColorHi', 'uColorRim',
+        'uCalyxSize', 'uCalyxDepth', 'uCalyxBevel', 'uCalyxInner', 'uCalyxLip',
+        'uCalyxTwist', 'uOrganic', 'uMicroTex'
+      ];
+      const loc = {};
+      for (const name of uniformNames) loc[name] = gl.getUniformLocation(mainProg, name);
+
+      const wireLoc = {
+        uModel: gl.getUniformLocation(wireProg, 'uModel'),
+        uViewProj: gl.getUniformLocation(wireProg, 'uViewProj'),
+        uWirePush: gl.getUniformLocation(wireProg, 'uWirePush'),
+        uCalyxSize: gl.getUniformLocation(wireProg, 'uCalyxSize'),
+        uCalyxDepth: gl.getUniformLocation(wireProg, 'uCalyxDepth'),
+        uCalyxBevel: gl.getUniformLocation(wireProg, 'uCalyxBevel'),
+        uCalyxInner: gl.getUniformLocation(wireProg, 'uCalyxInner'),
+        uCalyxLip: gl.getUniformLocation(wireProg, 'uCalyxLip'),
+        uCalyxTwist: gl.getUniformLocation(wireProg, 'uCalyxTwist'),
+        uOrganic: gl.getUniformLocation(wireProg, 'uOrganic'),
+        uMicroTex: gl.getUniformLocation(wireProg, 'uMicroTex')
+      };
+
+      const aParamMain = gl.getAttribLocation(mainProg, 'aParam');
+      const aParamWire = gl.getAttribLocation(wireProg, 'aParam');
+
+      function draw(allowWireframe) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+
+        // Compute camera distance from FOV so berry fills ~84% of canvas nicely
+        const fovRad = state.fov * Math.PI / 180;
+        const camDist = 1.24 / Math.sin(fovRad * 0.5);
+        const proj = mat4Perspective(state.fov, w / h, 0.1, 100.0);
+        const view = mat4TranslateZ(-camDist);
+        const viewProj = mat4Multiply(proj, view);
+        const model = mat4RotYX(state.yaw, state.pitch);
+
+        // Key light direction from azimuth & elevation
+        const az = state.lightAz * Math.PI / 180;
+        const el = state.lightEl * Math.PI / 180;
+        const lx = Math.cos(el) * Math.sin(az);
+        const ly = Math.sin(el);
+        const lz = Math.cos(el) * Math.cos(az);
+
+        // Rim light direction
+        const ra = state.rimAngle * Math.PI / 180;
+        const rx = Math.sin(ra);
+        const ry = -0.35;
+        const rz = Math.cos(ra) * 0.45 - 0.35;
+
+        const twistRad = state.calyxTwist * Math.PI / 180;
+
+        gl.useProgram(mainProg);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.enableVertexAttribArray(aParamMain);
+        gl.vertexAttribPointer(aParamMain, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+
+        gl.uniformMatrix4fv(loc.uModel, false, model);
+        gl.uniformMatrix4fv(loc.uViewProj, false, viewProj);
+        gl.uniform3f(loc.uCamPos, 0, 0, camDist);
+        gl.uniform3f(loc.uLightDir, lx, ly, lz);
+        gl.uniform3f(loc.uRimDir, rx, ry, rz);
+        gl.uniform1f(loc.uWirePush, 0.0);
+
+        gl.uniform1i(loc.uShaderMode, state.shaderMode);
+        gl.uniform1f(loc.uKeyIntensity, state.keyIntensity);
+        gl.uniform1f(loc.uLightWrap, state.lightWrap);
+        gl.uniform1f(loc.uAmbient, state.ambient);
+        gl.uniform1f(loc.uRimIntensity, state.rimIntensity);
+        gl.uniform1f(loc.uStudioArcs, state.studioArcs);
+        gl.uniform1f(loc.uRoughness, state.roughness);
+        gl.uniform1f(loc.uSpecIntensity, state.specIntensity);
+        gl.uniform1f(loc.uFresnelBloom, state.fresnelBloom);
+        gl.uniform1f(loc.uSSS, state.sss);
+        gl.uniform1f(loc.uBandSteps, state.bandSteps);
+        gl.uniform1f(loc.uBandSoftness, state.bandSoftness);
+        gl.uniform1f(loc.uCalyxDark, state.calyxDark);
+
+        gl.uniform3fv(loc.uColorShadow, hexToRgb(state.colorShadow));
+        gl.uniform3fv(loc.uColorMid, hexToRgb(state.colorMid));
+        gl.uniform3fv(loc.uColorLit, hexToRgb(state.colorLit));
+        gl.uniform3fv(loc.uColorHi, hexToRgb(state.colorHi));
+        gl.uniform3fv(loc.uColorRim, hexToRgb(state.colorRim));
+
+        gl.uniform1f(loc.uCalyxSize, state.calyxSize);
+        gl.uniform1f(loc.uCalyxDepth, state.calyxDepth);
+        gl.uniform1f(loc.uCalyxBevel, state.calyxBevel);
+        gl.uniform1f(loc.uCalyxInner, state.calyxInner);
+        gl.uniform1f(loc.uCalyxLip, state.calyxLip);
+        gl.uniform1f(loc.uCalyxTwist, twistRad);
+        gl.uniform1f(loc.uOrganic, state.organic);
+        gl.uniform1f(loc.uMicroTex, state.microTex);
+
+        gl.drawElements(gl.TRIANGLES, hiMesh.indices.length, gl.UNSIGNED_SHORT, 0);
+
+        // Optional 3D Wireframe Overlay
+        if (allowWireframe && state.wireframe) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(wireProg);
+          gl.bindBuffer(gl.ARRAY_BUFFER, wireVbo);
+          gl.enableVertexAttribArray(aParamWire);
+          gl.vertexAttribPointer(aParamWire, 2, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wireIbo);
+
+          gl.uniformMatrix4fv(wireLoc.uModel, false, model);
+          gl.uniformMatrix4fv(wireLoc.uViewProj, false, viewProj);
+          gl.uniform1f(wireLoc.uWirePush, 0.004);
+          gl.uniform1f(wireLoc.uCalyxSize, state.calyxSize);
+          gl.uniform1f(wireLoc.uCalyxDepth, state.calyxDepth);
+          gl.uniform1f(wireLoc.uCalyxBevel, state.calyxBevel);
+          gl.uniform1f(wireLoc.uCalyxInner, state.calyxInner);
+          gl.uniform1f(wireLoc.uCalyxLip, state.calyxLip);
+          gl.uniform1f(wireLoc.uCalyxTwist, twistRad);
+          gl.uniform1f(wireLoc.uOrganic, state.organic);
+          gl.uniform1f(wireLoc.uMicroTex, 0.0);
+
+          gl.drawElements(gl.LINES, wireMesh.wireIndices.length, gl.UNSIGNED_SHORT, 0);
+          gl.disable(gl.BLEND);
+        }
+      }
+
+      return { gl, draw };
+    }
+
+    // Build shared star-conforming polar sphere meshes once
+    const hiMesh = buildStarConformingSphere(96, 160);  // 30,720 triangles, 15,617 vertices
+    const wireMesh = buildStarConformingSphere(30, 50); // Clean star-aligned quad wireframe
+
+    const glCanvas = document.getElementById('glCanvas');
+    const miniCanvas = document.getElementById('miniCanvas');
+    const mainRenderer = createRenderer(glCanvas, hiMesh, wireMesh);
+    const miniRenderer = createRenderer(miniCanvas, hiMesh, wireMesh);
+
+    if (!mainRenderer) {
+      document.getElementById('hudInfo').textContent = 'WebGL unavailable';
+      return;
+    }
+
+    // =========================================================================
+    // 6. UI Binding & Sync
+    // =========================================================================
+    const stageWrapper = document.getElementById('stageWrapper');
+    const groundShadow = document.getElementById('groundShadow');
+    const lightPad = document.getElementById('lightPad');
+    const lightDot = document.getElementById('lightDot');
+    const lightCoords = document.getElementById('lightCoords');
+    const lockupContainer = document.getElementById('lockupContainer');
+    const berryBox = document.getElementById('berryBox');
+    const wordmarkBox = document.getElementById('wordmarkBox');
+    const mainWordmark = document.getElementById('mainWordmark');
+    const miniWordmark = document.getElementById('miniWordmark');
+    const wmStyleNote = document.getElementById('wmStyleNote');
+    const wmWeightRow = document.getElementById('wmWeightRow');
+    const webHeaderMock = document.getElementById('webHeaderMock');
+    const mockNavLinks = document.getElementById('mockNavLinks');
+    const toast = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+    }
+
+    const sliderBindings = [
+      { id: 'keyIntensity', fmt: v => v.toFixed(2) },
+      { id: 'lightWrap', fmt: v => v.toFixed(2) },
+      { id: 'ambient', fmt: v => v.toFixed(2) },
+      { id: 'rimIntensity', fmt: v => v.toFixed(2) },
+      { id: 'rimAngle', fmt: v => Math.round(v) + '°' },
+      { id: 'studioArcs', fmt: v => v.toFixed(2) },
+      { id: 'shadowOpacity', fmt: v => v.toFixed(2) },
+      { id: 'roughness', fmt: v => v.toFixed(2) },
+      { id: 'specIntensity', fmt: v => v.toFixed(2) },
+      { id: 'fresnelBloom', fmt: v => v.toFixed(2) },
+      { id: 'sss', fmt: v => v.toFixed(2) },
+      { id: 'bandSteps', fmt: v => Math.round(v) === 0 ? '0 (Smooth)' : String(Math.round(v)) },
+      { id: 'bandSoftness', fmt: v => v.toFixed(2) },
+      { id: 'microTex', fmt: v => v.toFixed(2) },
+      { id: 'calyxSize', fmt: v => v.toFixed(2) },
+      { id: 'calyxDepth', fmt: v => v.toFixed(3) },
+      { id: 'calyxBevel', fmt: v => v.toFixed(3) },
+      { id: 'calyxInner', fmt: v => v.toFixed(2) },
+      { id: 'calyxLip', fmt: v => v.toFixed(3) },
+      { id: 'calyxTwist', fmt: v => Math.round(v) + '°' },
+      { id: 'calyxDark', fmt: v => v.toFixed(2) },
+      { id: 'organic', fmt: v => v.toFixed(2) },
+      { id: 'fov', fmt: v => Math.round(v) + '°' },
+      { id: 'berryScale', fmt: v => Math.round(v) + 'px' },
+      { id: 'wmScale', fmt: v => v.toFixed(2) + '×' },
+      { id: 'wmWeight', fmt: v => v.toFixed(1) },
+      { id: 'wmTrack', fmt: v => String(Math.round(v)) }
+    ];
+
+    const colorIds = ['colorShadow', 'colorMid', 'colorLit', 'colorHi', 'colorRim', 'wmColor'];
+
+    function syncControlsFromState() {
+      for (const s of sliderBindings) {
+        const el = document.getElementById('ctrl-' + s.id);
+        const valEl = document.getElementById('val-' + s.id);
+        if (el) el.value = state[s.id];
+        if (valEl) valEl.textContent = s.fmt(Number(state[s.id]));
+      }
+      for (const cid of colorIds) {
+        const el = document.getElementById('ctrl-' + cid);
+        if (el) el.value = state[cid];
+      }
+      document.getElementById('ctrl-shaderMode').value = String(state.shaderMode);
+      document.getElementById('ctrl-wordmarkStyle').value = state.wordmarkStyle;
+      updateLightPadVisual();
+      updateShadowStyle();
+      renderWordmark();
+      applyBackdrop(state.bg, false);
+    }
+
+    for (const s of sliderBindings) {
+      const el = document.getElementById('ctrl-' + s.id);
+      if (!el) continue;
+      el.addEventListener('input', () => {
+        state[s.id] = parseFloat(el.value);
+        const valEl = document.getElementById('val-' + s.id);
+        if (valEl) valEl.textContent = s.fmt(state[s.id]);
+        if (s.id === 'shadowOpacity') updateShadowStyle();
+        if (s.id === 'berryScale' || s.id === 'wmScale' || s.id === 'wmWeight' || s.id === 'wmTrack') updateWordmarkStyle();
+      });
+    }
+
+    for (const cid of colorIds) {
+      const el = document.getElementById('ctrl-' + cid);
+      if (!el) continue;
+      el.addEventListener('input', () => {
+        state[cid] = el.value;
+        if (cid === 'wmColor') {
+          state.customWmColor = true;
+          updateWordmarkStyle();
+        }
+      });
+    }
+
+    document.getElementById('ctrl-shaderMode').addEventListener('change', (e) => {
+      state.shaderMode = parseInt(e.target.value, 10);
+      if (state.shaderMode === 1 && state.bandSteps === 0) {
+        state.bandSteps = 4;
+        syncControlsFromState();
+      }
+    });
+
+    function setWordmarkStyle(styleKey) {
+      if (!WORDMARKS[styleKey]) return;
+      state.wordmarkStyle = styleKey;
+      document.getElementById('ctrl-wordmarkStyle').value = styleKey;
+      document.querySelectorAll('.font-btn').forEach(b => {
+        b.dataset.active = String(b.dataset.font === styleKey);
+      });
+      renderWordmark();
+    }
+
+    document.getElementById('ctrl-wordmarkStyle').addEventListener('change', (e) => {
+      setWordmarkStyle(e.target.value);
+    });
+
+    document.querySelectorAll('.font-btn').forEach(btn => {
+      btn.addEventListener('click', () => setWordmarkStyle(btn.dataset.font));
+    });
+
+    function renderWordmark() {
+      const wm = WORDMARKS[state.wordmarkStyle] || WORDMARKS.flare;
+      mainWordmark.setAttribute('viewBox', wm.viewBox);
+      mainWordmark.innerHTML = wm.svg;
+      miniWordmark.setAttribute('viewBox', wm.viewBox);
+      miniWordmark.innerHTML = wm.svg;
+      if (wmStyleNote) wmStyleNote.textContent = wm.note;
+      if (wmWeightRow) wmWeightRow.classList.toggle('hidden', !wm.stroked);
+      updateWordmarkStyle();
+    }
+
+    function updateLightPadVisual() {
+      const az = state.lightAz * Math.PI / 180;
+      const el = state.lightEl * Math.PI / 180;
+      const nx = Math.cos(el) * Math.sin(az);
+      const ny = Math.sin(el);
+      const px = 50 + nx * 42;
+      const py = 50 - ny * 42;
+      lightDot.style.left = px + '%';
+      lightDot.style.top = py + '%';
+      lightCoords.textContent = `Az ${Math.round(state.lightAz)}° · El ${Math.round(state.lightEl)}°`;
+      updateShadowStyle();
+    }
+
+    function updateShadowStyle() {
+      const azRad = state.lightAz * Math.PI / 180;
+      const offsetX = -Math.sin(azRad) * 16;
+      groundShadow.style.opacity = String(state.shadowOpacity);
+      groundShadow.style.transform = `translateX(${offsetX.toFixed(1)}px)`;
+    }
+
+    function updateWordmarkStyle() {
+      const wm = WORDMARKS[state.wordmarkStyle] || WORDMARKS.flare;
+      berryBox.style.width = state.berryScale + 'px';
+      berryBox.style.height = state.berryScale + 'px';
+
+      const wmWidth = Math.round(state.berryScale * wm.widthFactor * state.wmScale);
+      mainWordmark.style.width = wmWidth + 'px';
+      mainWordmark.style.color = state.wmColor;
+      miniWordmark.style.color = state.wmColor;
+
+      const t = state.wmTrack;
+      for (const svgEl of [mainWordmark, miniWordmark]) {
+        const strokeGroup = svgEl.querySelector('.wm-geo-strokes');
+        if (strokeGroup) strokeGroup.setAttribute('stroke-width', String(state.wmWeight));
+        svgEl.querySelectorAll('[data-glyph]').forEach(g => {
+          const idx = parseInt(g.getAttribute('data-glyph'), 10);
+          const bx = parseFloat(g.getAttribute('data-bx') || '0');
+          const dx = bx + (idx - 2.5) * t;
+          g.setAttribute('transform', `translate(${dx}, 0)`);
+        });
+      }
+    }
+
+    function applyBackdrop(key, resetCustomColor = true) {
+      const info = BACKDROPS[key] || BACKDROPS.cream;
+      state.bg = key;
+      stageWrapper.classList.remove('checkerboard');
+      if (info.cls) stageWrapper.classList.add(info.cls);
+      stageWrapper.style.backgroundColor = info.bg;
+
+      if (resetCustomColor || !state.customWmColor) {
+        state.wmColor = info.wm;
+        const wmInput = document.getElementById('ctrl-wmColor');
+        if (wmInput) wmInput.value = info.wm;
+        updateWordmarkStyle();
+      }
+
+      // Adapt mock website header styling
+      if (info.dark) {
+        webHeaderMock.style.background = 'rgba(255,255,255,0.06)';
+        webHeaderMock.style.borderColor = 'rgba(255,255,255,0.12)';
+        mockNavLinks.style.color = '#f5effb';
+      } else {
+        webHeaderMock.style.background = 'rgba(255,255,255,0.82)';
+        webHeaderMock.style.borderColor = 'rgba(33,14,48,0.10)';
+        mockNavLinks.style.color = '#1f0d2e';
+      }
+
+      document.querySelectorAll('.bg-swatch').forEach(btn => {
+        const active = btn.dataset.bg === key;
+        btn.style.borderWidth = active ? '2px' : '1px';
+        btn.style.borderColor = active ? '#ffffff' : 'rgba(255,255,255,0.4)';
+        btn.style.transform = active ? 'scale(1.15)' : 'scale(1)';
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = String(b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== 'tab-' + target);
+        });
+      });
+    });
+
+    // Presets
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        Object.assign(state, p);
+        state.customWmColor = false;
+        document.querySelectorAll('.preset-btn').forEach(b => b.dataset.active = String(b === btn));
+        syncControlsFromState();
+        applyBackdrop(p.bg, true);
+      });
+    });
+
+    // Backdrops
+    document.querySelectorAll('.bg-swatch').forEach(btn => {
+      btn.addEventListener('click', () => applyBackdrop(btn.dataset.bg, true));
+    });
+
+    // Layouts
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.layout = btn.dataset.layout;
+        document.querySelectorAll('.layout-btn').forEach(b => {
+          b.style.borderColor = (b === btn) ? 'var(--primary)' : 'var(--border)';
+        });
+        if (state.layout === 'horizontal') {
+          lockupContainer.className = 'flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-9 select-none max-w-full';
+          wordmarkBox.classList.remove('hidden');
+        } else if (state.layout === 'stacked') {
+          lockupContainer.className = 'flex flex-col items-center justify-center gap-5 select-none max-w-full';
+          wordmarkBox.classList.remove('hidden');
+        } else {
+          lockupContainer.className = 'flex items-center justify-center select-none max-w-full';
+          wordmarkBox.classList.add('hidden');
+        }
+      });
+    });
+
+    // Website Header Preview Toggle
+    document.getElementById('ctrl-webHeader').addEventListener('change', (e) => {
+      state.webHeader = e.target.checked;
+      webHeaderMock.classList.toggle('hidden', !state.webHeader);
+      webHeaderMock.classList.toggle('flex', state.webHeader);
+    });
+
+    // Motion Modes
+    document.querySelectorAll('.motion-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.motion = btn.dataset.motion;
+        document.querySelectorAll('.motion-btn').forEach(b => {
+          b.style.background = (b === btn) ? 'rgba(255,255,255,0.22)' : 'transparent';
+        });
+        if (state.motion === 'cursor' || state.motion === 'float') {
+          state.targetYaw = DEFAULT_POSE.yaw;
+          state.targetPitch = DEFAULT_POSE.pitch;
+        }
+      });
+    });
+
+    // Top bar actions
+    document.getElementById('btnResetPose').addEventListener('click', () => {
+      state.targetYaw = DEFAULT_POSE.yaw;
+      state.targetPitch = DEFAULT_POSE.pitch;
+      state.velYaw = 0;
+      state.velPitch = 0;
+    });
+
+    document.getElementById('btnWireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.target.textContent = state.wireframe ? 'Mesh: On' : 'Mesh: Off';
+    });
+
+    document.getElementById('btnCopyJson').addEventListener('click', () => {
+      const cfg = {
+        shaderMode: ['glossy', 'banded', 'botanical', 'glass', 'velvet'][state.shaderMode],
+        lighting: {
+          azimuth: Math.round(state.lightAz),
+          elevation: Math.round(state.lightEl),
+          keyIntensity: state.keyIntensity,
+          lightWrap: state.lightWrap,
+          ambient: state.ambient,
+          rimIntensity: state.rimIntensity,
+          rimAngle: state.rimAngle,
+          studioArcs: state.studioArcs
+        },
+        material: {
+          roughness: state.roughness,
+          specIntensity: state.specIntensity,
+          fresnelBloom: state.fresnelBloom,
+          sss: state.sss,
+          bandSteps: state.bandSteps,
+          bandSoftness: state.bandSoftness,
+          microTex: state.microTex,
+          colors: {
+            shadow: state.colorShadow,
+            mid: state.colorMid,
+            lit: state.colorLit,
+            highlight: state.colorHi,
+            rim: state.colorRim
+          }
+        },
+        calyx: {
+          size: state.calyxSize,
+          depth: state.calyxDepth,
+          bevel: state.calyxBevel,
+          innerRatio: state.calyxInner,
+          lip: state.calyxLip,
+          twistDeg: state.calyxTwist,
+          darkening: state.calyxDark,
+          organic: state.organic
+        },
+        wordmark: {
+          style: state.wordmarkStyle,
+          scale: state.wmScale,
+          tracking: state.wmTrack,
+          color: state.wmColor
+        }
+      };
+      navigator.clipboard?.writeText(JSON.stringify(cfg, null, 2)).then(() => {
+        showToast('Config JSON copied to clipboard');
+      }).catch(() => {
+        showToast('Logged config to console');
+        console.log(cfg);
+      });
+    });
+
+    document.getElementById('btnCopySvg').addEventListener('click', () => {
+      const wm = WORDMARKS[state.wordmarkStyle] || WORDMARKS.flare;
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${wm.viewBox}" style="color:${state.wmColor}">${mainWordmark.innerHTML}</svg>`;
+      navigator.clipboard?.writeText(svgMarkup).then(() => {
+        showToast(`Copied "${wm.name}" SVG`);
+      }).catch(() => {
+        showToast('Logged SVG to console');
+        console.log(svgMarkup);
+      });
+    });
+
+    document.getElementById('btnExportPng').addEventListener('click', () => {
+      mainRenderer.draw(false);
+      const url = glCanvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'aronia-3d-berry.png';
+      a.click();
+      showToast('Exported transparent berry PNG');
+    });
+
+    // =========================================================================
+    // 7. Interactive Light Pad & 3D Berry Drag / Cursor-Follow Physics
+    // =========================================================================
+    let draggingLight = false;
+    function setLightFromPointer(e) {
+      const rect = lightPad.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      let dx = (e.clientX - cx) / (rect.width * 0.44);
+      let dy = -(e.clientY - cy) / (rect.height * 0.44);
+      const len = Math.hypot(dx, dy);
+      if (len > 0.98) { dx /= len / 0.98; dy /= len / 0.98; }
+      const dz = Math.sqrt(Math.max(0.02, 1.0 - dx * dx - dy * dy));
+      state.lightEl = Math.asin(Math.max(-0.98, Math.min(0.98, dy))) * 180 / Math.PI;
+      state.lightAz = Math.atan2(dx, dz) * 180 / Math.PI;
+      updateLightPadVisual();
+    }
+
+    lightPad.addEventListener('pointerdown', (e) => {
+      draggingLight = true;
+      lightPad.setPointerCapture(e.pointerId);
+      setLightFromPointer(e);
+    });
+    lightPad.addEventListener('pointermove', (e) => {
+      if (draggingLight) setLightFromPointer(e);
+    });
+    lightPad.addEventListener('pointerup', () => { draggingLight = false; });
+
+    // Orbit Drag on WebGL Berry Canvas
+    let draggingBerry = false;
+    let lastX = 0, lastY = 0;
+
+    glCanvas.addEventListener('pointerdown', (e) => {
+      draggingBerry = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.velYaw = 0;
+      state.velPitch = 0;
+      glCanvas.setPointerCapture(e.pointerId);
+    });
+
+    glCanvas.addEventListener('pointermove', (e) => {
+      if (!draggingBerry) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const sens = 0.0105;
+      state.targetYaw += dx * sens;
+      state.targetPitch = Math.max(-1.45, Math.min(1.45, state.targetPitch + dy * sens));
+      state.velYaw = dx * sens * 0.45;
+      state.velPitch = dy * sens * 0.45;
+    });
+
+    glCanvas.addEventListener('pointerup', () => { draggingBerry = false; });
+
+    // Cursor-follow tracking across the entire stage
+    let cursorNX = 0, cursorNY = 0;
+    stageWrapper.addEventListener('pointermove', (e) => {
+      const rect = stageWrapper.getBoundingClientRect();
+      cursorNX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      cursorNY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    });
+    stageWrapper.addEventListener('pointerleave', () => {
+      cursorNX = 0;
+      cursorNY = 0;
+    });
+
+    // =========================================================================
+    // 8. Animation Loop
+    // =========================================================================
+    let lastTime = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      if (!draggingBerry) {
+        if (state.motion === 'orbit') {
+          state.targetYaw += state.velYaw;
+          state.targetPitch = Math.max(-1.45, Math.min(1.45, state.targetPitch + state.velPitch));
+          state.velYaw *= 0.92;
+          state.velPitch *= 0.92;
+        } else if (state.motion === 'cursor') {
+          state.targetYaw = DEFAULT_POSE.yaw + cursorNX * 0.58;
+          state.targetPitch = DEFAULT_POSE.pitch + cursorNY * 0.42;
+        } else if (state.motion === 'float') {
+          const t = now * 0.001;
+          state.targetYaw = DEFAULT_POSE.yaw + Math.sin(t * 1.1) * 0.24;
+          state.targetPitch = DEFAULT_POSE.pitch + Math.cos(t * 0.85) * 0.14;
+        } else if (state.motion === 'spin') {
+          state.targetYaw += dt * 0.95;
+          state.targetPitch += (DEFAULT_POSE.pitch - state.targetPitch) * 0.05;
+        }
+      }
+
+      // Smooth spring-damped interpolation
+      const lerp = 1.0 - Math.exp(-12.0 * dt);
+      state.yaw += (state.targetYaw - state.yaw) * lerp;
+      state.pitch += (state.targetPitch - state.pitch) * lerp;
+
+      mainRenderer.draw(true);
+      if (state.webHeader && miniRenderer) {
+        miniRenderer.draw(false);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // Initialize UI & start render loop
+    syncControlsFromState();
+    applyBackdrop('cream', true);
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

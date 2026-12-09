@@ -1,0 +1,5 @@
+.impeccable/shots/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/config.local.json
+node_modules/

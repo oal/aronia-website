@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aronia — the agent-first CMS</title>
+<meta name="description" content="Aronia is an open-source, agent-first headless CMS on .NET and PostgreSQL. Editors, developers and AI agents work on the same content, under the same rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/brand/aronia-berry-icon.webp">
+<link rel="stylesheet" href="../../shared/demos.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="head">
+  <a class="brand" href="./" aria-label="Aronia, home"><img src="../../assets/brand/aronia-berry-icon.webp" alt="" width="34" height="34"><span data-wordmark="wordmark"></span></a>
+  <nav aria-label="Main">
+    <a href="#product">Product</a><a href="#docs">Docs</a><a href="#numbers">Performance</a><a href="#">Changelog</a>
+    <a class="gh" href="https://github.com/oal/aronia">GitHub</a>
+    <a class="pill" href="#docs">Get started</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="product" data-switcher aria-labelledby="hero-h">
+    <div class="intro">
+      <div class="intro-text">
+        <h1 id="hero-h">The agent-first headless&nbsp;CMS.</h1>
+        <p class="lede">Editors, developers and AI agents work on the same content, through one catalog of operations and under the same rules. Agents edit in their own changesets. People review and publish.</p>
+        <div class="actions"><a class="pill big" href="#docs">Get started</a><a class="pill big ghost" href="https://github.com/oal/aronia">Star on GitHub</a></div>
+      </div>
+      <div class="berry-wrap">
+        <div class="ground" aria-hidden="true"></div>
+        <canvas id="berry" role="img" aria-label="The Aronia logo, a berry, in 3D. Drag to turn it."></canvas>
+        <img class="berry-fallback" src="../../assets/brand/aronia-berry-icon.webp" alt="" hidden>
+      </div>
+    </div>
+
+    <div class="console">
+      <div class="console-head">
+        <h2 class="iam">I am <span class="slot"><span data-word="editor">an editor</span><span data-word="developer">a developer</span><span data-word="agent">an agent</span></span></h2>
+        <div class="pick" role="tablist" aria-label="Choose your role">
+          <button role="tab" data-role="editor" aria-controls="p-editor">Editor</button>
+          <button role="tab" data-role="developer" aria-controls="p-developer">Developer</button>
+          <button role="tab" data-role="agent" aria-controls="p-agent">Agent</button>
+          <span class="bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="console-copy">
+        <div role="tabpanel" id="p-editor" data-panel="editor" aria-label="For editors">
+          <p>Write in calm: autosave and history, the real site previewed beside the fields, changesets to publish together, and an agent’s suggestions as a diff you approve.</p>
+        </div>
+        <div role="tabpanel" id="p-developer" data-panel="developer" aria-label="For developers" hidden>
+          <p>Content types are C# records. Generated TypeScript without <code>any</code>, schema plans instead of migrations, REST and read-only GraphQL, and <code>aronia dev</code> to run it all.</p>
+        </div>
+        <div role="tabpanel" id="p-agent" data-panel="agent" aria-label="For agents" hidden>
+          <p>MCP over stdio or remote OAuth, and a CLI that knows when an agent runs it. Every agent writes into its own changeset, with dry runs before anything destructive.</p>
+        </div>
+        <p class="hint">Swipe or use the arrow keys · demonstration content</p>
+      </div>
+      <div class="demo-root" data-swipe>
+        <div data-demo="editor"></div><div data-demo="developer" hidden></div><div data-demo="agent" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rules" aria-labelledby="rules-h">
+    <h2 id="rules-h">Safe for agents by construction</h2>
+    <ol class="flow">
+      <li><b>One catalog</b><span>Every action is one operation. HTTP routes, CLI verbs and MCP tools are generated from it.</span></li>
+      <li><b>Rules in the core</b><span>Permissions, validation and field rules live in the domain core, so no surface can skip them.</span></li>
+      <li><b>Own changeset</b><span>Each agent client writes into a changeset of its own, never the live site.</span></li>
+      <li><b>Review, then publish</b><span>A person sees the diff and publishes. Approvals can require step-up and a second person.</span></li>
+    </ol>
+  </section>
+
+  <section class="numbers" id="numbers" aria-labelledby="numbers-h">
+    <h2 id="numbers-h">Fast where it counts</h2>
+    <dl class="nums">
+      <div><dt>Route resolve, cache miss, p95</dt><dd>1.98 ms</dd><small>over 100&nbsp;000 entries</small></div>
+      <div><dt>Publish 500 changes, atomically</dt><dd>0.31 s</dd><small>one transaction</small></div>
+      <div><dt>Start to ready</dt><dd>0.58 s</dd><small>schema check included</small></div>
+    </dl>
+    <p class="src">From the v1 quality bars, Postgres 18 on a Ryzen 9 9950X. <a href="https://github.com/oal/aronia/blob/main/docs/perf/v1.md">Method and full results</a>.</p>
+  </section>
+
+  <section class="features" aria-labelledby="features-h">
+    <h2 id="features-h">Everything a content team needs</h2>
+    <ul class="feat">
+      <li><b>Changesets</b>Field-level merge, conflict markers, scheduling</li>
+      <li><b>Review</b>Approvals with step-up and four-eyes</li>
+      <li><b>Preview</b>Stack changesets and see the site as it will be</li>
+      <li><b>Tree and routes</b>Anchored routes, redirects on every move</li>
+      <li><b>Locales</b>Variants per locale and a translation mode</li>
+      <li><b>Rich text</b>Components inside the text, Markdown in and out</li>
+      <li><b>Media</b>Focal points, AVIF and WebP, where used</li>
+      <li><b>Identity</b>Passkeys, OIDC providers, invitations</li>
+      <li><b>Queries</b>REST, read-only GraphQL, full-text and vector search</li>
+      <li><b>Front ends</b>React, TanStack Start and Astro</li>
+      <li><b>Agents</b>MCP, the CLI, a generated skill, <code>/llms.txt</code></li>
+      <li><b>Operations</b>Webhooks, jobs, environment sync, S3 and Azure</li>
+    </ul>
+  </section>
+
+  <section class="start" id="docs" aria-labelledby="start-h">
+    <div>
+      <h2 id="start-h">Start a project</h2>
+      <p>A model, a host, a front end and seed content from the template. Open source under MPL-2.0.</p>
+      <div class="actions"><a class="pill big inv" href="#">Read the docs</a><a class="pill big ghost inv" href="https://github.com/oal/aronia">View on GitHub</a></div>
+    </div>
+    <div class="cmd"><code><span>$</span> dotnet new aronia</code><code><span>$</span> aronia dev</code></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span data-wordmark="wordmark"></span>
+  <p>Open source under MPL-2.0. Starter code under MIT-0.</p>
+  <nav aria-label="Footer"><a href="#docs">Docs</a><a href="https://github.com/oal/aronia">GitHub</a><a href="#">Changelog</a><a href="#">llms.txt</a></nav>
+</footer>
+
+<script src="../../shared/wordmark.js"></script>
+<script src="../../shared/berry.js"></script>
+<script src="../../shared/demos.js"></script>
+<script src="../../shared/switcher.js"></script>
+<script src="console.js"></script>
+</body>
+</html>
