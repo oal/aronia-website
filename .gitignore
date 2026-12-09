@@ -3,3 +3,13 @@
 .impeccable/mocks/
 .impeccable/config.local.json
 node_modules/
+bin/
+obj/
+node_modules/
+dist/
+.output/
+.tanstack/
+.vinxi/
+*.user
+data/
+.astro/

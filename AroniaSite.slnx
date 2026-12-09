@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AroniaSite.AppHost/AroniaSite.AppHost.csproj" />
+  <Project Path="AroniaSite.Cms/AroniaSite.Cms.csproj" />
+  <Project Path="AroniaSite.Model/AroniaSite.Model.csproj" />
+  <Project Path="AroniaSite.Tests/AroniaSite.Tests.csproj" />
+</Solution>

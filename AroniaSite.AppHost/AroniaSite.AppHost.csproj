@@ -1,0 +1,14 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- DCP and the dashboard come from NuGet; the Aspire CLI (aspire run) isn't required, so its bundle is off. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+    <UserSecretsId>e6ca2bf5-4f7a-4394-8798-1df5731aa0a9</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AroniaSite.Cms/AroniaSite.Cms.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aronia.Aspire.Hosting" />
+  </ItemGroup>
+</Project>
