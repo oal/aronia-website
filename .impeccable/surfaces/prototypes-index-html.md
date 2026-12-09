@@ -31,10 +31,12 @@ OWN-WORLD: light ground, Bricolage Grotesque, plum console, pink role word; the 
 FIRST VIEWPORT: headline and actions left, berry right, console top edge and switcher at the fold.
 FORM: grounded alternate. seed:751763a519190a70
 
-Prototype C, pick (Studio, prototypes/c-studio):
-THESIS: the berry at product scale on a lit plum sweep, and it is the switcher: turn it to one of three faces to choose a role.
-OWN-WORLD: plum seamless, key light from upper left, Onest display, white type, pink accent.
-FIRST VIEWPORT: headline and one-line definition top centre, berry centre, "I am [role]" dial and tabs under it.
-FORM: candidate 1 of 7 (pick; familiar). seed:751763a519190a70
+Prototype C, chosen (Studio, prototypes/c-studio), as iterated with the user and after the 2026-12-09 critique:
+THESIS: the mechanism as the headline ("Agents draft. People publish.") and the product as proof: a picker-wheel sentence, "I am [an editor | a developer | an agent]", heads the demo it controls.
+OWN-WORLD: plum seamless sweep (#12071b) under one soft key light, Figtree throughout (the admin's face), white type, pink accent (#ff9edb); the berry is the live 3D logo in the header only. The demos use the admin's Enamel tokens so they look like the product.
+STORY: visitor reads the headline, picks a role on the wheel, sees that view of the product (admin and review card, C# model and CLI, MCP transcript), reads that nothing goes live without a person, sees measured numbers, gets started.
+FIRST VIEWPORT: header with berry logo; headline, definition and actions centred; the picker and role copy at the fold with the demo's top edge visible.
+FORM: candidate 1 of 7 (pick; familiar), reworked by the user's iterations. seed:751763a519190a70
+Decisions: the wheel changes role by click, chevrons, keys, mouse drag and demo swipe, never by scroll; the role set is the user's (editor, developer, agent); every role reserves the same space so switching never moves the page; the plum radial light is the world's key light, deliberately kept.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

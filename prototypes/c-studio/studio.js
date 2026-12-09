@@ -38,19 +38,10 @@
   const go = (d) => switcher.select(AroniaSwitcher.ROLES[(current + d + n) % n]);
   root.querySelectorAll('.step').forEach((b) => b.addEventListener('click', () => go(+b.dataset.step)));
 
-  // Scroll the wheel: one role per notch, with a short rest so a trackpad fling moves one step at a time.
-  let acc = 0, rest = 0;
-  wheel.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const now = performance.now();
-    acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (now < rest) { acc = 0; return; }
-    if (Math.abs(acc) > 30) { go(acc > 0 ? 1 : -1); acc = 0; rest = now + 260; }
-  }, { passive: false });
-
-  // Drag it like a picker: every ~0.8 em of travel is one role.
+  // Drag it like a picker with a mouse or pen: every ~0.8 em of travel is one role. (Scrolling over it scrolls the
+  // page, and a finger on it pans the page too: on touch, tap a role, the chevrons, or swipe the demo.)
   let startY = null, moved = false;
-  wheel.addEventListener('pointerdown', (e) => { startY = e.clientY; moved = false; });
+  wheel.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; startY = e.clientY; moved = false; });
   wheel.addEventListener('pointermove', (e) => {
     if (startY === null) return;
     const step = parseFloat(getComputedStyle(wheel).fontSize) * 0.8, dy = e.clientY - startY;

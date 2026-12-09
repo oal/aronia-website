@@ -16,7 +16,7 @@
     if (demos && window.AroniaDemos) AroniaDemos.mount(demos);
     let current = -1;
 
-    function select(i, focus) {
+    function select(i, focus, user = true) {
       i = (i + ROLES.length) % ROLES.length;
       if (i === current) return;
       const dir = current < 0 ? 0 : (i > current ? 1 : -1);
@@ -34,7 +34,9 @@
         demos.querySelectorAll('[data-demo]').forEach((d) => { d.hidden = d.dataset.demo !== role; });
         if (window.AroniaDemos) AroniaDemos.play(demos, role);
       }
-      try { history.replaceState(null, '', '#' + role); } catch (e) { /* file:// */ }
+      // Remember the choice in the URL, but only when the user made it and the hash isn't pointing somewhere else.
+      const h = (location.hash || '').slice(1);
+      if (user && (!h || ROLES.includes(h))) { try { history.replaceState(null, '', '#' + role); } catch (e) { /* file:// */ } }
       opts.onChange && opts.onChange(role, i, dir);
     }
 
@@ -63,8 +65,9 @@
     });
     area.addEventListener('pointercancel', () => { tracking = false; });
 
-    const fromHash = ROLES.indexOf((location.hash || '').slice(1));
-    select(fromHash >= 0 ? fromHash : Math.max(0, ROLES.indexOf(opts.initial || 'editor')));
+    const fromHash = () => ROLES.indexOf((location.hash || '').slice(1));
+    select(fromHash() >= 0 ? fromHash() : Math.max(0, ROLES.indexOf(opts.initial || 'editor')), false, false);
+    window.addEventListener('hashchange', () => { if (fromHash() >= 0) select(fromHash(), false, false); });
     return { select: (role) => select(ROLES.indexOf(role)), get role() { return ROLES[current]; } };
   }
   window.AroniaSwitcher = { init, ROLES };
