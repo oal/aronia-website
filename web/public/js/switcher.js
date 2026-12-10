@@ -31,9 +31,9 @@
         t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
         if (on && focus) t.focus();
       });
-      panels.forEach((p) => { p.hidden = p.dataset.panel !== role; });
+      panels.forEach((p) => { p.hidden = p.inert = p.dataset.panel !== role; });
       if (demos) {
-        demos.querySelectorAll('[data-demo]').forEach((d) => { d.hidden = d.dataset.demo !== role; });
+        demos.querySelectorAll('[data-demo]').forEach((d) => { d.hidden = d.inert = d.dataset.demo !== role; });
         if (window.AroniaDemos) AroniaDemos.play(demos, role);
       }
       // Remember the choice in the URL, but only when the user made it and the hash isn't pointing somewhere else.

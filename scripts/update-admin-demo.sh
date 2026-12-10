@@ -27,4 +27,6 @@ fi
 rm -rf "$target"
 mkdir -p "$target"
 cp -R "$built/." "$target/"
-echo "update-admin-demo: copied $(find "$target" -type f | wc -l) files from $(git -C "$aronia" rev-parse --short HEAD) into web/public/admin-demo"
+commit="$(git -C "$aronia" rev-parse --short HEAD)"
+[[ -n "$(git -C "$aronia" status --porcelain)" ]] && commit="$commit-dirty"
+echo "update-admin-demo: copied $(find "$target" -type f | wc -l) files from $commit into web/public/admin-demo"
