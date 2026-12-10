@@ -1,0 +1,38 @@
+---
+// The docs' front page: the introduction, then the groups of links an editor picked, each guide with its summary.
+import { editableFor, type TemplateProps } from "@aronia-cms/astro";
+import DocsShell from "../components/docs/DocsShell.astro";
+import type { Locale, Schema } from "../aronia.gen";
+import { loadDocsTree, readingOrder } from "../lib/docs";
+
+type Props = TemplateProps<Schema, "docsIndex">;
+
+const { entry, page } = Astro.props;
+const locale = page.route.locale as Locale;
+const { client, preview } = Astro.locals.aronia;
+const editable = editableFor(preview);
+const tree = await loadDocsTree(client, entry.id, locale);
+
+// The groups' links are reference stubs (title and URL); the summaries come from the docs tree, which has every guide.
+const summaries = new Map(readingOrder(tree).map((node) => [node.id, node.fields.summary ?? null]));
+---
+<DocsShell tree={tree} current={entry.id}>
+  <h1 {...editable(entry, "heading")}>{entry.fields.heading}</h1>
+  {entry.fields.intro !== null && <p class="lede" {...editable(entry, "intro")}>{entry.fields.intro}</p>}
+  <div class="doc-groups" {...editable(entry, "groups")}>
+    {entry.fields.groups.map((group) => (
+      <section class="doc-group">
+        <h2>{group.fields.title}</h2>
+        {group.fields.text !== null && <p class="doc-group-text">{group.fields.text}</p>}
+        <ul class="doc-list">
+          {group.fields.links.filter((link) => link.sys.url !== null).map((link) => (
+            <li>
+              <a href={link.sys.url ?? "#"}>{link.sys.title}</a>
+              {summaries.get(link.id) && <p>{summaries.get(link.id)}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</DocsShell>

@@ -13,7 +13,10 @@ using AroniaSite.Model;
 // development set the host's public URL (Aronia:Identity:Issuer; the host doesn't start without it). AddAdmin() serves
 // the review and approval UI at /admin: the approval links the CLI and MCP give open there.
 
-var builder = WebApplication.CreateBuilder(args);
+// Bootstrap (docs/spec/09-security.md#identity): a user's first token on a host where nobody can sign in yet, for a user
+// granted roles in Aronia:Access:Grants. In the container: dotnet AroniaSite.Cms.dll bootstrap-token <user> <name> [scope…]
+var bootstrap = args is ["bootstrap-token", _, _, ..];
+var builder = WebApplication.CreateBuilder(bootstrap ? [] : args);
 
 builder.AddAronia(cms => cms
     .UsePostgres(builder.Configuration.GetConnectionString("aronia")
@@ -43,5 +46,11 @@ builder.AddAronia(cms => cms
 // Unix socket has no client address: every request there counts as one network unless a known proxy names the client.
 
 var app = builder.Build();
+if (bootstrap)
+{
+    string[] scopes = args.Length > 3 ? args[3..] : ["admin"];
+    Console.WriteLine(await app.Services.IssueUserTokenAsync(args[1], args[2], scopes));
+    return;
+}
 app.MapAronia();
 app.Run();

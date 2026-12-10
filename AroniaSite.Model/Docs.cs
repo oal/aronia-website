@@ -1,0 +1,115 @@
+using Aronia;
+
+namespace AroniaSite.Model;
+
+/// <summary>
+/// The front page of the docs, at /docs. Its groups are picked by hand, by topic, the way Django's docs index is; the
+/// guides themselves are its children in the tree.
+/// </summary>
+[Page("docsIndex"), Localized, ChildTypes<DocPage>, Display("Docs index", Description = "The front page of the docs.")]
+public sealed partial record DocsIndex : IPage<DocsIndex>
+{
+    [Title, MaxLength(120), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Introduction", Description = "Under the heading, and for search engines and link previews.")]
+    public string? Intro { get; init; }
+
+    [MaxItems(12), Display("Groups", Description = "Links to guides, grouped by topic, in order.")]
+    public IReadOnlyList<DocGroup> Groups { get; init; } = [];
+}
+
+/// <summary>A group of links on the docs index, such as "The content model".</summary>
+public sealed record DocGroup
+{
+    [MaxLength(60), Display("Title")]
+    public required string Title { get; init; }
+
+    [MaxLength(200), Display("Text", Description = "A line under the title.")]
+    public string? Text { get; init; }
+
+    [MaxItems(12), Display("Guides")]
+    public Refs<DocPage> Links { get; init; } = [];
+}
+
+/// <summary>
+/// A page in the docs. The first level under the docs index is the kind of page (the tutorial, topic guides, how-to
+/// guides, reference); the pages under it are the guides, and a guide can have parts under it.
+/// </summary>
+[Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide or reference page.")]
+public sealed partial record DocPage : IPage<DocPage>
+{
+    [Title, MaxLength(120), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
+    public string? Summary { get; init; }
+
+    [Display("Text")]
+    public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
+}
+
+/// <summary>The page releases are listed on, at /changelog (the site settings point to it).</summary>
+[Page("changelogPage"), Localized, LeafPage, Display("Changelog page", Description = "Lists the releases, newest first.")]
+public sealed partial record ChangelogPage : IPage<ChangelogPage>
+{
+    [Title, MaxLength(120), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Introduction")]
+    public string? Intro { get; init; }
+}
+
+/// <summary>
+/// The release notes for one version: what's new, what changed and how to upgrade. Releases are mounted under the
+/// changelog page by their slug ("/changelog/0-1-0-preview-1"), not placed in the tree, and listed by date.
+/// </summary>
+[Page("release"), Localized, Display("Release", Description = "The release notes for one version.")]
+public sealed partial record Release : IPage<Release>
+{
+    public static RoutePattern<Release> Route { get; } = RoutePattern.For<Release>()
+        .MountedAt<SiteSettings>(s => s.Changelog)
+        .Slug();
+
+    [Title, Invariant, MaxLength(40), Pattern(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$"), Display("Version", Description = "Such as \"0.1.0\" or \"0.1.0-preview.1\".")]
+    public required string Version { get; init; }
+
+    [Invariant, Filterable, Sortable, Display("Released on")]
+    public required DateOnly ReleasedOn { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Summary", Description = "A sentence or two: on the changelog page and in link previews.")]
+    public string? Summary { get; init; }
+
+    [Display("Notes")]
+    public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
+}
+
+/// <summary>What docs and release notes may embed between their paragraphs.</summary>
+public interface IDocEmbed : IComponent;
+
+/// <summary>A note set apart from the text: a tip, a warning, or something to know first.</summary>
+[Component("callout"), Display("Callout")]
+public sealed partial record Callout : IDocEmbed
+{
+    [Display("Tone")]
+    public CalloutTone Tone { get; init; } = CalloutTone.Note;
+
+    [MaxLength(80), Display("Title")]
+    public string? Title { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text")]
+    public RichText Text { get; init; } = RichText.Empty;
+}
+
+/// <summary>How a callout looks.</summary>
+public enum CalloutTone
+{
+    [Display("Note")]
+    Note,
+
+    [Display("Tip")]
+    Tip,
+
+    [Display("Warning")]
+    Warning,
+}

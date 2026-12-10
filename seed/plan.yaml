@@ -113,13 +113,277 @@ steps:
             anchor: start
             text: The template gives you a model, a host, an Astro front end and seed content. You need the .NET 10 SDK, Node.js and Podman or Docker.
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates::0.1.0-preview.1" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.1" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
             status: A preview release. Open source under MPL-2.0.
-            primaryAction: { label: Read the docs, target: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } }
+            primaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
+
+  # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
+  # under it. The texts are in docs/, as Markdown; `aronia export --into seed/plan.yaml` writes edits made in the CMS back
+  # into them.
+  - create: docsIndex
+    key: docs
+    site: main
+    parent: { $key: home }
+    locale: en
+    fields:
+      slug: docs
+      heading: Documentation
+      intro: "Aronia is the agent-first headless CMS for .NET and PostgreSQL. Start with the tutorial; come back to the topic guides to understand an idea, and to the reference to look one up."
+      groups:
+        - key: first-steps
+          fields:
+            title: First steps
+            text: New to Aronia? Build a small site from an empty folder.
+            links: [ { $key: tutorial }, { $key: create-a-project }, { $key: model-a-content-type }, { $key: render-it } ]
+        - key: model
+          fields:
+            title: The content model
+            text: Content types in C#, and how pages get their URLs.
+            links: [ { $key: content-model }, { $key: routes }, { $key: plans } ]
+        - key: editing
+          fields:
+            title: Editing and review
+            text: How changes are drafted, reviewed and published.
+            links: [ { $key: changesets }, { $key: review-and-publish } ]
+        - key: agents
+          fields:
+            title: Agents
+            text: Coding agents and assistants, working under the same rules as people.
+            links: [ { $key: agents }, { $key: let-an-agent-draft }, { $key: cli } ]
+        - key: front-ends
+          fields:
+            title: Front ends
+            text: Rendering content, previews and caching.
+            links: [ { $key: front-ends }, { $key: query-api }, { $key: graphql } ]
+        - key: apis
+          fields:
+            title: The APIs
+            text: What a website reads, and what tools write.
+            links: [ { $key: apis }, { $key: query-api }, { $key: cli } ]
+
+  - create: docPage
+    key: tutorial
+    site: main
+    parent: { $key: docs }
+    locale: en
+    fields:
+      slug: tutorial
+      heading: Tutorial
+      summary: "Build a site with Aronia in five parts: a project, a content type, a template, an agent's draft and its review."
+      body: { $markdown: "@docs/tutorial/index.md" }
+
+  - create: docPage
+    key: create-a-project
+    site: main
+    parent: { $key: tutorial }
+    locale: en
+    fields:
+      slug: create-a-project
+      heading: Create a project
+      summary: "Install the template, start the dev loop and see what the project holds."
+      body: { $markdown: "@docs/tutorial/create-a-project.md" }
+
+  - create: docPage
+    key: model-a-content-type
+    site: main
+    parent: { $key: tutorial }
+    locale: en
+    fields:
+      slug: model-a-content-type
+      heading: Model a content type
+      summary: "Add a blog post as a C# record, and see the schema and the front end's types follow."
+      body: { $markdown: "@docs/tutorial/model-a-content-type.md" }
+
+  - create: docPage
+    key: render-it
+    site: main
+    parent: { $key: tutorial }
+    locale: en
+    fields:
+      slug: render-it
+      heading: Render it
+      summary: "Give the new type a template in Astro, typed from the model."
+      body: { $markdown: "@docs/tutorial/render-it.md" }
+
+  - create: docPage
+    key: let-an-agent-draft
+    site: main
+    parent: { $key: tutorial }
+    locale: en
+    fields:
+      slug: let-an-agent-draft
+      heading: Let an agent draft
+      summary: "Ask a coding agent for a change, and see it land in a changeset of its own."
+      body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
+
+  - create: docPage
+    key: review-and-publish
+    site: main
+    parent: { $key: tutorial }
+    locale: en
+    fields:
+      slug: review-and-publish
+      heading: Review and publish
+      summary: "Read the agent's changes, preview them on the site, and publish them yourself."
+      body: { $markdown: "@docs/tutorial/review-and-publish.md" }
+
+  - create: docPage
+    key: topics
+    site: main
+    parent: { $key: docs }
+    locale: en
+    fields:
+      slug: topics
+      heading: Topic guides
+      summary: "How Aronia works and why: one idea per guide."
+      body: { $markdown: "@docs/topics/index.md" }
+
+  - create: docPage
+    key: content-model
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: content-model
+      heading: The content model
+      summary: "Entries, pages, variants, components and references: what each one is and how they fit together."
+      body: { $markdown: "@docs/topics/content-model.md" }
+
+  - create: docPage
+    key: changesets
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: changesets
+      heading: Drafts and changesets
+      summary: "The shared draft for everyday fixes, changesets for planned work, and how both publish."
+      body: { $markdown: "@docs/topics/changesets.md" }
+
+  - create: docPage
+    key: agents
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: agents
+      heading: Agents
+      summary: "The CLI, MCP and the skill, and the rules agents work under."
+      body: { $markdown: "@docs/topics/agents.md" }
+
+  - create: docPage
+    key: plans
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: plans
+      heading: Plans
+      summary: "The portable format for seeding, imports and exports, applied as one changeset."
+      body: { $markdown: "@docs/topics/plans.md" }
+
+  - create: docPage
+    key: routes
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: routes
+      heading: Pages and routes
+      summary: "Tree pages, collections mounted under a page, and the redirects every move makes."
+      body: { $markdown: "@docs/topics/routes.md" }
+
+  - create: docPage
+    key: front-ends
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: front-ends
+      heading: Front ends
+      summary: "Typed content, templates, preview and revalidation, with Astro as the example."
+      body: { $markdown: "@docs/topics/front-ends.md" }
+
+  - create: docPage
+    key: apis
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: apis
+      heading: The two APIs
+      summary: "The Query API for websites, the Authoring API for tools, and the operation catalog behind it."
+      body: { $markdown: "@docs/topics/apis.md" }
+
+  - create: docPage
+    key: reference
+    site: main
+    parent: { $key: docs }
+    locale: en
+    fields:
+      slug: ref
+      heading: Reference
+      summary: "Every command, endpoint and option, described exactly."
+      body: { $markdown: "@docs/ref/index.md" }
+
+  - create: docPage
+    key: cli
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: cli
+      heading: CLI
+      summary: "Every aronia command and its options, generated from the CLI."
+      body: { $markdown: "@docs/ref/cli.md" }
+
+  - create: docPage
+    key: query-api
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: query-api
+      heading: Query API
+      summary: "Resolving paths, listings, select, trees and batches."
+      body: { $markdown: "@docs/ref/query-api.md" }
+
+  - create: docPage
+    key: graphql
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: graphql
+      heading: GraphQL
+      summary: "The read-only GraphQL schema and trusted documents."
+      body: { $markdown: "@docs/ref/graphql.md" }
+
+  # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
+  - create: changelogPage
+    key: changelog
+    site: main
+    parent: { $key: home }
+    locale: en
+    fields:
+      slug: changelog
+      heading: Changelog
+      intro: What changed in each release of Aronia, newest first, and how to upgrade.
+
+  - create: release
+    key: release-0-1-0-preview-1
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-1
+      version: 0.1.0-preview.1
+      releasedOn: 2026-12-08
+      summary: "The first public preview: the NuGet and npm packages and the project template."
+      body: { $markdown: "@changelog/0.1.0-preview.1.md" }
 
   - create: siteSettings
     key: settings
@@ -129,6 +393,7 @@ steps:
       headerAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
       footerNote:
         $markdown: Open source under MPL-2.0. Starter code under MIT-0.
+      changelog: { $key: changelog }
 
   - create: menu
     key: main-menu
@@ -138,10 +403,10 @@ steps:
       key: main
       items:
         - { type: menuItem, key: product, fields: { label: Product, link: { kind: internal, ref: { $key: home }, anchor: product } } }
-        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } } }
+        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
         - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: home }, anchor: numbers } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
-        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: external, href: "https://github.com/oal/aronia/releases" } } }
+        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: internal, ref: { $key: changelog } } } }
 
   - create: menu
     key: footer-menu
@@ -150,6 +415,6 @@ steps:
     fields:
       key: footer
       items:
-        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: external, href: "https://github.com/oal/aronia/tree/main/docs" } } }
+        - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
-        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: external, href: "https://github.com/oal/aronia/releases" } } }
+        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: internal, ref: { $key: changelog } } } }

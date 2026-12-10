@@ -1,0 +1,17 @@
+---
+// A fenced code block in a guide (RichText.astro's `nodes` override): highlighted at render time in the demos' code
+// colours. A block without a language, or with one not listed here, stays plain.
+import { Code } from "astro:components";
+import { codeTheme } from "../../lib/code-theme";
+
+interface Props { node: { attrs?: { language?: string | null } | undefined; content?: { text?: string }[] | undefined }; html: string }
+const { node } = Astro.props;
+const code = (node.content ?? []).map((part) => part.text ?? "").join("");
+const language = node.attrs?.language ?? "";
+const known = new Set(["sh", "bash", "shell", "powershell", "csharp", "cs", "ts", "typescript", "tsx", "js", "javascript", "json", "yaml", "yml", "astro", "http", "graphql", "html", "css", "xml", "sql", "diff"]);
+const lang = known.has(language) ? language : "plaintext";
+---
+<div class="code-block">
+  {language !== "" && <span class="code-lang">{language}</span>}
+  <Code code={code} lang={lang as never} theme={codeTheme} />
+</div>

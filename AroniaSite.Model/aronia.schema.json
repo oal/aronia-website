@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:544984ba1e1a4a33722ca283d62ed056b011284b61387335748def13928cc1a2",
+  "hash": "sha256:02da0cc2c84cec098e92eb9ca528b11efe22fc1c7923d48c3fec05b813352212",
   "sites": [
     {
       "id": "main",
@@ -10,6 +10,273 @@
     }
   ],
   "types": [
+    {
+      "key": "callout",
+      "name": "Callout",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Callout",
+      "fields": [
+        {
+          "key": "tone",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": "note",
+          "constraints": {},
+          "builtIn": false,
+          "enum": "CalloutTone",
+          "label": "Tone"
+        },
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Text"
+        }
+      ]
+    },
+    {
+      "key": "changelogPage",
+      "name": "ChangelogPage",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "leaf": true,
+      "label": "Changelog page",
+      "description": "Lists the releases, newest first.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "intro",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Introduction",
+          "multiLine": true
+        }
+      ]
+    },
+    {
+      "key": "docPage",
+      "name": "DocPage",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "childTypes": ["docPage"],
+      "parentTypes": ["docPage", "docsIndex"],
+      "label": "Docs page",
+      "description": "A tutorial part, topic guide, how-to guide or reference page.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "summary",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Summary",
+          "description": "One or two sentences: in lists of guides, search engines and link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "body",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["callout"],
+          "label": "Text"
+        }
+      ]
+    },
+    {
+      "key": "docsIndex",
+      "name": "DocsIndex",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "childTypes": ["docPage"],
+      "label": "Docs index",
+      "description": "The front page of the docs.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "intro",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Introduction",
+          "description": "Under the heading, and for search engines and link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "groups",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 12
+          },
+          "builtIn": false,
+          "object": "DocGroup",
+          "label": "Groups",
+          "description": "Links to guides, grouped by topic, in order."
+        }
+      ]
+    },
     {
       "key": "featureGroups",
       "name": "FeatureGroups",
@@ -548,6 +815,97 @@
       ]
     },
     {
+      "key": "release",
+      "name": "Release",
+      "kind": "page",
+      "localized": true,
+      "titleField": "version",
+      "route": {
+        "tokens": ["mount:siteSettings:changelog", "slug"],
+        "tree": false
+      },
+      "label": "Release",
+      "description": "The release notes for one version.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "version",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40,
+            "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+          },
+          "builtIn": false,
+          "label": "Version",
+          "description": "Such as \"0.1.0\" or \"0.1.0-preview.1\"."
+        },
+        {
+          "key": "releasedOn",
+          "kind": "date",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "filterable": true,
+          "sortable": true,
+          "label": "Released on"
+        },
+        {
+          "key": "summary",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Summary",
+          "description": "A sentence or two: on the changelog page and in link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "body",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["callout"],
+          "label": "Notes"
+        }
+      ]
+    },
+    {
       "key": "roleSwitcher",
       "name": "RoleSwitcher",
       "kind": "component",
@@ -680,6 +1038,20 @@
           },
           "label": "Footer note",
           "description": "The line beside the logo in the footer."
+        },
+        {
+          "key": "changelog",
+          "kind": "ref",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["changelogPage"],
+          "label": "Changelog page",
+          "description": "Where releases are listed: each release's URL starts with this page's."
         }
       ]
     },
@@ -788,6 +1160,55 @@
           },
           "builtIn": false,
           "label": "Command"
+        }
+      ]
+    },
+    {
+      "name": "DocGroup",
+      "fields": [
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Text",
+          "description": "A line under the title."
+        },
+        {
+          "key": "links",
+          "kind": "refs",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 12
+          },
+          "builtIn": false,
+          "targets": ["docPage"],
+          "label": "Guides"
         }
       ]
     },
@@ -1006,6 +1427,15 @@
     }
   ],
   "enums": [
+    {
+      "name": "CalloutTone",
+      "values": ["note", "tip", "warning"],
+      "labels": {
+        "note": "Note",
+        "tip": "Tip",
+        "warning": "Warning"
+      }
+    },
     {
       "name": "Role",
       "values": ["editor", "developer", "agent"],

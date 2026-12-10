@@ -39,4 +39,34 @@ public sealed class SiteTests
         Assert.Equal("editor", (string?)sections[1]!["fields"]!["roles"]![0]!["fields"]!["role"]);
         Assert.Equal("I am", (string?)sections[1]!["fields"]!["lead"]);
     }
+
+    [Fact]
+    public async Task Docs_nest_under_the_docs_index_and_releases_mount_under_the_changelog()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        var guide = await host.CreateAsync(new DocPage { Heading = "The content model" }, slug: "content-model", parent: topics.Entry.Id, site: "main");
+        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Changelog" }, slug: "changelog", parent: home.Entry.Id, site: "main");
+        var settings = await host.CreateAsync(new SiteSettings { Changelog = changelog.Entry.Id }, site: "main");
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, guide.Entry.Id, changelog.Entry.Id, settings.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var release = await host.CreateAsync(new Release { Version = "0.1.0-preview.1", ReleasedOn = new DateOnly(2026, 12, 8) }, slug: "0-1-0-preview-1", site: "main");
+        await host.PublishAsync(release.Entry.Id);
+
+        var resolvedGuide = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/topics/content-model", UriKind.Relative), Ct))!;
+        Assert.Equal("docPage", (string?)resolvedGuide["entry"]!["type"]);
+        Assert.Equal(["page", "docsIndex", "docPage"], resolvedGuide["breadcrumbs"]!.AsArray().Select(b => (string?)b!["type"]));
+
+        var resolvedRelease = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/changelog/0-1-0-preview-1", UriKind.Relative), Ct))!;
+        Assert.Equal("release", (string?)resolvedRelease["entry"]!["type"]);
+        Assert.Equal("2026-12-08", (string?)resolvedRelease["entry"]!["fields"]!["releasedOn"]);
+
+        // A docs page belongs under the docs index, not anywhere else in the tree.
+        await Assert.ThrowsAnyAsync<Exception>(() => host.CreateAsync(new DocPage { Heading = "Stray" }, slug: "stray", parent: home.Entry.Id, site: "main"));
+    }
 }

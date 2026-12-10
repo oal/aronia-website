@@ -1,0 +1,61 @@
+---
+// The docs' three columns: the navigation tree on the left, the page in the middle, and the page's table of contents on
+// the right. Below 1100px the contents go; below 860px the navigation folds into a disclosure above the page.
+import { readingOrder, type DocsNode, type TocItem } from "../../lib/docs";
+
+interface Props {
+  tree: DocsNode | null;
+  /** The current page's id, marked in the navigation. */
+  current: string;
+  toc?: TocItem[];
+}
+const { tree, current, toc = [] } = Astro.props;
+
+// The kinds (Tutorial, Topic guides…) are headings in the navigation; their guides are links, and a guide's parts show
+// under it while you are in that guide.
+const contains = (node: DocsNode): boolean => node.id === current || node.children.some(contains);
+const link = (node: DocsNode) => ({ href: node.sys.url ?? "#", title: node.sys.title ?? "", current: node.id === current });
+// On a narrow screen the folded navigation says where you are.
+const currentTitle = tree === null ? null : tree.id === current ? "Overview" : (readingOrder(tree).find((node) => node.id === current)?.sys.title ?? null);
+---
+<div class="docs">
+  {tree && (
+    <details class="docs-nav" open>
+      <summary><span>Docs</span>{currentTitle && <span class="docs-nav-here">{currentTitle}</span>}</summary>
+      <nav aria-label="Docs">
+        <a class="docs-nav-home" href={tree.sys.url ?? "#"} aria-current={tree.id === current ? "page" : undefined}>Overview</a>
+        {tree.children.map((kind) => (
+          <div class="docs-nav-kind">
+            <a class="docs-nav-kind-title" href={link(kind).href} aria-current={link(kind).current ? "page" : undefined}>{link(kind).title}</a>
+            {kind.children.length > 0 && (
+              <ul>
+                {kind.children.map((guide) => (
+                  <li>
+                    <a href={link(guide).href} aria-current={link(guide).current ? "page" : undefined}>{link(guide).title}</a>
+                    {guide.children.length > 0 && contains(guide) && (
+                      <ul>{guide.children.map((part) => <li><a href={link(part).href} aria-current={link(part).current ? "page" : undefined}>{link(part).title}</a></li>)}</ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </nav>
+    </details>
+  )}
+  <article class="docs-main"><slot /></article>
+  {toc.length > 1 && (
+    <nav class="docs-toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>{toc.map((item) => <li class={`toc-${item.level}`}><a href={`#${item.id}`}>{item.text}</a></li>)}</ul>
+    </nav>
+  )}
+</div>
+<script is:inline>
+  // The navigation starts open (so it works without JavaScript); on a narrow screen it folds away until asked for.
+  (function () {
+    var nav = document.querySelector(".docs-nav");
+    if (nav && window.matchMedia("(max-width: 860px)").matches) nav.removeAttribute("open");
+  })();
+</script>

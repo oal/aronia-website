@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:544984ba1e1a4a33722ca283d62ed056b011284b61387335748def13928cc1a2). The model build writes it; don't edit it by hand.
+# manifest (sha256:02da0cc2c84cec098e92eb9ca528b11efe22fc1c7923d48c3fec05b813352212). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -208,6 +208,20 @@ input StringsFilter {
 "Components of the interface ISection."
 union Section = FeatureGroups | Figures | GetStarted | Hero | RoleSwitcher | Steps
 
+enum CalloutTone {
+  note
+  tip
+  warning
+}
+
+input CalloutToneFilter {
+  eq: CalloutTone
+  ne: CalloutTone
+  in: [CalloutTone!]
+  nin: [CalloutTone!]
+  exists: Boolean
+}
+
 enum Role {
   editor
   developer
@@ -235,6 +249,15 @@ type Command {
   "In a list of objects: the item's key."
   key: String
   text: String
+}
+
+"The plain object DocGroup."
+type DocGroup {
+  "In a list of objects: the item's key."
+  key: String
+  title: String
+  text: String
+  links: [DocPage!]!
 }
 
 "The plain object Feature."
@@ -278,6 +301,148 @@ type Step {
   key: String
   title: String
   text: String
+}
+
+"Callout: the component type 'callout'."
+type Callout {
+  key: String
+  tone: CalloutTone
+  title: String
+  text: RichText
+}
+
+"ChangelogPage: the page type 'changelogPage'."
+type ChangelogPage implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  intro: String
+}
+
+input ChangelogPageWhere {
+  and: [ChangelogPageWhere!]
+  or: [ChangelogPageWhere!]
+  not: ChangelogPageWhere
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum ChangelogPageSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'changelogPage' entries."
+type ChangelogPageConnection {
+  nodes: [ChangelogPage!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"DocPage: the page type 'docPage'."
+type DocPage implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  summary: String
+  body: RichText
+}
+
+input DocPageWhere {
+  and: [DocPageWhere!]
+  or: [DocPageWhere!]
+  not: DocPageWhere
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum DocPageSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'docPage' entries."
+type DocPageConnection {
+  nodes: [DocPage!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"DocsIndex: the page type 'docsIndex'."
+type DocsIndex implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  intro: String
+  groups: [DocGroup!]!
+}
+
+input DocsIndexWhere {
+  and: [DocsIndexWhere!]
+  or: [DocsIndexWhere!]
+  not: DocsIndexWhere
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum DocsIndexSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'docsIndex' entries."
+type DocsIndexConnection {
+  nodes: [DocsIndex!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
 }
 
 "FeatureGroups: the component type 'featureGroups'."
@@ -425,6 +590,55 @@ type RedirectEntryConnection {
   totalCount: Int
 }
 
+"Release: the page type 'release'."
+type Release implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  version: String
+  releasedOn: Date
+  summary: String
+  body: RichText
+}
+
+input ReleaseWhere {
+  and: [ReleaseWhere!]
+  or: [ReleaseWhere!]
+  not: ReleaseWhere
+  releasedOn: DateFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum ReleaseSort {
+  releasedOn_ASC
+  releasedOn_DESC
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'release' entries."
+type ReleaseConnection {
+  nodes: [Release!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
 "RoleSwitcher: the component type 'roleSwitcher'."
 type RoleSwitcher {
   key: String
@@ -442,6 +656,7 @@ type SiteSettings implements Entry {
   sys: Sys!
   headerAction: CallToAction
   footerNote: RichText
+  changelog: ChangelogPage
 }
 
 "Steps: the component type 'steps'."
@@ -454,9 +669,13 @@ type Steps {
 
 "The entry types, as entries and search take them."
 enum EntryType {
+  changelogPage
+  docPage
+  docsIndex
   menu
   page
   redirect
+  release
   siteSettings
 }
 
@@ -541,12 +760,20 @@ type Query {
   search(site: String, locale: String, q: String!, types: [EntryType!], mode: SearchMode, first: Int, after: String): SearchConnection
   "A page of a navigation tree: a page and its descendants (depth levels below it, every level by default, at most 64) in depth-first pre-order, paged."
   tree(site: String, root: ID, depth: Int, locale: String, first: Int, after: String): TreeConnection
+  "A listing of 'changelogPage' entries, filtered, sorted and paged."
+  changelogPages(site: String, locale: String, where: ChangelogPageWhere, sort: [ChangelogPageSort!], first: Int, after: String): ChangelogPageConnection
+  "A listing of 'docPage' entries, filtered, sorted and paged."
+  docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String): DocPageConnection
+  "A listing of 'docsIndex' entries, filtered, sorted and paged."
+  docsIndexes(site: String, locale: String, where: DocsIndexWhere, sort: [DocsIndexSort!], first: Int, after: String): DocsIndexConnection
   "The site's 'menu'."
   menu(site: String, key: String!, locale: String): Menu
   "A listing of 'page' entries, filtered, sorted and paged."
   pages(site: String, locale: String, where: PageWhere, sort: [PageSort!], first: Int, after: String): PageConnection
   "A listing of 'redirect' entries, filtered, sorted and paged."
   redirects(site: String, locale: String, where: RedirectEntryWhere, sort: [RedirectEntrySort!], first: Int, after: String): RedirectEntryConnection
+  "A listing of 'release' entries, filtered, sorted and paged."
+  releases(site: String, locale: String, where: ReleaseWhere, sort: [ReleaseSort!], first: Int, after: String): ReleaseConnection
   "The site's 'siteSettings'."
   siteSettings(site: String, locale: String): SiteSettings
 }

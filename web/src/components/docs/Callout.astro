@@ -1,0 +1,13 @@
+---
+// A callout in a guide: a note, tip or warning, set apart by a rule on its left rather than a box.
+import RichText from "@aronia-cms/astro/RichText.astro";
+import type { CalloutFields } from "../../aronia.gen";
+
+interface Props { fields: CalloutFields }
+const { fields } = Astro.props;
+const label = { note: "Note", tip: "Tip", warning: "Warning" }[fields.tone];
+---
+<aside class={`callout callout-${fields.tone}`} aria-label={fields.title ?? label}>
+  <p class="callout-title">{fields.title ?? label}</p>
+  <RichText value={fields.text} />
+</aside>

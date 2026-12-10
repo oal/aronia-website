@@ -1,0 +1,1 @@
+Topic guides explain how Aronia works and why it is shaped the way it is. They don't walk you through a task. Read one when you want to understand an idea well enough to make your own decisions with it.

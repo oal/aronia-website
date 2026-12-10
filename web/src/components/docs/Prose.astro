@@ -1,0 +1,14 @@
+---
+// The text of a docs page or release: rich text with callouts between its paragraphs and highlighted code blocks.
+import type { RichTextComponents } from "@aronia-cms/astro";
+import RichText from "@aronia-cms/astro/RichText.astro";
+import type { RichText as RichTextValue } from "@aronia-cms/richtext";
+import type { Callout as CalloutType } from "../../aronia.gen";
+import Callout from "./Callout.astro";
+import FencedCode from "./FencedCode.astro";
+
+interface Props { value: RichTextValue<CalloutType> }
+const { value } = Astro.props;
+const components: RichTextComponents<CalloutType> = { callout: Callout };
+---
+<RichText value={value} components={components} nodes={{ codeBlock: FencedCode }} class="prose" />

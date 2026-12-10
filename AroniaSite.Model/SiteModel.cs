@@ -38,6 +38,9 @@ public sealed partial record SiteSettings : IEntry
 
     [RichText(Allow = RichTextFeatures.Basic), Display("Footer note", Description = "The line beside the logo in the footer.")]
     public RichText FooterNote { get; init; } = RichText.Empty;
+
+    [Display("Changelog page", Description = "Where releases are listed: each release's URL starts with this page's.")]
+    public Ref<ChangelogPage>? Changelog { get; init; }
 }
 
 /// <summary>A labelled link, shown as a button.</summary>

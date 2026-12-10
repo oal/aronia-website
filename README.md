@@ -26,7 +26,14 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `web/src/aronia.gen.ts`.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
   Aspire, if you prefer `aspire run`.
-- `seed/plan.yaml`: the site's content, the source of truth until the site is deployed.
+- `AroniaSite.Model/Docs.cs`: the docs and the changelog. A `docsIndex` at /docs holds groups of links picked by hand;
+  `docPage`s nest under it (first level: the kind of page, Tutorial, Topic guides or Reference; then the guides; then
+  their parts), and their text may embed `callout`s. Releases (`release`) are mounted under the `changelogPage` the site
+  settings point to, and listed by date.
+- `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
+  texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
+  seed/plan.yaml` writes edits made in the CMS back into them. `seed/docs/ref/cli.md` is generated:
+  `scripts/import-cli-reference.sh [path to the Aronia repo]` copies the CLI reference from there.
 - `web/`: the Astro front end. `src/components/sections/` has one component per section type (`Sections.astro` fails
   to typecheck until a new type has one); `src/layouts/Layout.astro` is the shell; `public/js/` holds the berry logo
   (WebGL), the role demos and the picker, as classic scripts. `public/admin-demo/` is the editor demo, the real Aronia
