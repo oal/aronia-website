@@ -1,86 +1,20 @@
 /*
  * The three role demos the start page switches between: the admin (editor), the model and CLI (developer) and an MCP
- * session (agent). Markup only; demos.css styles them with the admin's own tokens. Content is synthetic demo content.
+ * session (agent). The editor demo is the real Aronia admin on a fake host (/admin-demo/, built from the Aronia repo by
+ * scripts/update-admin-demo.sh) in an iframe, rendered at a desktop width and scaled to fit; it loads the first time it
+ * is both chosen and on screen. The other two are markup that demos.css styles with the admin's own tokens. Content is
+ * synthetic demo content.
  *
  *   AroniaDemos.mount(container)          // renders all three into [data-demo="editor|developer|agent"] children
- *   AroniaDemos.play(container, role)     // restarts that demo's timeline
+ *   AroniaDemos.play(container, role)     // restarts that demo's timeline (the editor's: loads it if on screen)
  */
 (function () {
   const I = {
-    home: '<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-    doc: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
-    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
-    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
-    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
-    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
-    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    chevron: '<path d="m6 9 6 6 6-6"/>',
     spark: '<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
     file: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>'
   };
   const icon = (n, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-
-  const editor = `
-  <div class="adm">
-    <nav class="adm-rail" aria-hidden="true">
-      <span class="adm-mark"><img src="/brand/aronia-berry-icon.webp" alt=""></span>
-      ${icon('home')}${icon('doc', 'on')}${icon('image')}${icon('layers')}${icon('people')}${icon('sliders')}
-      <span class="adm-me">IB</span>
-    </nav>
-    <div class="adm-main">
-      <header class="adm-top">
-        <span class="adm-crumbs">Content <b>/</b> Articles <b>/</b> <strong>A weekend in Bergen</strong></span>
-        <span class="adm-target"><i></i>Edits go to <strong>Spring issue</strong>${icon('chevron')}</span>
-        <span class="adm-search">${icon('search')}Search<kbd>Ctrl K</kbd></span>
-      </header>
-      <div class="adm-title">
-        <div>
-          <div class="adm-h">A weekend in Bergen</div>
-          <div class="adm-meta"><span class="chip cs">Spring issue</span><span>Article</span><span class="dot">·</span><span class="lang">English${icon('chevron')}</span><span class="lang">${icon('globe')}Translation mode</span></div>
-        </div>
-        <div class="adm-actions">
-          <span class="adm-saved"><span class="saving">Saving…</span><span class="saved">${icon('check')}Saved</span></span>
-          <span class="adm-ghost">${icon('history')}History</span>
-          <span class="adm-primary">${icon('check')}Publish…</span>
-        </div>
-      </div>
-      <div class="adm-body">
-        <section class="adm-preview">
-          <div class="adm-pvbar"><strong>Preview</strong><span class="chip">Spring issue</span><code>/journal/2026/a-weekend-in-bergen</code></div>
-          <article class="adm-page">
-            <p class="pg-crumb">Journal · Travel</p>
-            <div class="pg-h">A weekend in <span class="typed">Bergen</span></div>
-            <p class="pg-s">Three days, two mountains and the fish market, in any weather.</p>
-            <figure class="pg-fig">
-              <svg viewBox="0 0 320 120" aria-hidden="true"><rect width="320" height="120" fill="#dfe6ef"/><path d="M0 78 60 30l34 26 46-40 70 54 38-22 72 36v36H0z" fill="#5d6f86"/><path d="M140 16l18 14-12-2-6 8-6-8-11 2z" fill="#f4f6f9"/><rect y="86" width="320" height="34" fill="#2f4f6e"/><g fill="#c0392b"><rect x="22" y="70" width="16" height="18"/><rect x="40" y="66" width="14" height="22" fill="#e7c15a"/><rect x="56" y="70" width="16" height="18" fill="#f4f1ea"/><rect x="74" y="64" width="15" height="24"/><rect x="91" y="69" width="15" height="19" fill="#e7c15a"/></g><g fill="#1d2a38"><path d="M22 70l8-7 8 7zM40 66l7-7 7 7zM56 70l8-7 8 7zM74 64l7.5-7 7.5 7zM91 69l7.5-7 7.5 7z"/></g><path d="M0 98h320M30 106h90M180 104h110" stroke="#4d6f90" stroke-width="2"/></svg>
-            </figure>
-            <p class="pg-by">4 March 2027 · Ingrid Berg</p>
-            <div class="pg-lines"><i></i><i></i><i class="short"></i></div>
-          </article>
-        </section>
-        <section class="adm-fields">
-          <div class="adm-tabs"><span class="on">Fields</span><span>Problems</span><span>Details</span></div>
-          <div class="f focus"><span class="fl">Heading</span><span class="fh">Shown at the top of the article and in listings.</span>
-            <span class="input"><span class="txt">A weekend in <span class="typed">Bergen</span></span><span class="caret"></span></span></div>
-          <div class="f"><span class="fl">Summary <em>Optional</em></span>
-            <span class="input tall">Three days, two mountains and the fish market, in any weather.</span></div>
-          <div class="f"><span class="fl">Author</span><span class="ref"><span class="av">IB</span>Ingrid Berg</span></div>
-        <aside class="adm-review">
-          <header>${icon('spark', 'agent')}<div><strong>Claude</strong> asked you to review <strong>Norwegian edition</strong><small>2 changes · 1 entry · checks passed</small></div></header>
-          <ol class="diff">
-            <li><span class="k">Heading · Norwegian <em>new</em></span><ins>En helg i Bergen</ins></li>
-            <li><span class="k">Summary · Norwegian <em>new</em></span><ins>Tre dager, to fjell og Fisketorget, i all slags vær.</ins></li>
-          </ol>
-          <footer><span class="adm-ghost sm">View diff</span><span class="adm-primary sm">${icon('check')}Approve</span></footer>
-        </aside>
-        </section>
-      </div>
-    </div>
-  </div>`;
 
   const developer = `
   <div class="dev">
@@ -174,23 +108,61 @@
     </section>
   </div>`;
 
-  // Each demo is a picture of the product for people who can see it; assistive tech gets one sentence instead.
+  // The developer and agent demos are pictures of the product for people who can see it; assistive tech gets one
+  // sentence instead. The editor demo is the product itself, an iframe with its own title.
   const labels = {
-    editor: 'The Aronia admin: the article “A weekend in Bergen” open in the editor with its live preview, and a card where Claude asks you to review a Norwegian edition of it.',
     developer: 'A content type written as a C# record, the TypeScript interface generated from it, and aronia dev applying a new field.',
     agent: 'Claude working over MCP: it finds the article, creates a changeset of its own, drafts a Norwegian version, validates it and asks Ingrid to review. Beside it, the one operation behind every surface: the admin, the CLI, MCP and HTTP.'
   };
+
+  // The admin renders at this size (wide enough for the editor's side-by-side layout) and is scaled to the frame.
+  const ADMIN_W = 1280, ADMIN_H = 800, ADMIN_SRC = '/admin-demo/index.html';
+  const editor = {};
+
+  function mountEditor(el) {
+    // On a phone the scaled admin is a picture; the link opens it at the phone's own width (the admin's phone layout).
+    el.innerHTML = '<div class="adm-frame"><iframe title="Aronia admin, demonstration" width="' + ADMIN_W + '" height="' + ADMIN_H + '" loading="lazy" referrerpolicy="no-referrer"></iframe></div>' +
+      '<a class="adm-open" href="' + ADMIN_SRC + '" target="_blank" rel="noopener">Open the admin demo full screen</a>';
+    const frame = el.querySelector('.adm-frame');
+    const iframe = el.querySelector('iframe');
+    const fit = () => {
+      const w = frame.clientWidth;
+      if (w > 0) frame.style.setProperty('--s', String(w / ADMIN_W));
+    };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(frame);
+    else window.addEventListener('resize', fit);
+    editor.el = el; editor.iframe = iframe; editor.onScreen = false;
+    // Loaded the first time it is both the chosen demo and near the viewport (a hidden panel keeps its space, so the
+    // observer alone can't tell).
+    if (window.IntersectionObserver) {
+      new IntersectionObserver((entries) => {
+        editor.onScreen = entries.some((e) => e.isIntersecting);
+        loadEditor();
+      }, { rootMargin: '200px 0px' }).observe(el);
+    } else {
+      editor.onScreen = true;
+    }
+  }
+  function loadEditor() {
+    if (!editor.iframe || editor.iframe.getAttribute('src') || editor.el.hidden || !editor.onScreen) return;
+    editor.iframe.setAttribute('src', ADMIN_SRC);
+  }
+
   function mount(root) {
     const set = (role, html) => {
       const el = root.querySelector(`[data-demo="${role}"]`); if (!el) return;
       el.setAttribute('role', 'img'); el.setAttribute('aria-label', labels[role]);
       el.innerHTML = html;
     };
-    set('editor', editor); set('developer', developer); set('agent', agent);
+    const ed = root.querySelector('[data-demo="editor"]');
+    if (ed) mountEditor(ed);
+    set('developer', developer); set('agent', agent);
   }
   function play(root, role) {
     const el = root.querySelector(`[data-demo="${role}"]`);
     if (!el) return;
+    if (role === 'editor') { loadEditor(); return; }
     el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
   }
   window.AroniaDemos = { mount, play, icon };

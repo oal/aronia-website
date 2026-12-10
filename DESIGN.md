@@ -131,7 +131,7 @@ components:
 
 **Creative North Star: "The Product Studio"**
 
-The site is a photographer's seamless sweep in deep plum, lit by one soft key light, with the product set on it at product scale. Everything on the page either says what Aronia does in one plain sentence or shows it: the headline names the mechanism ("Agents draft. People publish."), and a picker sentence, "I am an editor / a developer / an agent", heads the demo it controls. The demos are the real admin, the real C# model and CLI, and a real MCP transcript, drawn in the admin's own Enamel tokens so they read as the product rather than as page decoration.
+The site is a photographer's seamless sweep in deep plum, lit by one soft key light, with the product set on it at product scale. Everything on the page either says what Aronia does in one plain sentence or shows it: the headline names the mechanism ("Agents draft. People publish."), and a picker sentence, "I am an editor / a developer / an agent", heads the demo it controls. The editor demo is the real admin, running live on a fake host with demonstration content; the developer and agent demos are the real C# model and CLI and a real MCP transcript, drawn in the admin's colours so they read as the product rather than as page decoration.
 
 The world is dark only, by decision (`color-scheme: dark`; there is no light theme and no theme switch). Density is calm: one column of centred hero, then a wide 1320px content measure with generous section spacing, hairline rules instead of cards, and white type with a single pink accent. Figtree carries everything, the same face as the admin; JetBrains Mono appears only in code and commands.
 
@@ -172,7 +172,7 @@ A near-black plum ground, three steps of lilac-white ink, and one pink accent ta
 
 **The One Accent Rule.** Pink is the only accent on the site's own surfaces. The admin's violet, teal and agent pink appear only inside the demos.
 
-**The Demos in Admin Tokens Rule.** Anything that depicts the product is drawn in the admin's Enamel tokens (`--a-*` in `shared/demos.css`: violet actions `#5a3fb0`, plum rail `#17121f`, teal changesets `#0f6b66`, agent pink `#a43e72`, light surfaces) and code windows in neutral plum-dark (`--code-*`). Page tokens never leak into a demo, and admin tokens never leak onto the page.
+**The Demos in Admin Tokens Rule.** The admin itself is shown, not drawn: the editor demo is the Aronia admin's own build (`web/public/admin-demo/`, from `scripts/update-admin-demo.sh`), so it brings its Enamel tokens (violet actions `#5a3fb0`, plum rail `#17121f`, teal changesets `#0f6b66`, agent pink `#a43e72`, light surfaces). Anything else that depicts the product uses those colours, and code windows neutral plum-dark (`--code-*` in `demos.css`). Page tokens never leak into a demo, and admin tokens never leak onto the page.
 
 ## Typography
 
@@ -211,7 +211,7 @@ A near-black plum ground, three steps of lilac-white ink, and one pink accent ta
   - **720px:** nav links marked `.wide` (Product, Performance, Changelog) hide, leaving Docs and GitHub; hero top 40px; display shrinks; selector gap 0 and picker padding 1.3em/1.45em; numbers and flow 1 column; the demo frame drops its padding, background and shadow; the footer stacks.
   - **460px:** the header's Get started pill hides (the hero's remains).
   - **360px:** the picker type shrinks to clamp(26px, 8vw, 32px).
-  - The demos respond to their own width with container queries (760px and 440px in `demos.css`), not the viewport.
+  - The demos respond to their own width with container queries (760px in `demos.css`), not the viewport. The editor demo doesn't reflow: the admin renders at 1280 × 800 in its iframe and is scaled to the frame's width (`--s`, set by `demos.js`), down to 320px; below 760px a link opens it full screen, where the admin's own phone layout applies.
 - **No sideways scroll:** the hero clips its key light (`overflow-x: clip`); measured scroll widths equal the viewport at 1440, 1024, 390 and 320px.
 
 ## Elevation & Depth
@@ -257,7 +257,7 @@ The sentence "I am [an editor | a developer | an agent]" in picker type, `ink-2`
 One `role="tabpanel"` per role in a polite live region, all in one grid cell; a bold `ink` lead sentence followed by `ink-2` explanation, clamp 16–18px, max 36em. Enters with `copyIn` (8px rise and fade, `.5s`).
 
 ### Demo Frame
-The product, framed: 16px radius, 10px padding, ink at 5% fill, the Seat shadow; `clamp(20px, 2.6vw, 36px)` below the selector. Each demo is `role="img"` with a one-sentence `aria-label` describing what it shows; its markup inside is presentation. Enters with `demoIn` (`.6s`: 32px from the side the user moved toward, scale .99, 3px blur clearing). Timelines inside replay with `.play` and are visible by default. Below it, a 13px `ink-3` "Demonstration content" credit. At 720px and below the frame dissolves and the demo runs edge to the gutter.
+The product, framed: 16px radius, 10px padding, ink at 5% fill, the Seat shadow; `clamp(20px, 2.6vw, 36px)` below the selector. The developer and agent demos are `role="img"` with a one-sentence `aria-label` describing what it shows; their markup inside is presentation. The editor demo is an iframe titled "Aronia admin, demonstration" that visitors use (type, see the preview redraw, approve Claude's changes); its `src` is set the first time it is both the chosen role and near the viewport, so the page never loads the admin for someone who doesn't look at it. Enters with `demoIn` (`.6s`: 32px from the side the user moved toward, scale .99, 3px blur clearing). Timelines inside replay with `.play` and are visible by default. Below it, a 13px `ink-3` "Demonstration content" credit. At 720px and below the frame dissolves and the demo runs edge to the gutter.
 
 ### Flow
 An ordered list of four steps on one line: 1px `rule` top border per step, an 11px pink dot centred on the line with the halo, title 650 at 20px, then a 16px `ink-2` description; 26px above, 24px to the right.
@@ -285,7 +285,7 @@ Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline a
 1. Build it from the tokens in the frontmatter only (as custom properties on `:root`, named as there: `--sweep`, `--ink`, `--ink-2`, `--ink-3`, `--line`, `--pink`, `--gutter`, `--ease`). A new colour, radius or shadow is a system change: add the token here first, with its measured contrast.
 2. Place it in a section capped at 1320px with gutter padding and `clamp(72px, 9vw, 130px)` above, opened by an `h2`. No eyebrow above it.
 3. Prefer hairlines to boxes; give it a container only if it depicts the product or holds something to copy.
-4. If it shows the product, draw it in the demo tokens (`--a-*`, `--code-*`) inside `.demo-root`, give it `role="img"` and one sentence of `aria-label`, and make it respond with container queries.
+4. If it shows the product, prefer the real thing (the admin demo, rebuilt with `scripts/update-admin-demo.sh`); otherwise draw it in the demo tokens (`--code-*`, the admin's colours) inside `.demo-root`, give it `role="img"` and one sentence of `aria-label`, and make it respond with container queries.
 5. If it switches with the role, put its panels in one grid cell with hidden panels kept `visibility: hidden`.
 6. Give every interactive part the pink focus ring, a target of about 44px (extend with a pseudo-element if the visual is smaller), hover in `.2s` on the house ease, and a `prefers-reduced-motion: reduce` path with no movement.
 7. Check it at 1000, 720, 460, 360 and 320px with no sideways scroll, and add it to this file and the sidecar.
