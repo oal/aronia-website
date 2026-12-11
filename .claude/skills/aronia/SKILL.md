@@ -1,8 +1,8 @@
 ---
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
-aronia-skill-version: 0.1.0
-aronia-skill-hash: sha256:3ecd819426651aace9fcc4ab9a4ead6a
+aronia-skill-version: 0.1.0-preview.2
+aronia-skill-hash: sha256:859ea1f6deaa2a09da8b051cdad6add8
 ---
 # Aronia
 
@@ -51,7 +51,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia cs add`: Add an entry to a changeset (changesets.addEntry): its parts are forked into it.
 - `aronia cs approve`: Open a changeset's approval page in the browser, where a person approves it with their passkey.
 - `aronia cs diff`: What publishing a changeset would change, per field and component (changesets.diff): the first page of entries, or every page with --all.
-- `aronia cs ls`: List changesets (changesets.list).
+- `aronia cs ls`: List the changesets still under way (changesets.list with finished=false): not published or abandoned, most recently updated first.
 - `aronia cs new`: Create a changeset (changesets.create).
 - `aronia cs preview`: A preview link for changesets (preview.createToken): a preview token, and the front end's preview URL when aronia.json has preview.url.
 - `aronia cs publish`: Publish a changeset (changesets.publish): every change in one transaction.

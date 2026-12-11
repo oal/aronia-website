@@ -4,12 +4,12 @@
     "net10.0": {
       "Aronia.Testing": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.1, )",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "85l2kCgO2+iVz3Cc8UzFp23j/9AR0/i/9i/8lyBVKKPvl9e2gbFi4LfYlM9ZXBf0g+03Z/lexRhGK8RukV99vg==",
+        "requested": "[0.1.0-preview.2, )",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "SL+dkqw5hibf5BNT1Ab22KqKP6Qwta/GDABCm88p9ad2TmO46VmKkgo1CFvn3i6x/LkbTPmcyXIuYW++fAij+g==",
         "dependencies": {
-          "Aronia.AspNetCore": "0.1.0-preview.1",
-          "Aronia.Postgres": "0.1.0-preview.1",
+          "Aronia.AspNetCore": "0.1.0-preview.2",
+          "Aronia.Postgres": "0.1.0-preview.2",
           "Microsoft.AspNetCore.TestHost": "10.0.14",
           "Microsoft.Extensions.TimeProvider.Testing": "10.10.0",
           "Testcontainers.PostgreSql": "4.17.0"
@@ -42,29 +42,29 @@
       },
       "Aronia.AspNetCore": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "FhT9vIviglfPTg2YlAQwv9Lj7gjNIl2ZfRG+Rfa4ICePM+q0vGUHZTwfHJxx+1YzLoxCuHk+HgmI18WtOr+VQQ==",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "8cp4BI0UcXOdHeEsveoI/Vn29+XcsXuKyVsBiy1zFMUYBSCFsY0zEC0NHLr4ZbDn8C0oYgRUTOagtpD1CUPpuw==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.1",
-          "Aronia.GraphQL": "0.1.0-preview.1"
+          "Aronia.Core": "0.1.0-preview.2",
+          "Aronia.GraphQL": "0.1.0-preview.2"
         }
       },
       "Aronia.Core": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "lge4xvyB/KrsVGR+kBEVROJ/Pn5cSJ3O9ob9FUAAI69KktPT2kIyUYl+aRRGPCocPvZV3DSmSfXGwdB2b+ljHA==",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "p9pXwBPlrnL7+w2rtDndJpIVo0zadSI4pRQjSWv61eLdFpqWYWM7Xnn3vxlWwx+QvdPU5Z36NnyfuXc3rEt3bw==",
         "dependencies": {
-          "Aronia.Abstractions": "0.1.0-preview.1",
+          "Aronia.Abstractions": "0.1.0-preview.2",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.14"
         }
       },
       "Aronia.GraphQL": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "zWMeGBhTFgibVXIIVWrvzAgz2+qhGKlwiPmPcbjK9BijyUa4/46tBYjCT2EI0JnJfsMhXayWvHCVgOxHD4gNGg==",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "PfjdP8bF9vGSRSGH+t35VmH7HFgg2wlnH9Prau5FBEwTPvtVY9XzCB5c8W8MUyy6ZhfZc5JFwPEHtk4c720qVg==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.1",
+          "Aronia.Core": "0.1.0-preview.2",
           "HotChocolate.Language": "16.7.8",
           "HotChocolate.Types.Mutable": "16.7.8",
           "HotChocolate.Validation": "16.7.8"
@@ -72,10 +72,10 @@
       },
       "Aronia.Postgres": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "XsgM2w6LyAzIppFACyAOOhHULvMeC6Hp2OZFMrWeo7jIVJ0LGQzM64aZ6kjtzPQoEUypyO5wX9pvQAEjp5ziGA==",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "WBNB1ZjFdFetjwlJzveY68IzduhcFj4dmXWqD93MjAiwyr92z+X/PrH5mNk5Kn/+k5f03xVXIOCyyAAwRRV+2g==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.1",
+          "Aronia.Core": "0.1.0-preview.2",
           "Npgsql": "10.0.4"
         }
       },
@@ -477,14 +477,14 @@
       "aroniasite.model": {
         "type": "Project",
         "dependencies": {
-          "Aronia.Abstractions": "[0.1.0-preview.1, )"
+          "Aronia.Abstractions": "[0.1.0-preview.2, )"
         }
       },
       "Aronia.Abstractions": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-preview.1, )",
-        "resolved": "0.1.0-preview.1",
-        "contentHash": "uCZ4knbyXE71cDKuD61qF7dxT+qCG1uDWxcCYJReEyPHAXv2GKYi9n2mpqLMurXUvNiKrdY4VRShfly5lsWM8g=="
+        "requested": "[0.1.0-preview.2, )",
+        "resolved": "0.1.0-preview.2",
+        "contentHash": "wlaRwn2Aq7uG8LJzw6I3oWxK6+viD04m5INTU5mr3oCxrmRq8O3jhhO7H9/ykDexlpVTkiB8Ak0JYyIoDmICuQ=="
       }
     }
   }

@@ -48,5 +48,5 @@ dotnet aronia cs review <changeset>
 You approve on that page in the admin, with your passkey. An approval is bound to exactly what you reviewed: an edit after it drops the approval, and the changeset has to be approved again.
 
 :::callout{tone=tip title="Where to go next"}
-[Drafts and changesets](/docs/topics/changesets) explains the model behind this part, and [The content model](/docs/topics/content-model) covers the rest of what you can declare in C#.
+[Drafts and changesets](aronia:$changesets) explains the model behind this part, and [The content model](aronia:$content-model) covers the rest of what you can declare in C#.
 :::

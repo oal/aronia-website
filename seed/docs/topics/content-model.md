@@ -24,7 +24,7 @@ Deleting an entry unpublishes it and marks it deleted. Nothing moves anywhere, s
 A **page** is an entry with a route. A page type implements `IPage<T>` and is declared with `[Page]`:
 
 - Without a route pattern it is a **tree page**: its URL is its parent's path plus its own slug, and editors arrange it in the site's tree.
-- With a route pattern it is a **collection**, such as blog posts mounted under the blog page by year. See [Pages and routes](/docs/topics/routes).
+- With a route pattern it is a **collection**, such as blog posts mounted under the blog page by year. See [Pages and routes](aronia:$routes).
 
 `[ChildTypes<…>]` and `[ParentTypes<…>]` limit which pages may go where in the tree, and `[LeafPage]` says a page has no children. Without them, any page may be a child of any other.
 

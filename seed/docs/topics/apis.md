@@ -2,7 +2,7 @@ Aronia has two APIs, and they are separate on purpose.
 
 ## The Query API
 
-The **Query API** serves published content to websites: REST and read-only GraphQL, compiled by one query engine, cacheable and tagged for invalidation. No token is needed for published content. A preview token lets it read drafts too. See the [Query API reference](/docs/ref/query-api).
+The **Query API** serves published content to websites: REST and read-only GraphQL, compiled by one query engine, cacheable and tagged for invalidation. No token is needed for published content. A preview token lets it read drafts too. See the [Query API reference](aronia:$query-api).
 
 ## The Authoring API
 

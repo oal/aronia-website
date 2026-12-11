@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@astrojs/node": "11.1.14",
-    "@aronia-cms/astro": "0.1.0-preview.1",
-    "@aronia-cms/client": "0.1.0-preview.1",
-    "@aronia-cms/preview": "0.1.0-preview.1",
-    "@aronia-cms/richtext": "0.1.0-preview.1",
+    "@aronia-cms/astro": "0.1.0-preview.2",
+    "@aronia-cms/client": "0.1.0-preview.2",
+    "@aronia-cms/preview": "0.1.0-preview.2",
+    "@aronia-cms/richtext": "0.1.0-preview.2",
     "astro": "7.4.13"
   },
   "devDependencies": {
