@@ -5,18 +5,11 @@ Aronia is a library you host in your own ASP.NET Core app, with Postgres as the 
 Install the template, then create a project. Pick the front end with `--frontend` (`astro`, `tanstack` or `none`), and add `--skill` if you work with a coding agent. This tutorial uses Astro and the skill:
 
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.1
+dotnet new install Aronia.Templates@0.1.0-preview.2
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
 ```
-
-:::callout{tone=warning title="If the build fails with NU1903"}
-Projects made from 0.1.0-preview.1 stopped building on 10 December 2026, when a security advisory was published for a package Aronia depends on. Until the next release, add these two lines to `Directory.Packages.props`, inside its `PropertyGroup` and `ItemGroup` respectively:
-
-- `<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>`
-- `<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />`
-:::
 
 ## Start it
 
@@ -28,14 +21,15 @@ dotnet aronia dev        # or: aspire run
 
 The host listens on `http://localhost:5180`, with the admin at `/admin`, and the front end on `http://localhost:5181`. Open the front end. The page you see comes from `seed/plan.yaml`.
 
-## Sign in
+## Check the setup
 
-Leave `aronia dev` running, and in another terminal sign the CLI in to your local host. In development this uses the local developer identity, so there is no password:
+Leave `aronia dev` running, and in another terminal check that everything is in place:
 
 ```sh
-dotnet aronia login
-dotnet aronia doctor     # checks the setup, the sign-in included
+dotnet aronia doctor
 ```
+
+You don't need to sign in locally: on a development host, the CLI signs in as the local developer the first time you use it, with no password.
 
 ## What you got
 
@@ -65,7 +59,7 @@ The template doesn't create a repository, so run `git init` first. Then commit a
 
 ## If something goes wrong
 
-- **The CLI says the token isn't valid.** You have a token from an earlier project on the same port. Run `dotnet aronia login` again, and `dotnet aronia login --agent` if an agent uses the CLI.
+- **The CLI says it signed in again.** A token from an earlier project on the same port was stored. The CLI replaces it on a local development host by itself, so there is nothing to do.
 - **A port is taken.** Create the project with other ports: `dotnet new aronia -n Example --frontend astro --cms-port 5190 --web-port 5191`. Postgres takes `--pg-port` on `dotnet aronia dev`.
 
 In the next part you add a content type of your own.

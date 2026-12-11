@@ -2,14 +2,14 @@ The agent's change is waiting in a changeset. Read it, look at it on the site, a
 
 ## Read the diff
 
-List the changesets (the agent's shows as an open `agent` changeset), then show what publishing it would change:
+List the changesets under way (the agent's shows as an open `agent` changeset), then show what publishing it would change:
 
 ```sh
 dotnet aronia cs ls
-dotnet aronia cs diff <changeset> --json
+dotnet aronia cs diff <changeset>
 ```
 
-On a terminal, `cs diff` lists the entries the changeset changes. `--json` gives every changed field, before and after.
+`cs diff` shows every changed field of every entry, before and after. `cs ls --all` also lists the published and abandoned changesets.
 
 ## See it on the site
 
@@ -29,7 +29,7 @@ Publish as yourself, not as the agent. If you run the command from inside an age
 dotnet aronia cs publish <changeset>
 ```
 
-The first run doesn't publish. On a terminal it shows what it would publish and asks you to confirm. Run without a terminal (from a script, or by an agent), it stops instead and prints a command with `--confirm <token>`: run it with `dotnet` in front. Either way, every change in the changeset goes live in one transaction, or none of it does.
+The first run doesn't publish. On a terminal it shows what it would publish and asks you to confirm. Run without a terminal (from a script, or by an agent), it stops instead and prints the same command with `--confirm <token>` to run. Either way, every change in the changeset goes live in one transaction, or none of it does.
 
 To throw the changeset away instead:
 
