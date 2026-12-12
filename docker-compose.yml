@@ -39,8 +39,11 @@ services:
       Aronia__Environment: production
       Aronia__Identity__Issuer: https://${DOMAIN:?set DOMAIN}
       Aronia__Mcp__PreviewUrl: https://${DOMAIN}/__aronia/preview?path=/#token={token}
-      # The first administrator: signing in at /admin with this address sends a link that creates the user (needs SMTP),
-      # or issue a token with: docker exec <cms container> dotnet AroniaSite.Cms.dll bootstrap-token $ADMIN_EMAIL "laptop"
+      # The first administrator: without SMTP, print a passkey link on the server and open it (valid 24 hours):
+      #   docker exec <cms container> dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
+      # With SMTP, signing in at /admin with this address emails that link instead. A token for scripts:
+      #   docker exec <cms container> dotnet AroniaSite.Cms.dll bootstrap-token $ADMIN_EMAIL "laptop"
+      # Invite others from /admin → People, or aronia users invite <email> --link (prints the link to pass on).
       Aronia__Access__Grants__owner__User: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       Aronia__Access__Grants__owner__Roles__0: admin
       # Traefik reaches the host over the Dokploy overlay network; only it may set X-Forwarded-For and -Proto.

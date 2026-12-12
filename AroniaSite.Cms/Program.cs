@@ -15,8 +15,14 @@ using AroniaSite.Model;
 
 // Bootstrap (docs/spec/09-security.md#identity): a user's first token on a host where nobody can sign in yet, for a user
 // granted roles in Aronia:Access:Grants. In the container: dotnet AroniaSite.Cms.dll bootstrap-token <user> <name> [scope…]
+//
+// Without an email sender, the first administrator (an address granted roles in Aronia:Access:Grants) or anyone locked
+// out gets a passkey through a recovery link printed on the server (valid for 24 hours; it starts with
+// Aronia:Identity:Issuer, which this needs in development too). In the container:
+//   dotnet AroniaSite.Cms.dll recovery-link <email>
 var bootstrap = args is ["bootstrap-token", _, _, ..];
-var builder = WebApplication.CreateBuilder(bootstrap ? [] : args);
+var recoveryLink = args is ["recovery-link", _];
+var builder = WebApplication.CreateBuilder(bootstrap || recoveryLink ? [] : args);
 
 builder.AddAronia(cms => cms
     .UsePostgres(builder.Configuration.GetConnectionString("aronia")
@@ -50,6 +56,13 @@ if (bootstrap)
 {
     string[] scopes = args.Length > 3 ? args[3..] : ["admin"];
     Console.WriteLine(await app.Services.IssueUserTokenAsync(args[1], args[2], scopes));
+    return;
+}
+if (recoveryLink)
+{
+    var (link, expires) = await app.Services.IssueRecoveryLinkAsync(args[1]);
+    Console.WriteLine($"Open this link to register a passkey for {args[1]} (it works once, until {expires:u}):");
+    Console.WriteLine(link);
     return;
 }
 app.MapAronia();
