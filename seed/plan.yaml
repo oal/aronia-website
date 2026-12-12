@@ -320,6 +320,17 @@ steps:
       body: { $markdown: "@docs/topics/apis.md" }
 
   - create: docPage
+    key: event-handlers
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: event-handlers
+      heading: Event handlers and jobs
+      summary: "Reacting to events in your own code: a handler decides, a job does."
+      body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
     key: reference
     site: main
     parent: { $key: docs }
