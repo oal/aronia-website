@@ -3,7 +3,7 @@
 FROM node:24-slim AS build
 RUN npm install -g pnpm@12.4.1
 WORKDIR /app
-COPY web/package.json web/pnpm-lock.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ .
 RUN pnpm build && pnpm prune --prod
