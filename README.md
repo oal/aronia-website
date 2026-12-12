@@ -35,8 +35,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   seed/plan.yaml` writes edits made in the CMS back into them. `seed/docs/ref/cli.md` is generated:
   `scripts/import-cli-reference.sh [path to the Aronia repo]` copies the CLI reference from there.
 - `web/`: the Astro front end. `src/components/sections/` has one component per section type (`Sections.astro` fails
-  to typecheck until a new type has one); `src/layouts/Layout.astro` is the shell; `public/js/` holds the berry logo
-  (WebGL), the role demos and the picker, as classic scripts. `public/admin-demo/` is the editor demo, the real Aronia
+  to typecheck until a new type has one); `src/layouts/Layout.astro` is the shell; `src/scripts/` holds the berry logo
+  (WebGL), the role demos and the picker, as classic scripts (hashed through `?url`). `public/admin-demo/` is the editor demo, the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), built and copied by `scripts/update-admin-demo.sh
   [path to the Aronia repo, default ../podots]`; commit what it copies.
 - `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was chosen). `DESIGN.md` is the

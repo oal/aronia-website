@@ -10,6 +10,12 @@ import type { Shell } from "../lib/site";
 import "../styles/demos.css";
 import "../styles/site.css";
 import "../styles/docs.css";
+// Classic scripts that run in order at the end of the body; ?url gives them hashed names under /_astro/, served as
+// immutable, so a navigation doesn't wait on a round trip to revalidate them before the berry draws.
+import berryJs from "../scripts/berry.js?url";
+import demosJs from "../scripts/demos.js?url";
+import switcherJs from "../scripts/switcher.js?url";
+import siteJs from "../scripts/site.js?url";
 
 interface Props {
   head: AroniaHead;
@@ -66,10 +72,10 @@ const speculation = JSON.stringify({
       {settings && <RichText value={settings.footerNote} class="foot-note" />}
       <nav aria-label="Footer">{footer.map((item) => <AroniaLink link={item.fields.link}>{item.fields.label}</AroniaLink>)}</nav>
     </footer>
-    <script is:inline src="/js/berry.js"></script>
-    <script is:inline src="/js/demos.js"></script>
-    <script is:inline src="/js/switcher.js"></script>
-    <script is:inline src="/js/site.js"></script>
+    <script is:inline src={berryJs}></script>
+    <script is:inline src={demosJs}></script>
+    <script is:inline src={switcherJs}></script>
+    <script is:inline src={siteJs}></script>
     <!-- In preview: the badge, the editing overlay, and a reload when a draft in the stack changes. -->
     <AroniaPreview session={preview} />
   </body>
