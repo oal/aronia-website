@@ -28,6 +28,17 @@ code { font-family: var(--mono); font-size: .86em; color: var(--pink); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nw { white-space: nowrap; }
 
+/* Page transitions: a navigation crossfades the page instead of flashing to blank (cross-document view transitions;
+   browsers without them navigate as before). The header holds still, and the berry shows the new page's live canvas
+   at once: berry.js carries its pose over, so it keeps floating through the navigation. */
+@view-transition { navigation: auto; }
+.head { view-transition-name: head; }
+.logo-berry { view-transition-name: berry; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s; }
+::view-transition-old(berry) { display: none; }
+::view-transition-new(berry) { animation: none; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
+
 .head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px var(--gutter); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand .wordmark { height: 24px; width: auto; display: block; }

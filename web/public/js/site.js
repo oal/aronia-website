@@ -1,7 +1,7 @@
 (function () {
   // The logo in the header is the live 3D berry; it drifts and leans toward the pointer.
   const canvas = document.getElementById('berry');
-  const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false });
+  const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false, persist: 'aronia-berry' });
   if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
 
   const root = document.querySelector('[data-switcher]');

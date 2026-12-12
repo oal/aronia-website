@@ -851,6 +851,31 @@
       }).observe(canvas);
     }
 
+    // opts.persist: a sessionStorage key. The pose and the pointer carry over to the next page, so a navigation
+    // (with a cross-document view transition, or a prerendered page) doesn't restart the berry.
+    function save() {
+      if (!opts.persist) return;
+      try {
+        sessionStorage.setItem(opts.persist, JSON.stringify({ at: Date.now(), yaw: state.yaw, pitch: state.pitch,
+          targetYaw: state.targetYaw, targetPitch: state.targetPitch, velYaw: state.velYaw, cursorNX, cursorNY }));
+      } catch (e) { /* storage unavailable */ }
+    }
+    function restore() {
+      if (!opts.persist) return;
+      try {
+        const s = JSON.parse(sessionStorage.getItem(opts.persist) || 'null');
+        if (!s || Date.now() - s.at > 10000) return;
+        state.yaw = s.yaw; state.pitch = s.pitch; state.targetYaw = s.targetYaw; state.targetPitch = s.targetPitch;
+        state.velYaw = s.velYaw; cursorNX = s.cursorNX; cursorNY = s.cursorNY;
+      } catch (e) { /* storage unavailable */ }
+    }
+    if (opts.persist) {
+      restore();
+      window.addEventListener('pageswap', save);
+      window.addEventListener('pagehide', save);
+      // A prerendered page ran this script when it was prerendered: take the pose again when it's shown.
+      window.addEventListener('pagereveal', () => { restore(); renderer.draw(false); });
+    }
     let lastTime = performance.now();
     function tick(now) {
       raf = 0;
@@ -864,7 +889,7 @@
           state.targetYaw = home.yaw + cursorNX * 0.58;
           state.targetPitch = home.pitch + cursorNY * 0.42;
         } else if (state.motion === 'float') {
-          const t = now * 0.001;
+          const t = (performance.timeOrigin + now) * 0.001; // the wall clock: the same phase on the next page
           state.targetYaw += state.velYaw; state.velYaw *= 0.94;
           const fy = home.yaw + Math.sin(t * 1.1) * 0.24 + cursorNX * 0.18;
           const fp = home.pitch + Math.cos(t * 0.85) * 0.14 + cursorNY * 0.12;
@@ -882,6 +907,8 @@
       renderer.draw(false);
       if (visible) raf = requestAnimationFrame(tick);
     }
+    // Draw the first frame now, so the canvas is never blank on the page's first paint.
+    renderer.draw(false);
     raf = requestAnimationFrame(tick);
 
     return {

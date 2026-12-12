@@ -27,6 +27,14 @@ const onPage = (link: Link | null) => link?.kind === "internal" && link.anchor !
 // On the narrowest screens only the first two other links stay.
 const offPage = main.filter((item) => !onPage(item.fields.link));
 const narrow = (item: (typeof main)[number]) => offPage.indexOf(item) >= 2;
+// Prerender a page when the pointer rests on a link to it (or it's pressed on touch), so the navigation shows it at
+// once instead of waiting a round trip. Only the site's own pages, and not in preview, where pages are drafts.
+const speculation = JSON.stringify({
+  prerender: [{
+    where: { and: [{ href_matches: "/*" }, { not: { href_matches: ["/admin*", "/api/*", "/auth/*", "/oauth/*", "/mcp*", "/__aronia/*"] } }] },
+    eagerness: "moderate",
+  }],
+});
 ---
 <!doctype html>
 <html lang={locale}>
@@ -38,6 +46,7 @@ const narrow = (item: (typeof main)[number]) => offPage.indexOf(item) >= 2;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    {!preview && <script is:inline type="speculationrules" set:html={speculation} />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
