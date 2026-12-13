@@ -22,10 +22,12 @@
     <link rel="stylesheet" href="@Assets["styles/demos.css"]" />
     <link rel="stylesheet" href="@Assets["styles/site.css"]" />
     <link rel="stylesheet" href="@Assets["styles/docs.css"]" />
+    <link rel="stylesheet" href="@Assets["styles/search.css"]" />
     @if (Request.Preview is null)
     {
         @* Prerender a page when the pointer rests on a link to it (or it's pressed on touch), so the navigation shows it at once
-           instead of waiting a round trip. Only the site's own pages, and not in preview, where pages are drafts. *@
+           instead of waiting a round trip. Only the site's own pages, and not in preview, where pages are drafts. Not the
+           search's either: with scripts its link opens the search box instead. *@
         @((MarkupString)Speculation)
     }
 </head>
@@ -48,5 +50,5 @@
         """;
 
     private const string Speculation =
-        """<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/auth/*","/oauth/*","/mcp*","/__aronia/*"]}}]},"eagerness":"moderate"}]}</script>""";
+        """<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/auth/*","/oauth/*","/mcp*","/__aronia/*","/search*"]}}]},"eagerness":"moderate"}]}</script>""";
 }

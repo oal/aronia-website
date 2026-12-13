@@ -82,6 +82,9 @@ if (recoveryLink)
 app.MapStaticAssets();
 // /llms.txt, /llms-full.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();
+// The docs search: its results page at /search (in the site's layout, without JavaScript too) and what the search box asks,
+// /search.json (Docs/DocsSearchEndpoints.cs).
+app.MapDocsSearch();
 // The CMS's own addresses (/api, /admin, …) and, behind every other endpoint, the site's pages, sitemap.xml and robots.txt.
 app.MapAronia();
 app.Run();

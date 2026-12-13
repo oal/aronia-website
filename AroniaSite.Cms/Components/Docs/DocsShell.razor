@@ -6,6 +6,12 @@
     {
         <details class="docs-nav" open>
             <summary><span>Docs</span>@if (CurrentTitle is not null) {<span class="docs-nav-here">@CurrentTitle</span>}</summary>
+            @* The docs search; with scripts, the search box opens from it with what was typed. *@
+            <form class="docs-search" action="/search" method="get" role="search">
+                <label class="vh" for="docs-search-q">Search the docs</label>
+                <input id="docs-search-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search" data-search-field />
+                <kbd class="search-key" hidden></kbd>
+            </form>
             <nav aria-label="Docs">
                 <a class="docs-nav-home" href="@(Tree.Url ?? "#")" aria-current="@AriaCurrent(Tree)">Overview</a>
                 @* The kinds (Tutorial, Topic guides…) are headings in the navigation; their guides are links, and a guide's parts
