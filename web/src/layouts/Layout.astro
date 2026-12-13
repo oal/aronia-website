@@ -22,9 +22,11 @@ interface Props {
   preview: PreviewSession | null;
   shell: Shell;
   locale: string;
+  /** The page's Markdown view (`/docs.md`), for agents: linked as an alternate. */
+  markdown?: string | null;
 }
 
-const { head, preview, shell, locale } = Astro.props;
+const { head, preview, shell, locale, markdown = null } = Astro.props;
 const settings = isProblem(shell.settings) ? null : shell.settings.fields;
 const main = isProblem(shell.main) ? [] : shell.main.fields.items;
 const footer = isProblem(shell.footer) ? [] : shell.footer.fields.items;
@@ -48,6 +50,7 @@ const speculation = JSON.stringify({
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <SeoHead head={head} />
+    {markdown !== null && <link rel="alternate" type="text/markdown" href={markdown} />}
     <link rel="icon" href="/brand/aronia-berry-icon.webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
