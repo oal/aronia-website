@@ -37,7 +37,7 @@
 @((MarkupString)Scripts)
 
 @code {
-    private string Scripts => string.Concat(new[] { "berry", "demos", "switcher", "site" }.Select(name => $"<script src=\"{Assets[$"scripts/{name}.js"]}\"></script>"));
+    private string Scripts => string.Concat(new[] { "berry", "devdemo", "demos", "switcher", "site" }.Select(name => $"<script src=\"{Assets[$"scripts/{name}.js"]}\"></script>"));
 
     private SiteSettings? _settings;
     private IReadOnlyList<(MenuItem Item, string? Class)> _main = [];
