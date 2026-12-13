@@ -37,10 +37,13 @@
 @code {
     private static readonly string FirstPaint = $$"""
         <script>(function () {
-          var d = document.documentElement, f = null;
+          var d = document.documentElement, known = /^({{string.Join('|', FrontEnds.All.Select(frontEnd => frontEnd.Key))}})$/, f = null;
           d.classList.add('js');
-          try { f = new URLSearchParams(location.search).get('frontend') || localStorage.getItem('aronia-frontend'); } catch (e) {}
-          d.dataset.frontend = /^({{string.Join('|', FrontEnds.All.Select(frontEnd => frontEnd.Key))}})$/.test(f) ? f : '{{FrontEnds.Default}}';
+          try {
+            f = (new URLSearchParams(location.search).get('frontend') || '').trim().toLowerCase();
+            if (!known.test(f)) f = localStorage.getItem('aronia-frontend');
+          } catch (e) {}
+          d.dataset.frontend = known.test(f) ? f : '{{FrontEnds.Default}}';
         })()</script>
         """;
 

@@ -28,16 +28,16 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 ## Save and let the schema update
 
-Save the file. `aronia dev` rebuilds the model project and updates two generated files: `aronia.schema.json` (the schema manifest) and `aronia.graphql`. The host restarts, compares the new manifest against the database, and applies the schema plan. Additive changes apply automatically, while removals ask for confirmation. There is nothing extra to register.
+Save the file. `aronia dev` rebuilds the model project and updates two generated files: `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Additive changes apply automatically, while removals ask for confirmation.
 
 :::variant{for=headless}
-Your front-end types update at the same time because `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen` manually.
+The host restarts right away, and there is nothing extra to register in the model. Your front-end types update at the same time because `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen` manually.
 :::
 
 :::variant{for=razor}
 Razor templates use the C# record directly, so there is no codegen. Instead, the build checks that every page type has a template. Until `post` has one, the host fails to build with `ARN0034: No template renders 'BlogPost'`, and the dev loop waits for a fix.
 
-Add a stub now so the host can start again and apply the schema. Save it as `Example.Cms/Templates/PostTemplate.razor`:
+Add a stub now so the host can restart and apply the schema. Save it as `Example.Cms/Templates/PostTemplate.razor`:
 
 ```razor
 @inherits PageTemplate<BlogPost>

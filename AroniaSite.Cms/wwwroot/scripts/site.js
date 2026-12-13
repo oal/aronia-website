@@ -18,50 +18,65 @@
     });
   });
 
-  // The docs' front-end variants (Components/Docs/VariantView.razor): App.razor names the reader's front end before the
-  // page paints; a tab switches every variant on the page, remembers the choice for the next page and puts it in the
-  // address, so a link shared from here opens on the same front end. The tabs stay where they were under the pointer,
-  // though the text above them changes.
+  // The docs' front-end variants (Components/Docs/VariantView.razor). App.razor names the reader's front end before the
+  // page paints: a link's ?frontend=, else the one they picked before. A link's choice is kept for the pages after this one
+  // and then taken out of the address, so going back to this page later can't undo a choice made since. A tab switches
+  // every variant on the page and is remembered; the tabs stay where they were under the pointer, though the text above
+  // them changes. A page shown again from the back/forward cache, a prerendered one and one open in another tab catch up.
   const html = document.documentElement;
-  const tabs = document.querySelectorAll('.variant-tabs button');
-  const showFrontEnd = (frontEnd) => {
-    html.dataset.frontend = frontEnd;
-    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.frontend === frontEnd)));
-  };
-  // A link that names a front end (?frontend=) is a choice too, for the pages after this one.
-  if (new URLSearchParams(location.search).get('frontend') === html.dataset.frontend) {
-    try { localStorage.setItem('aronia-frontend', html.dataset.frontend); } catch (e) {}
-  }
-  if (tabs.length) {
+  const KEY = 'aronia-frontend';
+  const variants = [...document.querySelectorAll('.variant')];
+  if (variants.length) {
+    // The sets: variants side by side. Each set's tabs offer only the front ends it has text for.
+    const setOf = new Map();
+    let set = null;
+    variants.forEach((variant) => {
+      if (!set || variant.previousElementSibling !== set[set.length - 1]) { set = []; }
+      set.push(variant);
+      setOf.set(variant, set);
+    });
+    const covers = (variant, frontEnd) => variant.classList.contains(`for-${frontEnd}`);
+    new Set(setOf.values()).forEach((members) => members.forEach((variant) =>
+      variant.querySelectorAll('.variant-tabs button').forEach((tab) => {
+        tab.hidden = !members.some((member) => covers(member, tab.dataset.frontend));
+      })));
+
+    const tabs = document.querySelectorAll('.variant-tabs button');
+    const valid = (frontEnd) => [...tabs].some((tab) => tab.dataset.frontend === frontEnd);
+    const showFrontEnd = (frontEnd) => {
+      html.dataset.frontend = frontEnd;
+      tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.frontend === frontEnd)));
+    };
+    const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    const store = (frontEnd) => { try { localStorage.setItem(KEY, frontEnd); } catch (e) {} };
+
+    const url = new URL(location.href);
+    if (url.searchParams.has('frontend')) {
+      if ((url.searchParams.get('frontend') || '').trim().toLowerCase() === html.dataset.frontend) store(html.dataset.frontend);
+      url.searchParams.delete('frontend');
+      history.replaceState(history.state, '', url);
+    }
     showFrontEnd(html.dataset.frontend);
+
+    const catchUp = () => { const frontEnd = stored(); if (valid(frontEnd) && frontEnd !== html.dataset.frontend) showFrontEnd(frontEnd); };
+    window.addEventListener('pageshow', (e) => { if (e.persisted) catchUp(); });
+    document.addEventListener('prerenderingchange', catchUp);
+    window.addEventListener('storage', (e) => { if (e.key === KEY) catchUp(); });
+
     tabs.forEach((tab) => tab.addEventListener('click', () => {
       const frontEnd = tab.dataset.frontend;
       if (frontEnd === html.dataset.frontend) return;
-      const group = tab.closest('.variant');
-      const before = group.getBoundingClientRect().top;
+      const members = setOf.get(tab.closest('.variant'));
+      const before = tab.closest('.variant').getBoundingClientRect().top;
       showFrontEnd(frontEnd);
-      try { localStorage.setItem('aronia-frontend', frontEnd); } catch (e) {}
-      const url = new URL(location.href);
-      url.searchParams.set('frontend', frontEnd);
-      history.replaceState(history.state, '', url);
+      store(frontEnd);
       // The set's variant for the new front end now holds the tabs; keep them, and the focus, where the old ones were.
-      const visible = [...document.querySelectorAll(`.variant.for-${frontEnd} .variant-tabs`)]
-        .find((row) => isSameSet(row.closest('.variant'), group));
-      if (visible) {
-        window.scrollBy(0, visible.closest('.variant').getBoundingClientRect().top - before);
-        visible.querySelector(`[data-frontend="${frontEnd}"]`).focus({ preventScroll: true });
+      const shown = members.find((member) => covers(member, frontEnd));
+      if (shown) {
+        window.scrollBy(0, shown.getBoundingClientRect().top - before);
+        shown.querySelector(`.variant-tabs [data-frontend="${frontEnd}"]`).focus({ preventScroll: true });
       }
     }));
-  }
-  // Whether two variants are in one set: side by side, with nothing but variants between them.
-  function isSameSet(a, b) {
-    if (a === b) return true;
-    const [first, last] = a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? [a, b] : [b, a];
-    for (let el = first.nextElementSibling; el; el = el.nextElementSibling) {
-      if (el === last) return true;
-      if (!el.classList.contains('variant')) return false;
-    }
-    return false;
   }
 
   const root = document.querySelector('[data-switcher]');

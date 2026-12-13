@@ -103,7 +103,8 @@ public sealed partial record Callout : IDocEmbed
 
 /// <summary>
 /// Text for some front ends only, such as the Razor version of a step. Readers pick their front end once and every page
-/// shows that version; variants next to each other are one set, with tabs to switch between them.
+/// shows that version; variants next to each other are one set, with tabs for the front ends it covers. Give a set at most
+/// one variant per front end, and cover all three unless the text only matters to some.
 /// </summary>
 [Component("variant"), Display("Front-end variant")]
 public sealed partial record Variant : IDocEmbed
