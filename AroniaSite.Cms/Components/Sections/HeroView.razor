@@ -1,0 +1,35 @@
+@* The opening of a page: the headline (the page's h1 when it opens the page), a line of text and up to two buttons. *@
+@inherits SectionView<Hero>
+
+<section class="hero" aria-labelledby="hero-h">
+    @if (Index == 0)
+    {
+        <h1 id="hero-h" class="hero-h" @attributes="Edit(h => h.Headline)">@Headline</h1>
+    }
+    else
+    {
+        <h2 id="hero-h" class="hero-h" @attributes="Edit(h => h.Headline)">@Headline</h2>
+    }
+    @if (Value.Text is not null)
+    {
+        <p class="sub" @attributes="Edit(h => h.Text)">@Value.Text</p>
+    }
+    @if (Value.PrimaryAction is not null || Value.SecondaryAction is not null)
+    {
+        <div class="actions">
+            @if (Value.PrimaryAction is { } primary)
+            {
+                <SiteLink class="pill big" Link="primary.Target" @attributes="Edit(h => h.PrimaryAction)">@primary.Label</SiteLink>
+            }
+            @if (Value.SecondaryAction is { } secondary)
+            {
+                <SiteLink class="pill big ghost" Link="secondary.Target" @attributes="Edit(h => h.SecondaryAction)">@secondary.Label</SiteLink>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private RenderFragment Headline => @<text>@Value.Headline@if (Value.HeadlineAccent is not null)
+    {<br /> <span @attributes="Edit(h => h.HeadlineAccent)">@Value.HeadlineAccent</span>}</text>;
+}

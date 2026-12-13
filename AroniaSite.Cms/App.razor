@@ -1,0 +1,36 @@
+@* The site's document, around every page: the head, then the page in its layout (Layouts/MainLayout.razor). *@
+@inject SiteRequest Request
+<!DOCTYPE html>
+<html lang="@Request.Locale">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <SiteHead />
+    @if (Request.Page is not null)
+    {
+        @* The page's Markdown view, for agents (Markdown/MarkdownViews.cs). *@
+        <link rel="alternate" type="text/markdown" href="@MarkdownViews.PathOf(Request.HttpContext.Request.Path)" />
+    }
+    <link rel="icon" href="/brand/aronia-berry-icon.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="@Assets["styles/demos.css"]" />
+    <link rel="stylesheet" href="@Assets["styles/site.css"]" />
+    <link rel="stylesheet" href="@Assets["styles/docs.css"]" />
+    @if (Request.Preview is null)
+    {
+        @* Prerender a page when the pointer rests on a link to it (or it's pressed on touch), so the navigation shows it at once
+           instead of waiting a round trip. Only the site's own pages, and not in preview, where pages are drafts. *@
+        @((MarkupString)Speculation)
+    }
+</head>
+<body>
+    <PageView DefaultLayout="typeof(MainLayout)" />
+</body>
+</html>
+
+@code {
+    private const string Speculation =
+        """<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/auth/*","/oauth/*","/mcp*","/__aronia/*"]}}]},"eagerness":"moderate"}]}</script>""";
+}

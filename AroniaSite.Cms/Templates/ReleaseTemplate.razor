@@ -1,0 +1,25 @@
+@* One release's notes: the version, its date, the summary and the notes, with the way back to the changelog. *@
+@inherits PageTemplate<Release>
+
+@* The title names Aronia already, so it goes without the site's name after it. *@
+<PageHead Title="@($"Aronia {Entry.Version}")" Description="@Entry.Summary" />
+<article class="release">
+    @* A release is mounted under the changelog page, which is its nearest breadcrumb. *@
+    @if (Page!.Breadcrumbs.LastOrDefault() is { } changelog)
+    {
+        <nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="@(UrlOf(changelog) ?? "#")">@changelog.Title</a></li></ol></nav>
+    }
+    <h1 @attributes="Edit(r => r.Version)">@Entry.Version</h1>
+    <p class="release-date"><time datetime="@Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(Entry.ReleasedOn)</time></p>
+    @if (Entry.Summary is not null)
+    {
+        <p class="lede" @attributes="Edit(r => r.Summary)">@Entry.Summary</p>
+    }
+    <div @attributes="Edit(r => r.Body)"><Prose Value="Entry.Body" Field="@nameof(Release.Body)" Headings="_headings" /></div>
+</article>
+
+@code {
+    private IReadOnlyList<TocItem> _headings = [];
+
+    protected override void OnParametersSet() => _headings = DocsReading.Headings(Entry.Body).Headings;
+}

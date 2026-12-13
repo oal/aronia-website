@@ -10,7 +10,7 @@ web
 
 Prototypes: plain static HTML/CSS/JS (no build step), one folder per prototype under `prototypes/`, shared modules in
 `shared/` (the WebGL berry, the wordmark). The chosen direction becomes a real site running on Aronia itself (C# model,
-Aronia host, Astro front end via `dotnet new aronia --frontend astro`), replacing `../podots-site`, whose model, seed and
+an Aronia host that renders it with `Aronia.Razor`; it began as `dotnet new aronia --frontend astro`), replacing `../podots-site`, whose model, seed and
 docs carry over. Hosting/deploy target: undecided.
 
 ## Users

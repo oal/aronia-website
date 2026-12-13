@@ -28,6 +28,24 @@
           "NetVips.Native": "8.17.1"
         }
       },
+      "Aronia.Razor": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.4, )",
+        "resolved": "0.1.0-preview.4",
+        "contentHash": "ScH84cL/kKabt5wGKosGzxsu2ZjzoOq6QrG+e6fhC8+gfpb94M0s9uHDnkOVPx3V/uN0HqVjQ3NG1i9/tp3fLQ==",
+        "dependencies": {
+          "Aronia.AspNetCore": "0.1.0-preview.4"
+        }
+      },
+      "TextMateSharp": {
+        "type": "Direct",
+        "requested": "[2.0.5, )",
+        "resolved": "2.0.5",
+        "contentHash": "nzoxbQsoB1jNtZVTF+bwc4/hbC3L8RDvWkjvV00p5o0MzViyHYPFxWo3wUXIrpH00it6cEFw7h6hbT9jJX0aeg==",
+        "dependencies": {
+          "Onigwrap": "1.0.11"
+        }
+      },
       "Aronia.Admin": {
         "type": "Transitive",
         "resolved": "0.1.0-preview.4",
@@ -406,6 +424,11 @@
         "type": "Transitive",
         "resolved": "10.0.4",
         "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
+      },
+      "Onigwrap": {
+        "type": "Transitive",
+        "resolved": "1.0.11",
+        "contentHash": "5/WAxSYWfiiPzp1X13qqdqjFmYLKDD/U7Vh3WCkKxWG9BjqdrXnQE5fCKCFJX+xWvuYLTxwZIVWBwBWObViE8g=="
       },
       "System.IdentityModel.Tokens.Jwt": {
         "type": "Transitive",

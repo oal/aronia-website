@@ -1,0 +1,10 @@
+@* Around the error page: the logo and nothing that reads content, as reading it may be what failed. *@
+@inherits LayoutComponentBase
+
+<header class="head">
+    <a class="brand" href="/" aria-label="Aronia, home">
+        <span class="logo-berry"><img class="berry-fallback" src="/brand/aronia-berry-icon.webp" alt="" /></span>
+        <Wordmark />
+    </a>
+</header>
+<main id="main">@Body</main>

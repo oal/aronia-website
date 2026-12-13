@@ -4,8 +4,7 @@
     "production": { "url": "https://aronia.olav.it" }
   },
   "model": "AroniaSite.Model",
-  "codegen": { "output": "web/src/aronia.gen.ts" },
-  "preview": { "url": "http://localhost:5281/__aronia/preview?path=/#token={token}" },
-  "dev": { "host": "AroniaSite.Cms", "web": "web", "webPort": 5281 },
+  "preview": { "url": "http://localhost:5280/__aronia/preview?path=/#token={token}" },
+  "dev": { "host": "AroniaSite.Cms" },
   "seed": "seed/plan.yaml"
 }

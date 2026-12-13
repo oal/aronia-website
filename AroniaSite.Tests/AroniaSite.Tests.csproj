@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../AroniaSite.Model/AroniaSite.Model.csproj" />
+    <ProjectReference Include="../AroniaSite.Cms/AroniaSite.Cms.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aronia.Testing" />

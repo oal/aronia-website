@@ -1,0 +1,12 @@
+@* A page that failed (500, or 503 while the database is out of reach). It reads nothing, as reading may be what failed. *@
+@inherits ErrorTemplate
+@layout ErrorLayout
+
+<PageHead Title="Something went wrong · Aronia" />
+<article class="prose-page">
+    <h1>Something went wrong</h1>
+    <p class="sub">This page couldn't be shown just now. Try again in a moment.</p>
+    <p><a class="pill big" href="/">Go to the front page</a></p>
+    @* The host's log has the same identifier beside what went wrong. *@
+    <p><code>@TraceId</code></p>
+</article>

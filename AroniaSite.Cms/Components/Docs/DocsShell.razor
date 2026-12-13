@@ -1,0 +1,79 @@
+@* The docs' three columns: the navigation tree on the left, the page in the middle, and the page's table of contents on the
+   right. Below 1100px the contents go; below 860px the navigation folds into a disclosure above the page. *@
+
+<div class="docs">
+    @if (Tree is not null)
+    {
+        <details class="docs-nav" open>
+            <summary><span>Docs</span>@if (CurrentTitle is not null) {<span class="docs-nav-here">@CurrentTitle</span>}</summary>
+            <nav aria-label="Docs">
+                <a class="docs-nav-home" href="@(Tree.Url ?? "#")" aria-current="@AriaCurrent(Tree)">Overview</a>
+                @* The kinds (Tutorial, Topic guides…) are headings in the navigation; their guides are links, and a guide's parts
+                   show under it while you are in that guide. *@
+                @foreach (var kind in Tree.Children)
+                {
+                    <div class="docs-nav-kind">
+                        <a class="docs-nav-kind-title" href="@(kind.Url ?? "#")" aria-current="@AriaCurrent(kind)">@kind.Title</a>
+                        @if (kind.Children.Count > 0)
+                        {
+                            <ul>
+                                @foreach (var guide in kind.Children)
+                                {
+                                    <li>
+                                        <a href="@(guide.Url ?? "#")" aria-current="@AriaCurrent(guide)">@guide.Title</a>
+                                        @if (guide.Children.Count > 0 && guide.Contains(Current))
+                                        {
+                                            <ul>@foreach (var part in guide.Children) {<li><a href="@(part.Url ?? "#")" aria-current="@AriaCurrent(part)">@part.Title</a></li>}</ul>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+            </nav>
+        </details>
+    }
+    <article class="docs-main">@ChildContent</article>
+    @if (Toc.Count > 1)
+    {
+        <nav class="docs-toc" aria-label="On this page">
+            <p>On this page</p>
+            <ul>@foreach (var item in Toc) {<li class="toc-@item.Level"><a href="#@item.Id">@item.Text</a></li>}</ul>
+        </nav>
+    }
+</div>
+@((MarkupString)FoldScript)
+
+@code {
+    /// <summary>The docs tree; null for a page outside the docs.</summary>
+    [Parameter]
+    public DocsNode? Tree { get; set; }
+
+    /// <summary>The current page, marked in the navigation.</summary>
+    [Parameter]
+    public Guid Current { get; set; }
+
+    /// <summary>The page's headings, for its table of contents.</summary>
+    [Parameter]
+    public IReadOnlyList<TocItem> Toc { get; set; } = [];
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>On a narrow screen the folded navigation says where you are.</summary>
+    private string? CurrentTitle => Tree is null ? null : Tree.Id == Current ? "Overview" : Tree.ReadingOrder().FirstOrDefault(node => node.Id == Current)?.Title;
+
+    private string? AriaCurrent(DocsNode node) => node.Id == Current ? "page" : null;
+
+    /// <summary>Folds the navigation away on a narrow screen.</summary>
+    private const string FoldScript = """
+        <script>
+          // The navigation starts open (so it works without JavaScript); on a narrow screen it folds away until asked for.
+          (function () {
+            var nav = document.querySelector(".docs-nav");
+            if (nav && window.matchMedia("(max-width: 860px)").matches) nav.removeAttribute("open");
+          })();
+        </script>
+        """;
+}

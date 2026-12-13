@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuilds the start page's editor demo (the real Aronia admin on a fake host, packages/admin/demo in the Aronia repo)
-# and copies it into web/public/admin-demo, which is committed. Usage:
+# and copies it into AroniaSite.Cms/wwwroot/admin-demo, which is committed. Usage:
 #
 #   scripts/update-admin-demo.sh [path to the Aronia repository, default ../podots]
 #
@@ -9,7 +9,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 aronia="$(cd "${1:-$here/../podots}" && pwd)"
-target="$here/web/public/admin-demo"
+target="$here/AroniaSite.Cms/wwwroot/admin-demo"
 
 if [[ ! -f "$aronia/packages/admin/demo/vite.config.ts" ]]; then
   echo "update-admin-demo: no packages/admin/demo in $aronia (pass the Aronia repository's path)" >&2
@@ -29,4 +29,4 @@ mkdir -p "$target"
 cp -R "$built/." "$target/"
 commit="$(git -C "$aronia" rev-parse --short HEAD)"
 [[ -n "$(git -C "$aronia" status --porcelain)" ]] && commit="$commit-dirty"
-echo "update-admin-demo: copied $(find "$target" -type f | wc -l) files from $commit into web/public/admin-demo"
+echo "update-admin-demo: copied $(find "$target" -type f | wc -l) files from $commit into AroniaSite.Cms/wwwroot/admin-demo"

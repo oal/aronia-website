@@ -1,0 +1,54 @@
+@* "I am [an editor | a developer | an agent]": the picker wheel over one paragraph and one product demo per role. The copy is
+   content; the demos are drawn by wwwroot/scripts/demos.js (they depict the product, in the admin's own tokens). *@
+@inherits SectionView<RoleSwitcher>
+
+<section class="product" id="@Value.Anchor" aria-labelledby="product-h" data-switcher>
+    <h2 class="vh" id="product-h" @attributes="Edit(r => r.Heading)">@Value.Heading</h2>
+    <div class="selector">
+        <div class="iam"><span class="lead" aria-hidden="true" @attributes="Edit(r => r.Lead)">@Value.Lead</span>
+            <span class="picker">
+                <span class="wheel" role="tablist" aria-label="@Value.Lead" aria-orientation="vertical">
+                    @foreach (var role in Value.Roles)
+                    {
+                        var key = KeyOf(role.Role);
+                        <button role="tab" data-role="@key" id="t-@key" aria-controls="p-@key demo-@key" aria-selected="@(key == _first ? "true" : "false")" tabindex="@(key == _first ? 0 : -1)">@role.Label</button>
+                    }
+                </span>
+                <span class="steps">
+                    <button type="button" class="step" data-step="-1" aria-label="Previous role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg></button>
+                    <button type="button" class="step" data-step="1" aria-label="Next role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+                </span>
+            </span>
+        </div>
+        <div class="role-copy" aria-live="polite">
+            @for (var i = 0; i < Value.Roles.Count; i++)
+            {
+                var role = Value.Roles[i];
+                var key = KeyOf(role.Role);
+                <div role="tabpanel" id="p-@key" data-panel="@key" aria-labelledby="t-@key" hidden="@(key != _first)" @attributes='EditItem("roles", i)'>
+                    <p><strong>@role.Lead</strong> @role.Text</p>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="demo-root" data-swipe>
+        @foreach (var role in Value.Roles)
+        {
+            var key = KeyOf(role.Role);
+            <div data-demo="@key" id="demo-@key" hidden="@(key != _first)"></div>
+        }
+    </div>
+    @if (Value.Note is not null)
+    {
+        <p class="credit" @attributes="Edit(r => r.Note)">@Value.Note</p>
+    }
+</section>
+
+@code {
+    private string? _first;
+
+    protected override void OnParametersSet() => _first = Value.Roles.Count > 0 ? KeyOf(Value.Roles[0].Role) : null;
+
+    /// <summary>A role as the demos and the picker's script name it: <c>editor</c>, <c>developer</c>, <c>agent</c>.</summary>
+    private static string KeyOf(Role role) => role.ToString().ToLowerInvariant();
+}

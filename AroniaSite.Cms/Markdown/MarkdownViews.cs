@@ -1,0 +1,352 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Aronia;
+using Aronia.AspNetCore;
+using Aronia.Content;
+using Aronia.Query;
+using Aronia.RateLimits;
+using Aronia.Razor;
+using Aronia.Reading;
+using AroniaSite.Cms.Docs;
+using AroniaSite.Model;
+
+namespace AroniaSite.Cms;
+
+/// <summary>
+/// Plain Markdown views of the site's pages, for agents: every page has one at its path plus <c>.md</c>
+/// (<c>/docs/topics/routes</c> → <c>/docs/topics/routes.md</c>, the front page at <c>/index.md</c>), and <c>/llms.txt</c> and
+/// <c>/llms-full.txt</c> list and join the docs. Links are absolute, and a link to a page that has a Markdown view points at
+/// that view. They read the published site, and carry their reads' cache tags as pages do.
+/// </summary>
+public static partial class MarkdownViews
+{
+    private const string MarkdownType = "text/markdown; charset=utf-8";
+    private const string TextType = "text/plain; charset=utf-8";
+    private const string Locale = "en";
+
+    /// <summary>The Markdown view of a page path: <c>/</c> → <c>/index.md</c>, <c>/docs</c> → <c>/docs.md</c>.</summary>
+    public static string PathOf(string? path) => path is null or "" or "/" ? "/index.md" : $"{path.TrimEnd('/')}.md";
+
+    /// <summary>The page path of a Markdown view's path, or null when it isn't one: <c>/index.md</c> → <c>/</c>, <c>/docs.md</c> → <c>/docs</c>.</summary>
+    public static string? PagePathOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (!path.EndsWith(".md", StringComparison.Ordinal))
+        {
+            return null;
+        }
+        var page = path[..^".md".Length];
+        return page == "/index" ? "/" : page;
+    }
+
+    /// <summary>Maps the Markdown views, <c>/llms.txt</c> and <c>/llms-full.txt</c>; the site's own endpoints come after them.</summary>
+    public static IEndpointRouteBuilder MapMarkdownViews(this IEndpointRouteBuilder app)
+    {
+        string[] methods = ["GET", "HEAD"];
+        // Counted like the site's own pages: llms-full.txt reads every doc page.
+        var views = app.MapGroup("").RequireRateLimit(RateLimitPolicies.Query);
+        views.MapMethods("/llms.txt", methods, LlmsAsync);
+        views.MapMethods("/llms-full.txt", methods, LlmsFullAsync);
+        views.MapMethods("/{**path:regex(\\.md$)}", methods, PageAsync);
+        return app;
+    }
+
+    /// <summary>The Markdown view of any page. A redirect points at the target's Markdown view.</summary>
+    private static async Task<IResult> PageAsync(HttpContext context, SiteReaders sites, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        if (PagePathOf(context.Request.Path.Value ?? "") is not { } path)
+        {
+            return NotFound();
+        }
+        var site = await OpenAsync(sites, cancellationToken);
+        switch (await site.ResolveAsync(path, cancellationToken))
+        {
+            case ResolvedRedirect redirect:
+                var location = redirect.Location.StartsWith('/') && !redirect.Location.StartsWith("//", StringComparison.Ordinal)
+                    ? PathOf(redirect.Location.Split('?', '#')[0]) + Tail(redirect.Location)
+                    : redirect.Location;
+                return Results.Redirect(Ascii(location), permanent: redirect.Status is 301 or 308, preserveMethod: redirect.Status is 307 or 308);
+            case ResolvedPage page:
+                var (links, known) = Links(context, configuration);
+                return Text(context, site, await PageMarkdownAsync(site, page, links, cancellationToken), MarkdownType, known);
+            default:
+                return NotFound();
+        }
+    }
+
+    /// <summary>/llms.txt (https://llmstxt.org): what Aronia is and every docs page, linked to its Markdown view.</summary>
+    private static async Task<IResult> LlmsAsync(HttpContext context, SiteReaders sites, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        var site = await OpenAsync(sites, cancellationToken);
+        var (links, known) = Links(context, configuration);
+        var parts = new List<string> { "# Aronia" };
+        if (await site.ResolveAsync("/", cancellationToken) is ResolvedPage home && Field(home.Page.Document, "summary") is { } summary)
+        {
+            parts.Add($"> {summary}");
+        }
+        parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
+            + $"[llms-full.txt]({links.Page("/llms-full.txt")}) has every docs page in one file.");
+        if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
+        {
+            var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
+            parts.Add($"## Docs\n\n- [{docs.Title ?? "Docs"}]({links.Markdown(docsUrl)}): the docs' front page\n{Outline(tree, links)}");
+        }
+        if ((await site.Query<ChangelogPage>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } logUrl } log)
+        {
+            parts.Add($"## Optional\n\n- [{log.Title ?? "Changelog"}]({links.Markdown(logUrl)}): every release, with its notes");
+        }
+        return Text(context, site, string.Join("\n\n", parts) + "\n", TextType, known);
+    }
+
+    /// <summary>/llms-full.txt: every docs page's text in reading order, in one Markdown file, for agents that want it all at once.</summary>
+    private static async Task<IResult> LlmsFullAsync(HttpContext context, SiteReaders sites, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        var site = await OpenAsync(sites, cancellationToken);
+        if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is not { } docs)
+        {
+            return NotFound();
+        }
+        var (links, known) = Links(context, configuration);
+        var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
+        var bodies = (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(doc => doc.Id, doc => doc.Document);
+        var sections = tree.ReadingOrder()
+            .Where(node => node.Url is not null && bodies.ContainsKey(node.Id))
+            .Select(node =>
+            {
+                var doc = bodies[node.Id];
+                return Join($"## {Field(doc, "heading")}", $"Source: {links.Page(node.Url!)}", Field(doc, "summary"), DemoteHeadings(RichText(doc, "body", links))).TrimEnd();
+            });
+        return Text(context, site, Join([$"# {tree.Title ?? "Aronia docs"}", .. sections]), TextType, known);
+    }
+
+    /// <summary>The Markdown view of a resolved page, by its type.</summary>
+    private static async Task<string> PageMarkdownAsync(SiteReader site, ResolvedPage page, Linker links, CancellationToken cancellationToken)
+    {
+        var entry = page.Page;
+        var doc = entry.Document;
+        var source = $"Source: {links.Page(entry.Url ?? "/")}";
+        switch (entry.Type)
+        {
+            case "page":
+                // A page's sections (the front page's hero, features, figures, …) are laid out for the eye and only on its HTML page.
+                var sections = (doc["fields"]?["sections"] as JsonArray)?.Count > 0
+                    ? $"This page's sections are on its HTML page. For the docs, start at [llms.txt]({links.Page("/llms.txt")})."
+                    : null;
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), sections, source);
+            case "docPage":
+                var children = (await DocsReading.ChildrenAsync(site, entry.Id, cancellationToken))
+                    .Where(child => child.Url is not null)
+                    .Select(child => Item(child.Title ?? "", links.Markdown(child.Url!), child.Summary))
+                    .ToList();
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links),
+                    children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
+            case "docsIndex":
+                var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);
+                var summaries = tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);
+                var groups = (doc["fields"]?["groups"] as JsonArray ?? []).OfType<JsonObject>().Select(group =>
+                {
+                    var list = (group["fields"]?["links"] as JsonArray ?? []).OfType<JsonObject>()
+                        .Where(link => (string?)link["sys"]?["url"] is not null)
+                        .Select(link => Item((string?)link["sys"]?["title"] ?? "", links.Markdown((string)link["sys"]!["url"]!),
+                            Guid.TryParse((string?)link["id"], out var id) ? summaries.GetValueOrDefault(id) : null));
+                    return Join($"## {Field(group, "title")}", Field(group, "text"), string.Join('\n', list)).TrimEnd();
+                });
+                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
+            case "changelogPage":
+                var releases = (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync(cancellationToken))
+                    .Where(release => release.Url is not null)
+                    .Select(release => Item($"{release.Entry.Version} ({DocsReading.FormatDate(release.Entry.ReleasedOn)})", links.Markdown(release.Url!), release.Entry.Summary))
+                    .ToList();
+                return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), releases.Count > 0 ? string.Join('\n', releases) : "No releases yet.", source);
+            case "release":
+                var released = DateOnly.ParseExact(Field(doc, "releasedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                return Join($"# Aronia {Field(doc, "version")}", $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), RichText(doc, "body", links), source);
+            default:
+                return Join($"# {entry.Title}", source);
+        }
+    }
+
+    /// <summary>The docs tree as a nested list of links to the pages' Markdown views.</summary>
+    private static string Outline(DocsNode root, Linker links, int depth = 0) =>
+        string.Join('\n', root.Children.Where(node => node.Url is not null).Select(node =>
+        {
+            var line = $"{new string(' ', depth * 2)}{Item(node.Title ?? "", links.Markdown(node.Url!), node.Summary)}";
+            var nested = Outline(node, links, depth + 1);
+            return nested.Length > 0 ? $"{line}\n{nested}" : line;
+        }));
+
+    private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
+
+    /// <summary>A rich-text field as Markdown: internal links to their pages' Markdown views, callouts as block quotes.</summary>
+    private static string RichText(JsonNode? entry, string field, Linker links)
+    {
+        if (entry?["fields"]?[field] is not JsonObject value)
+        {
+            return "";
+        }
+        return MarkdownWriter.Write(WithMarkdownLinks(value, links), new MarkdownWriteOptions
+        {
+            Component = attrs =>
+            {
+                if ((string?)attrs["componentType"] != "callout" || attrs["fields"] is not JsonObject fields)
+                {
+                    return "";
+                }
+                var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
+                var label = (string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone;
+                var body = fields["text"] is JsonObject text ? MarkdownWriter.Write(WithMarkdownLinks(text, links)) : "";
+                var quoted = string.Join("\n\n", new[] { $"**{label}**", body }.Where(part => part.Length > 0));
+                return string.Join('\n', quoted.Split('\n').Select(line => line.Length > 0 ? $"> {line}" : ">"));
+            },
+        });
+    }
+
+    /// <summary>The document with its internal links pointing at absolute Markdown views and its relative links made absolute.</summary>
+    private static JsonObject WithMarkdownLinks(JsonObject document, Linker links)
+    {
+        var copy = (JsonObject)document.DeepClone();
+        Walk(copy);
+        return copy;
+
+        void Walk(JsonObject node)
+        {
+            if ((string?)node["type"] == "component" && node.Parent?.Parent == copy)
+            {
+                return;
+            }
+            foreach (var mark in (node["marks"] as JsonArray ?? []).OfType<JsonObject>().Where(mark => (string?)mark["type"] == "link"))
+            {
+                if (mark["attrs"] is not JsonObject attrs)
+                {
+                    continue;
+                }
+                if ((string?)attrs["kind"] == "internal")
+                {
+                    if (attrs["ref"]?["sys"] is JsonObject sys && (string?)sys["url"] is { } url)
+                    {
+                        sys["url"] = links.Markdown(url);
+                    }
+                }
+                else if ((string?)attrs["href"] is { } href && href.StartsWith('/') && !href.StartsWith("//", StringComparison.Ordinal))
+                {
+                    attrs["href"] = links.Page(href);
+                }
+            }
+            foreach (var child in (node["content"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                Walk(child);
+            }
+        }
+    }
+
+    /// <summary>Text with the characters that would start Markdown emphasis, links or code escaped.</summary>
+    private static string EscapeInline(string text) => InlineMarkup().Replace(text, "\\$0");
+
+    [GeneratedRegex(@"[\\`*_\[\]]")]
+    private static partial Regex InlineMarkup();
+
+    /// <summary>A link list item: <c>- [Title](url): summary</c>.</summary>
+    private static string Item(string title, string url, string? summary) =>
+        $"- [{EscapeInline(title)}]({url}){(string.IsNullOrEmpty(summary) ? "" : $": {summary}")}";
+
+    private static string Join(params string?[] parts) =>
+        string.Join("\n\n", parts.Where(part => !string.IsNullOrWhiteSpace(part))) + "\n";
+
+    /// <summary>Demotes a page's headings so it nests under its own heading in a joined document (<c>#</c> → <c>##</c>), outside code.</summary>
+    private static string DemoteHeadings(string markdown)
+    {
+        string? fence = null;
+        return string.Join('\n', markdown.Split('\n').Select(line =>
+        {
+            var opener = Fence().Match(line);
+            if (opener.Success)
+            {
+                var marker = opener.Groups[1].Value;
+                if (fence is null)
+                {
+                    fence = marker;
+                }
+                else if (marker[0] == fence[0] && marker.Length >= fence.Length)
+                {
+                    fence = null;
+                }
+                return line;
+            }
+            return fence is null && Heading().IsMatch(line) ? $"#{line}" : line;
+        }));
+    }
+
+    [GeneratedRegex("^ {0,3}(`{3,}|~{3,})")]
+    private static partial Regex Fence();
+
+    [GeneratedRegex("^#{1,5} ")]
+    private static partial Regex Heading();
+
+    private static string? Field(JsonNode? node, string name) => node?["fields"]?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    /// <summary>A location as a header carries it: characters outside ASCII percent-encoded (Kestrel refuses them).</summary>
+    private static string Ascii(string location) =>
+        location.All(char.IsAscii) ? location : string.Concat(Encoding.UTF8.GetBytes(location).Select(b => b < 0x80 ? ((char)b).ToString() : $"%{b:X2}"));
+
+    private static string Tail(string location)
+    {
+        var at = location.IndexOfAny(['?', '#']);
+        return at < 0 ? "" : location[at..];
+    }
+
+    private static ValueTask<SiteReader> OpenAsync(SiteReaders sites, CancellationToken cancellationToken) =>
+        sites.OpenAsync(new ReadRequest { Site = "main", Locale = Locale }, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// The links' origin: the site's public one (<c>Aronia:Sites:main:Origin</c>), or the request's when there is none. A
+    /// response with links on the request's origin (behind a proxy, possibly an internal one) must not be cached.
+    /// </summary>
+    private static (Linker Links, bool Known) Links(HttpContext context, IConfiguration configuration) =>
+        configuration["Aronia:Sites:main:Origin"] is { Length: > 0 } origin
+            ? (new Linker(origin), true)
+            : (new Linker($"{context.Request.Scheme}://{context.Request.Host}"), false);
+
+    /// <summary>A Markdown (or plain text) response with its reads' cache tags; <c>no-store</c> when its links' origin isn't the site's own.</summary>
+    private static IResult Text(HttpContext context, SiteReader site, string body, string contentType, bool cacheable)
+    {
+        var headers = context.Response.Headers;
+        headers["X-Robots-Tag"] = "noindex";
+        if (cacheable)
+        {
+            headers.CacheControl = context.RequestServices.GetRequiredService<RazorSiteOptions>().CacheControl;
+            // As the site's pages tag theirs: the configured header, within the tag budget (the site's tag above it).
+            var query = context.RequestServices.GetRequiredService<QueryOptions>();
+            headers[query.TagHeader] = string.Join(',', query.Budget(site.CacheTags, "main"));
+        }
+        else
+        {
+            headers.CacheControl = "no-store";
+        }
+        return Results.Text(body, contentType, Encoding.UTF8);
+    }
+
+    /// <summary>A plain 404 for a Markdown view with no page behind it (not the HTML 404 page).</summary>
+    private static IResult NotFound() => Results.Text("Not found\n", TextType, Encoding.UTF8, StatusCodes.Status404NotFound);
+
+    /// <summary>Writes links: absolute on the site's origin, and to a page's Markdown view where it has one.</summary>
+    private sealed class Linker(string origin)
+    {
+        private readonly Uri _origin = new(origin.TrimEnd('/') + "/");
+
+        /// <summary>A page's URL, absolute.</summary>
+        public string Page(string url) => new Uri(_origin, url).AbsoluteUri;
+
+        /// <summary>A page's Markdown view, absolute (only for a site path; anything else is returned as it is). Its anchor is dropped: the Markdown has no heading ids.</summary>
+        public string Markdown(string url)
+        {
+            if (!url.StartsWith('/') || url.StartsWith("//", StringComparison.Ordinal))
+            {
+                return url;
+            }
+            var parsed = new Uri(_origin, url);
+            return new Uri(_origin, PathOf(parsed.AbsolutePath) + parsed.Query).AbsoluteUri;
+        }
+    }
+}

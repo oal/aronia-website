@@ -1,0 +1,14 @@
+@* Measured numbers with what they measure, and where they come from. *@
+@inherits SectionView<Figures>
+
+<section class="numbers" id="@Value.Anchor" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" @attributes="Edit(f => f.Heading)">@Value.Heading</h2>
+    <dl class="nums">
+        @for (var i = 0; i < Value.Items.Count; i++)
+        {
+            var figure = Value.Items[i];
+            <div @attributes='EditItem("items", i)'><dt>@figure.Label</dt><dd>@figure.Value@if (figure.Unit is not null) {<small>@figure.Unit</small>}</dd></div>
+        }
+    </dl>
+    <div class="src" @attributes="Edit(f => f.Source)"><RichTextView Value="Value.Source" /></div>
+</section>
