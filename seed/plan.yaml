@@ -164,6 +164,11 @@ steps:
             title: The APIs
             text: What a website reads, and what tools write.
             links: [ { $key: apis }, { $key: query-api } ]
+        - key: running
+          fields:
+            title: Running Aronia
+            text: Hosting the CMS in production.
+            links: [ { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -230,6 +235,28 @@ steps:
       heading: Review and publish
       summary: "Read the agent's changes, preview them on the site, and publish them yourself."
       body: { $markdown: "@docs/tutorial/review-and-publish.md" }
+
+  - create: docPage
+    key: how-to
+    site: main
+    parent: { $key: docs }
+    locale: en
+    fields:
+      slug: how-to
+      heading: How-to guides
+      summary: "Steps for a task you already have in mind."
+      body: { $markdown: "@docs/how-to/index.md" }
+
+  - create: docPage
+    key: small-server
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: small-server
+      heading: Run Aronia on a small server
+      summary: "The settings that let the host and Postgres run in a few hundred megabytes or less."
+      body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
     key: topics
