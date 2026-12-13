@@ -144,8 +144,8 @@ steps:
         - key: model
           fields:
             title: The content model
-            text: Define content types in C#, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: routes }, { $key: plans } ]
+            text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
+            links: [ { $key: content-model }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -169,8 +169,8 @@ steps:
         - key: running
           fields:
             title: Running Aronia
-            text: Deploy to production, configure the host, extend it with event handlers, and run lean.
-            links: [ { $key: deploy }, { $key: configuration }, { $key: event-handlers }, { $key: small-server } ]
+            text: Deploy to production, secure access, configure the host, extend it with event handlers, and run lean.
+            links: [ { $key: deploy }, { $key: security }, { $key: configuration }, { $key: event-handlers }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -294,6 +294,17 @@ steps:
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
+    key: schema-migrations
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: schema-migrations
+      heading: Schema and content migrations
+      summary: "Schema plans, expand/contract renames and retirements, rolling deploys, and typed content migrations."
+      body: { $markdown: "@docs/topics/schema-migrations.md" }
+
+  - create: docPage
     key: changesets
     site: main
     parent: { $key: topics }
@@ -369,6 +380,17 @@ steps:
       heading: Event handlers and jobs
       summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
+    key: security
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: security
+      heading: Identity, access, and security
+      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and permissions, approvals, and the audit trail."
+      body: { $markdown: "@docs/topics/security.md" }
 
   - create: docPage
     key: reference
