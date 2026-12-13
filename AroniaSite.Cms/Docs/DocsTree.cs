@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using Aronia;
@@ -56,7 +57,13 @@ public static class DocsReading
     /// <summary>The docs index a page belongs to: the page itself, or its nearest ancestor of that type.</summary>
     public static Breadcrumb? IndexOf(ResolvedPage page) => page.Breadcrumbs.LastOrDefault(crumb => crumb.Type == "docsIndex");
 
-    private static async Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+    // The summaries, read once per reader (one per request), however many trees and lists the page draws.
+    private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, string?>>> Summaries = new();
+
+    private static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+        Summaries.GetValue(site, reader => ReadSummariesAsync(reader, cancellationToken));
+
+    private static async Task<Dictionary<Guid, string?>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
         (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(page => page.Id, page => page.Entry.Summary);
 
     private static async Task<List<TreeItem>> ItemsAsync(SiteReader site, Guid root, int depth, CancellationToken cancellationToken)

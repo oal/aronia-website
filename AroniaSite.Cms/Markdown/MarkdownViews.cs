@@ -3,7 +3,10 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Aronia;
+using Aronia.AspNetCore;
 using Aronia.Content;
+using Aronia.Query;
+using Aronia.RateLimits;
 using Aronia.Razor;
 using Aronia.Reading;
 using AroniaSite.Cms.Docs;
@@ -42,9 +45,11 @@ public static partial class MarkdownViews
     public static IEndpointRouteBuilder MapMarkdownViews(this IEndpointRouteBuilder app)
     {
         string[] methods = ["GET", "HEAD"];
-        app.MapMethods("/llms.txt", methods, LlmsAsync);
-        app.MapMethods("/llms-full.txt", methods, LlmsFullAsync);
-        app.MapMethods("/{**path:regex(\\.md$)}", methods, PageAsync);
+        // Counted like the site's own pages: llms-full.txt reads every doc page.
+        var views = app.MapGroup("").RequireRateLimit(RateLimitPolicies.Query);
+        views.MapMethods("/llms.txt", methods, LlmsAsync);
+        views.MapMethods("/llms-full.txt", methods, LlmsFullAsync);
+        views.MapMethods("/{**path:regex(\\.md$)}", methods, PageAsync);
         return app;
     }
 
@@ -62,7 +67,7 @@ public static partial class MarkdownViews
                 var location = redirect.Location.StartsWith('/') && !redirect.Location.StartsWith("//", StringComparison.Ordinal)
                     ? PathOf(redirect.Location.Split('?', '#')[0]) + Tail(redirect.Location)
                     : redirect.Location;
-                return Results.Redirect(location, permanent: redirect.Status is 301 or 308, preserveMethod: redirect.Status is 307 or 308);
+                return Results.Redirect(Ascii(location), permanent: redirect.Status is 301 or 308, preserveMethod: redirect.Status is 307 or 308);
             case ResolvedPage page:
                 var (links, known) = Links(context, configuration);
                 return Text(context, site, await PageMarkdownAsync(site, page, links, cancellationToken), MarkdownType, known);
@@ -281,6 +286,10 @@ public static partial class MarkdownViews
 
     private static string? Field(JsonNode? node, string name) => node?["fields"]?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
+    /// <summary>A location as a header carries it: characters outside ASCII percent-encoded (Kestrel refuses them).</summary>
+    private static string Ascii(string location) =>
+        location.All(char.IsAscii) ? location : string.Concat(Encoding.UTF8.GetBytes(location).Select(b => b < 0x80 ? ((char)b).ToString() : $"%{b:X2}"));
+
     private static string Tail(string location)
     {
         var at = location.IndexOfAny(['?', '#']);
@@ -307,7 +316,9 @@ public static partial class MarkdownViews
         if (cacheable)
         {
             headers.CacheControl = context.RequestServices.GetRequiredService<RazorSiteOptions>().CacheControl;
-            headers["Cache-Tag"] = string.Join(',', site.CacheTags);
+            // As the site's pages tag theirs: the configured header, within the tag budget (the site's tag above it).
+            var query = context.RequestServices.GetRequiredService<QueryOptions>();
+            headers[query.TagHeader] = string.Join(',', query.Budget(site.CacheTags, "main"));
         }
         else
         {

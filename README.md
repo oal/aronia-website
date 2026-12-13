@@ -44,8 +44,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
-  `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags,
-  so a publish purges them too.
+  `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as
+  the HTML.
 - `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was chosen). `DESIGN.md` is the
   design system as built, `PRODUCT.md` the product facts the site may use (no invented customers or numbers;
   performance figures come from `docs/perf/v1.md` in the Aronia repo).
