@@ -2,7 +2,7 @@
 
 The website for [Aronia](https://github.com/oal/aronia), the agent-first CMS for .NET and PostgreSQL, running on Aronia itself: one
 Aronia host that also renders the site with `Aronia.Razor`. It started from the published template (`Aronia.Templates`
-0.1.0-preview.1, with an Astro front end until 0.1.0-preview.4) and replaces `../podots-site`.
+0.1.0-preview.1, with an Astro front end until 0.1.0-preview.4).
 
 ## Run it
 
@@ -59,3 +59,9 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 
 Checks: `dotnet build AroniaSite.slnx`, `dotnet test AroniaSite.Tests`, and with the site running,
 `scripts/check-links.py [base URL, default http://localhost:5280]`.
+
+## License
+
+The code is [MPL-2.0](LICENSE), like Aronia itself. The docs and release notes (`seed/docs/`, `seed/changelog/`) are
+[CC BY-SA 4.0](LICENSE-docs): you may copy and adapt them, crediting Aronia and sharing your version under the same
+license.

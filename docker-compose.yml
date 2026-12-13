@@ -59,7 +59,7 @@ services:
       Aronia__Webhooks__Endpoints__cloudflare__Kind: revalidate
       Aronia__Webhooks__Endpoints__cloudflare__Secret: ${PURGE_WEBHOOK_SECRET:?set PURGE_WEBHOOK_SECRET}
       # Invitation and recovery emails need SMTP; without it they're unavailable. To turn them on, add:
-      #   Aronia__Email__From: Aronia <no-reply@olav.it>
+      #   Aronia__Email__From: Aronia <no-reply@example.com>
       #   Aronia__Email__Smtp__Host / __Port / __UserName / __Password
     volumes:
       - blobs:/data/blobs

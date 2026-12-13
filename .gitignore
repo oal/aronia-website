@@ -6,3 +6,6 @@ bin/
 obj/
 *.user
 data/
+# Local leftovers: the old Astro front end's build output and dependencies, and agent worktrees.
+web/
+.claude/worktrees/
