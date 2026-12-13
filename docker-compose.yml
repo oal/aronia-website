@@ -38,6 +38,8 @@ services:
       ConnectionStrings__aronia: Host=postgres;Database=aronia;Username=aronia;Password=${POSTGRES_PASSWORD}
       Aronia__Environment: production
       Aronia__Identity__Issuer: https://${DOMAIN:?set DOMAIN}
+      # The site's public address: absolute URLs, the sitemap and canonical links (GET /sites) come from it.
+      Aronia__Sites__main__Origin: https://${DOMAIN}
       Aronia__Mcp__PreviewUrl: https://${DOMAIN}/__aronia/preview?path=/#token={token}
       # The first administrator: without SMTP, print a passkey link on the server and open it (valid 24 hours):
       #   docker exec <cms container> dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
