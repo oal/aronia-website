@@ -15,6 +15,105 @@
         "value": "georgia",
         "createdAt": "2026-12-09T19:43:39.851Z",
         "reason": "agent decision: Georgia is the fictional site's serif inside the editor demo's preview pane (shared/demos.css .adm-page), not a site font; DESIGN.md's Demos rule covers it"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/d-departures/index.html"
+        ],
+        "createdAt": "2026-12-13T11:24:29.676Z",
+        "reason": "agent decision: headings use clamp() (h1 46-96px, h2 32-56px, body 17px); the detector resolves them to 17px"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/e-coupons/index.html"
+        ],
+        "createdAt": "2026-12-13T11:24:29.682Z",
+        "reason": "agent decision: headings use clamp() (h1 46-96px, h2 32-56px, body 17px); the detector resolves them to 17px"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/f-proof/index.html"
+        ],
+        "createdAt": "2026-12-13T11:24:29.689Z",
+        "reason": "agent decision: headings use clamp() (h1 46-96px, h2 32-56px, body 17px); the detector resolves them to 17px"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "prototypes/e-coupons/index.html"
+        ],
+        "createdAt": "2026-12-13T11:24:29.694Z",
+        "reason": "agent decision: the ruled field boxes inside the coupon are the ticket form's own fields (direction E's world), not stacked cards"
+      },
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "prototypes/f-proof/index.html"
+        ],
+        "createdAt": "2026-12-13T11:24:29.699Z",
+        "reason": "agent decision: the zero-blur 2px/4px offsets draw the edges of the sheets stacked under each proof (direction F's paper material), paired with a soft drop shadow"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/g-lines/index.html"
+        ],
+        "createdAt": "2026-12-13T12:00:00.000Z",
+        "reason": "agent decision: h1/h2 sizes come from clamp() in shared/midnight.css (h1 42-80px); the detector resolves them to the minimum"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/h-team/index.html"
+        ],
+        "createdAt": "2026-12-13T12:00:00.000Z",
+        "reason": "agent decision: h1/h2 sizes come from clamp() in shared/midnight.css (h1 42-80px); the detector resolves them to the minimum"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/i-ask/index.html"
+        ],
+        "createdAt": "2026-12-13T13:00:00.000Z",
+        "reason": "agent decision: h1/h2 sizes come from clamp() in shared/midnight.css; the detector resolves them to the minimum"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/j-three/index.html"
+        ],
+        "createdAt": "2026-12-13T13:00:00.000Z",
+        "reason": "agent decision: h1/h2 sizes come from clamp() in shared/midnight.css; the detector resolves them to the minimum"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototypes/l-berry/index.html"
+        ],
+        "createdAt": "2026-12-13T13:00:00.000Z",
+        "reason": "agent decision: h1/h2 sizes come from clamp() in shared/midnight.css; the detector resolves them to the minimum"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "prototypes/j-three/three.css"
+        ],
+        "createdAt": "2026-12-13T13:00:00.000Z",
+        "reason": "agent decision: a connector line on a pseudo-element of an unrounded grid (the mobile rail joining the three ways), not a bar on a card"
       }
     ]
   }

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:f5a250a5b832f72a745fdb69eef1ac5d2df31a27f86a0c080ccc9cbc82079615",
+  "hash": "sha256:b9be76d220e7ab78cb859ce2d1c127503257d713881b49edfefdccaa3d73e894",
   "sites": [
     {
       "id": "main",
@@ -589,6 +589,35 @@
           "builtIn": false,
           "object": "CallToAction",
           "label": "Second button"
+        },
+        {
+          "key": "note",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Note",
+          "description": "A short line under the buttons."
+        },
+        {
+          "key": "demo",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "HeroDemo",
+          "label": "Demo",
+          "description": "A product demo beside the text. The demo is part of the front end."
         }
       ]
     },
@@ -1108,6 +1137,22 @@
           "description": "Lets links point here, such as \"rules\" for #rules."
         },
         {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text",
+          "description": "Shown under the heading.",
+          "multiLine": true
+        },
+        {
           "key": "items",
           "kind": "objects",
           "format": null,
@@ -1447,6 +1492,13 @@
         "note": "Note",
         "tip": "Tip",
         "warning": "Warning"
+      }
+    },
+    {
+      "name": "HeroDemo",
+      "values": ["agentRequest"],
+      "labels": {
+        "agentRequest": "An agent's request and the changeset it made"
       }
     },
     {

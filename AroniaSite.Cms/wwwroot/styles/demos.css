@@ -1,14 +1,14 @@
 /*
  * The role demos. The editor demo is the real admin (/admin-demo/, in an iframe rendered at 1280 x 800 and scaled to
  * the frame's width by demos.js through --s), so it brings its own tokens. The developer and agent demos are code
- * and terminal windows in neutral plum-dark, so they sit in any of the three worlds; --a-bg is the admin's ground
+ * and terminal windows in the site's night violet; --a-bg is the admin's ground
  * (packages/admin/src/styles.css in the Aronia repo), shown while the admin loads.
  */
 .demo-root {
   --a-bg: #f4f3f7;
   --a-font: "Figtree", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --code-bg: #15101d; --code-bar: #1d1727; --code-line: #2a2236; --code-ink: #e9e4f2; --code-dim: #8f86a3;
+  --code-bg: #120f29; --code-bar: #1a1638; --code-line: #2a2650; --code-ink: #eceefa; --code-dim: #8f93bb;
   --c-k: #ff8fc8; --c-t: #b9a5ff; --c-s: #9fe0b5; --c-n: #ffc98a;
   container-type: inline-size;
 }

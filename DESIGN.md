@@ -1,49 +1,70 @@
 ---
 name: Aronia
-description: The marketing site for Aronia, the open-source agent-first headless CMS. A plum studio under one key light, with the product as proof.
+description: The marketing site for Aronia, the open-source agent-first headless CMS. Midnight - the berry's black-violet, periwinkle light, a wine undertone - with the product as proof.
 colors:
-  sweep: "#12071b"
-  sweep-2: "#1c0c29"
-  ink: "#f5f0fb"
-  ink-2: "#c5b8d6"
-  ink-3: "#9d8fb1"
-  line: "rgb(245 240 251 / .12)"
-  rule: "rgb(245 240 251 / .3)"
-  pink: "#ff9edb"
-  hot: "#e01b84"
-  key-light: "rgb(76 13 130 / .42)"
-  scrollbar: "#4a3560"
+  night: "#0b0920"
+  night-2: "#14112e"
+  ink: "#f1f2fb"
+  ink-2: "#b6badc"
+  ink-3: "#8f93bb"
+  line: "rgb(195 201 242 / .14)"
+  rule: "rgb(195 201 242 / .3)"
+  peri: "#c3c9f2"
+  wine: "#8a1a4e"
+  wine-hi: "#e0679f"
+  paper: "#f7f7fc"
+  paper-ink: "#1b1838"
+  code-bg: "#120f29"
+  code-bar: "#1a1638"
+  code-line: "#2a2650"
+  code-ink: "#eceefa"
+  syntax-keyword: "#ff8fc8"
+  syntax-type: "#b9a5ff"
+  syntax-string: "#9fe0b5"
+  syntax-number: "#ffc98a"
 typography:
   display:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "clamp(44px, 4.7vw, 68px)"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "-0.035em"
+    fontSize: "clamp(44px, 5.6vw, 84px)"
+    fontWeight: 750
+    lineHeight: 0.98
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "clamp(32px, 3.8vw, 56px)"
-    fontWeight: 700
+    fontWeight: 750
     lineHeight: 1.02
     letterSpacing: "-0.035em"
   picker:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "clamp(32px, 3.6vw, 52px)"
-    fontWeight: 650
+    fontWeight: 700
     lineHeight: 1.1
     letterSpacing: "-0.03em"
+  request:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "clamp(22px, 2.1vw, 30px)"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   numeral:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "clamp(56px, 6.2vw, 96px)"
-    fontWeight: 650
+    fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.045em"
     fontFeature: "tnum"
+  wordmark:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "30px"
+    fontWeight: 680
+    lineHeight: 1
+    letterSpacing: "-0.035em"
   title:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "20px"
-    fontWeight: 650
-    lineHeight: 1.2
+    fontSize: "19px"
+    fontWeight: 700
+    lineHeight: 1.25
   lead:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "clamp(17px, 1.3vw, 19px)"
@@ -60,7 +81,7 @@ typography:
     fontWeight: 650
   small:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "13.5px"
     fontWeight: 400
   mono:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
@@ -69,31 +90,32 @@ typography:
 rounded:
   focus: "4px"
   step: "6px"
+  control: "8px"
   panel: "12px"
-  frame: "16px"
+  frame: "14px"
   band: ".36em"
   pill: "999px"
 spacing:
   gutter: "clamp(16px, 3.4vw, 48px)"
   actions-gap: "12px"
   head-gap: "24px"
-  heading-below: "32px"
-  section-top: "clamp(72px, 9vw, 130px)"
-  start-block: "clamp(80px, 10vw, 150px)"
+  heading-below: "36px"
+  section-top: "clamp(80px, 10vw, 140px)"
+  start-block: "clamp(96px, 11vw, 160px)"
   content-max: "1320px"
 components:
   button-pill:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.sweep}"
+    textColor: "{colors.night}"
     typography: "{typography.label}"
     rounded: "{rounded.pill}"
     padding: "9px 18px"
   button-pill-hover:
-    backgroundColor: "{colors.pink}"
-    textColor: "{colors.sweep}"
+    backgroundColor: "{colors.peri}"
+    textColor: "{colors.night}"
   button-pill-big:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.sweep}"
+    textColor: "{colors.night}"
     rounded: "{rounded.pill}"
     padding: "14px 24px"
   button-pill-ghost:
@@ -102,7 +124,7 @@ components:
     rounded: "{rounded.pill}"
     padding: "14px 24px"
   picker-band:
-    backgroundColor: "rgb(245 240 251 / .07)"
+    backgroundColor: "{colors.night-2}"
     textColor: "{colors.ink}"
     typography: "{typography.picker}"
     rounded: "{rounded.band}"
@@ -114,201 +136,217 @@ components:
     width: "30px"
     height: "26px"
   demo-frame:
-    backgroundColor: "rgb(245 240 251 / .05)"
+    backgroundColor: "{colors.night-2}"
     rounded: "{rounded.frame}"
     padding: "10px"
+  changeset-card:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.paper-ink}"
+    rounded: "{rounded.panel}"
+    padding: "18px 20px 16px"
   command-block:
-    backgroundColor: "rgb(0 0 0 / .3)"
+    backgroundColor: "{colors.night-2}"
     textColor: "{colors.ink}"
     typography: "{typography.mono}"
     rounded: "{rounded.panel}"
-    padding: "18px 24px"
+    padding: "24px 28px"
+  code-window:
+    backgroundColor: "{colors.code-bg}"
+    textColor: "{colors.code-ink}"
+    rounded: "{rounded.panel}"
 ---
 
 # Design System: Aronia
 
 ## Overview
 
-**Creative North Star: "The Product Studio"**
+**Creative North Star: "Midnight"**
 
-The site is a photographer's seamless sweep in deep plum, lit by one soft key light, with the product set on it at product scale. Everything on the page either says what Aronia does in one plain sentence or shows it: the headline names the mechanism ("Agents draft. People publish."), and a picker sentence, "I am an editor / a developer / an agent", heads the demo it controls. The editor demo is the real admin, running live on a fake host with demonstration content; the developer and agent demos are the real C# model and CLI and a real MCP transcript, drawn in the admin's colours so they read as the product rather than as page decoration.
+The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's "In review" state, a warning rule). The hero puts the product to work at once: the headline and its sub on the left, and beside them one plain request to a coding agent with what came back, a changeset in review with its entries and a preview, drawn on a light paper card. Below, the picker sentence "I am an editor / a developer / an agent" heads the demo it controls; the editor demo is the real admin running on demonstration content.
 
-The world is dark only, by decision (`color-scheme: dark`; there is no light theme and no theme switch). Density is calm: one column of centred hero, then a wide 1320px content measure with generous section spacing, hairline rules instead of cards, and white type with a single pink accent. Figtree carries everything, the same face as the admin; JetBrains Mono appears only in code and commands.
+The world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.
 
-The berry is the logo and nothing more: the live WebGL berry sits in the header beside the Organic Flare wordmark, and the same plum its shadows are made of becomes the hero's key light. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.
-
-Prototypes A ("framed") and B ("console") were explored and not chosen; nothing here derives from them.
+The berry is the logo and nothing more: the live WebGL berry (the "Midnight" preset, with a stronger rim light on dark grounds) sits in the header beside the wordmark. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.
 
 **Key Characteristics:**
-- Dark plum sweep (`sweep`) as the only ground; depth from one radial key light and inset hairlines, not from cards.
-- Figtree throughout, heavy and tightly tracked at display sizes; one accent, pink.
-- White pill buttons that turn pink on hover; a ghost pill as the secondary action.
-- A picker-wheel tablist as the signature interaction, controlling a framed product demo.
-- Every role reserves the same space, so switching never moves the page.
+- One flat black-violet ground (`night`) with a single raised step (`night-2`) for containers.
+- Figtree throughout, heavy (700-750) and tightly tracked at display sizes; one accent, periwinkle.
+- White pill buttons that turn periwinkle on hover; a ghost pill as the secondary action.
+- A hero that shows a request and its changeset, and a picker wheel that controls a framed product demo.
+- Copy beside its evidence: heading and text in one column, points, commands or a demo in the other.
 
 ## Colors
 
-A near-black plum ground, three steps of lilac-white ink, and one pink accent taken from the berry's highlight.
+A near-black violet ground, three steps of cool lilac-white ink, one periwinkle accent, and a wine undertone used sparingly.
 
 ### Primary
-- **Berry Highlight Pink** (`pink`): the one accent. The second line of the headline, the picker's focus rings and every `:focus-visible` outline, inline `code`, the flow's dots, the group headings, the unit after a number, the `$` prompt in commands, and the pill hover. Measured 10.42:1 on the sweep.
+- **Berry Highlight Periwinkle** (`peri`): the one accent. The headline's second line, every `:focus-visible` outline, inline `code`, the unit after a number, group headings, the `$` in commands, the current docs link's rule, the agent's quoted request, and the pill hover. 12.06:1 on `night`.
 
 ### Secondary
-- **Berry Lit Magenta** (`hot`): used once, as the `::selection` background under white text (4.51:1). Not a surface or text colour.
+- **Berry Wine** (`wine`): the `::selection` background under white text (8.98:1) and the text of the "In review" state on the changeset card. Never a surface or a large fill.
+- **Wine Light** (`wine-hi`): the left rule of a warning callout in the docs. 6.15:1 on `night`.
 
 ### Neutral
-- **Plum Sweep** (`sweep`): the page ground, the pill's text colour, and the halo ring (`box-shadow: 0 0 0 4px`) that cuts the flow line around each dot.
-- **Plum Sweep Raised** (`sweep-2`): defined as the lighter sweep step; reserved for a raised ground.
-- **Lilac White** (`ink`): headings, strong text, the selected picker option, pill backgrounds. 17.48:1.
-- **Muted Lilac** (`ink-2`): body copy, the sub, role copy, nav links at rest, descriptions under titles, unselected picker options. 10.45:1.
-- **Dim Lilac** (`ink-3`): footnotes only: the demo credit, the numbers' source, the start status line, the footer. 6.53:1 on the sweep, 5.96:1 on the demo frame.
-- **Hairline** (`line`, ink at 12%): dividers between list rows, the numbers' top rule, the footer's top rule, the inset edge of the demo frame and command block.
-- **Rule** (`rule`, ink at 30%): the stronger structural line: the flow's track and the line under each group heading. Also the picker band's inset edge.
-- **Key Light** (`key-light`): the plum of the berry's mid tone, used only in the hero's radial.
-- **Scrollbar** (`scrollbar`): the scrollbar thumb on the sweep.
+- **Midnight** (`night`): the page ground and the pill's text colour.
+- **Midnight Raised** (`night-2`): the one raised step: the demo frame, the command block, the picker's band.
+- **Cool White** (`ink`): headings, strong text, the selected picker option, pill backgrounds. 17.53:1.
+- **Muted Lilac** (`ink-2`): body copy, the sub, role copy, nav links at rest, descriptions. 10.28:1.
+- **Dim Lilac** (`ink-3`): footnotes, the "I am" lead, the hero note, the demo credit, status lines, the footer. 6.57:1.
+- **Hairline** (`line`, periwinkle at 14%): dividers between list rows, the footer's top rule, inset edges of containers.
+- **Rule** (`rule`, periwinkle at 30%): the stronger structural line above each point and number, under each group heading and the picker band's edge.
+- **Paper** (`paper`) and **Paper Ink** (`paper-ink`): the light surface of the hero's changeset card (15.93:1) and the skip link. Not a page ground.
+
+### Code
+Code windows, the hero's command reveal and docs code blocks share one dark scheme: `code-bg` ground, `code-bar` title bar, `code-line` dividers, `code-ink` text, `ink-3` for comments and dim text, and syntax in `syntax-keyword`, `syntax-type`, `syntax-string` and `syntax-number`. The server-side highlighter uses the same values.
 
 ### Named Rules
-**The One Key Light Rule.** The page has exactly one light source: the hero's plum radial (`radial-gradient(closest-side, rgb(76 13 130 / .42), rgb(76 13 130 / .12) 55%, rgb(18 7 27 / 0))`, 1000px wide by 640px tall, starting 120px above the hero). It is the world's key light and is deliberately kept. No other section adds a glow, gradient or second colour of light.
+**The One Accent Rule.** Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, one callout rule.
 
-**The One Accent Rule.** Pink is the only accent on the site's own surfaces. The admin's violet, teal and agent pink appear only inside the demos.
+**The Flat Night Rule.** No gradient, glow or coloured light on any section. Depth is the step from `night` to `night-2`, inset hairlines, and one long soft shadow under the objects that show the product.
 
-**The Demos in Admin Tokens Rule.** The admin itself is shown, not drawn: the editor demo is the Aronia admin's own build (`AroniaSite.Cms/wwwroot/admin-demo/`, from `scripts/update-admin-demo.sh`), so it brings its Enamel tokens (violet actions `#5a3fb0`, plum rail `#17121f`, teal changesets `#0f6b66`, agent pink `#a43e72`, light surfaces). Anything else that depicts the product uses those colours, and code windows neutral plum-dark (`--code-*` in `demos.css`). Page tokens never leak into a demo, and admin tokens never leak onto the page.
+**The Demos in Admin Tokens Rule.** The editor demo is the Aronia admin's own build (`AroniaSite.Cms/wwwroot/admin-demo/`), so it brings its Enamel tokens (violet actions `#5a3fb0`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's "Open preview" button is that violet); code is drawn in the code scheme above.
 
 ## Typography
 
-**Display Font:** Figtree (with system-ui, sans-serif), variable 400–800
+**Display Font:** Figtree (with system-ui, sans-serif), variable 400-800
 **Body Font:** Figtree (with system-ui, sans-serif)
 **Label/Mono Font:** JetBrains Mono 400 (with ui-monospace, monospace)
 
 **Character:** one modern grotesque, the admin's own face, set heavy and tight at the top and plain at reading size; mono marks only what a visitor would type or read as code.
 
 ### Hierarchy
-- **Display** (700, clamp 44–68px, line-height 1, -0.035em): the hero headline only, max 12em, balanced; second line in pink. At 720px and below, clamp(32px, 9.4vw, 44px).
-- **Headline** (700, clamp 32–56px, 1.02, -0.035em): every section's `h2`, 32px below it.
-- **Picker** (650, clamp 32–52px, 1.1, -0.03em): the "I am" sentence and its options; clamp(26px, 8vw, 32px) at 360px and below.
-- **Numeral** (650, clamp 56–96px, 1, -0.045em, tabular figures): the measured numbers; the unit is `small` at .38em in pink.
-- **Title** (650, 20px, 1.2): flow step names; group item names are 650 at 18px.
-- **Lead** (400, clamp 17–19px): the hero sub, max 40em. Role copy is clamp(16px, 1.2vw, 18px), max 36em.
-- **Body** (400, 17px/1.55): default text, `-webkit-font-smoothing: antialiased`.
-- **Label** (15px): nav links 500, pills and group headings 650.
-- **Small** (13px): the demo credit; footnotes are 14–15px in `ink-3`.
-- **Mono** (400): inline `code` at .86em in pink; the command block at 15px in `ink`.
+- **Display** (750, clamp 44-84px, 0.98, -0.04em): the hero headline, max 14em, balanced; the accent line in `peri`. Beside a demo it is clamp 44-76px.
+- **Headline** (750, clamp 32-56px, 1.02, -0.035em): every section's `h2`, 36px below it (20px in a two-column section, where text follows).
+- **Picker** (700, clamp 32-52px, 1.1, -0.03em): the "I am" sentence; clamp(26px, 8vw, 32px) at 360px and below.
+- **Request** (600, clamp 22-30px, 1.25, -0.02em): the agent request quoted in the hero, in `peri`.
+- **Numeral** (700, clamp 56-96px, 1, -0.045em, tabular figures): measured numbers; the unit is clamp 20-34px in `peri`.
+- **Title** (700, 19px, 1.25): point titles; feature names are 650 at 18px; the changeset title 700 at 21px.
+- **Lead** (400, clamp 17-19px): the hero sub, max 36em (33em beside a demo).
+- **Body** (400, 17px/1.55): default text, antialiased.
+- **Label** (15px): nav links 500, pills 650; group headings 700 at 16px in `peri`.
+- **Small** (13.5-15px): credit, hero note, status and source lines in `ink-3`.
+- **Mono** (400): inline `code` at .86em in `peri`; the command block at 15px; code windows 12-13px; docs code 14.5px.
+- **Wordmark** (680, 30px in the header, 26px in the footer, -0.035em): the word "aronia" in lower case, set as text.
 
 ### Named Rules
-**The No Eyebrows Rule.** No kicker, eyebrow or uppercase tracked label above a heading. A section opens with its `h2`. Group headings ("For editing") are real `h3`s in sentence case naming the list below them, not decoration.
+**The No Eyebrows Rule.** No kicker, eyebrow or uppercase tracked label above a heading. A section opens with its `h2`. Group headings ("For editing") are real `h3`s in sentence case naming the list below.
 
 **The Plain Voice Rule.** Headings state what the product does, in glossary words (entry, changeset, review, operation). Market the CMS; no wordplay on the berry.
 
 ## Layout
 
-- **Gutter:** `clamp(16px, 3.4vw, 48px)` on every full-bleed block (header, hero, sections, footer), so a phone keeps a 16px side margin.
-- **Measure:** content sections (product, flow, numbers, groups) are capped at 1320px and centred. The hero and start are centred text.
-- **Rhythm:** sections start `clamp(72px, 9vw, 130px)` below the previous; the start block has `clamp(80px, 10vw, 150px)` above and below; the hero top is `clamp(32px, 5svh, 60px)` and the product block's `clamp(28px, 4svh, 56px)`, so the picker and the demo's top edge reach the first viewport.
-- **Grids:** the selector is `auto | 1fr` (picker beside role copy, gap 24px by `clamp(32px, 5vw, 80px)`); flow is 4 equal columns; numbers and groups 3; all `minmax(0, 1fr)`.
-- **Equal space per role:** role copy and demos are each a one-cell grid; every panel sits in `grid-area: 1 / 1`, and a hidden panel stays `display: block; visibility: hidden`. The cell is as tall as the tallest role, so switching never moves anything below.
+- **Gutter:** `clamp(16px, 3.4vw, 48px)` on every block (header, hero, sections, footer).
+- **Measure:** the header, hero and every section are capped at 1320px plus gutters and centred. Reading pages (docs, changelog, prose pages) use a 44-46rem column.
+- **Rhythm:** sections start `clamp(80px, 10vw, 140px)` below the previous; the start block has `clamp(96px, 11vw, 160px)` above and below; the hero top is `clamp(28px, 6svh, 80px)` beside a demo.
+- **Two columns, copy beside evidence:** the hero with a demo is `1.05fr | 1fr` (gap `clamp(40px, 6vw, 96px)`); steps are `.8fr | 1fr`, the heading and text beside a 2 x 2 grid of points; start is `1fr | 1.1fr`, the copy beside the commands; the selector is `auto | 1fr`, the picker beside role copy. Numbers and feature groups are 3 equal columns. All tracks `minmax(0, 1fr)`.
+- **Equal space per role:** role copy and demos each share one grid cell; hidden panels stay `visibility: hidden`, so switching never moves the page. Inside a container under 760px, hidden demos are removed instead, because their heights differ too much.
 - **Breakpoints:**
-  - **1000px:** selector stacks (row gap 4px); flow goes to 2 columns (row gap 36px); groups to 1 column (row gap 40px).
-  - **720px:** nav links marked `.wide` (Product, Performance, Changelog) hide, leaving Docs and GitHub; hero top 40px; display shrinks; selector gap 0 and picker padding 1.3em/1.45em; numbers and flow 1 column; the demo frame drops its padding, background and shadow; the footer stacks.
-  - **460px:** the header's Get started pill hides (the hero's remains).
-  - **360px:** the picker type shrinks to clamp(26px, 8vw, 32px).
-  - The demos respond to their own width with container queries (760px in `demos.css`), not the viewport. The editor demo doesn't reflow: the admin renders at 1280 × 800 in its iframe and is scaled to the frame's width (`--s`, set by `demos.js`), down to 320px; below 760px a link opens it full screen, where the admin's own phone layout applies.
-- **No sideways scroll:** the hero clips its key light (`overflow-x: clip`); measured scroll widths equal the viewport at 1440, 1024, 390 and 320px.
+  - **1000px:** steps, start, selector, groups and numbers stack to one column.
+  - **1000px:** the hero with a demo stacks too, gap 48px.
+  - **720px:** on-page nav links (`.wide`) hide; points go to one column; the demo frame drops its padding, fill and shadow; the footer stacks.
+  - **520px:** the changeset card tightens and drops the type column.
+  - **460px:** the header's Get started pill hides. **400px:** off-page links after the first two hide.
+  - **360px:** the picker type shrinks.
+  - Demos respond to their own width with container queries (760px), not the viewport. The editor demo renders the admin at 1280 x 800 and scales it to the frame.
 
 ## Elevation & Depth
 
-Flat surfaces on a lit ground. Depth comes from the single key light, translucent ink fills (5–10%) and inset hairlines; there are no cards with drop shadows on the page. The two exceptions are long, soft, low-opacity shadows that seat an object on the sweep.
+Flat surfaces on a flat ground. Depth comes from the step to `night-2`, inset hairlines and translucent periwinkle fills (8-10% on hover). There are no cards with drop shadows; the exceptions are long, soft, low shadows that seat the product on the page.
 
 ### Shadow Vocabulary
-- **Seat** (`box-shadow: inset 0 0 0 1px var(--line), 0 50px 100px -40px rgb(0 0 0 / .8)`): the demo frame only, so the product sits on the floor of the studio.
-- **Band** (`box-shadow: inset 0 0 0 1px rgb(245 240 251 / .3), 0 10px 30px -12px rgb(0 0 0 / .6)`): the picker's lit band.
-- **Inset edge** (`box-shadow: inset 0 0 0 1px var(--line)`): the command block.
-- **Ghost ring** (`box-shadow: inset 0 0 0 1.5px rgb(245 240 251 / .45)`, full ink on hover): the ghost pill's border (4.13:1).
-- **Halo** (`box-shadow: 0 0 0 4px var(--sweep)`): cuts the flow line around each pink dot.
+- **Seat** (`box-shadow: inset 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .9)`): the demo frame.
+- **Card seat** (`box-shadow: 0 40px 80px -36px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .06)`): the hero's changeset card.
+- **Band** (`box-shadow: inset 0 0 0 1px var(--rule), 0 10px 30px -12px rgb(0 0 0 / .6)`): the picker's band.
+- **Inset edge** (`box-shadow: inset 0 0 0 1px var(--line)`): the command block and docs code blocks.
+- **Ghost ring** (`box-shadow: inset 0 0 0 1.5px rgb(195 201 242 / .5)` (periwinkle at 50%, about 3.6:1), `ink-2` on hover): the ghost pill's border.
 
 ### Named Rules
-**The Hairline Not Card Rule.** Lists, steps and numbers are separated by 1px rules (`line` or `rule`), never boxed. Only the product demo and the command block get a container.
+**The Hairline Not Card Rule.** Lists, points, numbers and feature rows are separated by 1px rules (`line` or `rule`), never boxed. Only things that show the product or hold something to copy get a container: the demo frame, the changeset card, the command block, code.
 
 ## Shapes
 
-Round where you press, soft where you look. Actions are full pills (999px); the demo frame is 16px; panels inside it and the command block 12px; the step chevrons and focus outlines on the wheel 6px; the global focus ring 4px; the picker band .36em so it scales with the type. The flow's markers are 11px circles. Icons are inline SVG strokes (2.2 on the chevrons), never glyphs or icon fonts.
+Round where you press, soft where you look. Actions and state labels are full pills (999px); the demo frame is 14px; the changeset card, code windows, command block and docs code 12px; the drawn admin button 8px; the step chevrons and wheel focus rings 6px; the global focus ring 4px; the picker band .36em so it scales with the type. Icons are inline SVG strokes (2.2 on the chevrons, 1.8 in demos), never glyphs or icon fonts.
 
 ## Components
 
 ### Header
-- **Structure:** flex row, space-between, gap 24px, padding 18px by the gutter. Brand on the left: the 40px live berry canvas (drawn at 48px, inset -4px; a static WebP fallback when WebGL is unavailable) and the wordmark at 24px tall, 10px apart, labelled "Aronia, home".
-- **Nav:** 15px weight 500, gap `clamp(12px, 2vw, 28px)`; links `ink-2` without underline, `ink` on hover, 6px block padding for target size; ends in a regular pill "Get started". Collapses as listed under Layout; there is no menu button.
+- **Structure:** flex row, space-between, gap 24px, padding 18px by the gutter, capped at the content measure. Brand on the left: the 40px live berry canvas (drawn at 48px, inset -4px; a static WebP fallback without WebGL) and the Figtree wordmark, 10px apart, labelled "Aronia, home". The header and berry hold still across page navigations (view transitions, .16s crossfade).
+- **Nav:** 15px weight 500, gap `clamp(12px, 2vw, 28px)`; links `ink-2`, `ink` on hover, 6px block padding; ends in a regular pill. Collapses as listed under Layout; there is no menu button.
+
+### Logo
+The live WebGL berry, "Midnight" preset (shadow `#030209`, mid `#0e0b24`, lit `#221d48`, highlight `#c3c9f2`, rim `#4c5fc4`, juice `#8a1a4e`), mounted with `ground: 'dark'`, which raises the rim (`#7d92f4`, intensity 2.3), the key light and the highlight (`#d4d9fb`) so the near-black berry keeps its outline on `night`. It floats gently and keeps its pose across navigations. The wordmark is text; the Organic Flare outlines are kept in `assets/brand/` only.
 
 ### Pill Buttons
 - **Shape:** full pill (999px).
-- **Primary:** `ink` background, `sweep` text, 650 at 15px, padding 9px 18px. **Big:** 16.5px, padding 14px 24px (hero and start).
-- **Hover:** background turns pink and the pill lifts 1px; `.2s` on the house ease.
-- **Ghost:** transparent with the ghost ring and `ink` text; hover fills ink at 10% and the ring goes to full ink.
-- **Pairs:** primary then ghost, in an `actions` row (wrap, gap 12px), centred in the hero and start.
+- **Primary:** `ink` background, `night` text, 650 at 15px, padding 9px 18px. **Big:** 16.5px, padding 14px 24px (hero and start).
+- **Hover:** background turns `peri` and the pill lifts 1px; `.2s` on the house ease.
+- **Ghost:** transparent with the ghost ring and `ink` text; hover fills periwinkle at 8% and the ring goes to `ink-2`.
+- **Pairs:** primary then ghost, in an actions row (wrap, gap 12px); left-aligned in two-column sections, centred in a centred hero.
+
+### Hero
+Centred on its own; with a demo, a two-column grid with copy on the left. Headline, `ink-2` sub, a big primary and ghost pill pair, then an optional 15px `ink-3` note.
+
+### Agent Request (signature)
+The hero's demo, a `figure` captioned "Demonstration content". Small `ink-3` speaker lines ("You, to your coding agent"; "The agent, a few minutes later"), the request in request type and `peri`, a one-line reply, then the changeset card on `paper`: kind and title, a pill state "In review" (wine on a pale pink), a meta line, rows of operation (New in green, Changed in blue), type, name and locales between pale hairlines, and a foot with the admin's violet "Open preview" button and a text toggle "Show the commands it ran". The toggle reveals real CLI commands in the code scheme, joined to the card's bottom edge. The reply, card and rows rise in once, in order, when the figure is first in view (.5s each, staggered from .5s to 1.65s).
 
 ### Picker Wheel (signature)
-The sentence "I am [an editor | a developer | an agent]" in picker type, `ink-2` lead, `ink` selection.
-- **Structure:** a `role="tablist"` with `aria-orientation="vertical"` and label "I am"; three tab buttons stacked in one grid cell and placed on a drum by `--o` (-1 above, 0 on the line, +1 below, wrapping): `translateY(o * 1.1em) rotateX(o * -34deg) scale(1 - |o| * .34)`, opacity `1 - |o| * .42`, `perspective: 600px`. Unselected options are `ink-2` (4.11:1 at large size). An option that wraps round the back jumps without animating (`data-wrap`).
-- **Band:** a lit band 1.5em tall behind the chosen row (picker-band, Band shadow), ink at 10% on hover.
-- **Steps:** two chevron buttons (30 by 26px, 6px radius) at the band's end, "Previous role" and "Next role", with invisible hit areas extended to about 44px tall; hover fills ink at 12%.
-- **Interaction contract:** the role changes by click on an option, the chevrons, arrow keys, Home and End, a mouse or pen drag on the wheel (one role per 0.8em of travel, with pointer capture, and the click after a drag suppressed), and a horizontal swipe of more than 60px on the demo. It never changes on scroll: wheel events scroll the page and `touch-action: pan-y` lets a finger pan. A choice the user makes is written to the URL hash (`#editor`); the hash is read on load and on `hashchange`, and is never rewritten when it points elsewhere. Changing role nudges the header berry's spin.
-- **Motion:** options move `.55s` (opacity `.45s`) on the house ease.
-
-### Role Copy
-One `role="tabpanel"` per role in a polite live region, all in one grid cell; a bold `ink` lead sentence followed by `ink-2` explanation, clamp 16–18px, max 36em. Enters with `copyIn` (8px rise and fade, `.5s`).
+The sentence "I am [an editor | a developer | an agent]" in picker type; the lead in `ink-3`, the choice in `ink`.
+- **Structure:** a vertical `role="tablist"` labelled "I am"; three tabs stacked in one grid cell and placed on a drum by `--o`: `translateY(o * 1.1em) rotateX(o * -34deg) scale(1 - |o| * .34)`, opacity `1 - |o| * .42`, `perspective: 600px`. An option that wraps round the back jumps without animating.
+- **Band:** `night-2`, 1.5em tall behind the chosen row, with the Band shadow; `#1c1940` on hover.
+- **Steps:** two chevron buttons (30 x 26px) at the band's end, with hit areas extended to about 44px; hover fills periwinkle at 10%.
+- **Interaction:** click, chevrons, arrow keys, Home and End, a drag on the wheel, a horizontal swipe on the demo. Never on scroll (`touch-action: pan-y`). A choice is written to the URL hash and read back on load.
+- **Motion:** options move `.55s` (opacity `.45s`) on the house ease; role copy enters with an 8px rise (`.5s`); a demo enters from the side the user moved toward (`.6s`, 32px, scale .99, 3px blur).
 
 ### Demo Frame
-The product, framed: 16px radius, 10px padding, ink at 5% fill, the Seat shadow; `clamp(20px, 2.6vw, 36px)` below the selector. The developer and agent demos are `role="img"` with a one-sentence `aria-label` describing what it shows; their markup inside is presentation. The editor demo is an iframe titled "Aronia admin, demonstration" that visitors use (type, see the preview redraw, approve Claude's changes); its `src` is set the first time it is both the chosen role and near the viewport, so the page never loads the admin for someone who doesn't look at it. Enters with `demoIn` (`.6s`: 32px from the side the user moved toward, scale .99, 3px blur clearing). Timelines inside replay with `.play` and are visible by default. Below it, a 13px `ink-3` "Demonstration content" credit. At 720px and below the frame dissolves and the demo runs edge to the gutter.
+The product, framed: `night-2` fill, 14px radius, 10px padding, the Seat shadow. Developer and agent demos are code windows (`code-*`) with a 38px bar, a `role="img"` and a one-sentence label; the editor demo is an iframe that loads only when chosen and near the viewport. A 13.5px `ink-3` credit below. At 720px the frame dissolves.
 
-### Flow
-An ordered list of four steps on one line: 1px `rule` top border per step, an 11px pink dot centred on the line with the halo, title 650 at 20px, then a 16px `ink-2` description; 26px above, 24px to the right.
+### Points
+The steps section: heading and an `ink-2` paragraph (max 28em) beside an ordered 2 x 2 grid; each point has a `rule` top border, 18px above, a 19px 700 title and 16px `ink-2` text. One column at 720px.
 
 ### Numbers
-A `dl` in three columns under a hairline: the numeral first visually (`column-reverse`), unit in pink, then the `dt` description in `ink-2`, max 22em. A 15px `ink-3` source line with a link to the method follows. Only measured figures with a named source.
+A `dl` in three columns, each under a `rule` line: the numeral first visually, unit in `peri`, then the description in `ink-2`, max 22em. A 15px `ink-3` source line with a link to the method follows. Only measured figures with a named source.
 
-### Groups
-Three columns, gap `clamp(24px, 3vw, 48px)`: a pink 650 15px `h3` over a `rule` line, then a list whose rows are separated by hairlines (16px block padding): name 650 at 18px in `ink`, description 15.5px in `ink-2`.
+### Feature Groups
+Three columns: a 700 16px `peri` `h3` over a `rule` line, then rows separated by hairlines (16px block padding): name 650 at 18px in `ink`, description 15.5px in `ink-2`.
 
 ### Start
-Centred: headline, `ink-2` paragraph (max 32em), the command block (inline grid, `rgb(0 0 0 / .3)` fill, inset edge, 12px radius, 18px 24px padding, mono 15px, scrolls sideways rather than wrapping; a pink `$` that is not selectable), a 15px `ink-3` status line naming the release state and licence, then a big primary and ghost pill pair.
+Two columns: the heading, an `ink-2` paragraph (max 32em), the big pill pair and a 15px `ink-3` status line, beside the command block (`night-2`, inset edge, 12px radius, 24px 28px padding, mono 15px, one command per line, scrolls sideways rather than wrapping, a `peri` `$` that is not selectable).
+
+### Docs
+Three columns (240px nav, a 46rem text column, 200px contents), collapsing to a disclosure at 860px. Nav links carry a 1px `line` left rule that turns `peri` on the current page. Prose is `ink-2` with `ink` headings and links underlined in `peri`; code blocks are 12px, inset edge, mono 14.5px in the code scheme; callouts have a 2px `rule` left border (`wine-hi` for warnings). Lists, tables and the changelog are hairline rows.
 
 ### Footer
-Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline above: wordmark at 22px in `ink`, the licence line (flexing, balanced, licence names kept unbroken), then Docs, GitHub and Changelog with 6px block padding. Stacks at 720px.
+Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline above: the wordmark at 26px in `ink`, the licence note, then the footer links with 6px block padding. Stacks at 720px.
 
 ### Focus and Accessibility
-- Every focusable element gets a 2px pink outline at 3px offset (4px radius); wheel options use a 6px offset and 6px radius, chevrons 1px offset. The keyboard order is linear and every stop shows a ring (19 stops verified).
-- The tablist uses roving tabindex: only the selected option is in the tab order (0), the others -1; arrows move and focus.
-- A skip link goes to `main`; the product `h2` is visually hidden ("Aronia for your role") so the heading never names the controls.
-- `prefers-reduced-motion: reduce` turns off smooth scrolling, the copy and demo entrances, the wheel's transitions, the demo timelines and caret, and holds the berry still.
-- Contrast is measured on the sweep: `ink` 17.48, `ink-2` 10.45, `ink-3` 6.53, pink 10.42, unselected picker options 4.11 (large text), ghost ring 4.13, pill text 17.48 on ink and 10.42 on pink.
+- Every focusable element gets a 2px `peri` outline at 3px offset (4px radius); wheel options use a 6px offset and radius, chevrons 1px. On the paper card the toggle's ring is the admin blue.
+- The tablist uses roving tabindex; a skip link goes to `main`; the product `h2` is visually hidden.
+- `prefers-reduced-motion: reduce` turns off smooth scrolling, view-transition animation, the copy and demo entrances, the wheel's transitions, the demo timelines and caret.
 
 ### Adding a Component
-1. Build it from the tokens in the frontmatter only (as custom properties on `:root`, named as there: `--sweep`, `--ink`, `--ink-2`, `--ink-3`, `--line`, `--pink`, `--gutter`, `--ease`). A new colour, radius or shadow is a system change: add the token here first, with its measured contrast.
-2. Place it in a section capped at 1320px with gutter padding and `clamp(72px, 9vw, 130px)` above, opened by an `h2`. No eyebrow above it.
-3. Prefer hairlines to boxes; give it a container only if it depicts the product or holds something to copy.
-4. If it shows the product, prefer the real thing (the admin demo, rebuilt with `scripts/update-admin-demo.sh`); otherwise draw it in the demo tokens (`--code-*`, the admin's colours) inside `.demo-root`, give it `role="img"` and one sentence of `aria-label`, and make it respond with container queries.
-5. If it switches with the role, put its panels in one grid cell with hidden panels kept `visibility: hidden`.
-6. Give every interactive part the pink focus ring, a target of about 44px (extend with a pseudo-element if the visual is smaller), hover in `.2s` on the house ease, and a `prefers-reduced-motion: reduce` path with no movement.
-7. Check it at 1000, 720, 460, 360 and 320px with no sideways scroll, and add it to this file and the sidecar.
+1. Build it from the `:root` tokens (`--night`, `--night-2`, `--ink`, `--ink-2`, `--ink-3`, `--line`, `--rule`, `--peri`, `--gutter`, `--max`, `--ease`). A new colour, radius or shadow is a system change: add it here first, with its measured contrast.
+2. Cap it at the content measure with gutter padding and the section spacing above, opened by an `h2`. No eyebrow.
+3. Prefer hairlines to boxes; give it a container only if it shows the product or holds something to copy.
+4. If it shows the product, prefer the real admin; otherwise draw it in the admin's colours or the code scheme, with `role="img"` or a `figure` and a "Demonstration content" caption, responding with container queries.
+5. Give every interactive part the focus ring, a target of about 44px, hover in `.2s` on the house ease, and a reduced-motion path with no movement.
+6. Check it at 1000, 720, 460, 360 and 320px with no sideways scroll, and add it to this file and the sidecar.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the page dark only, on the plum sweep, with `color-scheme: dark`.
-- **Do** keep the hero's plum radial as the single key light (The One Key Light Rule).
-- **Do** use pink as the only accent on the site's surfaces, and draw product depictions in the admin's Enamel tokens.
-- **Do** open sections with an `h2` in headline type, 32px above the content.
-- **Do** separate rows and steps with 1px hairlines (`line` or `rule`) and reserve containers for the demo and the command block.
-- **Do** give every role-switched element a shared grid cell and keep hidden panels `visibility: hidden`, so the page never moves.
-- **Do** use the house ease (`cubic-bezier(.16, 1, .3, 1)`) for movement and gate every entrance on reduced motion.
-- **Do** show real commands, real tool names and measured numbers with their source.
-- **Do** keep the berry the live logo in the header only, with its lighting and the wordmark exactly as exported.
+- **Do** keep the page dark only, on the flat `night` ground, with `color-scheme: dark`.
+- **Do** use periwinkle as the only accent, and wine only for selection, a state label or a warning rule.
+- **Do** set a section's heading and text beside the evidence (points, commands, a demo) and stack at 1000px.
+- **Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product and for code.
+- **Do** give every role-switched element a shared grid cell so the page never moves.
+- **Do** use the house ease (`cubic-bezier(.16, 1, .3, 1)`) and gate every entrance on reduced motion.
+- **Do** show real commands, real tool names and measured numbers with their source, and label demo content as demonstration.
+- **Do** keep the berry the live logo in the header only, mounted on the dark-ground preset.
 
 ### Don't:
 - **Don't** add eyebrows, kickers or uppercase tracked labels above headings.
-- **Don't** add a second glow, gradient or coloured light to any section.
+- **Don't** add a gradient, glow or coloured light to any section.
 - **Don't** use the berry as illustration, mascot, pattern or metaphor, or write berry, health or botanical wordplay.
-- **Don't** change the role on scroll or block vertical page panning on the picker.
-- **Don't** let switching roles change the height of the page.
-- **Don't** put page tokens inside a demo or admin tokens on the page.
+- **Don't** change the role on scroll or block vertical panning on the picker.
 - **Don't** use glyph icons or icon fonts; icons are inline SVG strokes.
 - **Don't** invent customers, testimonials, pricing or download counts.

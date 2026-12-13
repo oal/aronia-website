@@ -12,17 +12,18 @@ steps:
     locale: en
     fields:
       slug: home
-      heading: Aronia, the agent-first CMS
-      summary: Aronia is an open-source, agent-first headless CMS on .NET and PostgreSQL. Agents draft in changesets of their own; people review and publish.
+      heading: Aronia, content management with agents on the team
+      summary: Aronia is an open-source headless CMS for .NET and PostgreSQL, made for a web where AI agents help build and run sites, with your team deciding what goes live.
       sections:
         - type: hero
           key: hero
           fields:
-            headline: Agents draft.
-            headlineAccent: People publish.
-            text: Aronia is the open-source headless CMS for .NET and PostgreSQL where editors, developers and AI agents work on the same content, through the same operations and under the same rules.
+            headline: Content management, with agents on the team
+            text: Aronia is an open-source headless CMS for .NET and PostgreSQL, made for a web where AI agents help build and run sites. They model content, build pages, write, translate and tidy up, with the same tools and rules as your team, and you decide what goes live.
             primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
-            secondaryAction: { label: See how review works, target: { kind: internal, ref: { $key: home }, anchor: rules } }
+            secondaryAction: { label: See it for your role, target: { kind: internal, ref: { $key: home }, anchor: product } }
+            note: Works with Claude Code, Codex, Cursor and Gemini CLI, and with MCP clients.
+            demo: agentRequest
         - type: roleSwitcher
           key: roles
           fields:
@@ -52,17 +53,18 @@ steps:
         - type: steps
           key: rules
           fields:
-            heading: Nothing goes live without a person
+            heading: Agents on the team, you in charge
             anchor: rules
+            text: Agents can model content, build pages, write, translate and tidy up. Four things in Aronia keep that work safe and visible.
             items:
               - key: catalog
-                fields: { title: One catalog, text: "Every action is one operation. The admin, the HTTP API, the CLI and the MCP tools are all generated from it." }
+                fields: { title: The same operations as your team, text: "Every action is one operation in one catalog. The admin, the HTTP API, the CLI and the MCP tools are all generated from it." }
               - key: core
-                fields: { title: Rules in the core, text: "Permissions and validation are checked in one place, so no tool, agent or script can go around them." }
+                fields: { title: The same rules, text: "Permissions and validation live in the core, so an agent can only do what its role allows." }
               - key: changeset
-                fields: { title: A changeset per agent, text: "Each agent writes into a changeset of its own, never into the live site." }
+                fields: { title: A changeset of its own, text: "Each agent works in a changeset, never directly on the live site, and you can see everything it changed." }
               - key: review
-                fields: { title: "Review, then publish", text: "A person reads the diff and publishes. Approvals can require a fresh passkey check and a second person." }
+                fields: { title: You decide what goes live, text: "Someone on your team reviews and publishes. Approvals can ask for a fresh passkey check and a second person." }
         - type: figures
           key: numbers
           fields:

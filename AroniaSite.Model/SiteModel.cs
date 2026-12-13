@@ -56,7 +56,7 @@ public sealed record CallToAction
 /// <summary>The components a page's sections may hold.</summary>
 public interface ISection : IComponent;
 
-/// <summary>The opening of a page: a headline in two parts, a line of text and up to two buttons.</summary>
+/// <summary>The opening of a page: a headline in two parts, a line of text, up to two buttons, a note and optionally a demo beside them.</summary>
 [Component("hero"), Display("Hero")]
 public sealed partial record Hero : ISection
 {
@@ -74,6 +74,19 @@ public sealed partial record Hero : ISection
 
     [Display("Second button")]
     public CallToAction? SecondaryAction { get; init; }
+
+    [MaxLength(160), Display("Note", Description = "A short line under the buttons.")]
+    public string? Note { get; init; }
+
+    [Display("Demo", Description = "A product demo beside the text. The demo is part of the front end.")]
+    public HeroDemo? Demo { get; init; }
+}
+
+/// <summary>The demos a hero can show beside its text.</summary>
+public enum HeroDemo
+{
+    [Display("An agent's request and the changeset it made")]
+    AgentRequest,
 }
 
 /// <summary>"I am [an editor | a developer | an agent]": a picker over one paragraph and one product demo per role.</summary>
@@ -125,7 +138,7 @@ public enum Role
     Agent,
 }
 
-/// <summary>A heading over numbered steps, shown as a timeline.</summary>
+/// <summary>A heading and a line of text beside a few numbered points.</summary>
 [Component("steps"), Display("Steps")]
 public sealed partial record Steps : ISection
 {
@@ -134,6 +147,9 @@ public sealed partial record Steps : ISection
 
     [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"rules\" for #rules.")]
     public string? Anchor { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Text", Description = "Shown under the heading.")]
+    public string? Text { get; init; }
 
     [MaxItems(6), Display("Steps")]
     public IReadOnlyList<Step> Items { get; init; } = [];

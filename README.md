@@ -19,7 +19,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 ## Layout
 
 - `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections (`hero`,
-  `roleSwitcher`, `steps`, `figures`, `featureGroups`, `getStarted`); `siteSettings` holds the header button and the
+  `roleSwitcher`, `steps`, `figures`, `featureGroups`, `getStarted`; a hero can show a demo beside it, drawn by the front
+  end like the role demos); `siteSettings` holds the header button and the
   footer note; the header and footer links are the built-in `menu` singletons `main` and `footer`. The build rewrites
   `aronia.schema.json` and `aronia.graphql`: commit them with a model change.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
@@ -46,7 +47,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as
   the HTML.
-- `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was chosen). `DESIGN.md` is the
+- `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was the first site; the current
+  "Midnight" design is I, "ask"). `DESIGN.md` is the
   design system as built, `PRODUCT.md` the product facts the site may use (no invented customers or numbers;
   performance figures come from `docs/perf/v1.md` in the Aronia repo).
 

@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:f5a250a5b832f72a745fdb69eef1ac5d2df31a27f86a0c080ccc9cbc82079615). The model build writes it; don't edit it by hand.
+# manifest (sha256:b9be76d220e7ab78cb859ce2d1c127503257d713881b49edfefdccaa3d73e894). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -229,6 +229,18 @@ input CalloutToneFilter {
   ne: CalloutTone
   in: [CalloutTone!]
   nin: [CalloutTone!]
+  exists: Boolean
+}
+
+enum HeroDemo {
+  agentRequest
+}
+
+input HeroDemoFilter {
+  eq: HeroDemo
+  ne: HeroDemo
+  in: [HeroDemo!]
+  nin: [HeroDemo!]
   exists: Boolean
 }
 
@@ -491,6 +503,8 @@ type Hero {
   text: String
   primaryAction: CallToAction
   secondaryAction: CallToAction
+  note: String
+  demo: HeroDemo
 }
 
 "Menu: the entry type 'menu' (a singleton)."
@@ -675,6 +689,7 @@ type Steps {
   key: String
   heading: String
   anchor: String
+  text: String
   items: [Step!]!
 }
 
