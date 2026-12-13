@@ -514,6 +514,17 @@ steps:
       intro: Release notes and upgrade guides for every version of Aronia, newest first.
 
   - create: release
+    key: release-0-1-0-preview-5
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-5
+      version: 0.1.0-preview.5
+      releasedOn: 2026-12-13
+      summary: "Members-only pages, fields and files with one read token for every visitor, grant limits by site, subtree, type, locale and own entries, and the admin's new look."
+      body: { $markdown: "@changelog/0.1.0-preview.5.md" }
+
+  - create: release
     key: release-0-1-0-preview-4
     site: main
     locale: en
