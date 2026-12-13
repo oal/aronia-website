@@ -101,6 +101,36 @@ public sealed partial record Callout : IDocEmbed
     public RichText Text { get; init; } = RichText.Empty;
 }
 
+/// <summary>
+/// Text for some front ends only, such as the Razor version of a step. Readers pick their front end once and every page
+/// shows that version; variants next to each other are one set, with tabs to switch between them.
+/// </summary>
+[Component("variant"), Display("Front-end variant")]
+public sealed partial record Variant : IDocEmbed
+{
+    [Display("For", Description = "The front ends this text is for.")]
+    public FrontEnd For { get; init; } = FrontEnd.Tanstack;
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists | RichTextFeatures.CodeBlock), Display("Text")]
+    public RichText Text { get; init; } = RichText.Empty;
+}
+
+/// <summary>The front ends the docs are written for, in the order the template offers them, named as its --frontend option is.</summary>
+public enum FrontEnd
+{
+    [Display("TanStack Start")]
+    Tanstack,
+
+    [Display("Astro")]
+    Astro,
+
+    [Display("Razor")]
+    Razor,
+
+    [Display("TanStack Start and Astro")]
+    Headless,
+}
+
 /// <summary>How a callout looks.</summary>
 public enum CalloutTone
 {

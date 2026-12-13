@@ -11,8 +11,10 @@
         @* The page's Markdown view, for agents (Markdown/MarkdownViews.cs). *@
         <link rel="alternate" type="text/markdown" href="@MarkdownViews.PathOf(Request.HttpContext.Request.Path)" />
     }
-    @* Marks the page as scripted before it paints, so the hero demo can hide what it animates in without a flash. *@
-    <script>document.documentElement.classList.add('js')</script>
+    @* Before the page paints: marks it as scripted, so the hero demo can hide what it animates in without a flash, and names
+       the reader's front end (?frontend=, else the one they picked before, else the default), so the docs show only its
+       variants (VariantView) without a flash either. *@
+    @((MarkupString)FirstPaint)
     <link rel="icon" href="/brand/aronia-berry-icon.webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,6 +35,15 @@
 </html>
 
 @code {
+    private static readonly string FirstPaint = $$"""
+        <script>(function () {
+          var d = document.documentElement, f = null;
+          d.classList.add('js');
+          try { f = new URLSearchParams(location.search).get('frontend') || localStorage.getItem('aronia-frontend'); } catch (e) {}
+          d.dataset.frontend = /^({{string.Join('|', FrontEnds.All.Select(frontEnd => frontEnd.Key))}})$/.test(f) ? f : '{{FrontEnds.Default}}';
+        })()</script>
+        """;
+
     private const string Speculation =
         """<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/auth/*","/oauth/*","/mcp*","/__aronia/*"]}}]},"eagerness":"moderate"}]}</script>""";
 }

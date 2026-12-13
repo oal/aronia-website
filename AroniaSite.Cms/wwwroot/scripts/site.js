@@ -18,6 +18,52 @@
     });
   });
 
+  // The docs' front-end variants (Components/Docs/VariantView.razor): App.razor names the reader's front end before the
+  // page paints; a tab switches every variant on the page, remembers the choice for the next page and puts it in the
+  // address, so a link shared from here opens on the same front end. The tabs stay where they were under the pointer,
+  // though the text above them changes.
+  const html = document.documentElement;
+  const tabs = document.querySelectorAll('.variant-tabs button');
+  const showFrontEnd = (frontEnd) => {
+    html.dataset.frontend = frontEnd;
+    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.frontend === frontEnd)));
+  };
+  // A link that names a front end (?frontend=) is a choice too, for the pages after this one.
+  if (new URLSearchParams(location.search).get('frontend') === html.dataset.frontend) {
+    try { localStorage.setItem('aronia-frontend', html.dataset.frontend); } catch (e) {}
+  }
+  if (tabs.length) {
+    showFrontEnd(html.dataset.frontend);
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+      const frontEnd = tab.dataset.frontend;
+      if (frontEnd === html.dataset.frontend) return;
+      const group = tab.closest('.variant');
+      const before = group.getBoundingClientRect().top;
+      showFrontEnd(frontEnd);
+      try { localStorage.setItem('aronia-frontend', frontEnd); } catch (e) {}
+      const url = new URL(location.href);
+      url.searchParams.set('frontend', frontEnd);
+      history.replaceState(history.state, '', url);
+      // The set's variant for the new front end now holds the tabs; keep them, and the focus, where the old ones were.
+      const visible = [...document.querySelectorAll(`.variant.for-${frontEnd} .variant-tabs`)]
+        .find((row) => isSameSet(row.closest('.variant'), group));
+      if (visible) {
+        window.scrollBy(0, visible.closest('.variant').getBoundingClientRect().top - before);
+        visible.querySelector(`[data-frontend="${frontEnd}"]`).focus({ preventScroll: true });
+      }
+    }));
+  }
+  // Whether two variants are in one set: side by side, with nothing but variants between them.
+  function isSameSet(a, b) {
+    if (a === b) return true;
+    const [first, last] = a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? [a, b] : [b, a];
+    for (let el = first.nextElementSibling; el; el = el.nextElementSibling) {
+      if (el === last) return true;
+      if (!el.classList.contains('variant')) return false;
+    }
+    return false;
+  }
+
   const root = document.querySelector('[data-switcher]');
   if (!root) return;
   const wheel = root.querySelector('.wheel');

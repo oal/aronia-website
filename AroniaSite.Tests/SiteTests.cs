@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using Aronia;
+using Aronia.Content;
+using Aronia.Operations.Entries;
 using Aronia.Testing;
 using AroniaSite.Model;
 
@@ -68,5 +70,47 @@ public sealed class SiteTests
 
         // A docs page belongs under the docs index, not anywhere else in the tree.
         await Assert.ThrowsAnyAsync<Exception>(() => host.CreateAsync(new DocPage { Heading = "Stray" }, slug: "stray", parent: home.Entry.Id, site: "main"));
+    }
+
+    [Fact]
+    public async Task Front_end_variants_written_as_Markdown_directives_are_variant_components()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        const string body = """
+            Add a template for the post.
+
+            :::variant{for=headless}
+            Register it in `web/src/templates/index.ts`:
+
+            ```ts
+            post: PostTemplate,
+            ```
+            :::
+
+            :::variant{for=razor}
+            Add `Templates/PostTemplate.razor`.
+            :::
+            """;
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "render-it", ["heading"] = "Render it", ["body"] = new JsonObject { ["$markdown"] = body } },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/render-it", UriKind.Relative), Ct))!;
+        var blocks = resolved["entry"]!["fields"]!["body"]!["content"]!.AsArray();
+        var variants = blocks.Where(b => (string?)b!["attrs"]?["componentType"] == "variant").Select(b => b!["attrs"]!["fields"]!).ToList();
+        Assert.Equal(["headless", "razor"], variants.Select(v => (string?)v["for"]));
+        // The directive's body is the variant's text, its fenced code included.
+        Assert.Equal(["paragraph", "codeBlock"], variants[0]["text"]!["content"]!.AsArray().Select(n => (string?)n!["type"]));
     }
 }

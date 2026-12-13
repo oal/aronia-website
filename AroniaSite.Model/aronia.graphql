@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:b9be76d220e7ab78cb859ce2d1c127503257d713881b49edfefdccaa3d73e894). The model build writes it; don't edit it by hand.
+# manifest (sha256:ef6f616095c51f164a44d784baaca00bbf1fcff15bc8c472721f4b6025445fef). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -229,6 +229,21 @@ input CalloutToneFilter {
   ne: CalloutTone
   in: [CalloutTone!]
   nin: [CalloutTone!]
+  exists: Boolean
+}
+
+enum FrontEnd {
+  tanstack
+  astro
+  razor
+  headless
+}
+
+input FrontEndFilter {
+  eq: FrontEnd
+  ne: FrontEnd
+  in: [FrontEnd!]
+  nin: [FrontEnd!]
   exists: Boolean
 }
 
@@ -691,6 +706,13 @@ type Steps {
   anchor: String
   text: String
   items: [Step!]!
+}
+
+"Variant: the component type 'variant'."
+type Variant {
+  key: String
+  for: FrontEnd
+  text: RichText
 }
 
 "The entry types, as entries and search take them."

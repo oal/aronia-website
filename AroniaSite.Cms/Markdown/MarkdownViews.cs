@@ -70,7 +70,7 @@ public static partial class MarkdownViews
                 return Results.Redirect(Ascii(location), permanent: redirect.Status is 301 or 308, preserveMethod: redirect.Status is 307 or 308);
             case ResolvedPage page:
                 var (links, known) = Links(context, configuration);
-                return Text(context, site, await PageMarkdownAsync(site, page, links, cancellationToken), MarkdownType, known);
+                return Text(context, site, await PageMarkdownAsync(site, page, links, FrontEndOf(context), cancellationToken), MarkdownType, known);
             default:
                 return NotFound();
         }
@@ -87,7 +87,8 @@ public static partial class MarkdownViews
             parts.Add($"> {summary}");
         }
         parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
-            + $"[llms-full.txt]({links.Page("/llms-full.txt")}) has every docs page in one file.");
+            + $"[llms-full.txt]({links.Page("/llms-full.txt")}) has every docs page in one file. "
+            + "Where the docs differ by front end, these show every version under its label; add `?frontend=tanstack`, `astro` or `razor` to a view for one front end's only.");
         if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
         {
             var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
@@ -109,6 +110,7 @@ public static partial class MarkdownViews
             return NotFound();
         }
         var (links, known) = Links(context, configuration);
+        var frontEnd = FrontEndOf(context);
         var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
         var bodies = (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(doc => doc.Id, doc => doc.Document);
         var sections = tree.ReadingOrder()
@@ -116,13 +118,16 @@ public static partial class MarkdownViews
             .Select(node =>
             {
                 var doc = bodies[node.Id];
-                return Join($"## {Field(doc, "heading")}", $"Source: {links.Page(node.Url!)}", Field(doc, "summary"), DemoteHeadings(RichText(doc, "body", links))).TrimEnd();
+                return Join($"## {Field(doc, "heading")}", $"Source: {links.Page(node.Url!)}", Field(doc, "summary"), DemoteHeadings(RichText(doc, "body", links, frontEnd))).TrimEnd();
             });
         return Text(context, site, Join([$"# {tree.Title ?? "Aronia docs"}", .. sections]), TextType, known);
     }
 
+    /// <summary>The front end a Markdown view is for (<c>?frontend=razor</c>), or null for every front end's variants.</summary>
+    private static string? FrontEndOf(HttpContext context) => FrontEnds.Parse(context.Request.Query["frontend"].FirstOrDefault());
+
     /// <summary>The Markdown view of a resolved page, by its type.</summary>
-    private static async Task<string> PageMarkdownAsync(SiteReader site, ResolvedPage page, Linker links, CancellationToken cancellationToken)
+    private static async Task<string> PageMarkdownAsync(SiteReader site, ResolvedPage page, Linker links, string? frontEnd, CancellationToken cancellationToken)
     {
         var entry = page.Page;
         var doc = entry.Document;
@@ -134,13 +139,13 @@ public static partial class MarkdownViews
                 var sections = (doc["fields"]?["sections"] as JsonArray)?.Count > 0
                     ? $"This page's sections are on its HTML page. For the docs, start at [llms.txt]({links.Page("/llms.txt")})."
                     : null;
-                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), sections, source);
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links, frontEnd), sections, source);
             case "docPage":
                 var children = (await DocsReading.ChildrenAsync(site, entry.Id, cancellationToken))
                     .Where(child => child.Url is not null)
                     .Select(child => Item(child.Title ?? "", links.Markdown(child.Url!), child.Summary))
                     .ToList();
-                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links),
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links, frontEnd),
                     children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);
@@ -162,7 +167,7 @@ public static partial class MarkdownViews
                 return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), releases.Count > 0 ? string.Join('\n', releases) : "No releases yet.", source);
             case "release":
                 var released = DateOnly.ParseExact(Field(doc, "releasedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                return Join($"# Aronia {Field(doc, "version")}", $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), RichText(doc, "body", links), source);
+                return Join($"# Aronia {Field(doc, "version")}", $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), RichText(doc, "body", links, frontEnd), source);
             default:
                 return Join($"# {entry.Title}", source);
         }
@@ -179,8 +184,11 @@ public static partial class MarkdownViews
 
     private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
 
-    /// <summary>A rich-text field as Markdown: internal links to their pages' Markdown views, callouts as block quotes.</summary>
-    private static string RichText(JsonNode? entry, string field, Linker links)
+    /// <summary>
+    /// A rich-text field as Markdown: internal links to their pages' Markdown views, callouts and front-end variants as block
+    /// quotes under their labels. With a front end, only its variants are kept, and without their labels.
+    /// </summary>
+    private static string RichText(JsonNode? entry, string field, Linker links, string? frontEnd)
     {
         if (entry?["fields"]?[field] is not JsonObject value)
         {
@@ -190,17 +198,31 @@ public static partial class MarkdownViews
         {
             Component = attrs =>
             {
-                if ((string?)attrs["componentType"] != "callout" || attrs["fields"] is not JsonObject fields)
+                if (attrs["fields"] is not JsonObject fields)
                 {
                     return "";
                 }
-                var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
-                var label = (string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone;
                 var body = fields["text"] is JsonObject text ? MarkdownWriter.Write(WithMarkdownLinks(text, links)) : "";
-                var quoted = string.Join("\n\n", new[] { $"**{label}**", body }.Where(part => part.Length > 0));
-                return string.Join('\n', quoted.Split('\n').Select(line => line.Length > 0 ? $"> {line}" : ">"));
+                switch ((string?)attrs["componentType"])
+                {
+                    case "callout":
+                        var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
+                        return Quoted((string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone, body);
+                    case "variant":
+                        var keys = FrontEnds.KeysOf((string?)fields["for"]);
+                        return frontEnd is null ? Quoted(FrontEnds.NameOf(keys), body) : keys.Contains(frontEnd) ? body : "";
+                    default:
+                        return "";
+                }
             },
         });
+    }
+
+    /// <summary>Markdown in a block quote under a bold label.</summary>
+    private static string Quoted(string label, string body)
+    {
+        var quoted = string.Join("\n\n", new[] { $"**{label}**", body }.Where(part => part.Length > 0));
+        return string.Join('\n', quoted.Split('\n').Select(line => line.Length > 0 ? $"> {line}" : ">"));
     }
 
     /// <summary>The document with its internal links pointing at absolute Markdown views and its relative links made absolute.</summary>
