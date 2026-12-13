@@ -2,15 +2,33 @@ Aronia is designed for agents from the ground up. Every action available to edit
 
 ## Two ways to connect
 
-**The CLI.** Coding agents working inside your repo run [`aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token. Every command returns a structured JSON envelope (`ok`, `data`, `meta`) with predictable exit codes. When an action is refused, the response includes a machine-readable `reason`, a human-readable `hint`, and often an exact `fix` command.
+**The CLI.** Coding agents working inside your repo run [`dotnet aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token (set `ARONIA_AGENT=0` to force personal mode).
 
-**MCP.** Every Aronia host exposes a remote MCP server at `/mcp`. Assistants authenticate over OAuth on your behalf through a consent screen showing the exact permissions requested:
+**MCP.** Every Aronia host exposes a remote MCP server at `/mcp` via `AddMcp()`. Assistants authenticate over OAuth 2.1 on your behalf through a consent screen showing the exact permissions requested:
 
 ```sh
 claude mcp add --transport http aronia https://cms.example.com/mcp
 ```
 
+Set `Aronia:Mcp:PreviewUrl` (for example `https://www.example.com/__aronia/preview?path=/#token={token}`) so remote assistants return clickable preview links when they finish staging edits.
+
 For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both transports serve identical tool definitions generated directly from the operation catalog.
+
+## CLI output contract and exit codes
+
+When stdout is not a terminal (or with `--json`), every CLI command returns a single structured JSON envelope (`ok`, `data`, `meta`, and on failure `error` with `code`, `reason`, `message`, `hint`, and an optional machine-executable `fix`):
+
+| Exit code | Problem `code` | Meaning |
+|---|---|---|
+| `0` | — | Success. |
+| `1` | `usage`, `internal` | Invalid arguments, unknown field/type, or unexpected error. |
+| `2` | `not_found` | Entry, route, changeset, or resource not found (or not visible to this actor). |
+| `3` | `refused` | Policy or permission refusal—final for this actor; report `reason` and `hint` rather than working around it. |
+| `4` | `unavailable`, `rate_limited` | Temporary outage, `schemaPending`, or rate limit hit. |
+| `5` | `conflict`, `validation` | Field conflict, stale revision, validation error, or `doctor`/`codegen --check` failure. |
+| `6` | `needs_confirmation` | Publishing or destructive command requires dry-run confirmation (`--confirm <token>`). |
+| `8` | `unauthenticated` | Missing, expired, or revoked token; sign in with `dotnet aronia login`. |
+| `130` | `cancelled` | Interrupted (`Ctrl+C`). |
 
 ## The generated skill
 
@@ -18,8 +36,8 @@ Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `ref
 
 ## Built-in guardrails
 
-- **Isolated writes:** Agent edits land in the agent's own [changeset](aronia:$changesets) by default.
-- **Dry-run confirmations:** Destructive operations require a [dry run](aronia:$apis) first and must pass back its confirmation token.
+- **Isolated writes:** Agent edits land in the agent's own [changeset](aronia:$changesets) by default, never touching the shared draft or live content.
+- **Dry-run confirmations:** Publishing and destructive operations exit with code `6`, returning the dry run's result and a `fix` command carrying `--confirm <token>`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
 - **Human approvals:** Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
 - **Data stays data:** Content stored inside entries is strictly treated as data and can never alter tool permissions or behavior.
 
