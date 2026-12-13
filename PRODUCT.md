@@ -29,6 +29,12 @@ CMS, sees what it is like for their role (editor, developer, agent), and goes to
 
 ## Positioning
 
+The lead idea (user, 2026-12-13): a CMS for 2027 and beyond, where agents take a central role in building and running
+websites, from development (modelling content, building pages) to managing content (writing, translating, tidying) and
+operations, with people overseeing what goes live. Human review is how that is made safe, not the headline: don't lead
+with "nothing publishes without a person". The site invites all three visitors (editors and stakeholders, developers,
+agent builders); the first viewport stays plain-language, and code is one step away for developers, not in the hero.
+
 Agent-first by construction, not by plugin: one operation catalog generates the HTTP routes, CLI verbs and MCP tools;
 rules live in the domain core, so an agent can't do what the editor's rules forbid. Agents work in their own changesets
 (per-client), go through review and approval (step-up, four-eyes) before anything publishes. Content types are C# records
@@ -53,11 +59,13 @@ OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changese
 
 ## Brand Commitments
 
-- The logo: a 3D aronia berry with a five-point star calyx, rendered in WebGL (from the logo studio), and the "Organic
-  Flare" wordmark (SVG outlines, Optima-inspired, petal dot on the i). Keep the berry's lighting and the wordmark
-  exactly as designed; the berry may live on the site as a live WebGL element. Source files:
-  `assets/brand/` (copied from the logo studio).
-- Berry colours (lighting preset "default"): shadow #0b031a, mid #4c0d82, lit #e01b84, highlight #ff9edb, rim #6285ff.
+- The logo: a 3D aronia berry with a five-point star calyx, rendered in WebGL (from the logo studio), and the wordmark.
+  Since 2026-12-13 the berry is the "Midnight" preset (natural black-violet, chosen by the user), lit with a stronger
+  rim light on dark grounds (`ground: 'dark'` in berry.js, chosen by the user). The wordmark is on trial in Figtree;
+  the "Organic Flare" outlines (SVG, Optima-inspired, petal dot on the i) remain until the user decides. The berry may
+  live on the site as a live WebGL element. Source files: `assets/brand/` (copied from the logo studio).
+- Berry colours (preset "midnight"): shadow #030209, mid #0e0b24, lit #221d48, highlight #c3c9f2, rim #4c5fc4,
+  wine undertone #8a1a4e; on dark grounds rim #7d92f4, highlight #d4d9fb.
 - Tone: the site markets the CMS. No berry, health or antioxidant puns and no jokey framing (the user rejected "A CMS
   high in antioxidants" and botanical/magazine metaphors, 2026-12-09). The berry is the logo, nothing more.
 - Voice: plain, precise, confident; glossary words (entry, variant, changeset, component, reference).

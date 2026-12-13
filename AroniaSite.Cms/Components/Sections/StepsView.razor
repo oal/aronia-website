@@ -1,9 +1,15 @@
-@* A heading over numbered steps, shown as a timeline. *@
+@* A heading and a line of text beside a few numbered points. *@
 @inherits SectionView<Steps>
 
 <section class="rules" id="@Value.Anchor" aria-labelledby="@HeadingId">
-    <h2 id="@HeadingId" @attributes="Edit(s => s.Heading)">@Value.Heading</h2>
-    <ol class="flow">
+    <div class="rules-copy">
+        <h2 id="@HeadingId" @attributes="Edit(s => s.Heading)">@Value.Heading</h2>
+        @if (Value.Text is not null)
+        {
+            <p @attributes="Edit(s => s.Text)">@Value.Text</p>
+        }
+    </div>
+    <ol class="points">
         @for (var i = 0; i < Value.Items.Count; i++)
         {
             var step = Value.Items[i];

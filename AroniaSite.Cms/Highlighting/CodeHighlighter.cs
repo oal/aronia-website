@@ -54,19 +54,19 @@ public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
         {
           "name": "aronia-code",
           "settings": [
-            { "settings": { "foreground": "#e9e4f2", "background": "#15101d" } },
-            { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#8f86a3", "fontStyle": "italic" } },
+            { "settings": { "foreground": "#eceefa", "background": "#120f29" } },
+            { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#8f93bb", "fontStyle": "italic" } },
             { "scope": ["keyword", "storage", "storage.type", "storage.modifier", "keyword.operator.new", "keyword.control"], "settings": { "foreground": "#ff8fc8" } },
             { "scope": ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.attribute-name", "entity.name.tag", "meta.attribute"], "settings": { "foreground": "#b9a5ff" } },
             { "scope": ["string", "string.quoted", "markup.inline.raw", "support.type.property-name.json"], "settings": { "foreground": "#9fe0b5" } },
             { "scope": ["constant.numeric", "constant.language", "constant.other", "variable.other.enummember"], "settings": { "foreground": "#ffc98a" } },
-            { "scope": ["punctuation", "meta.brace", "keyword.operator"], "settings": { "foreground": "#c5b8d6" } }
+            { "scope": ["punctuation", "meta.brace", "keyword.operator"], "settings": { "foreground": "#b6badc" } }
           ]
         }
         """;
 
-    private const string Background = "#15101d";
-    private const string Foreground = "#e9e4f2";
+    private const string Background = "#120f29";
+    private const string Foreground = "#eceefa";
 
     /// <summary>A grammar isn't safe to tokenize with from two threads at once, and the registry loads grammars as they are asked for.</summary>
     private readonly Lock _lock = new();

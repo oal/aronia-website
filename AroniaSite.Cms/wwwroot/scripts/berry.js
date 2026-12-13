@@ -1,6 +1,6 @@
 /*
  * The Aronia berry as a live WebGL element. Shaders, mesh and lighting are taken verbatim from the logo studio
- * (assets/brand/aronia-logo-studio.html, preset "default"); only the UI binding is new.
+ * (assets/brand/aronia-logo-studio.html, preset "midnight"); only the UI binding is new.
  *
  *   const berry = AroniaBerry.mount(canvas, { motion: 'float' | 'orbit' | 'cursor' | 'spin' | 'still', drag: true });
  *   berry.setPose(yaw, pitch)      // eased
@@ -12,16 +12,19 @@
   const DEFAULT_PRESET = {
     shaderMode: 0,
     lightAz: 34, lightEl: 29,
-    keyIntensity: 0.72, lightWrap: 0.34, ambient: 0.14,
-    rimIntensity: 1.25, rimAngle: -114, studioArcs: 0.88, shadowOpacity: 0.36,
-    roughness: 0.16, specIntensity: 1.25, fresnelBloom: 0.52, sss: 0.55,
+    keyIntensity: 0.70, lightWrap: 0.34, ambient: 0.07,
+    rimIntensity: 0.85, rimAngle: -114, studioArcs: 0.90, shadowOpacity: 0.36,
+    roughness: 0.15, specIntensity: 1.30, fresnelBloom: 0.35, sss: 0.70,
     bandSteps: 0, bandSoftness: 0.10, microTex: 0.02,
-    colorShadow: '#0b031a', colorMid: '#4c0d82', colorLit: '#e01b84',
-    colorHi: '#ff9edb', colorRim: '#6285ff',
+    colorShadow: '#030209', colorMid: '#0e0b24', colorLit: '#221d48',
+    colorHi: '#c3c9f2', colorRim: '#4c5fc4',
+    colorSheen: '#f3f3ff', colorJuice: '#8a1a4e', colorCalyx: '#2b1f17', calyxTint: 0.6,
     calyxSize: 0.35, calyxDepth: 0.13, calyxBevel: 0.049, calyxInner: 0.52, calyxLip: 0.022,
     calyxTwist: 5, calyxDark: 0.80, organic: 0.64, fov: 26
   };
   const DEFAULT_POSE = { yaw: 0.50, pitch: -0.36 };
+  // On a dark ground the near-black berry needs more rim light to keep its outline: mount(canvas, { ground: 'dark' }).
+  const DARK_GROUND = { rimIntensity: 2.3, colorRim: '#7d92f4', fresnelBloom: 0.70, keyIntensity: 0.90, ambient: 0.11, colorHi: '#d4d9fb' };
 
     function buildStarConformingSphere(nRings, nTheta) {
       const params = [];
@@ -248,6 +251,10 @@
       uniform vec3 uColorLit;
       uniform vec3 uColorHi;
       uniform vec3 uColorRim;
+      uniform vec3 uColorSheen;
+      uniform vec3 uColorJuice;
+      uniform vec3 uColorCalyx;
+      uniform float uCalyxTint;
 
       ${SHARED_BERRY_GLSL}
 
@@ -348,13 +355,13 @@
           // Soft radiant key bloom
           float broadSpec = pow(max(NdotH, 0.0001), mix(24.0, 5.0, uRoughness)) * (0.42 * uSpecIntensity);
           float tightSpec = ggxSpec(N, V, L, max(0.08, uRoughness)) * (0.45 * uSpecIntensity);
-          vec3 specColor = mix(uColorHi, vec3(1.0, 0.93, 0.97), 0.55);
+          vec3 specColor = mix(uColorHi, uColorSheen, 0.55);
           col += specColor * (broadSpec + tightSpec) * (1.0 - 0.72 * calyxMask);
 
           // Subsurface berry magenta glow near shadow terminator
           float termArg = (NdotL - 0.08) / 0.42;
           float terminator = exp(-termArg * termArg);
-          col += uColorLit * terminator * uSSS * 0.35 * (1.0 - 0.6 * calyxMask);
+          col += uColorJuice * terminator * uSSS * 0.35 * (1.0 - 0.6 * calyxMask);
 
           // Rim & bottom-left bounce light
           float rimDot = max(dot(N, Lrim), 0.0);
@@ -412,18 +419,18 @@
 
           // Physically inspired GGX highlight
           float spec = ggxSpec(N, V, L, roughLocal) * uSpecIntensity * 0.95;
-          vec3 specCol = mix(vec3(0.96, 0.90, 1.0), uColorHi, 0.25);
+          vec3 specCol = mix(uColorSheen, uColorHi, 0.25);
 
           // Characteristic powdery bluish-lavender waxy "bloom" on real aronia berries
           float bloomNoise = 0.72 + 0.28 * noise3D(p * 8.5 + vec3(2.1, 0.7, 4.3));
           float bloom = fresnelSoft * uFresnelBloom * bloomNoise * (1.0 - 0.55 * calyxMask);
-          vec3 bloomTint = mix(uColorRim, vec3(0.76, 0.78, 0.95), 0.45);
+          vec3 bloomTint = mix(uColorRim, uColorSheen, 0.45);
 
           // Warm ruby subsurface scatter
           float backArg = clamp(dot(-V, L) * 0.5 + 0.5, 0.0001, 1.0);
           float sssBell = (NdotL - 0.05) / 0.35;
           float sssTerm = (backArg * backArg) * fresnelSoft + exp(-sssBell * sssBell) * 0.5;
-          vec3 sssCol = vec3(0.68, 0.09, 0.32) * sssTerm * uSSS * 0.65;
+          vec3 sssCol = uColorJuice * sssTerm * uSSS * 0.65;
 
           float rimDot = max(dot(N, Lrim), 0.0);
           vec3 rimCol = uColorRim * pow(oneMinusV, 2.5) * (0.25 + 0.75 * rimDot) * uRimIntensity * 0.75;
@@ -498,8 +505,8 @@
           float along2 = dot(N_smooth, arc2Dir);
           float arc2 = (1.0 - smoothstep(0.018, 0.075, ring2)) * smoothstep(0.56, 0.80, along2);
 
-          vec3 arcCol1 = mix(uColorHi, vec3(0.95, 0.78, 1.0), 0.38);
-          vec3 arcCol2 = mix(uColorRim, vec3(0.84, 0.72, 1.0), 0.55);
+          vec3 arcCol1 = mix(uColorHi, uColorSheen, 0.38);
+          vec3 arcCol2 = mix(uColorRim, uColorSheen, 0.55);
 
           float maskOutCalyx = 1.0 - 0.92 * calyxMask;
           col += arcCol1 * glossArc1 * 0.48 * uStudioArcs * maskOutCalyx;
@@ -516,6 +523,7 @@
         // Deep plum recessed star cavity with real 3D wall directional lighting
         float wallLit = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
         vec3 calyxBase = mix(uColorShadow * 0.78, uColorMid * 0.82, wallLit * 0.72 + 0.12);
+        calyxBase = mix(calyxBase, uColorCalyx * (0.35 + 0.75 * wallLit), uCalyxTint);
         // Subtle inner highlight on the star floor (like Concept 1's delicate inner star sheen)
         float innerSheen = pow(max(dot(N, H), 0.0001), 10.0) * 0.16 * uSpecIntensity;
         calyxBase += mix(uColorMid, uColorHi, 0.45) * innerSheen;
@@ -657,7 +665,7 @@
         'uShaderMode', 'uKeyIntensity', 'uLightWrap', 'uAmbient', 'uRimIntensity',
         'uStudioArcs', 'uRoughness', 'uSpecIntensity', 'uFresnelBloom', 'uSSS',
         'uBandSteps', 'uBandSoftness', 'uCalyxDark',
-        'uColorShadow', 'uColorMid', 'uColorLit', 'uColorHi', 'uColorRim',
+        'uColorShadow', 'uColorMid', 'uColorLit', 'uColorHi', 'uColorRim', 'uColorSheen', 'uColorJuice', 'uColorCalyx', 'uCalyxTint',
         'uCalyxSize', 'uCalyxDepth', 'uCalyxBevel', 'uCalyxInner', 'uCalyxLip',
         'uCalyxTwist', 'uOrganic', 'uMicroTex'
       ];
@@ -752,6 +760,10 @@
         gl.uniform3fv(loc.uColorLit, hexToRgb(state.colorLit));
         gl.uniform3fv(loc.uColorHi, hexToRgb(state.colorHi));
         gl.uniform3fv(loc.uColorRim, hexToRgb(state.colorRim));
+        gl.uniform3fv(loc.uColorSheen, hexToRgb(state.colorSheen || '#f6e4fa'));
+        gl.uniform3fv(loc.uColorJuice, hexToRgb(state.colorJuice || state.colorLit));
+        gl.uniform3fv(loc.uColorCalyx, hexToRgb(state.colorCalyx || '#2b1f17'));
+        gl.uniform1f(loc.uCalyxTint, state.calyxTint || 0);
 
         gl.uniform1f(loc.uCalyxSize, state.calyxSize);
         gl.uniform1f(loc.uCalyxDepth, state.calyxDepth);
@@ -808,7 +820,7 @@
       targetYaw: DEFAULT_POSE.yaw, targetPitch: DEFAULT_POSE.pitch,
       velYaw: 0, velPitch: 0, wireframe: false,
       motion: opts.motion || 'float'
-    }, opts.state || {});
+    }, opts.ground === 'dark' ? DARK_GROUND : {}, opts.state || {});
     if (reduce && state.motion !== 'still') state.motion = 'still';
     const home = { yaw: opts.yaw ?? DEFAULT_POSE.yaw, pitch: opts.pitch ?? DEFAULT_POSE.pitch };
     state.yaw = state.targetYaw = home.yaw; state.pitch = state.targetPitch = home.pitch;
@@ -929,5 +941,5 @@
     };
   }
 
-  window.AroniaBerry = { mount, DEFAULT_PRESET, DEFAULT_POSE };
+  window.AroniaBerry = { mount, DEFAULT_PRESET, DEFAULT_POSE, DARK_GROUND };
 })();
