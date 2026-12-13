@@ -34,6 +34,6 @@ The rules live in the domain core, not in the tool, so they hold the same way in
 
 - An agent writes to its own changeset by default, never to the shared draft or the live site.
 - Anything destructive needs a dry run first, and the dry run's confirm token.
-- Where publishing needs a person's approval (in production, for agents, by default), the agent can only ask for a review.
+- Where publishing needs a person's approval (by default, in production, when an agent client publishes), the agent can only ask for a review.
 
 In the last part you review what the agent did and publish it.

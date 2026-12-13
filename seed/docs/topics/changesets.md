@@ -25,7 +25,7 @@ Drafts are **field-level patches**, so publishing applies exactly the fields tha
 
 When a coding agent or an assistant edits through the CLI or MCP, its writes land in a changeset of its own by default, never in the shared draft. You preview what it did and publish it, or throw it away.
 
-Where publishing needs a person's approval (in production, for agents, by default), the changeset goes to review. A person approves it on the approval page with a passkey, and the approval is bound to the changeset's content: any edit afterwards drops it.
+Where publishing needs a person's approval, the changeset goes to review. By default that is only in production, and only when an agent client publishes: a person can still publish an agent's changeset without an approval, unless `Aronia:Approvals:AgentChangesets` is set. A person approves it on the approval page with a passkey, and the approval is bound to the changeset's content: any edit afterwards drops it.
 
 ## History
 
