@@ -29,4 +29,4 @@ When publishing requires approval, the changeset enters review. By default, appr
 
 ## Version history
 
-Every publish records a new, immutable version of each modified entry part. Run `aronia history <ref>` to inspect past versions, and `aronia restore-version` to bring an earlier version back as a draft. Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
+Every publish records a new, immutable version of each modified entry part. Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft. Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.

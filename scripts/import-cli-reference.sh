@@ -3,10 +3,10 @@
 # with the CLI) into the docs seed, as the text of the "CLI" reference page. Run it after a release, then apply the seed
 # (dotnet aronia seed) or let CI apply it.
 #
-#   scripts/import-cli-reference.sh [path to the Aronia repo, default ../podots]
+#   scripts/import-cli-reference.sh [path to the Aronia repo, default ../aronia]
 set -euo pipefail
 
-repo="${1:-../podots}"
+repo="${1:-../aronia}"
 src="$repo/docs/reference/cli.md"
 dst="$(dirname "$0")/../seed/docs/ref/cli.md"
 [ -f "$src" ] || { echo "No CLI reference at $src" >&2; exit 1; }

@@ -68,7 +68,7 @@ builder.AddAronia(cms => cms
 Run it through the operation catalog:
 
 ```sh
-dotnet aronia op migrations.run id=2026-12-trim-author-names publish=false
+dotnet aronia op migrations.run migration=2026-12-trim-author-names publish=false
 ```
 
 Content migrations never mutate published history directly or bypass validation. Instead, they generate deterministic [plan](aronia:$plans) steps into a named migration [changeset](aronia:$changesets) (running in resumable chunks when touching more entries than `Aronia:Plans:DryRunStepLimit`). You can diff, preview, approve, and publish that changeset like any other. Migrations read entries leniently so newly required fields read as `null`/default while being backfilled, and once published, the migration ID is recorded in `content_migrations` so it cannot run twice.

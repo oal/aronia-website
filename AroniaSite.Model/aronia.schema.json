@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:a322e009c058df9d3343e744fa9afc358790d84dcbed9a77e5db89684cfc224c",
+  "hash": "sha256:421a626c8d42e3a975980fa0ef4049c40a1441a8adf863f604588646f65db506",
   "sites": [
     {
       "id": "main",
@@ -199,7 +199,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout"],
+          "components": ["callout", "variant"],
           "label": "Text"
         }
       ]
@@ -942,7 +942,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout"],
+          "components": ["callout", "variant"],
           "label": "Notes"
         }
       ]
@@ -1166,6 +1166,54 @@
           "builtIn": false,
           "object": "Step",
           "label": "Steps"
+        }
+      ]
+    },
+    {
+      "key": "variant",
+      "name": "Variant",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Front-end variant",
+      "fields": [
+        {
+          "key": "for",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": "tanstack",
+          "constraints": {},
+          "builtIn": false,
+          "enum": "FrontEnd",
+          "label": "For",
+          "description": "The front ends this text is for."
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList", "codeBlock"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Text"
         }
       ]
     }
@@ -1505,6 +1553,16 @@
         "note": "Note",
         "tip": "Tip",
         "warning": "Warning"
+      }
+    },
+    {
+      "name": "FrontEnd",
+      "values": ["tanstack", "astro", "razor", "headless"],
+      "labels": {
+        "tanstack": "TanStack Start",
+        "astro": "Astro",
+        "razor": "Razor",
+        "headless": "TanStack Start and Astro"
       }
     },
     {
