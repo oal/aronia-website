@@ -6,13 +6,33 @@ For JavaScript and TypeScript front ends, the framework-agnostic packages (`@aro
 
 With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-For JavaScript front ends, [`aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
+For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
 
 ## Razor (in-process)
 
-`Aronia.Razor` renders a site inside the CMS host using static Razor components typed against your C# model. Scaffold a project with `dotnet new aronia --frontend razor`, wire it up with `AddRazorSite<App>()`, and implement templates by inheriting `PageTemplate<T>` and `ComponentView<T>`.
+`Aronia.Razor` renders a site inside the CMS host using static Razor components typed against your C# model. Scaffold a project with `dotnet new aronia --frontend razor`, wire it up with `AddRazorSite<App>()`, and implement templates by inheriting `PageTemplate<T>` and `ComponentView<T>`:
 
-Razor sites support rich text, image presets, SEO head tags, sitemaps, `robots.txt`, host-per-locale routing, and the admin's live preview with click-to-edit. To run dedicated front-end instances without exposing the admin or authoring APIs, set `Aronia:Roles` to `site` and connect with a read-only database user.
+```razor
+@inherits PageTemplate<BlogPost>
+@attribute [Include(nameof(BlogPost.Author))]
+
+<PageHead Title="@Entry.Heading" Description="@Entry.Summary" />
+<article>
+    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+    @if (Entry.Author?.Entry is { } author)
+    {
+        <p>By @author.Name</p>
+    }
+    <RichTextView Value="Entry.Body" Field="@nameof(BlogPost.Body)" />
+    <ComponentList Value="Entry.Sections" Field="@nameof(BlogPost.Sections)" />
+</article>
+```
+
+- **Typed queries:** Every template inherits `Site` (`SiteReader`), letting you run typed reads such as `await Site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(20).ToListAsync()` or `await Site.SingletonAsync<Menu>("main")` while automatically accumulating cache tags for the response.
+- **Explicit reference includes:** Accessing `Ref<T>.Entry` requires declaring `[Include(...)]` on the template or query (otherwise `NotIncludedException` tells you which include to add), preventing accidental N+1 queries.
+- **Built-in components and templates:** `<PageHead>`, `<RichTextView>` (with `<Node>` overrides for custom blocks), `<ComponentList>`, `<Image>`, `NotFoundTemplate`, `ErrorTemplate`, and `JsonLd(...)` structured data graphs.
+- **Compile-time view checks:** `Aronia.Razor.Analyzers` warns when a page or component type has no template (`ARN0034`; opt out with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths (`ARN0035`).
+- **Site-only hosts:** To run dedicated front-end instances without exposing `/admin`, `/api`, or `/mcp`, set `Aronia:Roles` to `site` and connect with a read-only PostgreSQL user.
 
 ## Astro (headless example)
 
@@ -39,6 +59,10 @@ import { aroniaLoader } from "@aronia-cms/astro/loader";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
+## React and TanStack Start
+
+`@aronia-cms/react` provides React equivalents (`RichText`, `Image`, `SeoHead`, `AroniaPreview`, `PageTemplate`, and `defineTemplates`). `@aronia-cms/tanstack-start` re-exports those components alongside server handlers for catch-all route resolution, `/__aronia/preview`, `/__aronia/revalidate`, sitemaps, `robots.txt`, and JSON-LD structured data. Scaffold a TanStack Start project with `dotnet new aronia --frontend tanstack`.
+
 ## Live preview
 
 Opening a preview link sets a scoped preview token in a cookie. Every query made on that request overlays the token's draft target (a single [changeset](aronia:$changesets), a stack of changesets, or the shared draft) on top of published content:
@@ -47,8 +71,13 @@ Opening a preview link sets a scoped preview token in a cookie. Every query made
 dotnet aronia cs preview
 ```
 
-In preview mode, clicking content on the page jumps straight to its field in the admin editor (automatically for text fields, and via `editable(...)` attributes for structural elements), while the preview badge reloads the page whenever a draft in the stack changes.
+In preview mode, clicking content on the page jumps straight to its field in the admin editor (automatically for text fields via `Aronia-Stega: 1`, and via `editable(...)` in JS or `Edit(...)` in Razor for structural elements), while the preview badge reloads the page whenever a draft in the stack changes.
 
 ## Tag-based revalidation
 
 When content is published, the host sends a signed webhook containing the affected cache tags to headless front ends. The middleware purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached.
+
+## Testing and EF Core integration
+
+- **Testing:** `Aronia.Testing` boots an isolated in-process `AroniaTestHost<TModel>` against a cloned PostgreSQL test database per test, while `@aronia-cms/testing` provides Playwright fixtures and plan helpers for end-to-end front-end tests.
+- **EF Core:** `Aronia.EntityFrameworkCore` lets your application's own `DbContext` join published CMS content directly in SQL queries alongside your domain tables.
