@@ -1,7 +1,7 @@
 {
   "environments": {
     "local": { "url": "http://localhost:5280" },
-    "production": { "url": "https://aronia.olav.it" }
+    "production": { "url": "https://getaronia.com" }
   },
   "model": "AroniaSite.Model",
   "preview": { "url": "http://localhost:5280/__aronia/preview?path=/#token={token}" },
