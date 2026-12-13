@@ -4,6 +4,7 @@
 import { pageHead, resolvePage, seoHead } from "@aronia-cms/astro";
 import PageTemplate from "@aronia-cms/astro/PageTemplate.astro";
 import Layout from "../layouts/Layout.astro";
+import { markdownPathOf } from "../lib/markdown";
 import { loadShell } from "../lib/site";
 import type { Locale, Schema } from "../aronia.gen";
 import { templates } from "../templates";
@@ -16,6 +17,6 @@ const shell = await loadShell(client, locale);
 const { title, description } = pageHead<Schema>(templates, page);
 const isHome = page.entry.sys.parent === null;
 ---
-<Layout head={seoHead(page, { title: isHome ? title : `${title} · Aronia`, description, noIndex: preview !== null })} preview={preview} shell={shell} locale={locale}>
+<Layout head={seoHead(page, { title: isHome ? title : `${title} · Aronia`, description, noIndex: preview !== null })} preview={preview} shell={shell} locale={locale} markdown={markdownPathOf(Astro.url.pathname)}>
   <PageTemplate templates={templates} page={page} />
 </Layout>
