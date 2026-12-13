@@ -1,0 +1,81 @@
+Moving content between environments—pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup—is built into Aronia with explicit privacy scrubbing and outbound-safety guards.
+
+## Environment sync (`pull` and `push`)
+
+Because entries carry permanent UUIDs (UUIDv7 for authored entries, deterministic UUIDv5 for [plans](aronia:$plans)), environments can synchronize incrementally through Aronia's change feed rather than dumping and overwriting entire databases.
+
+### Pulling content from a source environment
+
+Configure trusted source environments on the target host under `Aronia:Sync:Sources` using a read-only `content:read` token of the source:
+
+```json
+{
+  "Aronia": {
+    "Sync": {
+      "Sources": {
+        "production": {
+          "Url": "https://cms.example.com",
+          "Token": "ars_…"
+        }
+      }
+    }
+  }
+}
+```
+
+Pull incremental changes since the last checkpoint into the target environment:
+
+```sh
+dotnet aronia sync pull --env staging --from production --scrub
+```
+
+- Changes land in a sync [changeset](aronia:$changesets) and publish when complete (or wait for human approval if the target's approval policy requires it).
+- If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`.
+- Pass `--reset` to re-read from the start of the source's feed (for example after the source was restored).
+- Referenced assets stream lazily from the source (set `ReadToken` on the source config if the source site is private).
+
+### Pushing changes to another environment
+
+Push changes made locally or in staging to another environment as a changeset for review:
+
+```sh
+dotnet aronia sync push --env staging --to production
+```
+
+Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
+
+## Scrubbing personal data (`[PersonalData]`)
+
+Mark fields holding personal information (emails, phone numbers, contributor addresses) with `[PersonalData]` in your C# [content model](aronia:$content-model):
+
+```csharp
+[Entry("person")]
+public sealed partial record Person : IEntry
+{
+    [Title]
+    public required string Name { get; init; }
+
+    [PersonalData(Placeholder = "user-{hash}@example.invalid"), Format(TextFormats.Email), Unique]
+    public required string Email { get; init; }
+}
+```
+
+- When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they ever leave the host: optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder` (with `{hash}` expanding deterministically per entry and field so `[Unique]` constraints still pass).
+- The model analyzer (`ARN0029`) verifies at build time that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
+- Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`, refusing unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is never implied by `*` on `admin`).
+
+## Restoring production databases safely
+
+On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production PostgreSQL backup into staging or local development, the host detects the mismatch and enters **restored mode**:
+
+- Event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, scheduled jobs, and recovery/invitation emails are all suppressed so a staging restore never emails live users or triggers production webhooks.
+- Check status with `dotnet aronia env status`.
+- Once ready to activate the copy under its new identity, run:
+  ```sh
+  dotnet aronia env adopt --env staging
+  ```
+  Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, clears queued job runs and recovery requests, and revokes copied credentials (except the token running `adopt`; pass `--keep-credentials` to keep them).
+
+## Resetting test environments
+
+On `development` or `test` hosts (`Aronia:Environment=test`), `dotnet aronia reset` deletes all content and re-applies your seed plan while keeping users, passkeys, and tokens intact. Resetting emits a `content.reset` event across all sites and locales so revalidation webhooks clear front-end caches and sync/feed cursors invalidate cleanly. `staging` and `production` hosts unconditionally refuse resets.

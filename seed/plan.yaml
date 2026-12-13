@@ -149,8 +149,8 @@ steps:
         - key: editing
           fields:
             title: Editing and review
-            text: Stage changes in drafts and changesets, preview them, and publish safely.
-            links: [ { $key: changesets }, { $key: review-and-publish } ]
+            text: Work in the admin UI, stage changes in drafts and changesets, preview them, and publish safely.
+            links: [ { $key: admin }, { $key: changesets }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -169,8 +169,8 @@ steps:
         - key: running
           fields:
             title: Running Aronia
-            text: Extend the host with event handlers and run lean in production.
-            links: [ { $key: event-handlers }, { $key: small-server } ]
+            text: Extend the host with event handlers, webhooks, search, and environment sync, and run lean in production.
+            links: [ { $key: event-handlers }, { $key: webhooks }, { $key: search }, { $key: sync }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -358,6 +358,61 @@ steps:
       heading: Event handlers and jobs
       summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
+    key: admin
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: admin
+      heading: The admin UI
+      summary: "Editorial workflows at /admin: page tree, autosave and edit leases, live preview, media, People, and System."
+      body: { $markdown: "@docs/topics/admin.md" }
+
+  - create: docPage
+    key: media
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: media
+      heading: Media and image transforms
+      summary: "Asset types, content-addressed blobs, focal points, image presets, AVIF/WebP transforms, and blob storage."
+      body: { $markdown: "@docs/topics/media.md" }
+
+  - create: docPage
+    key: webhooks
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: webhooks
+      heading: Webhooks
+      summary: "Event and revalidation webhooks, document payloads, Standard Webhooks signing, and retries."
+      body: { $markdown: "@docs/topics/webhooks.md" }
+
+  - create: docPage
+    key: search
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: search
+      heading: Search
+      summary: "Built-in PostgreSQL full-text search with snippets, plus optional pgvector semantic and hybrid search."
+      body: { $markdown: "@docs/topics/search.md" }
+
+  - create: docPage
+    key: sync
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: sync
+      heading: Environment sync
+      summary: "Incremental pull and push between environments, [PersonalData] scrubbing, restored-database adoption, and test resets."
+      body: { $markdown: "@docs/topics/sync.md" }
 
   - create: docPage
     key: reference
