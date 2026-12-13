@@ -180,6 +180,19 @@ public sealed class SiteTests
         Assert.Equal("/docs/topics/routes", Assert.Single(await DocsSearch.FindAsync(site, "path", 8, Ct)).Url);
         Assert.Empty(await DocsSearch.FindAsync(site, "   ", 8, Ct));
         Assert.Empty(await DocsSearch.FindAsync(site, "\"", 8, Ct));
-        Assert.Contains("l:main:docPage:en", site.CacheTags);
+
+        // What an answer shows is tagged: the page found, and the docs page whose title names its place ("Topic guides").
+        var fresh = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.Single(await DocsSearch.FindAsync(fresh, "redir", 8, Ct));
+        Assert.Contains($"e:{guide.Entry.Id}", fresh.CacheTags);
+        Assert.Contains($"e:{topics.Entry.Id}", fresh.CacheTags);
+    }
+
+    [Fact]
+    public void A_long_query_is_cut_between_characters_never_inside_one()
+    {
+        var query = new string('a', DocsSearch.MaxLength - 1) + "😀";
+        Assert.Equal(new string('a', DocsSearch.MaxLength - 1), DocsSearch.Clean(query));
+        Assert.Equal("route", DocsSearch.Clean("  route\u0000"));
     }
 }

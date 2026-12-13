@@ -71,7 +71,13 @@ public static class DocsSearch
     public static string Clean(string? query)
     {
         var text = new string([.. (query ?? "").TrimStart().Where(c => !char.IsControl(c))]);
-        return text.Length > MaxLength ? text[..MaxLength] : text;
+        if (text.Length <= MaxLength)
+        {
+            return text;
+        }
+        // Not between the two halves of a character outside the BMP (an emoji): half of one can't be sent to Postgres.
+        var end = char.IsHighSurrogate(text[MaxLength - 1]) ? MaxLength - 1 : MaxLength;
+        return text[..end];
     }
 
     /// <summary>

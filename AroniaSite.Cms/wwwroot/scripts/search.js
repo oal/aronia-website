@@ -34,7 +34,9 @@
     clearTimeout(timer);
     shown = '';
     list.replaceChildren();
+    list.classList.remove('is-stale');
     status.textContent = '';
+    status.classList.remove('is-error');
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     active = -1;
@@ -43,8 +45,19 @@
   function search(q, now) {
     clearTimeout(timer);
     if (!q.trim()) { clear(); return; }
-    if (answers.has(q)) { render(q, answers.get(q)); return; }
+    if (answers.has(q)) { if (request) request.abort(); render(q, answers.get(q)); return; }
+    stale();
     timer = setTimeout(() => fetchResults(q), now ? 0 : WAIT);
+  }
+
+  // The list shown is for what the box held before: it stays in sight, but nothing in it is chosen, so Enter opens the
+  // results page for what is typed now rather than a result of the old words.
+  function stale() {
+    if (!list.childElementCount) return;
+    list.classList.add('is-stale');
+    options().forEach((option) => option.setAttribute('aria-selected', 'false'));
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
   }
 
   async function fetchResults(q) {
@@ -57,9 +70,13 @@
       answers.set(q, answer.results || []);
       if (input.value === q) render(q, answer.results || []);
     } catch (error) {
-      if (mine.signal.aborted) return;
+      if (mine.signal.aborted || input.value !== q) return;
+      shown = q;
       list.replaceChildren(allResultsRow(q, 0));
+      list.classList.remove('is-stale');
+      input.setAttribute('aria-expanded', 'true');
       status.textContent = 'The search box couldn’t reach the server. Press Enter to search on a page.';
+      status.classList.add('is-error');
       select(0);
     } finally {
       if (request === mine) request = null;
@@ -67,8 +84,9 @@
   }
 
   function render(q, results) {
-    if (q === shown && list.childElementCount) return;
     shown = q;
+    list.classList.remove('is-stale');
+    status.classList.remove('is-error');
     const rows = results.map((result, i) => resultRow(result, i));
     rows.push(allResultsRow(q, rows.length));
     list.replaceChildren(...rows);
@@ -138,17 +156,22 @@
   }
 
   input.addEventListener('input', () => search(input.value, false));
+  const current = () => shown === input.value && !list.classList.contains('is-stale');
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.key === 'Escape') {
+      // One press closes the box (a search field's first Esc would only empty it).
       event.preventDefault();
-      select(active + (event.key === 'ArrowDown' ? 1 : -1));
-    } else if (event.key === 'Enter' && input.value.trim() && options()[active]) {
+      close();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (current()) select(active + (event.key === 'ArrowDown' ? 1 : -1));
+    } else if (event.key === 'Enter' && input.value.trim() && current() && options()[active]) {
       event.preventDefault();
       go(options()[active]);
     }
   });
-  // Enter on an empty box, or before the results came: the results page.
+  // Enter with no result chosen, or before the results for what is typed came: the results page.
   form.addEventListener('submit', (event) => {
     if (!input.value.trim()) { event.preventDefault(); return; }
     event.preventDefault();
@@ -164,7 +187,8 @@
   dialog.querySelector('[data-search-close]').addEventListener('click', close);
   // A click on the backdrop (the dialog itself, outside its box) closes it.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
-  dialog.addEventListener('close', () => { if (request) request.abort(); clearTimeout(timer); });
+  // The close event comes a moment after the box closes: if it was opened again meanwhile, the search is the new one's.
+  dialog.addEventListener('close', () => { if (dialog.open) return; if (request) request.abort(); clearTimeout(timer); });
   window.addEventListener('pagehide', close);
 
   // The header's link opens the box; a click meant for a new tab keeps going to the results page.
@@ -173,14 +197,18 @@
     event.preventDefault();
     open();
   }));
-  // The docs' search field: clicking it or typing in it opens the box with what it holds.
+  // The docs' search field: clicking it, or typing a character in it, opens the box with what it holds. Other keys (Tab,
+  // Enter to the results page, Esc, F5) do what they do; a word being composed with an input method is finished in the
+  // field and then moved to the box.
   document.querySelectorAll('[data-search-field]').forEach((field) => {
-    field.addEventListener('pointerdown', (event) => { event.preventDefault(); open(field.value); });
+    const moveToBox = () => { open(field.value); input.setSelectionRange(input.value.length, input.value.length); };
+    field.addEventListener('click', () => open(field.value));
+    field.addEventListener('compositionend', moveToBox);
     field.addEventListener('keydown', (event) => {
-      if (event.key === 'Tab' || event.key === 'Shift' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.isComposing || event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
-      open(field.value + (event.key.length === 1 ? event.key : ''));
-      if (event.key.length === 1) { input.setSelectionRange(input.value.length, input.value.length); }
+      field.value += event.key;
+      moveToBox();
     });
   });
   document.addEventListener('keydown', (event) => {
@@ -189,7 +217,7 @@
       if (dialog.open) close(); else open();
     } else if (event.key === '/' && !dialog.open && !event.metaKey && !event.ctrlKey && !event.altKey) {
       const target = event.target;
-      if (target.closest && target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      if (target.isContentEditable || (target.closest && target.closest('input, textarea, select'))) return;
       event.preventDefault();
       open();
     }

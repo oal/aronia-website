@@ -55,7 +55,7 @@
         _query = DocsSearch.Clean(Query).Trim();
         _tree = await DocsSearch.TreeAsync(Request.Site);
         _results = await DocsSearch.FindAsync(Request.Site, _query, DocsSearch.MaxResults);
-        // Kept like the site's pages, until a publish purges what it found (the reads' cache tags are the page's).
+        // Kept a few minutes at the edge, as the box's answers are (DocsSearchEndpoints.CacheControl says why not longer).
         if (Request.Preview is null && !Request.Site.Personal)
         {
             Request.HttpContext.Response.Headers.CacheControl = DocsSearchEndpoints.CacheControl;
