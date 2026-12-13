@@ -1,0 +1,62 @@
+@* The text of a docs page or release: rich text with callouts between its paragraphs (CalloutView), anchors on its headings
+   and highlighted code blocks. *@
+@inject CodeHighlighter Highlighter
+
+<RichTextView Value="Value" Field="@Field" Class="prose">
+    <Node Context="node">
+        @if (node.Type == "heading" && node.Level is >= 1 and <= 6 && NextAnchor(node) is { } id)
+        {
+            @Heading(node, id)
+        }
+        else if (node.Type == "codeBlock")
+        {
+            <div class="code-block">
+                @if (!string.IsNullOrEmpty(node.Language))
+                {
+                    <span class="code-lang">@node.Language</span>
+                }
+                @((MarkupString)Highlighter.ToHtml(node.PlainText, node.Language))
+            </div>
+        }
+        else
+        {
+            @node.Default
+        }
+    </Node>
+</RichTextView>
+
+@code {
+    private int _next;
+
+    /// <summary>The text.</summary>
+    [Parameter, EditorRequired]
+    public RichText? Value { get; set; }
+
+    /// <summary>The rich-text field it is, so its callouts can be edited on the page.</summary>
+    [Parameter]
+    public string? Field { get; set; }
+
+    /// <summary>The anchors of the text's top-level headings, in order (<see cref="DocsReading.Headings"/>).</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TocItem> Headings { get; set; } = [];
+
+    protected override void OnParametersSet() => _next = 0;
+
+    /// <summary>The anchor of a heading, taken in order; null for one nested in another block, which has none.</summary>
+    private string? NextAnchor(RichTextNode node)
+    {
+        if (_next < Headings.Count && Headings[_next].Text == node.PlainText)
+        {
+            return Headings[_next++].Id;
+        }
+        return node.Id;
+    }
+
+    private static RenderFragment Heading(RichTextNode node, string id) => builder =>
+    {
+        builder.OpenElement(0, $"h{node.Level}");
+        builder.AddAttribute(1, "id", id);
+        builder.AddContent(2, node.Content);
+        builder.CloseElement();
+    };
+}

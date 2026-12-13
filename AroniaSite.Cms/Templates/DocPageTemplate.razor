@@ -1,0 +1,78 @@
+@* A docs page: breadcrumbs, the heading and summary, the text, the pages under it, and previous/next in reading order. *@
+@inherits PageTemplate<DocPage>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<DocsShell Tree="_tree" Current="Page!.Page.Id" Toc="_toc">
+    @if (_crumbs.Count > 0)
+    {
+        <nav class="crumbs" aria-label="Breadcrumbs">
+            <ol>@foreach (var crumb in _crumbs) {<li><a href="@(UrlOf(crumb) ?? "#")">@(crumb.Type == "docsIndex" ? "Docs" : crumb.Title)</a></li>}</ol>
+        </nav>
+    }
+    <h1 @attributes="Edit(d => d.Heading)">@Entry.Heading</h1>
+    @if (Entry.Summary is not null)
+    {
+        <p class="lede" @attributes="Edit(d => d.Summary)">@Entry.Summary</p>
+    }
+    <div @attributes="Edit(d => d.Body)"><Prose Value="Entry.Body" Field="@nameof(DocPage.Body)" Headings="_headings" /></div>
+    @if (_children.Count > 0)
+    {
+        <ul class="doc-list">
+            @foreach (var child in _children)
+            {
+                <li>
+                    <a href="@(child.Url ?? "#")">@child.Title</a>
+                    @if (child.Summary is { Length: > 0 })
+                    {
+                        <p>@child.Summary</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (_previous is not null || _next is not null)
+    {
+        <nav class="pager" aria-label="Previous and next">
+            @if (_previous is not null)
+            {
+                <a class="pager-prev" href="@(_previous.Url ?? "#")" rel="prev"><span>Previous</span>@_previous.Title</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (_next is not null)
+            {
+                <a class="pager-next" href="@(_next.Url ?? "#")" rel="next"><span>Next</span>@_next.Title</a>
+            }
+        </nav>
+    }
+</DocsShell>
+
+@code {
+    private DocsNode? _tree;
+    private IReadOnlyList<TocItem> _headings = [];
+    private IReadOnlyList<TocItem> _toc = [];
+    private IReadOnlyList<DocsNode> _children = [];
+    private IReadOnlyList<Breadcrumb> _crumbs = [];
+    private DocsNode? _previous;
+    private DocsNode? _next;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = Page!;
+        (_headings, _toc) = DocsReading.Headings(Entry.Body);
+        if (DocsReading.IndexOf(page) is { } index)
+        {
+            _tree = await DocsReading.TreeAsync(Site, index.Id, index.Title, index.Url);
+            var order = _tree.ReadingOrder().ToList();
+            var at = order.FindIndex(node => node.Id == page.Page.Id);
+            _previous = at > 0 ? order[at - 1] : null;
+            _next = at >= 0 && at + 1 < order.Count ? order[at + 1] : null;
+            // The breadcrumbs from the docs index down, without the site's front page.
+            _crumbs = [.. page.Breadcrumbs.SkipWhile(crumb => crumb.Id != index.Id)];
+        }
+        // The pages under this one, with their summaries: a kind lists its guides, a guide its parts.
+        _children = await DocsReading.ChildrenAsync(Site, page.Page.Id);
+    }
+}

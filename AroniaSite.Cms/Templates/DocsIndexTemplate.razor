@@ -1,0 +1,47 @@
+@* The docs' front page: the introduction, then the groups of links an editor picked, each guide with its summary. *@
+@inherits PageTemplate<DocsIndex>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<DocsShell Tree="_tree" Current="Page!.Page.Id">
+    <h1 @attributes="Edit(d => d.Heading)">@Entry.Heading</h1>
+    @if (Entry.Intro is not null)
+    {
+        <p class="lede" @attributes="Edit(d => d.Intro)">@Entry.Intro</p>
+    }
+    <div class="doc-groups" @attributes="Edit(d => d.Groups)">
+        @foreach (var group in Entry.Groups)
+        {
+            <section class="doc-group">
+                <h2>@group.Title</h2>
+                @if (group.Text is not null)
+                {
+                    <p class="doc-group-text">@group.Text</p>
+                }
+                <ul class="doc-list">
+                    @foreach (var link in group.Links.Where(link => link.Url is not null))
+                    {
+                        <li>
+                            <a href="@(UrlOf(link) ?? "#")">@link.Title</a>
+                            @if (_summaries.GetValueOrDefault(link.Id) is { Length: > 0 } summary)
+                            {
+                                <p>@summary</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+</DocsShell>
+
+@code {
+    private DocsNode? _tree;
+    private Dictionary<Guid, string?> _summaries = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
+        // The groups' links are references (title and URL); the summaries come from the docs tree, which has every guide.
+        _summaries = _tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);
+    }
+}

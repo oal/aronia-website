@@ -1,10 +1,9 @@
-# Production: Postgres, the Aronia host and the Astro front end, on one domain behind Dokploy's Traefik.
-# The host serves /admin, /api, /auth, /oauth, /mcp and /.well-known; every other path goes to the front end.
+# Production: Postgres and the Aronia host, on one domain behind Dokploy's Traefik. The host renders the site (Razor)
+# and serves /admin, /api, /auth, /oauth, /mcp and /.well-known beside it, so every path goes to it.
 #
 # Set these in Dokploy (Environment tab), or in a .env file beside this one:
 #   DOMAIN=aronia.olav.it
 #   POSTGRES_PASSWORD=<random>
-#   REVALIDATE_SECRET=<random, letters and digits>
 #   ADMIN_EMAIL=<the first administrator's address>
 
 services:
@@ -23,8 +22,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-    networks:
-      - internal
 
   cms:
     build:
@@ -40,6 +37,9 @@ services:
       Aronia__Identity__Issuer: https://${DOMAIN:?set DOMAIN}
       # The site's public address: absolute URLs, the sitemap and canonical links (GET /sites) come from it.
       Aronia__Sites__main__Origin: https://${DOMAIN}
+      # Let search engines in: robots.txt allows crawling and pages drop noindex. Off by default, so a staging copy
+      # stays out of the index.
+      Aronia__Sites__main__Indexable: "true"
       Aronia__Mcp__PreviewUrl: https://${DOMAIN}/__aronia/preview?path=/#token={token}
       # The first administrator: without SMTP, print a passkey link on the server and open it (valid 24 hours):
       #   docker exec <cms container> dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
@@ -50,62 +50,25 @@ services:
       Aronia__Access__Grants__owner__Roles__0: admin
       # Traefik reaches the host over the Dokploy overlay network; only it may set X-Forwarded-For and -Proto.
       Aronia__ForwardedHeaders__KnownNetworks__0: 172.20.0.0/14
-      # The front end's server-side reads come from the internal network: keep them out of the per-IP rate limits.
-      Aronia__RateLimits__ExemptNetworks__0: 172.31.240.0/24
-      # Every publish posts a signed revalidate webhook to the front end, which purges its page cache.
-      Aronia__Webhooks__AllowPrivateTargets: "true"
-      Aronia__Webhooks__Endpoints__web__Url: http://aronia-web:4321/__aronia/revalidate
-      Aronia__Webhooks__Endpoints__web__Kind: revalidate
-      Aronia__Webhooks__Endpoints__web__Secret: whsec_${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
       # Invitation and recovery emails need SMTP; without it they're unavailable. To turn them on, add:
       #   Aronia__Email__From: Aronia <no-reply@olav.it>
       #   Aronia__Email__Smtp__Host / __Port / __UserName / __Password
     volumes:
       - blobs:/data/blobs
     networks:
-      internal:
-        aliases: [aronia-cms]
-      dokploy-network: {}
+      - default
+      - dokploy-network
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
       - traefik.http.routers.aronia-cms.entrypoints=web
-      - traefik.http.routers.aronia-cms.rule=Host(`${DOMAIN}`) && PathRegexp(`^/(admin|api|auth|oauth|mcp|\.well-known)(/|$$)`)
-      - traefik.http.routers.aronia-cms.priority=100
+      - traefik.http.routers.aronia-cms.rule=Host(`${DOMAIN}`)
       - traefik.http.services.aronia-cms.loadbalancer.server.port=8080
-
-  web:
-    build:
-      context: .
-      dockerfile: deploy/web.Dockerfile
-    restart: unless-stopped
-    # Node as PID 1 ignores SIGTERM; an init process makes it stop at once.
-    init: true
-    depends_on:
-      - cms
-    environment:
-      ARONIA_URL: http://aronia-cms:8080
-      ARONIA_REVALIDATE_SECRET: whsec_${REVALIDATE_SECRET}
-    networks:
-      internal:
-        aliases: [aronia-web]
-      dokploy-network: {}
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.aronia-web.entrypoints=web
-      - traefik.http.routers.aronia-web.rule=Host(`${DOMAIN}`)
-      - traefik.http.routers.aronia-web.priority=1
-      - traefik.http.services.aronia-web.loadbalancer.server.port=4321
 
 volumes:
   pgdata:
   blobs:
 
 networks:
-  internal:
-    ipam:
-      config:
-        - subnet: 172.31.240.0/24
   dokploy-network:
     external: true

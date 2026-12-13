@@ -2,6 +2,8 @@
   <PropertyGroup>
     <!-- Uploads and image transforms (data/blobs) aren't part of the project: dotnet watch would restart the host on each. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);data/**</DefaultItemExcludes>
+    <!-- The site's pages are plain HTML, without Blazor's script. -->
+    <RequiresAspNetWebAssets>false</RequiresAspNetWebAssets>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AroniaSite.Model/AroniaSite.Model.csproj" />
@@ -9,5 +11,11 @@
   <ItemGroup>
     <PackageReference Include="Aronia" />
     <PackageReference Include="Aronia.Media.NetVips" />
+    <PackageReference Include="Aronia.Razor" />
+    <PackageReference Include="TextMateSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The TextMate grammars the docs' code blocks are highlighted with (Highlighting/Grammars/README.md). -->
+    <EmbeddedResource Include="Highlighting/Grammars/*.tmLanguage.json" LogicalName="Grammars/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

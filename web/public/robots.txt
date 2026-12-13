@@ -1,5 +1,0 @@
-User-agent: *
-Disallow: /admin/
-Disallow: /__aronia/
-
-Sitemap: https://aronia.olav.it/sitemap.xml

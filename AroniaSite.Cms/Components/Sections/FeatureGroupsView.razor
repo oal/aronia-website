@@ -1,0 +1,21 @@
+@* Features in a few named groups. *@
+@inherits SectionView<FeatureGroups>
+
+<section class="features" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" @attributes="Edit(f => f.Heading)">@Value.Heading</h2>
+    <div class="groups">
+        @for (var i = 0; i < Value.Groups.Count; i++)
+        {
+            var group = Value.Groups[i];
+            <div class="group" @attributes='EditItem("groups", i)'>
+                <h3>@group.Title</h3>
+                <ul>
+                    @foreach (var feature in group.Features)
+                    {
+                        <li><b>@feature.Name</b>@feature.Text</li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</section>

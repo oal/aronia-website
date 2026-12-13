@@ -1,0 +1,36 @@
+@* How to start: a heading, a line, the commands to run, a status line and buttons. *@
+@inherits SectionView<GetStarted>
+
+<section class="start" id="@Value.Anchor" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" @attributes="Edit(g => g.Heading)">@Value.Heading</h2>
+    @if (Value.Text is not null)
+    {
+        <p @attributes="Edit(g => g.Text)">@Value.Text</p>
+    }
+    @if (Value.Commands.Count > 0)
+    {
+        <div class="cmd" @attributes="Edit(g => g.Commands)">
+            @foreach (var command in Value.Commands)
+            {
+                <code><span aria-hidden="true">$</span> @command.Text</code>
+            }
+        </div>
+    }
+    @if (Value.Status is not null)
+    {
+        <p class="status" @attributes="Edit(g => g.Status)">@Value.Status</p>
+    }
+    @if (Value.PrimaryAction is not null || Value.SecondaryAction is not null)
+    {
+        <div class="actions">
+            @if (Value.PrimaryAction is { } primary)
+            {
+                <SiteLink class="pill big" Link="primary.Target" @attributes="Edit(g => g.PrimaryAction)">@primary.Label</SiteLink>
+            }
+            @if (Value.SecondaryAction is { } secondary)
+            {
+                <SiteLink class="pill big ghost" Link="secondary.Target" @attributes="Edit(g => g.SecondaryAction)">@secondary.Label</SiteLink>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,67 @@
+@* What is around every page: the header with the berry and the main menu, the page, the footer, and the scripts. *@
+@inherits LayoutComponentBase
+@inject SiteRequest Request
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="head">
+    <a class="brand" href="/" aria-label="Aronia, home">
+        <span class="logo-berry"><canvas id="berry" aria-hidden="true"></canvas><img class="berry-fallback" src="/brand/aronia-berry-icon.webp" alt="" hidden /></span>
+        <Wordmark />
+    </a>
+    <nav aria-label="Main">
+        @foreach (var (item, className) in _main)
+        {
+            <SiteLink Link="item.Link" class="@className">@item.Label</SiteLink>
+        }
+        @if (_settings?.HeaderAction is { } action)
+        {
+            <SiteLink class="pill" Link="action.Target">@action.Label</SiteLink>
+        }
+    </nav>
+</header>
+<main id="main">@Body</main>
+<footer class="foot">
+    <Wordmark />
+    @if (_settings is not null)
+    {
+        <RichTextView Value="_settings.FooterNote" Class="foot-note" />
+    }
+    <nav aria-label="Footer">
+        @foreach (var item in _footer)
+        {
+            <SiteLink Link="item.Link">@item.Label</SiteLink>
+        }
+    </nav>
+</footer>
+@* Classic scripts that run in order at the end of the body, by their fingerprinted URLs (served as immutable). *@
+@((MarkupString)Scripts)
+
+@code {
+    private string Scripts => string.Concat(new[] { "berry", "demos", "switcher", "site" }.Select(name => $"<script src=\"{Assets[$"scripts/{name}.js"]}\"></script>"));
+
+    private SiteSettings? _settings;
+    private IReadOnlyList<(MenuItem Item, string? Class)> _main = [];
+    private IReadOnlyList<MenuItem> _footer = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = (await Request.Site.SingletonAsync<SiteSettings>())?.Entry;
+        _main = WithClasses(Items(await Request.Site.SingletonAsync<Menu>("main")));
+        _footer = Items(await Request.Site.SingletonAsync<Menu>("footer"));
+    }
+
+    private static List<MenuItem> Items(EntryRead<Menu>? menu) =>
+        menu is null ? [] : [.. menu.Entry.Items.Select(item => item.Value).OfType<MenuItem>()];
+
+    /// <summary>
+    /// Links to a place on a page (Product, Performance) give way first on narrow screens ("wide"); Docs and GitHub stay. On the
+    /// narrowest screens only the first two other links stay ("narrow" marks the rest).
+    /// </summary>
+    private static List<(MenuItem, string?)> WithClasses(List<MenuItem> items)
+    {
+        var offPage = 0;
+        return [.. items.Select(item => (item, OnPage(item.Link) ? "wide" : offPage++ >= 2 ? "narrow" : null))];
+    }
+
+    private static bool OnPage(Link? link) => link is { Kind: LinkKind.Internal, Anchor: not null };
+}

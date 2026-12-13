@@ -1,0 +1,40 @@
+@* The changelog: every release, newest first, each with its date, summary and a link to its notes. *@
+@inherits PageTemplate<ChangelogPage>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<article class="changelog">
+    <h1 @attributes="Edit(c => c.Heading)">@Entry.Heading</h1>
+    @if (Entry.Intro is not null)
+    {
+        <p class="lede" @attributes="Edit(c => c.Intro)">@Entry.Intro</p>
+    }
+    @if (_releases.Count == 0)
+    {
+        <p class="lede">No releases yet.</p>
+    }
+    else
+    {
+        <ol class="releases">
+            @foreach (var release in _releases)
+            {
+                <li>
+                    <time datetime="@release.Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(release.Entry.ReleasedOn)</time>
+                    <div>
+                        <h2><a href="@(UrlOf(release) ?? "#")">@release.Entry.Version</a></h2>
+                        @if (release.Entry.Summary is { Length: > 0 } summary)
+                        {
+                            <p>@summary</p>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</article>
+
+@code {
+    private IReadOnlyList<EntryRead<Release>> _releases = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _releases = await Site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync();
+}

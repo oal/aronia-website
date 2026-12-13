@@ -1,0 +1,18 @@
+@* A callout in a guide: a note, tip or warning, set apart by a rule on its left rather than a box. *@
+@inherits ComponentView<Callout>
+
+<aside class="callout callout-@Tone" aria-label="@(Value.Title ?? Label)">
+    <p class="callout-title">@(Value.Title ?? Label)</p>
+    <RichTextView Value="Value.Text" />
+</aside>
+
+@code {
+    private string Tone => Value.Tone.ToString().ToLowerInvariant();
+
+    private string Label => Value.Tone switch
+    {
+        CalloutTone.Tip => "Tip",
+        CalloutTone.Warning => "Warning",
+        _ => "Note",
+    };
+}

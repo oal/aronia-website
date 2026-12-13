@@ -172,7 +172,7 @@ A near-black plum ground, three steps of lilac-white ink, and one pink accent ta
 
 **The One Accent Rule.** Pink is the only accent on the site's own surfaces. The admin's violet, teal and agent pink appear only inside the demos.
 
-**The Demos in Admin Tokens Rule.** The admin itself is shown, not drawn: the editor demo is the Aronia admin's own build (`web/public/admin-demo/`, from `scripts/update-admin-demo.sh`), so it brings its Enamel tokens (violet actions `#5a3fb0`, plum rail `#17121f`, teal changesets `#0f6b66`, agent pink `#a43e72`, light surfaces). Anything else that depicts the product uses those colours, and code windows neutral plum-dark (`--code-*` in `demos.css`). Page tokens never leak into a demo, and admin tokens never leak onto the page.
+**The Demos in Admin Tokens Rule.** The admin itself is shown, not drawn: the editor demo is the Aronia admin's own build (`AroniaSite.Cms/wwwroot/admin-demo/`, from `scripts/update-admin-demo.sh`), so it brings its Enamel tokens (violet actions `#5a3fb0`, plum rail `#17121f`, teal changesets `#0f6b66`, agent pink `#a43e72`, light surfaces). Anything else that depicts the product uses those colours, and code windows neutral plum-dark (`--code-*` in `demos.css`). Page tokens never leak into a demo, and admin tokens never leak onto the page.
 
 ## Typography
 

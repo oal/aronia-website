@@ -1,0 +1,24 @@
+@* A Link field as an anchor: internal links by their resolved URL (with the anchor), external ones as they are. A link whose
+   target isn't live (no URL) renders its content without a link. *@
+@inherits SiteComponent
+
+@if (UrlOf(Link) is { } href)
+{
+    <a href="@href" @attributes="Attributes">@ChildContent</a>
+}
+else
+{
+    <span class="@Attributes?.GetValueOrDefault("class")">@ChildContent</span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Link? Link { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The anchor's other attributes: its class, and in a preview the field it edits.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

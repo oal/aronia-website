@@ -1,8 +1,5 @@
 **/bin/
 **/obj/
-**/node_modules/
-**/dist/
-**/.astro/
 AroniaSite.Cms/data/
 .git/
 .claude/
