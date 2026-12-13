@@ -52,7 +52,7 @@ builder.Services.AddSingleton<CodeHighlighter>();
 // Outside development name the site's address, for absolute URLs, the sitemap, the Markdown views and search engines, and
 // say it may be indexed:
 //
-//   "Aronia": { "Sites": { "main": { "Origin": "https://aronia.olav.it", "Indexable": true } } }
+//   "Aronia": { "Sites": { "main": { "Origin": "https://getaronia.com", "Indexable": true } } }
 
 // Behind a reverse proxy or load balancer, the per-IP throttles (recovery requests, password attempts) and the rate
 // limits need the client's address, not the proxy's. Name your proxies, and only they may set it (X-Forwarded-For and

@@ -2,9 +2,11 @@
 # and serves /admin, /api, /auth, /oauth, /mcp and /.well-known beside it, so every path goes to it.
 #
 # Set these in Dokploy (Environment tab), or in a .env file beside this one:
-#   DOMAIN=aronia.olav.it
+#   DOMAIN=getaronia.com
 #   POSTGRES_PASSWORD=<random>
 #   ADMIN_EMAIL=<the first administrator's address>
+#   PURGE_WEBHOOK_URL=<the Cloudflare purge Worker's URL, e.g. https://aronia-purge.<subdomain>.workers.dev>
+#   PURGE_WEBHOOK_SECRET=<whsec_…, the same value as the Worker's WEBHOOK_SECRET>
 
 services:
   postgres:
@@ -50,6 +52,12 @@ services:
       Aronia__Access__Grants__owner__Roles__0: admin
       # Traefik reaches the host over the Dokploy overlay network; only it may set X-Forwarded-For and -Proto.
       Aronia__ForwardedHeaders__KnownNetworks__0: 172.20.0.0/14
+      # Cloudflare purges: every publish posts its cache tags to the purge Worker (deploy/cloudflare/purge-worker.js),
+      # which removes those pages from Cloudflare's cache. The secret is whsec_ and base64 of 32 random bytes, the
+      # Worker's WEBHOOK_SECRET too: echo "whsec_$(openssl rand -base64 32)"
+      Aronia__Webhooks__Endpoints__cloudflare__Url: ${PURGE_WEBHOOK_URL:?set PURGE_WEBHOOK_URL}
+      Aronia__Webhooks__Endpoints__cloudflare__Kind: revalidate
+      Aronia__Webhooks__Endpoints__cloudflare__Secret: ${PURGE_WEBHOOK_SECRET:?set PURGE_WEBHOOK_SECRET}
       # Invitation and recovery emails need SMTP; without it they're unavailable. To turn them on, add:
       #   Aronia__Email__From: Aronia <no-reply@olav.it>
       #   Aronia__Email__Smtp__Host / __Port / __UserName / __Password
