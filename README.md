@@ -62,4 +62,6 @@ Checks: `dotnet build AroniaSite.slnx`, `dotnet test AroniaSite.Tests`, and with
 
 ## License
 
-[MPL-2.0](LICENSE), like Aronia itself.
+The code is [MPL-2.0](LICENSE), like Aronia itself. The docs and release notes (`seed/docs/`, `seed/changelog/`) are
+[CC BY-SA 4.0](LICENSE-docs): you may copy and adapt them, crediting Aronia and sharing your version under the same
+license.
