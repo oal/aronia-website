@@ -117,3 +117,20 @@
   .pager-next { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .docs-nav summary::after { transition: none; } }
+
+/* Front-end variants (Components/Docs/VariantView.razor). Without JavaScript every variant shows under its label. With it,
+   only the reader's front end's do (data-frontend on <html>), and a set of variants side by side has one row of tabs: the
+   one in the variant on view. A variant on its own keeps its label instead, since there is nothing to switch to. */
+.variant-tabs { display: none; }
+.variant-label { margin: 0 0 8px; font: 12.5px var(--mono); letter-spacing: .02em; color: var(--ink-3); }
+.variant > .variant-label + * { margin-top: 0; }
+html.js[data-frontend="tanstack"] .variant:not(.for-tanstack),
+html.js[data-frontend="astro"] .variant:not(.for-astro),
+html.js[data-frontend="razor"] .variant:not(.for-razor) { display: none; }
+html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-tabs { display: flex; }
+html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { display: none; }
+.variant-tabs { flex-wrap: wrap; gap: 4px; margin: 0 0 12px; padding: 0; border-bottom: 1px solid var(--line); }
+.variant-tabs button { appearance: none; margin: 0 0 -1px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font: 600 14.5px var(--text); cursor: pointer; transition: color .2s var(--ease), border-color .2s var(--ease); }
+.variant-tabs button:hover { color: var(--ink); }
+.variant-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--peri); }
+.variant-tabs button:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; border-radius: 4px; }

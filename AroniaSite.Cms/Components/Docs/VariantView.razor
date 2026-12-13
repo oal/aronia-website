@@ -1,0 +1,33 @@
+@* A front-end variant in a guide: text for some front ends only. Each variant carries the tabs for the set it is in, and
+   docs.css shows only the tabs of the one on view, so a set has one row of tabs wherever its variants are. Without
+   JavaScript every variant shows, under its label; with it, the reader's front end (data-frontend on <html>, from App.razor)
+   picks one and site.js switches. *@
+@inherits ComponentView<Variant>
+
+<div class="variant @string.Join(' ', _keys.Select(key => $"for-{key}"))">
+    <div class="variant-tabs" role="group" aria-label="Front end">
+        @foreach (var (key, name) in FrontEnds.All)
+        {
+            <button type="button" data-frontend="@key" aria-pressed="@(key == FrontEnds.Default ? "true" : "false")">@name</button>
+        }
+    </div>
+    <p class="variant-label">@FrontEnds.NameOf(_keys)</p>
+    <RichTextView Value="Value.Text">
+        <Node Context="node">
+            @if (node.Type == "codeBlock")
+            {
+                <CodeBlockView Code="@node.PlainText" Language="@node.Language" />
+            }
+            else
+            {
+                @node.Default
+            }
+        </Node>
+    </RichTextView>
+</div>
+
+@code {
+    private IReadOnlyList<string> _keys = [];
+
+    protected override void OnParametersSet() => _keys = FrontEnds.KeysOf(Value.For);
+}

@@ -1,8 +1,16 @@
-Every page's URL is determined by its content type's **route pattern**, defined in C# with a typed builder (see [The content model](aronia:$content-model) for page types). By default, a page lives in the site's page tree, where its URL is its parent's path followed by its own slug.
+Every page's URL is determined by its content type's **route pattern**, defined in C# with a typed builder (see [The content model](aronia:$content-model) for page types). Because every segment references C# symbols rather than strings, the compiler and source generator catch broken route patterns at build time (`ARN0009`).
 
-## Mounted collections
+## Tree pages vs mounted collections
 
-A page type with a custom route pattern behaves as a collection. For example, blog posts can mount under a blog landing page grouped by publication year:
+Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>().Parent().Slug()` and lives in the site's **page tree**, where editors arrange pages under one another and each URL is its parent's path plus its own slug.
+
+Any other pattern defines a **collection**. Collection pages are not placed in the page tree—they compute their URLs from a pattern combining:
+
+- `.MountedAt<TSettings>(s => s.Blog)` — Mount under a tree page referenced by a `[Singleton]` settings type.
+- `.Literal("products")` — Insert a fixed lowercase URL segment.
+- `.Segment(p => p.PublishedOn, "yyyy")` — Take a segment from a required field on the page (text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`).
+- `.Segment(p => p.Category, c => c.Slug)` — Take a segment from a required referenced entry (renaming the category updates every page below it in one anchor row).
+- `.Slug()` — Always the final step, appending the page's slug.
 
 ```csharp
 public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>()
@@ -11,13 +19,17 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
     .Slug();                                  // followed by the post's slug
 ```
 
-That pattern produces URLs like `/blog/2026/v1-is-done`. Posts are **mounted** under the blog page rather than nested as tree children. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect.
-
-This site's [changelog](aronia:$changelog) uses the same pattern: releases mount under the changelog page and sort by release date.
+That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [changelog](aronia:$changelog) uses the same pattern: releases mount under the changelog page and sort by release date.
 
 ## Automatic redirects
 
-Routes are generated strictly from published state. Whenever a published page's slug changes or the page moves in the tree, Aronia automatically records a redirect from the old URL so inbound links stay intact. Dry-running a move previews every URL that will change before anything goes live.
+Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links stay intact. Dry-running a move previews every URL that will change before anything goes live.
+
+For hand-crafted redirects (such as legacy URLs from a site migration), every model with pages automatically includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). Redirects are returned by `GET /api/query/v1/sites/{site}/resolve` as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) rather than followed over HTTP.
+
+## Reserved URL prefixes
+
+When a site and the CMS share a hostname (as with an in-process `Aronia.Razor` host), publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` is refused at validation time (`addressReserved`) so content routes can never shadow host endpoints.
 
 ## Locale URL strategies
 
@@ -36,4 +48,24 @@ How locales appear in URLs is controlled by `UrlStrategy` on the site attribute:
 public sealed partial class MainSite : ISite;
 ```
 
-A page has a URL in a locale only when it is live in that locale. Configure `FallbackRouting` on the site (see [locale fallback](aronia:$content-model)) to control what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`). Hostnames always live in environment configuration rather than code.
+A page has a URL in a locale only when it is live in that locale. Configure `FallbackRouting` on the site (see [locale fallback](aronia:$content-model)) to control what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`).
+
+## Per-environment site origins
+
+Hostnames never live in code or the database. Configure each site's public origin, redirecting aliases, and search-engine indexability per environment:
+
+```json
+{
+  "Aronia": {
+    "Sites": {
+      "main": {
+        "Origin": "https://www.example.com",
+        "Aliases": ["example.com"],
+        "Indexable": true
+      }
+    }
+  }
+}
+```
+
+For `UrlStrategy.HostPerLocale`, declare origins per locale instead (`Aronia:Sites:main:Locales:en:Origin` and `…:nb:Origin`). Requests to `GET /api/query/v1/resolve?url=` match the site (and locale) from the hostname, returning a `308` redirect for aliases. `Indexable` defaults to `true` only in `production`, keeping staging and preview deployments out of search indexes automatically.

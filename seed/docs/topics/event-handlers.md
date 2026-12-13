@@ -68,7 +68,7 @@ dotnet aronia handlers failures articles.announce  # inspect failed events and e
 dotnet aronia handlers replay articles.announce    # replay parked events
 ```
 
-If a handler must never skip an event, set `OnFailure = HandlerFailureMode.Block`. It will retry until it succeeds or an operator explicitly skips it with `aronia handlers skip`. Running `aronia doctor` flags both parked events and orphaned handler cursors left behind after removing a handler from code.
+If a handler must never skip an event, set `OnFailure = HandlerFailureMode.Block`. It will retry until it succeeds or an operator explicitly skips it with `dotnet aronia handlers skip`. Running `dotnet aronia doctor` flags both parked events and orphaned handler cursors left behind after removing a handler from code.
 
 ## Writing content from handlers and jobs
 
@@ -76,6 +76,6 @@ Handlers and jobs modify content strictly through the [operation catalog](aronia
 
 ## Restoring production databases safely
 
-A database restored into another environment suppresses event handlers, webhooks, emails, and other outbound work until you explicitly run `aronia env adopt`. That guarantees a staging copy of production never re-announces live articles.
+A database restored into another environment suppresses event handlers, webhooks, emails, and other outbound work until you explicitly run `dotnet aronia env adopt`. That guarantees a staging copy of production never re-announces live articles.
 
 You can also trigger a job manually with JSON input: `dotnet aronia jobs run articles.announce --input @input.json`.

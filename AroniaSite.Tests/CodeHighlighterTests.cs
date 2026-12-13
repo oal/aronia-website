@@ -21,6 +21,7 @@ public sealed class CodeHighlighterTests
     [InlineData("json", "{ \"seed\": \"seed/plan.yaml\", \"n\": 1 }")]
     [InlineData("yaml", "entries:\n  - type: page # the front page\n    slug: home")]
     [InlineData("astro", "---\nconst { page } = Astro.props;\n---\n<h1>{page.title}</h1>")]
+    [InlineData("razor", "@inherits PageTemplate<BlogPost>\n\n<h1 @attributes=\"Edit(p => p.Heading)\">@Entry.Heading</h1>")]
     [InlineData("http", "GET /api/sites/main/resolve?path=/ HTTP/1.1\nAuthorization: Bearer aru_x")]
     [InlineData("graphql", "query { page(id: \"1\") { title } }")]
     [InlineData("html", "<a href=\"/docs\">Docs</a>")]

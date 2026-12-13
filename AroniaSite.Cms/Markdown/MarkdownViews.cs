@@ -87,7 +87,8 @@ public static partial class MarkdownViews
             parts.Add($"> {summary}");
         }
         parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
-            + $"[llms-full.txt]({links.Page("/llms-full.txt")}) has every docs page in one file.");
+            + $"[llms-full.txt]({links.Filtered("/llms-full.txt")}) has every docs page in one file. "
+            + "Where the docs differ by front end, these show every version under its label; add `?frontend=tanstack`, `astro` or `razor` to a view for one front end's only.");
         if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
         {
             var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
@@ -120,6 +121,9 @@ public static partial class MarkdownViews
             });
         return Text(context, site, Join([$"# {tree.Title ?? "Aronia docs"}", .. sections]), TextType, known);
     }
+
+    /// <summary>The front end a Markdown view is for (<c>?frontend=razor</c>), or null for every front end's variants.</summary>
+    private static string? FrontEndOf(HttpContext context) => FrontEnds.Parse(context.Request.Query["frontend"].FirstOrDefault());
 
     /// <summary>The Markdown view of a resolved page, by its type.</summary>
     private static async Task<string> PageMarkdownAsync(SiteReader site, ResolvedPage page, Linker links, CancellationToken cancellationToken)
@@ -179,7 +183,10 @@ public static partial class MarkdownViews
 
     private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
 
-    /// <summary>A rich-text field as Markdown: internal links to their pages' Markdown views, callouts as block quotes.</summary>
+    /// <summary>
+    /// A rich-text field as Markdown: internal links to their pages' Markdown views, callouts and front-end variants as block
+    /// quotes under their labels. With a front end, only its variants are kept, and without their labels.
+    /// </summary>
     private static string RichText(JsonNode? entry, string field, Linker links)
     {
         if (entry?["fields"]?[field] is not JsonObject value)
@@ -190,17 +197,31 @@ public static partial class MarkdownViews
         {
             Component = attrs =>
             {
-                if ((string?)attrs["componentType"] != "callout" || attrs["fields"] is not JsonObject fields)
+                if (attrs["fields"] is not JsonObject fields)
                 {
                     return "";
                 }
-                var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
-                var label = (string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone;
                 var body = fields["text"] is JsonObject text ? MarkdownWriter.Write(WithMarkdownLinks(text, links)) : "";
-                var quoted = string.Join("\n\n", new[] { $"**{label}**", body }.Where(part => part.Length > 0));
-                return string.Join('\n', quoted.Split('\n').Select(line => line.Length > 0 ? $"> {line}" : ">"));
+                switch ((string?)attrs["componentType"])
+                {
+                    case "callout":
+                        var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
+                        return Quoted((string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone, body);
+                    case "variant":
+                        var keys = FrontEnds.KeysOf((string?)fields["for"]);
+                        return links.FrontEnd is null ? Quoted(FrontEnds.NameOf(keys), body) : keys.Contains(links.FrontEnd) ? body : "";
+                    default:
+                        return "";
+                }
             },
         });
+    }
+
+    /// <summary>Markdown in a block quote under a bold label.</summary>
+    private static string Quoted(string label, string body)
+    {
+        var quoted = string.Join("\n\n", new[] { $"**{label}**", body }.Where(part => part.Length > 0));
+        return string.Join('\n', quoted.Split('\n').Select(line => line.Length > 0 ? $"> {line}" : ">"));
     }
 
     /// <summary>The document with its internal links pointing at absolute Markdown views and its relative links made absolute.</summary>
@@ -303,10 +324,13 @@ public static partial class MarkdownViews
     /// The links' origin: the site's public one (<c>Aronia:Sites:main:Origin</c>), or the request's when there is none. A
     /// response with links on the request's origin (behind a proxy, possibly an internal one) must not be cached.
     /// </summary>
-    private static (Linker Links, bool Known) Links(HttpContext context, IConfiguration configuration) =>
-        configuration["Aronia:Sites:main:Origin"] is { Length: > 0 } origin
-            ? (new Linker(origin), true)
-            : (new Linker($"{context.Request.Scheme}://{context.Request.Host}"), false);
+    private static (Linker Links, bool Known) Links(HttpContext context, IConfiguration configuration)
+    {
+        var frontEnd = FrontEndOf(context);
+        return configuration["Aronia:Sites:main:Origin"] is { Length: > 0 } origin
+            ? (new Linker(origin, frontEnd), true)
+            : (new Linker($"{context.Request.Scheme}://{context.Request.Host}", frontEnd), false);
+    }
 
     /// <summary>A Markdown (or plain text) response with its reads' cache tags; <c>no-store</c> when its links' origin isn't the site's own.</summary>
     private static IResult Text(HttpContext context, SiteReader site, string body, string contentType, bool cacheable)
@@ -330,10 +354,28 @@ public static partial class MarkdownViews
     /// <summary>A plain 404 for a Markdown view with no page behind it (not the HTML 404 page).</summary>
     private static IResult NotFound() => Results.Text("Not found\n", TextType, Encoding.UTF8, StatusCodes.Status404NotFound);
 
-    /// <summary>Writes links: absolute on the site's origin, and to a page's Markdown view where it has one.</summary>
-    private sealed class Linker(string origin)
+    /// <summary>
+    /// Writes links: absolute on the site's origin, and to a page's Markdown view where it has one. For a view of one front
+    /// end's variants (<c>?frontend=</c>), its links to other views are for that front end too.
+    /// </summary>
+    private sealed class Linker(string origin, string? frontEnd)
     {
         private readonly Uri _origin = new(origin.TrimEnd('/') + "/");
+
+        /// <summary>The front end whose variants the views keep, or null for every front end's.</summary>
+        public string? FrontEnd { get; } = frontEnd;
+
+        /// <summary>A view's URL, absolute, for the same front end as this one.</summary>
+        public string Filtered(string url)
+        {
+            var absolute = new Uri(_origin, url);
+            if (FrontEnd is null)
+            {
+                return absolute.AbsoluteUri;
+            }
+            var query = absolute.Query.Length > 1 ? $"{absolute.Query}&frontend={FrontEnd}" : $"?frontend={FrontEnd}";
+            return new UriBuilder(absolute) { Query = query[1..] }.Uri.AbsoluteUri;
+        }
 
         /// <summary>A page's URL, absolute.</summary>
         public string Page(string url) => new Uri(_origin, url).AbsoluteUri;
@@ -346,7 +388,7 @@ public static partial class MarkdownViews
                 return url;
             }
             var parsed = new Uri(_origin, url);
-            return new Uri(_origin, PathOf(parsed.AbsolutePath) + parsed.Query).AbsoluteUri;
+            return Filtered(PathOf(parsed.AbsolutePath) + parsed.Query);
         }
     }
 }

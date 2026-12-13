@@ -1,6 +1,5 @@
-@* The text of a docs page or release: rich text with callouts between its paragraphs (CalloutView), anchors on its headings
-   and highlighted code blocks. *@
-@inject CodeHighlighter Highlighter
+@* The text of a docs page or release: rich text with callouts (CalloutView) and front-end variants (VariantView) between
+   its paragraphs, anchors on its headings and highlighted code blocks. *@
 
 <RichTextView Value="Value" Field="@Field" Class="prose">
     <Node Context="node">
@@ -10,13 +9,7 @@
         }
         else if (node.Type == "codeBlock")
         {
-            <div class="code-block">
-                @if (!string.IsNullOrEmpty(node.Language))
-                {
-                    <span class="code-lang">@node.Language</span>
-                }
-                @((MarkupString)Highlighter.ToHtml(node.PlainText, node.Language))
-            </div>
+            <CodeBlockView Code="@node.PlainText" Language="@node.Language" />
         }
         else
         {

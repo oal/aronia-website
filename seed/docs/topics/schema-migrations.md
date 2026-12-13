@@ -1,0 +1,81 @@
+In Aronia, your C# [content model](aronia:$content-model) is the single source of truth for your schema. The database stores content and a history of applied manifests (`schema_revisions`), never a mutable copy of your content types. Changing the model works like database migrations, with built-in expand/contract safety so separately deployed front ends and rolling replicas do not break.
+
+## From C# build to schema plan
+
+Building your model project runs Aronia's source generator and writes `aronia.schema.json` (and `aronia.graphql`) beside your model project. Commit both files to git so schema changes are reviewed in pull requests alongside the C# types.
+
+When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Every step in the plan is classified along two axes:
+
+- **Data safety:** non-destructive (safe to apply automatically) vs destructive (`prune` steps that delete stored field values or types).
+- **Consumer compatibility:** `consumerSafe` vs `consumerBreaking` (whether front ends built against the previous manifest keep working).
+
+Inspect the current status and pending plan at any time:
+
+```sh
+dotnet aronia schema status
+dotnet aronia schema plan
+```
+
+## Safe schema evolution (expand/contract)
+
+Front ends often deploy independently from the CMS host. Aronia models schema changes with explicit expand and contract attributes so you can evolve types without downtime:
+
+| Model change | Plan step | Behavior |
+|---|---|---|
+| Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` / `[Sortable]` fields. |
+| Add a required field | `addField` | Provide a default value or backfill with a `ContentMigration<T>` first. |
+| Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key remains served as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Removing `[RenamedFrom]` contracts the alias and rewrites drafts/documents. |
+| Retire a field or type | `retire` | Add `[Retired]`. Data stays intact and readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. |
+| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). |
+| Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
+| Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
+| Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. |
+
+Immutable published versions are never rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+
+## Applying plans and rolling deploys
+
+- **Development:** Non-destructive steps apply automatically on startup and hot reload. Destructive steps pause in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
+- **Staging and production:** Non-destructive steps apply automatically on startup under a PostgreSQL advisory lock. Destructive steps (`prune`) are never applied automatically:
+  1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`): the Query API continues serving the previous applied schema cleanly, while authoring writes pause (`503 schemaPending`).
+  2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
+  3. Approve the plan hash in the browser with a passkey step-up (`dotnet aronia schema approve`).
+  4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
+
+During **rolling deploys**, older replicas whose manifest is an ancestor of the newly applied manifest continue running normally across expand-compatible steps (`addType`, `addField`, field `rename`, `retire`, `localize`, added indexes) without erasing fields introduced by the newer schema. A replica whose manifest has diverged refuses to start with a clear diagnostic naming the conflicting steps.
+
+## Content migrations
+
+When a change alters data shape—such as splitting a field, normalizing values, or backfilling a newly required field—declare a typed `ContentMigration<T>`:
+
+```csharp
+public sealed class TrimAuthorNames() : ContentMigration<Author>("2026-12-trim-author-names")
+{
+    public override void Migrate(Author current, EntryPlan<Author> plan) =>
+        plan.Set(a => a.Name, current.Name.Trim());
+}
+```
+
+Register it on your host:
+
+```csharp
+builder.AddAronia(cms => cms
+    .AddContentModel<SiteModel>()
+    .AddSite<MainSite>()
+    .AddContentMigration<TrimAuthorNames>());
+```
+
+Run it through the operation catalog:
+
+```sh
+dotnet aronia op migrations.run migration=2026-12-trim-author-names publish=false
+```
+
+Content migrations never mutate published history directly or bypass validation. Instead, they generate deterministic [plan](aronia:$plans) steps into a named migration [changeset](aronia:$changesets) (running in resumable chunks when touching more entries than `Aronia:Plans:DryRunStepLimit`). You can diff, preview, approve, and publish that changeset like any other. Migrations read entries leniently so newly required fields read as `null`/default while being backfilled, and once published, the migration ID is recorded in `content_migrations` so it cannot run twice.
+
+## Compile-time analyzers
+
+Aronia's Roslyn source generator catches schema mistakes at build time before they reach any database:
+
+- **Model rules (`ARN0001`–`ARN0032`):** Unsupported field types, duplicate keys, suspected renames missing `[RenamedFrom]` (`ARN0003`), newly added required fields without defaults (`ARN0004`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), invalid `[PersonalData]` scrub placeholders (`ARN0029`), and GraphQL naming collisions (`ARN0027`).
+- **Razor view checks (`ARN0034`, `ARN0035`):** In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths.

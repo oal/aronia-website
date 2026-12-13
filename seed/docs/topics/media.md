@@ -33,7 +33,7 @@ Enable on-the-fly image transforms on the host with `Aronia.Media.NetVips` (`cms
 public sealed partial class SiteModel : IContentModel;
 ```
 
-Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api) or pass them to the Razor and JavaScript `<Image>` components.
+Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api), or pass them to Razor's `<Picture>` component (`Preset="card"`) and the JavaScript `<Image>` components.
 
 - **Unsigned transforms** allow any named `preset` (with optional width bucket and one of the preset's formats) or a configured width bucket `w` (default `[64..3840]`) with `fmt=webp` or `jpeg` and `dpr` 1–2, never enlarging past the source dimensions.
 - **Signed transforms** (`sig`) unlock arbitrary height, crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, and custom focal points (`fp=x,y`).

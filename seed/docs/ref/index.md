@@ -1,1 +1,1 @@
-Reference pages document Aronia's technical surface directly: [commands](aronia:$cli), [endpoints](aronia:$query-api), query parameters, and configuration options. Pages generated directly from source code note their origin at the top.
+Reference pages document Aronia's technical surface directly: [commands](aronia:$cli), [endpoints](aronia:$query-api), [GraphQL](aronia:$graphql), and [configuration options](aronia:$configuration). Pages generated directly from source code note their origin at the top.

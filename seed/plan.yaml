@@ -144,8 +144,8 @@ steps:
         - key: model
           fields:
             title: The content model
-            text: Define content types in C#, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: routes }, { $key: plans } ]
+            text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
+            links: [ { $key: content-model }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -169,8 +169,8 @@ steps:
         - key: running
           fields:
             title: Running Aronia
-            text: Extend the host with event handlers, webhooks, search, and environment sync, and run lean in production.
-            links: [ { $key: event-handlers }, { $key: webhooks }, { $key: search }, { $key: sync }, { $key: small-server } ]
+            text: Deploy to production, secure access, configure the host, extend it with event handlers, webhooks, search, and sync, and run lean.
+            links: [ { $key: deploy }, { $key: security }, { $key: configuration }, { $key: event-handlers }, { $key: webhooks }, { $key: search }, { $key: sync }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -202,7 +202,7 @@ steps:
     fields:
       slug: model-a-content-type
       heading: Model a content type
-      summary: "Define a blog post as a C# record and watch the schema and front-end types update automatically."
+      summary: "Define a blog post as a C# record and watch the schema update automatically."
       body: { $markdown: "@docs/tutorial/model-a-content-type.md" }
 
   - create: docPage
@@ -213,7 +213,7 @@ steps:
     fields:
       slug: render-it
       heading: Render it
-      summary: "Build a typed Astro template for the new content type."
+      summary: "Build a typed template for the new content type in TanStack Start, Astro or Razor."
       body: { $markdown: "@docs/tutorial/render-it.md" }
 
   - create: docPage
@@ -250,6 +250,17 @@ steps:
       body: { $markdown: "@docs/how-to/index.md" }
 
   - create: docPage
+    key: deploy
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: deploy
+      heading: Deploy Aronia to production
+      summary: "Configure origins, reverse proxies, blob storage, first-admin bootstrap, and health checks for production."
+      body: { $markdown: "@docs/how-to/deploy.md" }
+
+  - create: docPage
     key: small-server
     site: main
     parent: { $key: how-to }
@@ -281,6 +292,17 @@ steps:
       heading: The content model
       summary: "Entries, pages, variants, components, and references: how Aronia models structured content."
       body: { $markdown: "@docs/topics/content-model.md" }
+
+  - create: docPage
+    key: schema-migrations
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: schema-migrations
+      heading: Schema and content migrations
+      summary: "Schema plans, expand/contract renames and retirements, rolling deploys, and typed content migrations."
+      body: { $markdown: "@docs/topics/schema-migrations.md" }
 
   - create: docPage
     key: changesets
@@ -358,6 +380,17 @@ steps:
       heading: Event handlers and jobs
       summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
+    key: security
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: security
+      heading: Identity, access, and security
+      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and permissions, approvals, and the audit trail."
+      body: { $markdown: "@docs/topics/security.md" }
 
   - create: docPage
     key: admin
@@ -457,6 +490,17 @@ steps:
       heading: GraphQL
       summary: "The read-only GraphQL schema, query compilation, and trusted documents."
       body: { $markdown: "@docs/ref/graphql.md" }
+
+  - create: docPage
+    key: configuration
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: configuration
+      heading: Configuration
+      summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
+      body: { $markdown: "@docs/ref/configuration.md" }
 
   # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
   - create: changelogPage

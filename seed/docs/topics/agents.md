@@ -10,11 +10,11 @@ Aronia is designed for agents from the ground up. Every action available to edit
 claude mcp add --transport http aronia https://cms.example.com/mcp
 ```
 
-For local coding agents, `aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both transports serve identical tool definitions generated directly from the operation catalog.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both transports serve identical tool definitions generated directly from the operation catalog.
 
 ## The generated skill
 
-Running `aronia skill install` writes an agent skill into `.claude/skills/aronia`, generated from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes it automatically, and `aronia dev` keeps it synchronized after codegen unless you customize it manually.
+Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `reference.md`) into your user skills directory (`~/.claude/skills/aronia`), or into the repository's `.claude/skills/aronia` when you pass `--repo`. Generated from the host's operation catalog and your project's schema, it gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes a repository skill automatically, and `dotnet aronia dev` keeps it synchronized after codegen unless you customize it manually.
 
 ## Built-in guardrails
 

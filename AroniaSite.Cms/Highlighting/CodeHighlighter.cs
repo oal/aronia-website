@@ -37,6 +37,7 @@ public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
         ["yaml"] = "source.yaml",
         ["yml"] = "source.yaml",
         ["astro"] = "source.astro",
+        ["razor"] = "text.aspnetcorerazor",
         ["http"] = "source.http",
         ["graphql"] = "source.graphql",
         ["html"] = "text.html.basic",
