@@ -6,7 +6,7 @@ The **Query API** delivers published content to [headless front ends](aronia:$fr
 
 ## The Authoring API
 
-The **Authoring API** powers every tool that creates or modifies content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, [`plans.apply`](aronia:$plans), and so on), from which HTTP routes, CLI subcommands, MCP tools, and SDK methods are generated. Enforcing a rule once in the catalog enforces it everywhere.
+The **Authoring API** powers every tool that creates or modifies content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, CLI subcommands, MCP tools, and SDK methods are generated. Enforcing a rule once in the catalog enforces it everywhere.
 
 Every operation is self-describing, advertising its effect, required scopes, idempotency guarantees, and usage examples:
 

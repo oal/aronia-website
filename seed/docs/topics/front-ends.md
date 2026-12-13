@@ -51,4 +51,4 @@ In preview mode, clicking content on the page jumps straight to its field in the
 
 ## Tag-based revalidation
 
-When content is published, the host sends a signed [webhook](aronia:$event-handlers) containing the affected cache tags to headless front ends. The middleware purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached.
+When content is published, the host sends a signed webhook containing the affected cache tags to headless front ends. The middleware purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached.

@@ -30,6 +30,7 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5280").rstrip("/
 ORIGIN = urllib.parse.urlsplit(BASE)._replace(path="", query="", fragment="").geturl()
 # Paths the host serves that aren't site pages: the admin and the APIs.
 SKIP = ("/admin", "/api/", "/auth/", "/oauth/", "/mcp", "/.well-known/", "/__aronia/")
+CODE = re.compile(r"^```.*?^```|`[^`\n]*`", re.S | re.M)  # fenced blocks and code spans: their text isn't links
 MARKDOWN_LINK = re.compile(r"\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
 
 
@@ -50,7 +51,7 @@ class Page(HTMLParser):
             self.ids.add(a["name"])  # type: ignore[arg-type]
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])  # type: ignore[arg-type]
-        if tag == "link" and a.get("rel") == "alternate" and a.get("href"):
+        if tag == "link" and a.get("rel") == "alternate" and a.get("type") == "text/markdown" and a.get("href"):
             self.alternates.append(a["href"])  # type: ignore[arg-type]
 
 
@@ -73,6 +74,8 @@ def fetch(url: str, hops: int = 5) -> tuple[int, str, str, bool]:
             if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
                 url = urllib.parse.urljoin(url, e.headers["Location"])
                 redirected = True
+                if not same_origin(url):
+                    return e.code, url, "", redirected  # a redirect off the site: report it, don't follow it
                 continue
             return e.code, url, "", redirected
         except urllib.error.URLError as e:
@@ -80,13 +83,19 @@ def fetch(url: str, hops: int = 5) -> tuple[int, str, str, bool]:
     return 0, url, "", redirected
 
 
-def internal(url: str) -> bool:
+def same_origin(url: str) -> bool:
     parts = urllib.parse.urlsplit(url)
-    return parts.scheme in ("http", "https") and f"{parts.scheme}://{parts.netloc}" == ORIGIN and not parts.path.startswith(SKIP)
+    return f"{parts.scheme}://{parts.netloc}" == ORIGIN
+
+
+def internal(url: str) -> bool:
+    return urllib.parse.urlsplit(url).scheme in ("http", "https") and same_origin(url) and not urllib.parse.urlsplit(url).path.startswith(SKIP)
 
 
 pages: dict[str, Page | None] = {}  # URL without fragment → parsed page (None: not HTML or not 200)
 statuses: dict[str, tuple[int, bool]] = {}
+finals: dict[str, str] = {}  # URL → where it ended up after redirects, for resolving its relative links
+checked = 0
 broken: list[str] = []
 warnings: list[str] = []
 
@@ -94,8 +103,9 @@ warnings: list[str] = []
 def load(url: str) -> Page | None:
     if url in pages:
         return pages[url]
-    status, _, body, redirected = fetch(url)
+    status, final, body, redirected = fetch(url)
     statuses[url] = (status, redirected)
+    finals[url] = final
     page = None
     if status == 200 and "<html" in body[:2000].lower():
         page = Page()
@@ -105,9 +115,18 @@ def load(url: str) -> Page | None:
 
 
 def check(source: str, href: str, fragments: bool = True) -> None:
-    url = urllib.parse.urljoin(source, href)
+    global checked
+    url = urllib.parse.urljoin(finals.get(source, source), href)
+    if href.startswith("aronia:"):
+        broken.append(f"{source}: {href} is an unresolved internal link")
+        return
+    if url.startswith(("http://localhost", "http://127.0.0.1")) and not same_origin(url):
+        # Links on a local host at another port or name: the site's configured origin isn't the base URL, so they'd
+        # silently count as external.
+        warnings.append(f"{source}: {href} is on another origin than {ORIGIN}; is the site's Origin set to it?")
     if not internal(url):
         return
+    checked += 1
     target, _, fragment = url.partition("#")
     page = load(target)
     status, redirected = statuses[target]
@@ -123,8 +142,13 @@ def check(source: str, href: str, fragments: bool = True) -> None:
 # Start from the sitemap and the front page.
 queue: list[str] = [f"{BASE}/"]
 status, _, sitemap, _ = fetch(f"{BASE}/sitemap.xml")
-if status == 200:
-    queue += [loc.text.strip() for loc in ET.fromstring(sitemap).iter() if loc.tag.endswith("loc") and loc.text]
+if status != 200:
+    sys.exit(f"{BASE}/sitemap.xml answers {status}: is the site seeded?")
+locs = [loc.text.strip() for loc in ET.fromstring(sitemap).iter() if loc.tag.endswith("loc") and loc.text]
+foreign = [loc for loc in locs if not same_origin(loc)]
+if foreign:
+    sys.exit(f"The sitemap lists {foreign[0]}, not on {ORIGIN}: run against the site's configured origin, or nothing would be checked.")
+queue += locs
 markdown = [f"{BASE}/llms.txt", f"{BASE}/llms-full.txt"]
 
 seen: set[str] = set()
@@ -141,19 +165,25 @@ while queue:
     markdown += [urllib.parse.urljoin(url, alt) for alt in page.alternates]
     for href in page.links:
         check(url, href)
-        queue.append(urllib.parse.urljoin(url, href))
+        queue.append(urllib.parse.urljoin(finals.get(url, url), href))
 
 for url in dict.fromkeys(markdown):
     status, _, body, _ = fetch(url)
     if status != 200:
         broken.append(f"(Markdown view): {url} answers {status}")
         continue
-    for href in MARKDOWN_LINK.findall(body):
+    for href in MARKDOWN_LINK.findall(CODE.sub("", body)):
         check(url, href, fragments=False)
 
 for line in sorted(set(warnings)):
     print(f"warning: {line}")
 for line in sorted(set(broken)):
     print(f"broken: {line}")
-print(f"Checked {len(seen)} pages and {len(set(markdown))} Markdown views: {len(set(broken))} broken, {len(set(warnings))} warnings.")
+print(f"Checked {checked} links on {len(seen)} pages and {len(set(markdown))} Markdown views: {len(set(broken))} broken, {len(set(warnings))} warnings.")
+# A crawl that found next to nothing means the site isn't what we think it is (unseeded, or another origin), not that
+# every link is fine.
+MIN_PAGES = 10
+if len(seen) < MIN_PAGES:
+    print(f"Only {len(seen)} pages found (expected at least {MIN_PAGES}): is the site seeded?")
+    sys.exit(1)
 sys.exit(1 if broken else 0)

@@ -32,7 +32,7 @@ Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types c
 
 Every field on a content type is either **localized** (one value per locale) or **invariant** (one shared value across all locales). Adding `[Localized]` to a type makes its fields localized by default, and `[Invariant]` opts individual fields out.
 
-Internally, an entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part maintains its own published version, [shared draft, and changeset drafts](aronia:$changesets). Publishing the Norwegian variant of a page never touches the English one, and a translator cannot accidentally publish someone else's unfinished edit.
+Internally, an entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part maintains its own published version, shared draft, and [changeset drafts](aronia:$changesets). Publishing the Norwegian variant of a page never touches the English one, and a translator cannot accidentally publish someone else's unfinished edit.
 
 ```sh
 dotnet aronia get /about --locale nb      # read the Norwegian variant
@@ -71,7 +71,7 @@ public sealed partial record Hero : ISection
 }
 ```
 
-Codegen emits a TypeScript discriminated union on `type` (see [Front ends](aronia:$front-ends)), so a front end's `switch` over sections is exhaustively type-checked.
+Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
 Each component instance carries a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, preventing conflicting overwrites when two people reorder and edit a list concurrently.
 

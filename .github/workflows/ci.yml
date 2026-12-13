@@ -27,6 +27,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build AroniaSite.slnx $BUILD_PROPS
+      - name: Generated schema is committed
+        run: git diff --exit-code -- AroniaSite.Model/aronia.schema.json AroniaSite.Model/aronia.graphql
       # Testcontainers starts Postgres on the runner's Docker.
       - run: dotnet test AroniaSite.Tests --no-build
 
