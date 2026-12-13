@@ -2,18 +2,14 @@ Aronia is a library you host in your own ASP.NET Core app, with Postgres as the 
 
 ## Install the template
 
-Install the template, then create a project. Pick the front end with `--frontend`: `tanstack` (the default), `astro` or `none`. Add `--skill` if you work with a coding agent. This tutorial uses Astro, so it passes `--frontend astro`, and the skill:
+Install the template, then create a project. Pick the front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered by the host, without Node) or `none`. Add `--skill` if you work with a coding agent. This tutorial uses Astro, so it passes `--frontend astro`, and the skill:
 
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.3
+dotnet new install Aronia.Templates@0.1.0-preview.4
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
 ```
-
-:::callout{tone=warning title="The npm packages are on 0.1.0-preview.2"}
-0.1.0-preview.3 changed only the .NET packages and the CLI, so the npm packages weren't published again. The template still writes `0.1.0-preview.3` for them in `web/package.json`: change the four `@aronia-cms/…` versions there to `0.1.0-preview.2` before you start the project.
-:::
 
 ## Start it
 

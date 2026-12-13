@@ -9,17 +9,17 @@ importers:
   .:
     dependencies:
       '@aronia-cms/astro':
-        specifier: 0.1.0-preview.2
-        version: 0.1.0-preview.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
+        specifier: 0.1.0-preview.4
+        version: 0.1.0-preview.4(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@aronia-cms/client':
-        specifier: 0.1.0-preview.2
-        version: 0.1.0-preview.2
+        specifier: 0.1.0-preview.4
+        version: 0.1.0-preview.4
       '@aronia-cms/preview':
-        specifier: 0.1.0-preview.2
-        version: 0.1.0-preview.2
+        specifier: 0.1.0-preview.4
+        version: 0.1.0-preview.4
       '@aronia-cms/richtext':
-        specifier: 0.1.0-preview.2
-        version: 0.1.0-preview.2
+        specifier: 0.1.0-preview.4
+        version: 0.1.0-preview.4
       '@astrojs/node':
         specifier: 11.1.14
         version: 11.1.14(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
@@ -39,19 +39,19 @@ importers:
 
 packages:
 
-  '@aronia-cms/astro@0.1.0-preview.2':
-    resolution: {integrity: sha512-1QYfU447QhO7yo/p5H+Nm38CG4oTxYoZPrVxGdyOMNADVEvP2FvHuzWyvmZ9LLEP4TmWbhjD8M6dISuz8FmI6Q==}
+  '@aronia-cms/astro@0.1.0-preview.4':
+    resolution: {integrity: sha512-TkSjueubYV0oRllWeRLfg4g0e7Uv7wRZ/ioRsMuol4KkW1JKITqhht3TWcaIbKM8o6SdYx462neHUkNYOWN3SA==}
     peerDependencies:
       astro: '>=7'
 
-  '@aronia-cms/client@0.1.0-preview.2':
-    resolution: {integrity: sha512-H899LlT/RjrUIKtEF1EfZ2OoPGz9MzETqZs+xPxX7oVAgRd6wN6ZjNnaXmk4cvLStZqo94aA3tn2SnMz+YCUYA==}
+  '@aronia-cms/client@0.1.0-preview.4':
+    resolution: {integrity: sha512-vhvGD0zPo1FcH3ATMY2/wjNavVC4q/rYKnVTvPX8kPo0YzGs6YH9rcISjaoSp8qpsFNFKS2vhM4XrrBwnf+ylw==}
 
-  '@aronia-cms/preview@0.1.0-preview.2':
-    resolution: {integrity: sha512-9MThR9rJflOm4n5FTjBON+xaM4JH5nNMIOkFaOF/uXk/SY6HJz6bmG8G5uDH6q2D814NTirtTMA1+JqssELFLg==}
+  '@aronia-cms/preview@0.1.0-preview.4':
+    resolution: {integrity: sha512-xSHpZD3xLjL55d/rS8fW21VCFv1EJCfTgIP2yA/SY3rKja91hwGauLDDrpBYH1vMfiYp0VA+mN1A0zfwgqzUpA==}
 
-  '@aronia-cms/richtext@0.1.0-preview.2':
-    resolution: {integrity: sha512-gZO6k81hTcX745D0+Pqo1FuvYFUzfGIQ0UbNUl4CCuKJs0mI+sOY/IwLn1Q8HgYmDc4/74b+0/+VfAi7k796Yw==}
+  '@aronia-cms/richtext@0.1.0-preview.4':
+    resolution: {integrity: sha512-U1HaCYXJfGvM/QWethWXDkxrTDN/oeB3Q07sL8OcAcebvDzy9uCqEv86QDg+2BUlKF9STyijJJCathWc4Qyw9g==}
 
   '@astrojs/astro2tsx@0.1.6':
     resolution: {integrity: sha512-dbGUIf6YyX7Rba7pdspLMfixXGz0+0jlcs490FJjeupJHKjACC4kFBpPPSBAUbpCNVuZomr9u1/4F0vNCrHmZQ==}
@@ -1830,20 +1830,20 @@ packages:
 
 snapshots:
 
-  '@aronia-cms/astro@0.1.0-preview.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))':
+  '@aronia-cms/astro@0.1.0-preview.4(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))':
     dependencies:
-      '@aronia-cms/client': 0.1.0-preview.2
-      '@aronia-cms/preview': 0.1.0-preview.2
-      '@aronia-cms/richtext': 0.1.0-preview.2
+      '@aronia-cms/client': 0.1.0-preview.4
+      '@aronia-cms/preview': 0.1.0-preview.4
+      '@aronia-cms/richtext': 0.1.0-preview.4
       astro: 7.4.13(@types/node@26.6.11)(yaml@2.9.1)
 
-  '@aronia-cms/client@0.1.0-preview.2': {}
+  '@aronia-cms/client@0.1.0-preview.4': {}
 
-  '@aronia-cms/preview@0.1.0-preview.2':
+  '@aronia-cms/preview@0.1.0-preview.4':
     dependencies:
-      '@aronia-cms/client': 0.1.0-preview.2
+      '@aronia-cms/client': 0.1.0-preview.4
 
-  '@aronia-cms/richtext@0.1.0-preview.2': {}
+  '@aronia-cms/richtext@0.1.0-preview.4': {}
 
   '@astrojs/astro2tsx@0.1.6':
     dependencies:

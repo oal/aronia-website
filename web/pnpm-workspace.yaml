@@ -1,5 +1,5 @@
 minimumReleaseAgeExclude:
-  - '@aronia-cms/astro@0.1.0-preview.2'
-  - '@aronia-cms/client@0.1.0-preview.2'
-  - '@aronia-cms/preview@0.1.0-preview.2'
-  - '@aronia-cms/richtext@0.1.0-preview.2'
+  - '@aronia-cms/astro@0.1.0-preview.4'
+  - '@aronia-cms/client@0.1.0-preview.4'
+  - '@aronia-cms/preview@0.1.0-preview.4'
+  - '@aronia-cms/richtext@0.1.0-preview.4'
