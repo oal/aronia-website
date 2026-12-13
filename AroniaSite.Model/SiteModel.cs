@@ -216,7 +216,7 @@ public sealed record FeatureGroup
     public IReadOnlyList<Feature> Features { get; init; } = [];
 }
 
-/// <summary>One feature: a name and a line about it.</summary>
+/// <summary>One feature: a name and a line about it, and optionally where to read more.</summary>
 public sealed record Feature
 {
     [MaxLength(40), Display("Name")]
@@ -224,6 +224,9 @@ public sealed record Feature
 
     [MaxLength(160), Display("Text")]
     public required string Text { get; init; }
+
+    [Display("Link to", Description = "Where to read more, such as the guide on it. The name becomes the link.")]
+    public Link? Target { get; init; }
 }
 
 /// <summary>How to start: a heading, a line, the commands to run, a status line and buttons.</summary>

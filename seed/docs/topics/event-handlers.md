@@ -60,7 +60,7 @@ Keep handlers fast. A handler running longer than 5 seconds logs a warning, and 
 
 ## Failure handling and parked events
 
-When a handler throws on an event, Aronia retries it with exponential backoff while pausing that handler so events stay strictly ordered. After exhausting its attempts (5 by default), the event is **parked** and the handler continues processing newer events. Inspect and retry parked events from the CLI:
+When a handler throws on an event, Aronia retries it with exponential backoff while pausing that handler so events stay strictly ordered. After exhausting its attempts (5 by default), the event is **parked** and the handler continues processing newer events. Inspect and retry parked events from the [CLI](aronia:$cli):
 
 ```sh
 dotnet aronia handlers ls                          # list handlers, cursor lag, and failures
@@ -72,7 +72,7 @@ If a handler must never skip an event, set `OnFailure = HandlerFailureMode.Block
 
 ## Writing content from handlers and jobs
 
-Handlers and jobs modify content strictly through the operation catalog via `context.ExecuteAsync(…)`, authenticated as `system:{name}`. That system actor is read-only by default until you grant it additional permissions in `Aronia:Access:Grants`, and all core validation rules apply. Handlers automatically ignore events emitted by their own writes, preventing accidental infinite loops.
+Handlers and jobs modify content strictly through the [operation catalog](aronia:$apis) via `context.ExecuteAsync(…)`, authenticated as `system:{name}`. That system actor is read-only by default until you grant it additional permissions in `Aronia:Access:Grants`, and all core validation rules apply. Handlers automatically ignore events emitted by their own writes, preventing accidental infinite loops.
 
 ## Restoring production databases safely
 

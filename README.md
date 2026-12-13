@@ -50,4 +50,12 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 - `DESIGN.md` is the design system as built, `PRODUCT.md` the product facts the site may use (no invented customers
   or numbers; performance figures come from `docs/perf/v1.md` in the Aronia repo).
 
-Checks: `dotnet build AroniaSite.slnx` and `dotnet test AroniaSite.Tests`.
+- Internal links: in the docs' Markdown, link to a page by its plan key, `[Routes](aronia:$routes)`, never by its path.
+  The seed refuses an unknown key, and the link follows the page when it moves. Link fields (the buttons, the front
+  page's features) take `{ kind: internal, ref: { $key: … }, anchor: … }`. Section anchors can't be checked at seed time
+  (key links don't take `#` yet, and a heading's anchor is made from its text), so `scripts/check-links.py` crawls the
+  running site and checks every internal link and `#anchor`, and the links in the Markdown views: run it after
+  rewording a heading.
+
+Checks: `dotnet build AroniaSite.slnx`, `dotnet test AroniaSite.Tests`, and with the site running,
+`scripts/check-links.py [base URL, default http://localhost:5280]`.
