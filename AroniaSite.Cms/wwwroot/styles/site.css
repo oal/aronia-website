@@ -25,6 +25,8 @@
 html { scroll-behavior: smooth; scrollbar-color: #2e2a55 var(--night); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.55 var(--text); -webkit-font-smoothing: antialiased; }
+/* A word too long for its line (an environment variable, a URL) breaks instead of widening the page. */
+body { overflow-wrap: break-word; }
 ::selection { background: var(--wine); color: #fff; }
 :focus-visible { outline: 2px solid var(--peri); outline-offset: 3px; border-radius: 4px; }
 a { color: inherit; text-underline-offset: .22em; text-decoration-color: var(--rule); }
@@ -46,7 +48,7 @@ code { font-family: var(--mono); font-size: .86em; color: var(--peri); }
 ::view-transition-new(berry) { animation: none; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 
-.head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px var(--gutter); max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
+.head { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 18px var(--gutter); max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .wordmark { display: block; font: 680 30px/1 var(--text); letter-spacing: -0.035em; }
 .brand .wordmark { transform: translateY(-2px); }
@@ -221,7 +223,7 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
   .rq-cmds { margin: 14px -14px -14px; padding: 12px 14px; }
 }
 @media (max-width: 360px) { .iam { font-size: clamp(26px, 8vw, 32px); } }
-@media (max-width: 460px) { .head nav .pill { display: none; } }
+@media (max-width: 540px) { .head nav .pill { display: none; } }
 @media (max-width: 400px) { .head nav a.narrow { display: none; } }
 @media (max-width: 720px) {
   .head nav a.wide { display: none; }

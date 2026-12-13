@@ -54,8 +54,8 @@
         menu is null ? [] : [.. menu.Entry.Items.Select(item => item.Value).OfType<MenuItem>()];
 
     /// <summary>
-    /// Links to a place on a page (Product, Performance) give way first on narrow screens ("wide"); Docs and GitHub stay. On the
-    /// narrowest screens only the first two other links stay ("narrow" marks the rest).
+    /// Links to a place on a page give way first on narrow screens ("wide"); the main menu has none at the moment. On the
+    /// narrowest screens only the first two other links stay ("narrow" marks the rest: Docs and GitHub stay, Changelog goes).
     /// </summary>
     private static List<(MenuItem, string?)> WithClasses(List<MenuItem> items)
     {

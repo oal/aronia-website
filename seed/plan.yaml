@@ -574,9 +574,7 @@ steps:
     fields:
       key: main
       items:
-        - { type: menuItem, key: product, fields: { label: Product, link: { kind: internal, ref: { $key: home }, anchor: product } } }
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
-        - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: home }, anchor: numbers } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: internal, ref: { $key: changelog } } } }
 

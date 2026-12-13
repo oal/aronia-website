@@ -245,7 +245,7 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
   - **1000px:** the hero with a demo stacks too, gap 48px.
   - **720px:** on-page nav links (`.wide`) hide; points go to one column; the demo frame drops its padding, fill and shadow; the footer stacks.
   - **520px:** the changeset card tightens and drops the type column.
-  - **460px:** the header's Get started pill hides. **400px:** off-page links after the first two hide.
+  - **540px:** the header's Get started pill hides. **400px:** off-page links after the first two hide. If the header still doesn't fit (large system text), the nav wraps under the logo instead of widening the page.
   - **360px:** the picker type shrinks.
   - Demos respond to their own width with container queries (760px), not the viewport. The editor demo renders the admin at 1280 x 800 and scales it to the frame.
 
