@@ -19,6 +19,12 @@ public sealed partial record Person : IEntry
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
+### Singletons, taxonomies, and plain objects
+
+- **Singletons (`[Singleton]`):** Declare exactly one entry per site (such as `SiteSettings`, which cannot be deleted). Pass `Key` (`[Singleton(Key = "key")]`) for keyed singletons—one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (keyed singleton) and `Redirect` types from `Aronia.Navigation`.
+- **Taxonomies (`ITerm<T>`):** Implement `ITerm<Tag>` instead of `IEntry` on a tag or category type to gain an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
+- **Plain objects:** A regular C# record without `[Component]` (such as `SeoMeta` or `CallToAction`) embeds structured, non-polymorphic fields directly inside an entry or component without needing its own type key.
+
 ## Pages
 
 A **page** is an entry with a URL route. Page types implement `IPage<T>` and carry the `[Page]` attribute:
@@ -91,7 +97,7 @@ Every reference across every published version and draft is tracked in a **refer
 
 ## Assets
 
-An asset is an entry deriving from a built-in asset type: `Image`, `Video`, `Audio`, or `File`. Its binary file is stored as an immutable **blob** keyed by SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published.
+An asset is an entry deriving from a built-in asset type: `Image`, `Video`, `Audio`, or `File`. Its binary file is stored as an immutable **blob** keyed by SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
 ## Validation rules come from code
 
@@ -103,8 +109,14 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
-| `[Filterable]`, `[Sortable]` | Enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
-| `[Computed]` | A read-only property evaluated at publish time and stored alongside the entry. |
-| `[Display]` | Sets labels and help text in the admin UI without affecting storage. |
+| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
+| `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
+| `[Computed]` | A read-only get-only property evaluated at publish time and stored alongside the entry. |
+| `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
+| `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
+| `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
+| `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync). |
+| `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
+| `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **schema plan**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. Destructive steps (pruning a removed field or type with stored data) leave the host in `schemaPending`—reads keep working against the previous schema while writes pause—until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production).
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. Destructive steps (pruning a removed field or type with stored data) leave the host in `schemaPending`—reads keep working against the previous schema while writes pause—until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production).

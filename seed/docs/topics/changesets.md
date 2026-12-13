@@ -4,18 +4,31 @@ Every write in Aronia lands in a draft before going live. Aronia supports two dr
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It works just like a traditional CMS and fits quick, everyday updates.
 
+To keep editors from accidentally overwriting each other in the admin UI, opening an entry acquires a renewable **edit lease** (renewed every 30 seconds, expiring after 2 minutes). Leases are advisory by default—showing a warning and allowing one-click takeover—and can be made strictly blocking with `Aronia:Leases:Blocking: true`.
+
 ## Changesets
 
 Coordinated work belongs in a **changeset**: a bundle of edits spanning multiple entries that you preview together and publish atomically. Changesets fit product launches, site-wide renames, and translation passes.
 
 ```sh
-dotnet aronia cs new "Spring launch"
+dotnet aronia cs new "Spring launch" --use
 dotnet aronia set /features heading="Everything you need"
 dotnet aronia cs preview          # generate a link showing the site with this changeset applied
 dotnet aronia cs publish          # publish every change in one transaction
 ```
 
-Every command is listed in the [CLI reference](aronia:$cli). You can also schedule a changeset for a future timestamp. Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
+Every command is listed in the [CLI reference](aronia:$cli). You can also schedule a changeset for a future timestamp (`dotnet aronia cs schedule --at 2027-03-01T09:00:00Z`). Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
+
+### Changeset lifecycle
+
+A changeset moves through explicit states:
+
+- `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes).
+- `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced.
+- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `open`.
+- `scheduled` — Queued for automatic atomic publication at `publishAt`.
+- `publishing` → `published` (or `failed` if a scheduled publish could not run, preserving its drafts so an editor can fix and reschedule).
+- `abandoned` — Discarded via `dotnet aronia cs abandon`.
 
 ## Field-level patches
 
@@ -25,8 +38,14 @@ Drafts are stored as **field-level patches**, meaning publishing applies only th
 
 When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$front-ends), and choose to publish or abandon it.
 
-When publishing requires approval, the changeset enters review. By default, approval is required only in production and only when an agent client attempts to publish. A human editor can still publish an agent's changeset directly unless `Aronia:Approvals:AgentChangesets` is enabled. Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) using a passkey, and each approval is cryptographically bound to the exact content reviewed: any subsequent edit invalidates it.
+When publishing requires approval, the changeset enters review. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
+
+- `AgentChangesets: true` — Require approval for any changeset an agent wrote to, even when a human editor publishes it.
+- `FourEyes: true` — Require a second reviewer; anyone who wrote to the changeset (directly or through an agent) cannot approve it.
+- `Required: true`, `Sites`, `Types`, and `Clients` — Enforce approval globally or for specific sites, content types, or client kinds.
+
+Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) using a passkey step-up within `Aronia:Approvals:StepUpWindow` (10 minutes by default), and each approval is cryptographically bound to the exact `contentHash` reviewed: any subsequent edit invalidates it.
 
 ## Version history
 
-Every publish records a new, immutable version of each modified entry part. Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft. Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
+Every publish records a new, immutable version of each modified entry part. Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft (whole or per `--field`). Drafts also capture checkpoints as you edit (automatically every 10 minutes via `Aronia:History:AutosaveInterval`, plus on explicit saves, review requests, and discards), protecting work in progress from accidental overwrites.
