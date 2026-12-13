@@ -11,6 +11,9 @@
     <PackageVersion Include="Aronia.Razor" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Testing" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Aspire.Hosting" Version="$(AroniaVersion)" />
+    <!-- The start page's editor demo: the admin on a fake host, served at /admin-demo/
+         (unlisted on nuget.org: only this site uses it). -->
+    <PackageVersion Include="Aronia.Admin.Demo" Version="$(AroniaVersion)" />
     <!-- Highlights the docs' code blocks with the TextMate grammars Shiki uses, on Oniguruma (Onigwrap) as Shiki does. -->
     <PackageVersion Include="TextMateSharp" Version="2.0.5" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

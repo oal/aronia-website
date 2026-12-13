@@ -12,6 +12,7 @@
     <PackageReference Include="Aronia" />
     <PackageReference Include="Aronia.Media.NetVips" />
     <PackageReference Include="Aronia.Razor" />
+    <PackageReference Include="Aronia.Admin.Demo" />
     <PackageReference Include="TextMateSharp" />
   </ItemGroup>
   <ItemGroup>

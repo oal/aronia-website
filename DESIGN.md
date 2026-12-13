@@ -204,7 +204,7 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 
 **The Flat Night Rule.** No gradient, glow or coloured light on any section. Depth is the step from `night` to `night-2`, inset hairlines, and one long soft shadow under the objects that show the product.
 
-**The Demos in Admin Tokens Rule.** The editor demo is the Aronia admin's own build (`AroniaSite.Cms/wwwroot/admin-demo/`), so it brings its Enamel tokens (violet actions `#4a40b4`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's "Open preview" button is that violet); code is drawn in the code scheme above.
+**The Demos in Admin Tokens Rule.** The editor demo is the Aronia admin's own build (the `Aronia.Admin.Demo` package, at `/admin-demo/`), so it brings its Enamel tokens (violet actions `#4a40b4`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's "Open preview" button is that violet); code is drawn in the code scheme above.
 
 ## Typography
 

@@ -1,9 +1,9 @@
 /*
  * The three role demos the start page switches between: the admin (editor), a sample project (developer) and an MCP
- * session (agent). The editor demo is the real Aronia admin on a fake host (/admin-demo/, built from the Aronia repo by
- * scripts/update-admin-demo.sh) in an iframe, rendered at a desktop width and scaled to fit; it loads the first time it
- * is both chosen and on screen. The developer demo is interactive, drawn by devdemo.js. The agent demo is markup that
- * demos.css styles with the admin's own tokens. Content is synthetic demo content.
+ * session (agent). The editor demo is the real Aronia admin on a fake host (/admin-demo/, from the Aronia.Admin.Demo
+ * package) in an iframe, rendered at a desktop width and scaled to fit; it loads the first time it is both chosen and on
+ * screen. The developer demo is interactive, drawn by devdemo.js. The agent demo is markup that demos.css styles with
+ * the admin's own tokens. Content is synthetic demo content.
  *
  *   AroniaDemos.mount(container)          // renders all three into [data-demo="editor|developer|agent"] children
  *   AroniaDemos.play(container, role)     // restarts that demo's timeline (the editor's: loads it if on screen)
