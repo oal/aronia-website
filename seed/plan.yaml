@@ -202,7 +202,7 @@ steps:
     fields:
       slug: model-a-content-type
       heading: Model a content type
-      summary: "Define a blog post as a C# record and watch the schema and front-end types update automatically."
+      summary: "Define a blog post as a C# record and watch the schema update automatically."
       body: { $markdown: "@docs/tutorial/model-a-content-type.md" }
 
   - create: docPage
@@ -213,7 +213,7 @@ steps:
     fields:
       slug: render-it
       heading: Render it
-      summary: "Build a typed Astro template for the new content type."
+      summary: "Build a typed template for the new content type in TanStack Start, Astro or Razor."
       body: { $markdown: "@docs/tutorial/render-it.md" }
 
   - create: docPage

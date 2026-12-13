@@ -1,0 +1,20 @@
+@* A fenced code block in a guide: its language in the corner and its code highlighted (Highlighting/CodeHighlighter.cs). *@
+@inject CodeHighlighter Highlighter
+
+<div class="code-block">
+    @if (!string.IsNullOrEmpty(Language))
+    {
+        <span class="code-lang">@Language</span>
+    }
+    @((MarkupString)Highlighter.ToHtml(Code, Language))
+</div>
+
+@code {
+    /// <summary>The code, as plain text.</summary>
+    [Parameter, EditorRequired]
+    public string Code { get; set; } = "";
+
+    /// <summary>The fence's language, such as <c>csharp</c>; none is plain text.</summary>
+    [Parameter]
+    public string? Language { get; set; }
+}
