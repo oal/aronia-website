@@ -310,8 +310,9 @@
       else if (t.dataset.side) ui.side = t.dataset.side;
       else ACTIONS[t.dataset.act || t.dataset.fix]();
       draw();
-      // The pressed control was redrawn: keep keyboard focus on its replacement.
-      const next = again && el.querySelector(again);
+      // The pressed control was redrawn: keep keyboard focus on its replacement, or after a change or a fix (whose
+      // button is gone or disabled now), on the next thing to do: a fix, else the first change still open.
+      const next = (again && el.querySelector(again)) || el.querySelector('.dv-fix') || el.querySelector('.dv-act:not(:disabled)');
       if (next) next.focus({ preventScroll: true });
     });
     draw();
