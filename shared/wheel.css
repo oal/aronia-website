@@ -1,0 +1,24 @@
+/* Picker wheel mechanics shared by prototypes D-F. Colours come from each page: --wheel-on, --wheel-off, --wheel-focus. */
+.picker { position: relative; display: inline-flex; align-items: center; gap: .45em; }
+.steps { display: grid; gap: 2px; }
+.step { position: relative; display: grid; place-items: center; width: 30px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--wheel-off); cursor: pointer; transition: background .2s, color .2s; }
+.step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.step::after { content: ""; position: absolute; inset: -9px -8px -1px; }
+.step + .step::after { inset: -1px -8px -9px; }
+.step:hover { color: var(--wheel-on); }
+.step:focus-visible { outline: 2px solid var(--wheel-focus); outline-offset: 1px; }
+.wheel { position: relative; display: inline-grid; perspective: 600px; touch-action: pan-y; user-select: none; cursor: ns-resize; }
+.wheel [role="tab"] { grid-area: 1 / 1; justify-self: start; font: inherit; letter-spacing: inherit; color: var(--wheel-on); background: none; border: 0; padding: 0; margin: 0; white-space: nowrap; cursor: pointer; transform-origin: 0 50%;
+  --a: max(var(--o, 0), calc(var(--o, 0) * -1));
+  transform: translateY(calc(var(--o, 0) * 1.1em)) rotateX(calc(var(--o, 0) * -34deg)) scale(calc(1 - var(--a) * 0.34));
+  opacity: calc(1 - var(--a) * 0.42);
+  transition: transform .55s cubic-bezier(.16, 1, .3, 1), opacity .45s cubic-bezier(.16, 1, .3, 1), color .3s; }
+.wheel [role="tab"][aria-selected="false"] { color: var(--wheel-off); }
+.wheel [role="tab"][data-wrap] { transition: none; opacity: 0; }
+.wheel [role="tab"]:focus-visible { outline: 2px solid var(--wheel-focus); outline-offset: 6px; border-radius: 6px; }
+.role-copy { display: grid; margin: 0; }
+.role-copy [role="tabpanel"] { grid-area: 1 / 1; }
+.role-copy [role="tabpanel"][hidden], .demo-root > [data-demo][hidden] { display: block; visibility: hidden; }
+.demo-root { display: grid; }
+.demo-root > [data-demo] { grid-area: 1 / 1; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .wheel [role="tab"] { transition: none; } }

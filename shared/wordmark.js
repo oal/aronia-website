@@ -11,6 +11,10 @@
   function svg(cls) {
     return `<svg class="${cls || 'wordmark'}" viewBox="10 8 375 90" role="img" aria-label="aronia">${PATHS}</svg>`;
   }
-  window.AroniaWordmark = { svg };
-  document.querySelectorAll('[data-wordmark]').forEach((el) => { el.innerHTML = svg(el.dataset.wordmark || 'wordmark'); });
+  // The same name set in Figtree, the site's face (a trial, 2026-12-13).
+  function type(cls) { return `<span class="${cls || 'wordmark'} wordmark-type" role="img" aria-label="aronia">aronia</span>`; }
+  const q = new URLSearchParams(location.search).get('wm');
+  const face = q || document.documentElement.dataset.wordmarkFace || 'flare';
+  window.AroniaWordmark = { svg, type, face };
+  document.querySelectorAll('[data-wordmark]').forEach((el) => { el.innerHTML = (face === 'figtree' ? type : svg)(el.dataset.wordmark || 'wordmark'); });
 })();
