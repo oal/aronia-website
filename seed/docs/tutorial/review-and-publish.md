@@ -1,54 +1,54 @@
-The agent's change is waiting in a changeset. Read it, look at it on the site, and publish it, or throw it away.
+The agent's revision is now staged in its own changeset. You can inspect the diff, preview it on the site, and decide whether to publish or discard it.
 
-## Read the diff
+## Inspect the diff
 
-List the changesets under way (the agent's shows as an open `agent` changeset), then show what publishing it would change:
+List open changesets (the agent's appears as an open `agent` changeset), then view what publishing it would change:
 
 ```sh
 dotnet aronia cs ls
 dotnet aronia cs diff <changeset>
 ```
 
-`cs diff` shows every changed field of every entry, before and after. `cs ls --all` also lists the published and abandoned changesets.
+`cs diff` prints every modified field across every affected entry, before and after. Pass `--all` to `cs ls` if you also want to see published and abandoned changesets.
 
-## See it on the site
+## Preview it on the site
 
-A preview link opens the front end with the changeset applied over what is published. Nobody else sees it. The link opens the front page, so go to `/hello` from there.
+Generate a preview link to view the front end with the changeset overlaid on top of published content. Only someone with the link sees those changes. The link opens the home page, so navigate to `/hello` from there:
 
 ```sh
 dotnet aronia cs preview <changeset>
 ```
 
-The page reloads while you look if the agent keeps editing.
+If the agent makes further edits while you have the preview open, the page reloads automatically.
 
-## Publish it
+## Publish or discard
 
-Publish as yourself, not as the agent. If you run the command from inside an agent session, prefix it with `ARONIA_AGENT=0`:
+Publish as yourself rather than as the agent. If you run the command from inside an agent session, prefix it with `ARONIA_AGENT=0`:
 
 ```sh
 dotnet aronia cs publish <changeset>
 ```
 
-The first run doesn't publish. On a terminal it shows what it would publish and asks you to confirm. Run without a terminal (from a script, or by an agent), it stops instead and prints the same command with `--confirm <token>` to run. Either way, every change in the changeset goes live in one transaction, or none of it does.
+The first run does not publish immediately. In an interactive terminal, it summarizes what will go live and asks you to confirm. Outside a terminal (such as in a script or an agent session), it stops and prints the exact command to re-run with `--confirm <token>`. Either way, the entire changeset publishes in a single atomic transaction: all of it goes live together, or none of it does.
 
-To throw the changeset away instead:
+To discard the changeset instead:
 
 ```sh
 dotnet aronia cs abandon <changeset>
 ```
 
-## In production: approval
+## Approvals in production
 
-In production, an agent can't publish a changeset without a person's approval. That is the default rule: it applies only in production, and only when an agent client publishes. The agent asks for a review instead, and you get a link to the approval page:
+In production, an agent cannot publish a changeset without human approval. That default rule applies only in production and only when an agent client initiates the publish. Instead of publishing, the agent requests a review, which gives you a link to the approval page:
 
 ```sh
 dotnet aronia cs review <changeset>
 ```
 
-You approve on that page in the admin, with your passkey. An approval is bound to exactly what you reviewed: an edit after it drops the approval, and the changeset has to be approved again.
+You approve the changeset in the admin UI using your passkey. Each approval is bound to the exact content you reviewed: any subsequent edit invalidates the approval and requires a fresh sign-off.
 
-You can also publish the agent's changeset yourself, as above, without an approval: the rule is about who publishes, not who wrote the changes. To require an approval for every changeset an agent wrote to, whoever publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in the host's configuration.
+You can still publish an agent's changeset directly as yourself without going through an approval, because the default rule checks who publishes rather than who authored the edits. If you want every agent-authored changeset to require approval regardless of who publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in your host configuration.
 
 :::callout{tone=tip title="Where to go next"}
-[Drafts and changesets](aronia:$changesets) explains the model behind this part, and [The content model](aronia:$content-model) covers the rest of what you can declare in C#.
+Read [Drafts and changesets](aronia:$changesets) for the full publishing model, and [The content model](aronia:$content-model) to see everything you can express in C#.
 :::

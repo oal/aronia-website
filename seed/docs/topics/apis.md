@@ -1,23 +1,23 @@
-Aronia has two APIs, and they are separate on purpose.
+Aronia intentionally splits reading published content from authoring it across two distinct APIs.
 
 ## The Query API
 
-The **Query API** serves published content to websites: REST and read-only GraphQL, compiled by one query engine, cacheable and tagged for invalidation. No token is needed for published content. A preview token lets it read drafts too. See the [Query API reference](aronia:$query-api).
+The **Query API** delivers published content to websites and front ends. It exposes both REST and read-only GraphQL backed by a single query engine, with built-in cache headers and tag-based invalidation. Published content requires no authentication token; passing a preview token overlays drafts for preview sessions. See the [Query API reference](aronia:$query-api).
 
 ## The Authoring API
 
-The **Authoring API** is how tools change content: the CLI, MCP, the SDK and the admin. Every operation is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply` and so on), and the HTTP routes, CLI verbs, MCP tools and SDK methods are generated from it. A rule enforced once holds everywhere.
+The **Authoring API** powers every tool that creates or modifies content: the admin UI, the CLI, MCP, and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, CLI subcommands, MCP tools, and SDK methods are generated. Enforcing a rule once in the catalog enforces it everywhere.
 
-Operations describe themselves: their effect, scope, whether they're idempotent, and examples.
+Every operation is self-describing, advertising its effect, required scopes, idempotency guarantees, and usage examples:
 
 ```sh
-dotnet aronia ops                         # the catalog
-dotnet aronia ops entries.update          # one operation's input
+dotnet aronia ops                         # list the operation catalog
+dotnet aronia ops entries.update          # inspect one operation's input schema
 dotnet aronia op entries.update --input '{…}'
 ```
 
 ## Dry runs and confirmations
 
-Every write supports a **dry run**, which is the real run rolled back. Publishing and destructive operations need the confirm token a dry run returns, so what goes live is what you saw.
+Every write operation supports a **dry run**, executing the real operation inside a rolled-back transaction so you see exact results without side effects. Publishing and destructive operations require the confirmation token returned by that dry run, ensuring that what executes matches what you inspected.
 
-Errors are typed, with a `reason`, a `hint` and often a `fix` you can run.
+Errors are strongly typed and structured with a machine-readable `reason`, a descriptive `hint`, and often an actionable `fix` command.

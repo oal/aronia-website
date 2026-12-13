@@ -1,4 +1,4 @@
-A **plan** is the portable format for intended changes: seeding, imports, exports and test fixtures. It is YAML, and it applies as one changeset, so nothing goes live until the whole plan is validated and published.
+A **plan** is Aronia's portable YAML format for declaring intended content changes: seeding new environments, running imports, exporting content, and writing test fixtures. Plans apply as a single changeset, so nothing goes live until every step validates and publishes together.
 
 ```yaml
 version: 1
@@ -21,11 +21,11 @@ steps:
       body: { $markdown: "@texts/hello.md" }
 ```
 
-## Applying a plan again changes only what drifted
+## Idempotent re-application
 
-Ids are UUIDv5 of the namespace and the key, so applying a plan again finds every entry and changes only what drifted. A `$key` may name an entry a later step creates, and pages keep the order the plan creates them in (`after` and `before` place one among its siblings).
+Each step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key`. Re-applying a plan locates every existing entry and updates only the fields that drifted. A `$key` reference can point forward to an entry declared later in the file, and pages preserve the order in which the plan creates them (or use `after` and `before` to position a page among its siblings).
 
-Rich text can be Markdown inline, or a Markdown file next to the plan (`@texts/hello.md`). Components in rich text are directives:
+Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives:
 
 ```text
 :::callout{tone=tip title="Good to know"}
@@ -33,10 +33,10 @@ The text of the callout.
 :::
 ```
 
-## Exports
+## Exporting back to plans
 
-`aronia export` writes a plan from existing content, with uploaded files beside it, ready to apply in any environment.
+`aronia export` serializes existing content into a plan alongside any referenced media files, ready to apply in another environment.
 
-:::callout{tone=tip title="Edits flow back into the seed"}
-`aronia export --into seed/plan.yaml` writes what changed in the CMS back into a seed written with keys: rich text goes back into its Markdown files, new entries get keys, and steps for deleted entries go away. Applying the seed again then changes nothing.
+:::callout{tone=tip title="Syncing CMS edits back into your seed"}
+Run `aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op.
 :::

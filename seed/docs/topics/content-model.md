@@ -1,10 +1,10 @@
-Aronia uses a small set of words, and uses them strictly: **entry**, **page**, **variant**, **component**, **reference**. This guide explains what each one is, how they fit together, and the decisions behind them.
+Aronia relies on a small, strict vocabulary: **entry**, **page**, **variant**, **component**, and **reference**. This guide explains each concept, how they fit together, and the design decisions behind them.
 
 ## Entries
 
-An **entry** is a piece of content with one stable id. An entry made in the admin, the CLI or the API gets a UUIDv7; an entry a [plan](aronia:$plans) creates gets a UUIDv5 of the plan's namespace and the step's key, so applying the plan again finds it. The id never changes, and it is the same in every environment that received the entry through a plan or a sync. Paths and URLs are accepted wherever an operation takes an entry, but references store the id, so moving a page never breaks a link to it.
+An **entry** is a content item with one permanent ID. Entries created through the admin UI, CLI, or Authoring API receive a UUIDv7. Entries created by a [plan](aronia:$plans) receive a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry. That ID never changes and remains identical across every environment populated by a plan or sync. Operations accept paths and URLs as shorthand, but references always store the ID, so moving or renaming a page never breaks links pointing to it.
 
-An entry has exactly one **content type**, fixed when it is created. Content types are C# records:
+Every entry belongs to a single **content type**, fixed at creation time. Content types are declared as C# records:
 
 ```csharp
 [Entry("person"), Display("Person")]
@@ -17,46 +17,46 @@ public sealed partial record Person : IEntry
 }
 ```
 
-Deleting an entry unpublishes it and marks it deleted. Nothing moves anywhere, so restoring it needs no memory of where it was.
+Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
 ## Pages
 
-A **page** is an entry with a route. A page type implements `IPage<T>` and is declared with `[Page]`:
+A **page** is an entry with a URL route. Page types implement `IPage<T>` and carry the `[Page]` attribute:
 
-- Without a route pattern it is a **tree page**: its URL is its parent's path plus its own slug, and editors arrange it in the site's tree.
-- With a route pattern it is a **collection**, such as blog posts mounted under the blog page by year. See [Pages and routes](aronia:$routes).
+- Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree.
+- With a route pattern, a page belongs to a **collection**, such as blog posts mounted under a blog landing page by year. See [Pages and routes](aronia:$routes).
 
-`[ChildTypes<…>]` and `[ParentTypes<…>]` limit which pages may go where in the tree, and `[LeafPage]` says a page has no children. Without them, any page may be a child of any other.
+Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types can live in the tree, and `[LeafPage]` to forbid child pages. Without those attributes, any page type can nest under any other.
 
 ## Variants
 
-A content type's fields are either **localized**, with one value per locale, or **invariant**, with one value shared by every locale. `[Localized]` on the type makes its fields localized by default, and `[Invariant]` opts a field out.
+Every field on a content type is either **localized** (one value per locale) or **invariant** (one shared value across all locales). Adding `[Localized]` to a type makes its fields localized by default, and `[Invariant]` opts individual fields out.
 
-An entry has one **invariant part** and one **variant** per locale it has been written in. Each part has its own published version, its own shared draft and its own changeset drafts. So publishing the Norwegian variant of a page doesn't touch the English one, and a translator can't publish someone else's half-finished edit by accident.
+Internally, an entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part maintains its own published version, shared draft, and changeset drafts. Publishing the Norwegian variant of a page never touches the English one, and a translator cannot accidentally publish someone else's unfinished edit.
 
 ```sh
-dotnet aronia get /about --locale nb      # the Norwegian variant
+dotnet aronia get /about --locale nb      # read the Norwegian variant
 dotnet aronia locale add /about nb        # start a new variant
 ```
 
-An entry is **live** in a locale when its invariant part is published and, if the type has localized fields, its variant in that locale is published too. A variant can't go live before the invariant part, and the check runs when a publish is validated, so a scheduled changeset is refused when you schedule it rather than when it comes due.
+An entry is **live** in a locale when its invariant part is published and (if the type has localized fields) its variant in that locale is also published. A variant cannot go live before its invariant part. Aronia checks this at validation time, so a misconfigured scheduled changeset fails when you schedule it rather than at publish time.
 
-Each site declares a fallback chain per locale with `[Fallback]` on the site. Without one, a locale falls back to the site's default locale. Fallback is applied when content is read, and nothing is copied.
+Sites define locale fallback chains with `[Fallback]`. If no chain is specified, locales fall back to the site's default locale. Fallback is resolved at read time without duplicating data:
 
 ```csharp
 [Site("main", "en", "nb", "nb-NO"), Fallback("nb-NO", "nb", "en")]
 public sealed partial class MainSite : ISite;
 ```
 
-- **Entries returned by reference or listing** fall back: an author, a teaser or the site settings come from the first locale in the chain where they are live. The response says which locale it served.
-- **Pages don't, by default.** A page has a URL in a locale only when it is live there, so an untranslated page isn't served (`FallbackRouting.None`, a 404). `FallbackRouting.Redirect` redirects to the fallback locale's URL instead, and `FallbackRouting.Canonical` serves the fallback content with a canonical link to it. See [Pages and routes](aronia:$routes).
-- **Fields don't, by default.** With `FieldFallback = true` on the site, an empty optional localized field of a live variant shows the fallback locale's value.
+- **Referenced entries and listings** fall back automatically: an author, teaser, or site settings record resolves from the first locale in the chain where it is live, and the response reports which locale was served.
+- **Pages do not fall back by default.** A page gets a URL in a locale only when it is live there, so untranslated pages return 404 (`FallbackRouting.None`). Set `FallbackRouting.Redirect` to redirect to the fallback locale's URL, or `FallbackRouting.Canonical` to serve fallback content with a canonical link. See [Pages and routes](aronia:$routes).
+- **Fields do not fall back by default.** Setting `FieldFallback = true` on the site fills empty optional localized fields on a live variant from the fallback locale.
 
 ## Components
 
-Aronia has exactly two ways to build content out of other content: **components**, which are embedded in an entry, and **references**, which point to other entries.
+Aronia gives you two ways to compose content: **components**, which are embedded inside an entry, and **references**, which link to separate entries.
 
-A field of type `Component<T>` holds one component, and `Components<T>` holds an ordered list. `T` is a component type, or an interface that several component types implement:
+A `Component<T>` field holds a single embedded component, and `Components<T>` holds an ordered list. `T` can be a concrete component record or an interface implemented by multiple component types:
 
 ```csharp
 public interface ISection : IComponent;
@@ -71,40 +71,40 @@ public sealed partial record Hero : ISection
 }
 ```
 
-The generated TypeScript is a discriminated union on `type`, so a front end's `switch` over the sections is checked for every case.
+Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked.
 
-Every component has a **key**, a short id that stays the same across reorders and versions. Edits, diffs, plans and preview paths address components by key (`sections[k:hero].headline`), never by position, so two people reordering and editing a list at the same time don't overwrite each other.
+Each component instance carries a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, preventing conflicting overwrites when two people reorder and edit a list concurrently.
 
-A rich-text field can hold components too: `RichText<T>` allows the component types `T` names between its paragraphs. These docs use one for their callouts.
+Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
 :::callout{tone=note title="Shared components"}
-A standalone component type can also live as its own entry and be used from many pages, such as a banner edited in one place. `components.extract` and `components.inline` convert between the two.
+A standalone component can also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
 :::
 
 ## References
 
-`Ref<T>` points to one entry, and `Refs<T>` to an ordered list. `T` is a content type or an interface, and `Ref<IEntry>` accepts any entry. A `Link` is either a reference with an optional anchor, or an external URL, so menus and calls to action survive moves and renames.
+`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` may be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, ensuring navigation menus and CTAs survive page moves and slug changes.
 
-**Required means required in published content too.** A required reference can't point to an entry that isn't live. Aronia refuses to unpublish or delete an entry that published required references point to, unless the same publish changes those referrers as well. Optional references to an entry that isn't live come back as `null`, and their generated types say so.
+**Required references stay valid in published content.** A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
-Every reference, from every published version and every draft, is recorded in a **reference index** in the same transaction as the write. It answers "where is this used?", protects deletes and unpublishes, and decides which cached pages a publish purges.
+Every reference across every published version and draft is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
 
 ## Assets
 
-An asset is an entry whose content type derives from a built-in asset type: `Image`, `Video`, `Audio` or `File`. Its file is a **blob**, stored by its SHA-256 and never changed. Replacing the file makes a new version with a new blob. The file is typically invariant, while alt text and captions are localized. Assets are drafted and published like everything else, so an uploaded image isn't public until it is published.
+An asset is an entry deriving from a built-in asset type: `Image`, `Video`, `Audio`, or `File`. Its binary file is stored as an immutable **blob** keyed by SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published.
 
-## The rules come from the code
+## Validation rules come from code
 
-The attributes on a type are its rules, and the domain core enforces them on every surface: the admin, the Authoring API, the CLI and MCP.
+Attributes on your C# records define the validation rules, and the domain core enforces them identically across the admin UI, Authoring API, CLI, and MCP:
 
-| In C# | Means |
+| In C# | Behavior |
 |---|---|
-| `required` | Required when publishing. Drafts may be incomplete. |
+| `required` | Required to publish; drafts may remain incomplete. |
 | `string?`, `Ref<T>?` | Optional. |
-| `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Checked when publishing; a draft only warns. `[Format]` takes `TextFormats.Email`, `Url` or `Color`. |
-| `[Unique]` | No other live entry of the type in the same site and locale may have the same value. Checked when publishing. |
-| `[Filterable]`, `[Sortable]` | The Query API can filter and sort listings by it. |
-| `[Computed]` | A get-only property, evaluated when the entry is published and stored with it. |
-| `[Display]` | Labels and help text for the admin. They change no storage. |
+| `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
+| `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
+| `[Filterable]`, `[Sortable]` | Enables filtering and sorting by the field in the Query API. |
+| `[Computed]` | A read-only property evaluated at publish time and stored alongside the entry. |
+| `[Display]` | Sets labels and help text in the admin UI without affecting storage. |
 
-Building the model writes `aronia.schema.json`. The host compares it with the schema it last applied and applies the difference as a **schema plan**: additions apply on their own, and removals need confirmation.
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **schema plan**: additive changes apply automatically, while removals require explicit confirmation.

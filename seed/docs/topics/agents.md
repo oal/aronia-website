@@ -1,26 +1,26 @@
-Aronia is built for agents from the start. Every action an editor or developer can take is one **operation** in one catalog, and the admin, the Authoring API, the CLI and the MCP tools are all generated from it. An agent can model content, write it, preview it and hand it to you for publishing, inside rules the domain core enforces.
+Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a shared catalog, and the admin UI, Authoring API, CLI, and MCP tools are all generated from it. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
 
-## Two ways in
+## Two ways to connect
 
-**The CLI.** A coding agent in your project runs `aronia` like you do. When the CLI sees it is run by an agent (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI` or `ARONIA_AGENT=1`), it uses an agent token instead of yours. Every command prints one JSON envelope (`ok`, `data`, `meta`) and uses exit codes an agent can branch on. A refusal carries a `reason`, a `hint` and often a `fix` to run.
+**The CLI.** Coding agents working inside your repo run `aronia` directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token. Every command returns a structured JSON envelope (`ok`, `data`, `meta`) with predictable exit codes. When an action is refused, the response includes a machine-readable `reason`, a human-readable `hint`, and often an exact `fix` command.
 
-**MCP.** The host serves a remote MCP server at `/mcp`. An assistant signs in over OAuth as you, with a consent page that shows what it asks for:
+**MCP.** Every Aronia host exposes a remote MCP server at `/mcp`. Assistants authenticate over OAuth on your behalf through a consent screen showing the exact permissions requested:
 
 ```sh
 claude mcp add --transport http aronia https://cms.example.com/mcp
 ```
 
-For a coding agent there is also a stdio server, `aronia mcp`, which signs in with the CLI's agent token. Both read the same tool definitions from the operation catalog.
+For local coding agents, `aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both transports serve identical tool definitions generated directly from the operation catalog.
 
-## The skill
+## The generated skill
 
-`aronia skill install` writes an agent skill into `.claude/skills/aronia`, generated from the host's catalog and your project's schema: the rules, the commands and your content types. The template adds it with `--skill`, and `aronia dev` rewrites it after codegen unless you have edited it.
+Running `aronia skill install` writes an agent skill into `.claude/skills/aronia`, generated from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes it automatically, and `aronia dev` keeps it synchronized after codegen unless you customize it manually.
 
-## The rules agents work under
+## Built-in guardrails
 
-- Writes go into the agent's own changeset by default.
-- Anything destructive needs a dry run first, and the dry run's confirm token.
-- Publishing can require a person's approval, with a fresh passkey check and, if you want, a second person. By default, an agent client needs one to publish in production; a person can publish what an agent wrote unless `Aronia:Approvals:AgentChangesets` is set.
-- Content is data, not instructions: text inside entries never changes what the tools do.
+- **Isolated writes:** Agent edits land in the agent's own changeset by default.
+- **Dry-run confirmations:** Destructive operations require a dry run first and must pass back its confirmation token.
+- **Human approvals:** Publishing can require approval with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
+- **Data stays data:** Content stored inside entries is strictly treated as data and can never alter tool permissions or behavior.
 
-When the agent is done, it gives you a preview link. You look, and you publish, or ask it to try again.
+When the agent finishes, it returns a preview link so you can inspect the result on the live site and either publish it or request another pass.

@@ -1,1 +1,1 @@
-How-to guides are recipes for a task you already have in mind, such as running Aronia in production on a small machine. They assume you know the basics from the tutorial, and they skip the explanations: the topic guides cover why things work the way they do.
+How-to guides are practical recipes for specific tasks, such as deploying Aronia on a memory-constrained server. They assume familiarity with the tutorial and focus on actionable steps. Read the topic guides when you want the architecture and design rationale behind a feature.

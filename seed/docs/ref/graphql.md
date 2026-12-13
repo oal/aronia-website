@@ -1,4 +1,4 @@
-GraphQL is a second syntax for the Query API's engine, not a second engine. A GraphQL field compiles to the same plan a REST call makes, with the same visibility rules, limits and cache tags.
+GraphQL is an alternate query syntax on top of the Query API engine, not a separate runtime. Every GraphQL query compiles to the same execution plan as a REST request, honoring identical visibility rules, limits, and cache tags.
 
 ```graphql
 query Post($path: String!) {
@@ -8,18 +8,18 @@ query Post($path: String!) {
 }
 ```
 
-## The schema
+## Schema generation
 
-The model build writes the schema as `aronia.graphql`, next to the manifest. A type can name the plural its listing uses: `[Entry("person", Plural = "people")]`.
+Building your model project writes the GraphQL schema to `aronia.graphql` alongside `aronia.schema.json`. To customize a type's pluralized listing field name, pass `Plural` on the attribute: `[Entry("person", Plural = "people")]`.
 
 ## Trusted documents
 
-In production, GraphQL runs **trusted documents** only. `aronia codegen` extracts the documents your front end uses, your deploy registers them (`aronia graphql register`), and requests send a document's id over a cacheable GET:
+In production, the GraphQL endpoint accepts **trusted documents** only. `aronia codegen` extracts the query documents used by your front end, your deployment registers them via `aronia graphql register`, and runtime requests execute them by hash over cacheable HTTP GET:
 
 ```http
 GET /api/query/v1/graphql?id=<sha256>
 ```
 
-`aronia graphql ls` checks every registered document against the schema the host serves now, and shows one a schema change broke. Ad-hoc documents and introspection are on in development.
+Run `aronia graphql ls` to validate every registered document against the host's current schema and flag any queries broken by a model change. Ad-hoc queries and schema introspection remain enabled in development.
 
-GraphQL is read-only. Writes go through the Authoring API.
+GraphQL is strictly read-only. All content writes go through the Authoring API.
