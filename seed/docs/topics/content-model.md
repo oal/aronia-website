@@ -78,7 +78,7 @@ Each component instance carries a stable **key** (a short ID preserved across re
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
 :::callout{tone=note title="Shared components"}
-A standalone component can also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
+Mark a component type with `[Component("banner", Standalone = true)]` to let it also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
 :::
 
 ## References
@@ -107,4 +107,4 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[Computed]` | A read-only property evaluated at publish time and stored alongside the entry. |
 | `[Display]` | Sets labels and help text in the admin UI without affecting storage. |
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **schema plan**: additive changes apply automatically, while removals require explicit confirmation.
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **schema plan**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. Destructive steps (pruning a removed field or type with stored data) leave the host in `schemaPending`—reads keep working against the previous schema while writes pause—until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production).
