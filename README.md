@@ -40,7 +40,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   the CSS, the scripts (the berry logo in WebGL, the role demos and the picker, as classic scripts) and the brand
   assets, served fingerprinted through `MapStaticAssets`. `wwwroot/admin-demo/` is the editor demo, the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), built and copied by `scripts/update-admin-demo.sh
-  [path to the Aronia repo, default ../podots]`; commit what it copies.
+  [path to the Aronia repo, default ../aronia]`; commit what it copies.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
