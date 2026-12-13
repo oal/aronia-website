@@ -39,13 +39,15 @@ dotnet aronia cs abandon <changeset>
 
 ## In production: approval
 
-Outside development, an agent's changeset needs a person's approval before it publishes. The agent asks for a review, and you get a link to the approval page:
+In production, an agent can't publish a changeset without a person's approval. That is the default rule: it applies only in production, and only when an agent client publishes. The agent asks for a review instead, and you get a link to the approval page:
 
 ```sh
 dotnet aronia cs review <changeset>
 ```
 
 You approve on that page in the admin, with your passkey. An approval is bound to exactly what you reviewed: an edit after it drops the approval, and the changeset has to be approved again.
+
+You can also publish the agent's changeset yourself, as above, without an approval: the rule is about who publishes, not who wrote the changes. To require an approval for every changeset an agent wrote to, whoever publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in the host's configuration.
 
 :::callout{tone=tip title="Where to go next"}
 [Drafts and changesets](aronia:$changesets) explains the model behind this part, and [The content model](aronia:$content-model) covers the rest of what you can declare in C#.

@@ -21,4 +21,18 @@ Routes come from published state only. Old paths become redirects automatically,
 
 ## Locales
 
-Locales follow the site's URL strategy, declared on the site: one locale without a prefix, every path prefixed (`/en/news/hello`), or every locale but the default prefixed (`/news/hello` and `/nb/nyheter/hei`).
+Locales follow the site's URL strategy, declared on the site with `UrlStrategy`:
+
+| `UrlStrategy` | Paths |
+|---|---|
+| `SingleLocale` | One locale, no prefix: `/news/hello`. |
+| `LocalePrefix` | Every path starts with its locale: `/en/news/hello` and `/nb/nyheter/hei`. |
+| `LocalePrefixExceptDefault` | Every locale but the default (the first one) has a prefix: `/news/hello` and `/nb/nyheter/hei`. |
+| `Default` | `SingleLocale` for a site with one locale, `LocalePrefix` otherwise. |
+
+```csharp
+[Site("main", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault)]
+public sealed partial class MainSite : ISite;
+```
+
+A page has a URL in a locale only when it is live there. `FallbackRouting` on the site decides what an untranslated page's path does instead: nothing (`None`, the default: a 404), a redirect to the fallback locale's URL (`Redirect`), or the fallback content with a canonical link (`Canonical`). Host names come from configuration, never from code.

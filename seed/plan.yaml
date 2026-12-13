@@ -138,7 +138,7 @@ steps:
           fields:
             title: First steps
             text: New to Aronia? Build a small site from an empty folder.
-            links: [ { $key: tutorial }, { $key: create-a-project }, { $key: model-a-content-type }, { $key: render-it } ]
+            links: [ { $key: tutorial }, { $key: create-a-project }, { $key: model-a-content-type }, { $key: render-it }, { $key: let-an-agent-draft }, { $key: review-and-publish } ]
         - key: model
           fields:
             title: The content model
@@ -158,12 +158,12 @@ steps:
           fields:
             title: Front ends
             text: Rendering content, previews and caching.
-            links: [ { $key: front-ends }, { $key: query-api }, { $key: graphql } ]
+            links: [ { $key: front-ends }, { $key: graphql } ]
         - key: apis
           fields:
             title: The APIs
             text: What a website reads, and what tools write.
-            links: [ { $key: apis }, { $key: query-api }, { $key: cli } ]
+            links: [ { $key: apis }, { $key: query-api } ]
 
   - create: docPage
     key: tutorial
@@ -384,6 +384,17 @@ steps:
       slug: changelog
       heading: Changelog
       intro: What changed in each release of Aronia, newest first, and how to upgrade.
+
+  - create: release
+    key: release-0-1-0-preview-3
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-3
+      version: 0.1.0-preview.3
+      releasedOn: 2026-12-12
+      summary: "Invitation and recovery links without an email sender, and the first administrator's passkey without SMTP."
+      body: { $markdown: "@changelog/0.1.0-preview.3.md" }
 
   - create: release
     key: release-0-1-0-preview-2

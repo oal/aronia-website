@@ -1,4 +1,4 @@
-Any server-rendering framework works with Aronia. The framework-free packages (`@aronia-cms/client`, `@aronia-cms/richtext` and `@aronia-cms/preview`) run anywhere, and Astro and TanStack Start have adapters with preview, revalidation and templates wired in.
+Any server-rendering framework works with Aronia. The framework-free packages (`@aronia-cms/client`, `@aronia-cms/richtext` and `@aronia-cms/preview`) run anywhere. `@aronia-cms/react` adds React components for rich text, images, templates and preview. Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`, which re-exports `@aronia-cms/react`) have adapters with preview, revalidation and templates wired in.
 
 ## Typed end to end
 
@@ -13,9 +13,21 @@ Any server-rendering framework works with Aronia. The framework-free packages (`
 export const onRequest = aroniaMiddleware(cms);
 ```
 
-The middleware serves the preview routes and the signed revalidate endpoint, keeps a page cache indexed by cache tag, and puts a request-bound client in `Astro.locals.aronia`. Reads through that client set the page's `Cache-Tag` and `Cache-Control` headers.
+The middleware serves the preview routes and puts a request-bound client in `Astro.locals.aronia`. Reads through that client set the page's `Cache-Tag` and `Cache-Control` headers.
 
-The components are `RichText`, `Image`, `SeoHead` and `AroniaPreview`. `RichText` renders embedded components with your own Astro components, and the map must cover every component type the field allows. Its `nodes` option overrides top-level blocks, which is how these docs highlight code blocks.
+The page cache and the signed revalidate endpoint (`/__aronia/revalidate`) exist only when a revalidate secret is configured: `ARONIA_REVALIDATE_SECRET`, or the middleware's `revalidateSecret` option. Without one, the endpoint answers 404 and nothing is cached in the front end, since nothing would tell it what changed. Pass `cache: null` to keep the endpoint but leave caching to a CDN.
+
+The components are `RichText`, `Image`, `SeoHead`, `AroniaPreview` and `PageTemplate`, imported one file at a time (`@aronia-cms/astro/RichText.astro`). `PageTemplate` renders the template your `defineTemplates` registry has for the page's type, so the catch-all page needs no `switch`. `RichText` renders embedded components with your own Astro components, and the map must cover every component type the field allows. Its `nodes` option overrides top-level blocks, which is how these docs highlight code blocks.
+
+For a static build, `@aronia-cms/astro/loader` is a content layer loader. The first build reads every page; later builds read only the change feed since the last one.
+
+```ts
+// src/content.config.ts
+import { defineCollection } from "astro:content";
+import { aroniaLoader } from "@aronia-cms/astro/loader";
+
+export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
+```
 
 ## Preview
 

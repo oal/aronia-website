@@ -2,7 +2,7 @@ Aronia uses a small set of words, and uses them strictly: **entry**, **page**, *
 
 ## Entries
 
-An **entry** is a piece of content with one stable id, a UUIDv7. The id never changes, and it is the same in every environment that received the entry through a plan or a sync. Paths and URLs are accepted wherever an operation takes an entry, but references store the id, so moving a page never breaks a link to it.
+An **entry** is a piece of content with one stable id. An entry made in the admin, the CLI or the API gets a UUIDv7; an entry a [plan](aronia:$plans) creates gets a UUIDv5 of the plan's namespace and the step's key, so applying the plan again finds it. The id never changes, and it is the same in every environment that received the entry through a plan or a sync. Paths and URLs are accepted wherever an operation takes an entry, but references store the id, so moving a page never breaks a link to it.
 
 An entry has exactly one **content type**, fixed when it is created. Content types are C# records:
 
@@ -41,7 +41,16 @@ dotnet aronia locale add /about nb        # start a new variant
 
 An entry is **live** in a locale when its invariant part is published and, if the type has localized fields, its variant in that locale is published too. A variant can't go live before the invariant part, and the check runs when a publish is validated, so a scheduled changeset is refused when you schedule it rather than when it comes due.
 
-Each site declares a fallback chain per locale (`nb-NO → nb → en`). Fallback is applied when content is read, and nothing is copied.
+Each site declares a fallback chain per locale with `[Fallback]` on the site. Without one, a locale falls back to the site's default locale. Fallback is applied when content is read, and nothing is copied.
+
+```csharp
+[Site("main", "en", "nb", "nb-NO"), Fallback("nb-NO", "nb", "en")]
+public sealed partial class MainSite : ISite;
+```
+
+- **Entries returned by reference or listing** fall back: an author, a teaser or the site settings come from the first locale in the chain where they are live. The response says which locale it served.
+- **Pages don't, by default.** A page has a URL in a locale only when it is live there, so an untranslated page isn't served (`FallbackRouting.None`, a 404). `FallbackRouting.Redirect` redirects to the fallback locale's URL instead, and `FallbackRouting.Canonical` serves the fallback content with a canonical link to it. See [Pages and routes](aronia:$routes).
+- **Fields don't, by default.** With `FieldFallback = true` on the site, an empty optional localized field of a live variant shows the fallback locale's value.
 
 ## Components
 
@@ -92,8 +101,8 @@ The attributes on a type are its rules, and the domain core enforces them on eve
 |---|---|
 | `required` | Required when publishing. Drafts may be incomplete. |
 | `string?`, `Ref<T>?` | Optional. |
-| `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]` | Checked when publishing; a draft only warns. |
-| `[Unique]` | No other entry of the type may have the same value. |
+| `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Checked when publishing; a draft only warns. `[Format]` takes `TextFormats.Email`, `Url` or `Color`. |
+| `[Unique]` | No other live entry of the type in the same site and locale may have the same value. Checked when publishing. |
 | `[Filterable]`, `[Sortable]` | The Query API can filter and sort listings by it. |
 | `[Computed]` | A get-only property, evaluated when the entry is published and stored with it. |
 | `[Display]` | Labels and help text for the admin. They change no storage. |

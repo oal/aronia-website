@@ -20,7 +20,7 @@ For a coding agent there is also a stdio server, `aronia mcp`, which signs in wi
 
 - Writes go into the agent's own changeset by default.
 - Anything destructive needs a dry run first, and the dry run's confirm token.
-- Publishing can require a person's approval, with a fresh passkey check and, if you want, a second person.
+- Publishing can require a person's approval, with a fresh passkey check and, if you want, a second person. By default, an agent client needs one to publish in production; a person can publish what an agent wrote unless `Aronia:Approvals:AgentChangesets` is set.
 - Content is data, not instructions: text inside entries never changes what the tools do.
 
 When the agent is done, it gives you a preview link. You look, and you publish, or ask it to try again.
