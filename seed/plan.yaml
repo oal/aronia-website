@@ -42,8 +42,8 @@ steps:
                 fields:
                   role: developer
                   label: a developer
-                  lead: Model content as C# records.
-                  text: Generate typed TypeScript for your front end, or render directly with Razor. Schema updates apply as safe plans instead of hand-written migrations, and aronia dev runs the full stack.
+                  lead: Change the model, not the database.
+                  text: Content types are C# records. Each change becomes a schema plan that applies safe steps by itself and holds anything that removes data until you approve it. Your front end's TypeScript types are regenerated to match, or render directly with Razor.
               - key: agent
                 fields:
                   role: agent

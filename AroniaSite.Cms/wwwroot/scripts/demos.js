@@ -1,9 +1,9 @@
 /*
- * The three role demos the start page switches between: the admin (editor), the model and CLI (developer) and an MCP
+ * The three role demos the start page switches between: the admin (editor), a sample project (developer) and an MCP
  * session (agent). The editor demo is the real Aronia admin on a fake host (/admin-demo/, built from the Aronia repo by
  * scripts/update-admin-demo.sh) in an iframe, rendered at a desktop width and scaled to fit; it loads the first time it
- * is both chosen and on screen. The other two are markup that demos.css styles with the admin's own tokens. Content is
- * synthetic demo content.
+ * is both chosen and on screen. The developer demo is interactive, drawn by devdemo.js. The agent demo is markup that
+ * demos.css styles with the admin's own tokens. Content is synthetic demo content.
  *
  *   AroniaDemos.mount(container)          // renders all three into [data-demo="editor|developer|agent"] children
  *   AroniaDemos.play(container, role)     // restarts that demo's timeline (the editor's: loads it if on screen)
@@ -15,64 +15,6 @@
     file: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>'
   };
   const icon = (n, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-
-  const developer = `
-  <div class="dev">
-    <section class="win code">
-      <header class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="tab on">${icon('file')}Article.cs</span><span class="tab">Author.cs</span></header>
-<pre><code>[<span class="c-t">Page</span>(<span class="c-s">"article"</span>), <span class="c-t">Localized</span>]
-<span class="c-k">public sealed partial record</span> <span class="c-t">Article</span> : <span class="c-t">IPage</span>&lt;<span class="c-t">Article</span>&gt;
-{
-    <span class="c-k">public static</span> <span class="c-t">RoutePattern</span>&lt;<span class="c-t">Article</span>&gt; Route { <span class="c-k">get</span>; } =
-        <span class="c-t">RoutePattern</span>.For&lt;<span class="c-t">Article</span>&gt;()
-        .MountedAt&lt;<span class="c-t">SiteSettings</span>&gt;(s =&gt; s.Journal)
-        .Segment(a =&gt; a.PublishedOn, <span class="c-s">"yyyy"</span>)
-        .Slug();
-
-    [<span class="c-t">Title</span>, <span class="c-t">MaxLength</span>(<span class="c-n">120</span>)]
-    <span class="c-k">public required string</span> Heading { <span class="c-k">get</span>; <span class="c-k">init</span>; }
-
-    [<span class="c-t">MaxLength</span>(<span class="c-n">300</span>), <span class="c-t">MultiLine</span>]
-    <span class="c-k">public string</span>? Summary { <span class="c-k">get</span>; <span class="c-k">init</span>; }
-
-    [<span class="c-t">Invariant</span>]
-    <span class="c-k">public required</span> <span class="c-t">DateOnly</span> PublishedOn { <span class="c-k">get</span>; <span class="c-k">init</span>; }
-
-    <span class="c-k">public</span> <span class="c-t">RichText</span>&lt;<span class="c-t">Quote</span>&gt; Body { <span class="c-k">get</span>; <span class="c-k">init</span>; }
-
-    [<span class="c-t">Invariant</span>]
-    <span class="c-k">public</span> <span class="c-t">Ref</span>&lt;<span class="c-t">Author</span>&gt;? Author { <span class="c-k">get</span>; <span class="c-k">init</span>; }
-<span class="new-line">
-    [<span class="c-t">Invariant</span>, <span class="c-t">MaxItems</span>(<span class="c-n">5</span>), <span class="c-t">Filterable</span>]
-    <span class="c-k">public</span> <span class="c-t">Refs</span>&lt;<span class="c-t">Tag</span>&gt; Tags { <span class="c-k">get</span>; <span class="c-k">init</span>; } = [];</span>
-}</code></pre>
-    </section>
-    <div class="dev-side">
-      <section class="win gen">
-        <header class="win-bar"><span class="tab on">${icon('file')}aronia.gen.ts</span><span class="gen-badge">generated</span></header>
-<pre><code><span class="c-k">export interface</span> <span class="c-t">ArticleFields</span> {
-  heading: <span class="c-t">string</span>;
-  publishedOn: <span class="c-t">string</span>;
-  summary: <span class="c-t">string</span> | <span class="c-k">null</span>;
-  body: <span class="c-t">RichText</span>&lt;<span class="c-t">Quote</span>&gt;;
-  author: <span class="c-t">RefStub</span>&lt;<span class="c-s">"author"</span>&gt; | <span class="c-k">null</span>;
-<span class="new-line">  tags: <span class="c-t">RefStub</span>&lt;<span class="c-s">"tag"</span>&gt;[];</span>
-}</code></pre>
-      </section>
-      <section class="win term">
-        <header class="win-bar">${icon('terminal')}<span class="tab on">aronia dev</span></header>
-<pre><code><span class="t-p">$</span> aronia dev
-<span class="t-ok">✓</span> postgres     127.0.0.1:55432
-<span class="t-ok">✓</span> host ready   http://localhost:5180 <span class="t-dim">0.58 s</span>
-<span class="t-ok">✓</span> seed applied <span class="t-dim">no changes</span>
-<span class="t-ok">✓</span> web          http://localhost:3000
-<span class="later"><span class="t-dim">  model changed: Article</span>
-<span class="t-ok">✓</span> schema plan  add field <b>tags</b>
-<span class="t-ok">✓</span> codegen      aronia.gen.ts
-<span class="t-ok">✓</span> web          reloaded <span class="t-dim">2 pages</span></span><span class="caret"></span></code></pre>
-      </section>
-    </div>
-  </div>`;
 
   const agent = `
   <div class="agt">
@@ -108,10 +50,9 @@
     </section>
   </div>`;
 
-  // The developer and agent demos are pictures of the product for people who can see it; assistive tech gets one
-  // sentence instead. The editor demo is the product itself, an iframe with its own title.
+  // The agent demo is a picture of the product for people who can see it; assistive tech gets one sentence instead.
+  // The editor demo is the product itself, an iframe with its own title, and the developer demo is made of real controls.
   const labels = {
-    developer: 'A content type written as a C# record, the TypeScript interface generated from it, and aronia dev applying a new field.',
     agent: 'Claude working over MCP: it finds the article, creates a changeset of its own, drafts a Norwegian version, validates it and asks Ingrid to review. Beside it, the one operation behind every surface: the admin, the CLI, MCP and HTTP.'
   };
 
@@ -157,12 +98,18 @@
     };
     const ed = root.querySelector('[data-demo="editor"]');
     if (ed) mountEditor(ed);
-    set('developer', developer); set('agent', agent);
+    const dev = root.querySelector('[data-demo="developer"]');
+    if (dev && window.AroniaDevDemo) {
+      dev.setAttribute('role', 'group'); dev.setAttribute('aria-label', 'Developer demo: a sample project to explore and change');
+      AroniaDevDemo.mount(dev, icon);
+    }
+    set('agent', agent);
   }
   function play(root, role) {
     const el = root.querySelector(`[data-demo="${role}"]`);
     if (!el) return;
     if (role === 'editor') { loadEditor(); return; }
+    if (role === 'developer') return; // interactive: it keeps the visitor's changes
     el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
   }
   window.AroniaDemos = { mount, play, icon };

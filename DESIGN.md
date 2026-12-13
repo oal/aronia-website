@@ -298,7 +298,7 @@ The sentence "I am [an editor | a developer | an agent]" in picker type; the lea
 - **Motion:** options move `.55s` (opacity `.45s`) on the house ease; role copy enters with an 8px rise (`.5s`); a demo enters from the side the user moved toward (`.6s`, 32px, scale .99, 3px blur).
 
 ### Demo Frame
-The product, framed: `night-2` fill, 14px radius, 10px padding, the Seat shadow. Developer and agent demos are code windows (`code-*`) with a 38px bar, a `role="img"` and a one-sentence label; the editor demo is an iframe that loads only when chosen and near the viewport. A 13.5px `ink-3` credit below. At 720px the frame dissolves.
+The product, framed: `night-2` fill, 14px radius, 10px padding, the Seat shadow. The agent demo is code windows (`code-*`) with a 38px bar, a `role="img"` and a one-sentence label. The developer demo is made of the same code windows but works: a sample project to browse, with three changes to make (add, rename and remove a field) that run through the schema plan, the generated types and the page; everything it shows is how Aronia behaves, checked against its source. The editor demo is an iframe that loads only when chosen and near the viewport. A 13.5px `ink-3` credit below. At 720px the frame dissolves.
 
 ### Points
 The steps section: heading and an `ink-2` paragraph (max 28em) beside an ordered 2 x 2 grid; each point has a `rule` top border, 18px above, a 19px 700 title and 16px `ink-2` text. One column at 720px.
