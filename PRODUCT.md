@@ -9,7 +9,8 @@ web
 ## Stack
 
 A site running on Aronia itself (C# model, an Aronia host that renders it with `Aronia.Razor`; it began as
-`dotnet new aronia --frontend astro`), replacing `../podots-site`, whose model, seed and docs carry over. Hosting/deploy target: undecided.
+`dotnet new aronia --frontend astro`). Hosted at getaronia.com: one container plus Postgres (`docker-compose.yml`), deployed
+with Dokploy behind Cloudflare.
 
 ## Users
 
