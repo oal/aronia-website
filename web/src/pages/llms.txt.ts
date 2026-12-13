@@ -10,7 +10,8 @@ import { Linker, markdownResponse, originOf, outline } from "../lib/markdown";
 export const GET: APIRoute = async ({ locals, url }) => {
   const { client } = locals.aronia;
   const locale: Locale = "en";
-  const links = new Linker(await originOf(client, url));
+  const origin = await originOf(client, url);
+  const links = new Linker(origin.origin);
   const [home, docsIndex, changelog] = await Promise.all([
     client.resolve("/", { locale }).catch(() => null),
     client.entries("docsIndex", { locale, limit: 1 }),
@@ -20,7 +21,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const parts = ["# Aronia"];
   if (summary) parts.push(`> ${summary}`);
   parts.push(
-    "Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`). " +
+    "Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). " +
       `[llms-full.txt](${links.page("/llms-full.txt")}) has every docs page in one file.`,
   );
   const docs = docsIndex.items[0];
@@ -30,5 +31,5 @@ export const GET: APIRoute = async ({ locals, url }) => {
   }
   const log = changelog.items[0];
   if (log?.sys.url) parts.push(`## Optional\n\n- [${log.sys.title ?? "Changelog"}](${links.markdown(log.sys.url)}): every release, with its notes`);
-  return markdownResponse(`${parts.join("\n\n")}\n`, "text/plain; charset=utf-8");
+  return markdownResponse(`${parts.join("\n\n")}\n`, { contentType: "text/plain; charset=utf-8", cacheable: origin.known });
 };

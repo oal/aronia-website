@@ -8,6 +8,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const locale: Locale = "en";
   const docsIndex = (await client.entries("docsIndex", { locale, limit: 1 })).items[0];
   if (!docsIndex) return markdownNotFound();
-  const links = new Linker(await originOf(client, url));
-  return markdownResponse(await docsFullMarkdown(client, docsIndex.id, locale, links), "text/plain; charset=utf-8");
+  const origin = await originOf(client, url);
+  const links = new Linker(origin.origin);
+  return markdownResponse(await docsFullMarkdown(client, docsIndex.id, locale, links), { contentType: "text/plain; charset=utf-8", cacheable: origin.known });
 };

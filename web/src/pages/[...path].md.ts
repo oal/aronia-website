@@ -17,10 +17,11 @@ export const GET: APIRoute = async (context) => {
     const location = result.response.headers.get("Location");
     if (location === null) return result.response;
     const target = new URL(location, context.url);
-    const sameOrigin = target.origin === context.url.origin || location.startsWith("/");
-    const markdown = sameOrigin ? new URL(markdownPathOf(target.pathname) + target.search, target).href : target.href;
+    const sameOrigin = target.origin === context.url.origin || (location.startsWith("/") && !location.startsWith("//"));
+    const markdown = sameOrigin ? new URL(markdownPathOf(target.pathname) + target.search + target.hash, target).href : target.href;
     return new Response(null, { status: result.response.status, headers: { Location: markdown } });
   }
-  const links = new Linker(result.site?.origin ?? (await originOf(result.client, context.url)));
-  return markdownResponse(await pageMarkdown(result.client, result.page, links));
+  const origin = result.site?.origin ? { origin: result.site.origin, known: true } : await originOf(result.client, context.url);
+  const links = new Linker(origin.origin);
+  return markdownResponse(await pageMarkdown(result.client, result.page, links), { cacheable: origin.known });
 };

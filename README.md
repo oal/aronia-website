@@ -40,7 +40,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   admin on a fake host (`packages/admin/demo` in the Aronia repo), built and copied by `scripts/update-admin-demo.sh
   [path to the Aronia repo, default ../podots]`; commit what it copies.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
-  `/index.md`), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
+  `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `web/src/lib/markdown.ts` writes them from the same content as the HTML, through the request's client, so a publish
   purges them too.
 - `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was chosen). `DESIGN.md` is the

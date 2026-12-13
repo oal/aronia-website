@@ -33,15 +33,20 @@ export class Linker {
     return new URL(url, this.origin).href;
   }
 
-  /** A page's Markdown view, absolute (only for a site path; anything else is returned as it is). */
+  /** A page's Markdown view, absolute (only for a site path; anything else is returned as it is). Its anchor is dropped: the Markdown has no heading ids. */
   markdown(url: string): string {
     if (!url.startsWith("/") || url.startsWith("//")) return url;
     const parsed = new URL(url, this.origin);
-    return new URL(markdownPathOf(parsed.pathname) + parsed.search + parsed.hash, this.origin).href;
+    return new URL(markdownPathOf(parsed.pathname) + parsed.search, this.origin).href;
   }
 }
 
-const calloutLabel = { note: "Note", tip: "Tip", warning: "Warning" } as const;
+const calloutLabel: Record<string, string> = { note: "Note", tip: "Tip", warning: "Warning" };
+
+/** Text with the characters that would start Markdown emphasis, links or code escaped. */
+export function escapeInline(text: string): string {
+  return text.replace(/[\\`*_[\]]/g, "\\$&");
+}
 
 /** Rich text as Markdown: internal links to their pages' Markdown views, callouts as block quotes. */
 export function richTextMarkdown<C extends Callout = never>(value: RichText<C>, links: Linker): string {
@@ -49,7 +54,8 @@ export function richTextMarkdown<C extends Callout = never>(value: RichText<C>, 
     component: (node: ComponentNode<Callout>) => {
       if (node.attrs.componentType !== "callout") return "";
       const { tone, title, text } = node.attrs.fields;
-      const label = title ? `${calloutLabel[tone]}: ${title}` : calloutLabel[tone];
+      const toneLabel = calloutLabel[tone] ?? "Note";
+      const label = title ? `${toneLabel}: ${escapeInline(title)}` : toneLabel;
       const body = toMarkdown(withMarkdownLinks(text, links));
       return [`**${label}**`, body].filter((part) => part.length > 0).join("\n\n").split("\n").map((line) => (line.length > 0 ? `> ${line}` : ">")).join("\n");
     },
@@ -86,7 +92,7 @@ function withMarkdownLinks<C extends Callout>(value: RichText<C>, links: Linker)
 
 /** A link list item: `- [Title](url): summary`. */
 function item(title: string, url: string, summary: string | null | undefined): string {
-  return `- [${title.replace(/[[\]]/g, "\\$&")}](${url})${summary ? `: ${summary}` : ""}`;
+  return `- [${escapeInline(title)}](${url})${summary ? `: ${summary}` : ""}`;
 }
 
 function join(...parts: (string | null | undefined | false)[]): string {
@@ -99,8 +105,11 @@ export async function pageMarkdown(client: AroniaClient<Schema>, page: ResolvedP
   const source = `Source: ${links.page(page.entry.sys.url ?? "/")}`;
   const entry = page.entry;
   switch (entry.type) {
-    case "page":
-      return join(`# ${entry.fields.heading}`, entry.fields.summary, richTextMarkdown(entry.fields.body, links), source);
+    case "page": {
+      // A page's sections (the front page's hero, features, figures, …) are laid out for the eye and only on its HTML page.
+      const sections = entry.fields.sections.length > 0 && `This page's sections are on its HTML page. For the docs, start at [llms.txt](${links.page("/llms.txt")}).`;
+      return join(`# ${entry.fields.heading}`, entry.fields.summary, richTextMarkdown(entry.fields.body, links), sections, source);
+    }
     case "docPage": {
       const children = (await client.tree({ root: entry.id, depth: 1, locale, select: { heading: true, summary: true } })).root.children;
       const list = children
@@ -174,18 +183,27 @@ export async function docsFullMarkdown(client: AroniaClient<Schema>, docsIndexId
   return join(`# ${tree.sys.title ?? "Aronia docs"}`, ...sections);
 }
 
-/** The site's public origin (`cms.site()`), or the request's when the host can't say. */
-export async function originOf(client: AroniaClient<Schema>, url: URL): Promise<string> {
+/**
+ * The site's public origin (`cms.site()`), or the request's when the host can't say. `known` is false then: a response
+ * with links on the request's origin (behind a proxy, possibly an internal one) must not be cached.
+ */
+export async function originOf(client: AroniaClient<Schema>, url: URL): Promise<{ origin: string; known: boolean }> {
   try {
-    return (await client.site()).origin ?? url.origin;
+    const origin = (await client.site()).origin;
+    return origin === null ? { origin: url.origin, known: false } : { origin, known: true };
   } catch {
-    return url.origin;
+    return { origin: url.origin, known: false };
   }
 }
 
-/** A Markdown (or plain text) response. */
-export function markdownResponse(body: string, contentType = MARKDOWN_TYPE): Response {
-  return new Response(body, { headers: { "Content-Type": contentType, "X-Robots-Tag": "noindex" } });
+/**
+ * A Markdown (or plain text) response. Not `cacheable` (its links fell back on the request's origin), it is `no-store`,
+ * which the middleware keeps, so the page cache doesn't serve it until the next publish.
+ */
+export function markdownResponse(body: string, options: { contentType?: string; cacheable: boolean }): Response {
+  const headers: Record<string, string> = { "Content-Type": options.contentType ?? MARKDOWN_TYPE, "X-Robots-Tag": "noindex" };
+  if (!options.cacheable) headers["Cache-Control"] = "no-store";
+  return new Response(body, { headers });
 }
 
 /** A plain 404 for a Markdown view with no page behind it (not the HTML 404 page). */
