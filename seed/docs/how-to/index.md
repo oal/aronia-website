@@ -1,0 +1,1 @@
+How-to guides are recipes for a task you already have in mind, such as running Aronia in production on a small machine. They assume you know the basics from the tutorial, and they skip the explanations: the topic guides cover why things work the way they do.
