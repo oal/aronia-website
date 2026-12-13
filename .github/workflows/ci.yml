@@ -1,0 +1,71 @@
+# Build, test, and check the site's links: boot the host on a fresh Postgres, apply the seed, crawl it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # NuGet audit findings stay warnings, as in deploy/cms.Dockerfile, so a new advisory doesn't block a change.
+  BUILD_PROPS: -p:ContinuousIntegrationBuild=true -p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build AroniaSite.slnx $BUILD_PROPS
+      # Testcontainers starts Postgres on the runner's Docker.
+      - run: dotnet test AroniaSite.Tests --no-build
+
+  links:
+    name: Links
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aronia
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__aronia: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=aronia
+      # Act as a person, not as an agent, whatever the runner's environment says.
+      ARONIA_AGENT: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet tool restore
+      - run: dotnet build AroniaSite.Cms $BUILD_PROPS
+      - name: Start the host
+        run: |
+          nohup dotnet run --project AroniaSite.Cms --no-build --no-launch-profile --urls http://localhost:5280 > host.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:5280/api/query/v1/schema && exit 0
+            sleep 2
+          done
+          cat host.log
+          exit 1
+      # The seed refuses a key link to a key it doesn't know, so this checks the page links too.
+      - run: dotnet aronia seed -e http://localhost:5280 --text
+      - run: python3 scripts/check-links.py http://localhost:5280
+      - if: failure()
+        run: cat host.log
