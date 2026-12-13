@@ -113,7 +113,7 @@ steps:
             anchor: start
             text: The template gives you a model, a host, an Astro front end and seed content. You need the .NET 10 SDK, Node.js and Podman or Docker.
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.3" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.2" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
