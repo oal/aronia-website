@@ -1,4 +1,4 @@
-Aronia works both as an integrated .NET CMS and as a headless CMS. You can render pages directly inside your ASP.NET Core host with `Aronia.Razor` (no Node.js required), or run a separate headless front end in any server-rendering framework over the Query API.
+Aronia works both as an integrated .NET CMS and as a headless CMS. You can render pages directly inside your ASP.NET Core host with `Aronia.Razor` (no Node.js required), or run a separate headless front end in any server-rendering framework over the [Query API](aronia:$query-api).
 
 For JavaScript and TypeScript front ends, the framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere. `@aronia-cms/react` provides React components for rich text, images, templates, and preview, while dedicated adapters for Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`, re-exporting `@aronia-cms/react`) wire up preview, revalidation, and templates out of the box.
 
@@ -6,7 +6,7 @@ For JavaScript and TypeScript front ends, the framework-agnostic packages (`@aro
 
 With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-For JavaScript front ends, `aronia codegen` generates `aronia.gen.ts` directly from your C# model: an interface for every content type, discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
+For JavaScript front ends, [`aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
 
 ## Razor (in-process)
 
@@ -41,7 +41,7 @@ export const collections = { pages: defineCollection({ loader: aroniaLoader({ cl
 
 ## Live preview
 
-Opening a preview link sets a scoped preview token in a cookie. Every query made on that request overlays the token's draft target (a single changeset, a stack of changesets, or the shared draft) on top of published content:
+Opening a preview link sets a scoped preview token in a cookie. Every query made on that request overlays the token's draft target (a single [changeset](aronia:$changesets), a stack of changesets, or the shared draft) on top of published content:
 
 ```sh
 dotnet aronia cs preview

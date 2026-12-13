@@ -13,7 +13,7 @@ dotnet aronia cs diff <changeset>
 
 ## Preview it on the site
 
-Generate a preview link to view the front end with the changeset overlaid on top of published content. Only someone with the link sees those changes. The link opens the home page, so navigate to `/hello` from there:
+Generate a [preview link](aronia:$front-ends) to view the front end with the changeset overlaid on top of published content. Only someone with the link sees those changes. The link opens the home page, so navigate to `/hello` from there:
 
 ```sh
 dotnet aronia cs preview <changeset>

@@ -12,7 +12,17 @@
                 <ul>
                     @foreach (var feature in group.Features)
                     {
-                        <li><b>@feature.Name</b>@feature.Text</li>
+                        <li>
+                            @if (feature.Target is { } target)
+                            {
+                                <b><SiteLink Link="target">@feature.Name</SiteLink></b>
+                            }
+                            else
+                            {
+                                <b>@feature.Name</b>
+                            }
+                            @feature.Text
+                        </li>
                     }
                 </ul>
             </div>

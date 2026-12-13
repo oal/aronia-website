@@ -1,4 +1,4 @@
-A **plan** is Aronia's portable YAML format for declaring intended content changes: seeding new environments, running imports, exporting content, and writing test fixtures. Plans apply as a single changeset, so nothing goes live until every step validates and publishes together.
+A **plan** is Aronia's portable YAML format for declaring intended content changes: seeding new environments, running imports, exporting content, and writing test fixtures. Plans apply as a single [changeset](aronia:$changesets), so nothing goes live until every step validates and publishes together.
 
 ```yaml
 version: 1
@@ -35,7 +35,7 @@ The text of the callout.
 
 ## Exporting back to plans
 
-`aronia export` serializes existing content into a plan alongside any referenced media files, ready to apply in another environment.
+[`aronia export`](aronia:$cli) serializes existing content into a plan alongside any referenced media files, ready to apply in another environment.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
 Run `aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op.

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:ef6f616095c51f164a44d784baaca00bbf1fcff15bc8c472721f4b6025445fef",
+  "hash": "sha256:421a626c8d42e3a975980fa0ef4049c40a1441a8adf863f604588646f65db506",
   "sites": [
     {
       "id": "main",
@@ -1348,6 +1348,19 @@
           },
           "builtIn": false,
           "label": "Text"
+        },
+        {
+          "key": "target",
+          "kind": "link",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Link to",
+          "description": "Where to read more, such as the guide on it. The name becomes the link."
         }
       ]
     },

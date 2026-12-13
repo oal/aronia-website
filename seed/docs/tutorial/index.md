@@ -1,4 +1,4 @@
-This five-part tutorial builds a working site from an empty folder. You will scaffold a project from the template, define a content type in C#, render it in your front end, have a coding agent draft a revision, and review and publish that change yourself.
+This five-part tutorial builds a working site from an empty folder. You will [scaffold a project](aronia:$create-a-project) from the template, [define a content type](aronia:$model-a-content-type) in C#, [render it](aronia:$render-it) in your front end, [have a coding agent draft a revision](aronia:$let-an-agent-draft), and [review and publish](aronia:$review-and-publish) that change yourself.
 
 The tutorial covers all three front ends the template offers: TanStack Start (the default), Astro, and Razor, which the host renders itself. Where the steps differ, tabs let you pick yours, and your choice carries across every page.
 

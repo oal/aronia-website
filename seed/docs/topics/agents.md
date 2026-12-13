@@ -1,8 +1,8 @@
-Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a shared catalog, and the admin UI, Authoring API, CLI, and MCP tools are all generated from it. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
+Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis), and the admin UI, Authoring API, CLI, and MCP tools are all generated from it. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
 
 ## Two ways to connect
 
-**The CLI.** Coding agents working inside your repo run `aronia` directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token. Every command returns a structured JSON envelope (`ok`, `data`, `meta`) with predictable exit codes. When an action is refused, the response includes a machine-readable `reason`, a human-readable `hint`, and often an exact `fix` command.
+**The CLI.** Coding agents working inside your repo run [`aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token. Every command returns a structured JSON envelope (`ok`, `data`, `meta`) with predictable exit codes. When an action is refused, the response includes a machine-readable `reason`, a human-readable `hint`, and often an exact `fix` command.
 
 **MCP.** Every Aronia host exposes a remote MCP server at `/mcp`. Assistants authenticate over OAuth on your behalf through a consent screen showing the exact permissions requested:
 
@@ -18,9 +18,9 @@ Running `aronia skill install` writes an agent skill into `.claude/skills/aronia
 
 ## Built-in guardrails
 
-- **Isolated writes:** Agent edits land in the agent's own changeset by default.
-- **Dry-run confirmations:** Destructive operations require a dry run first and must pass back its confirmation token.
-- **Human approvals:** Publishing can require approval with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
+- **Isolated writes:** Agent edits land in the agent's own [changeset](aronia:$changesets) by default.
+- **Dry-run confirmations:** Destructive operations require a [dry run](aronia:$apis) first and must pass back its confirmation token.
+- **Human approvals:** Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
 - **Data stays data:** Content stored inside entries is strictly treated as data and can never alter tool permissions or behavior.
 
-When the agent finishes, it returns a preview link so you can inspect the result on the live site and either publish it or request another pass.
+When the agent finishes, it returns a [preview link](aronia:$front-ends) so you can inspect the result on the live site and either publish it or request another pass.

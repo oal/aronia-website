@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:ef6f616095c51f164a44d784baaca00bbf1fcff15bc8c472721f4b6025445fef). The model build writes it; don't edit it by hand.
+# manifest (sha256:421a626c8d42e3a975980fa0ef4049c40a1441a8adf863f604588646f65db506). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -303,6 +303,7 @@ type Feature {
   key: String
   name: String
   text: String
+  target: Link
 }
 
 "The plain object FeatureGroup."

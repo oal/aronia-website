@@ -1,8 +1,8 @@
-The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a preview token (`arp_…`) overlays a changeset or changeset stack on top of published content.
+The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a preview token (`arp_…`) overlays a [changeset](aronia:$changesets) or changeset stack on top of published content.
 
 ## Resolve a path
 
-Rendering a page takes a single call that resolves a URL path to either a page or a redirect:
+Rendering a page takes a single call that resolves a URL path to either a page or a [redirect](aronia:$routes):
 
 ```http
 GET /api/query/v1/sites/main/resolve?path=/blog
@@ -18,7 +18,7 @@ Collection listings support `where`, `sort`, and `select` parameters:
 GET /api/query/v1/sites/main/entries/post?sort=-publishedOn&limit=3&select=heading,summary,publishedOn,authors(name)
 ```
 
-- `where` filters on a type's `[Filterable]` fields and built-in system fields (`parent`, `ancestor`, `locale`, `publishedAt`, and other timestamps), supporting `and`, `or`, and `not` combinators.
+- `where` filters on a type's [`[Filterable]`](aronia:$content-model) fields and built-in system fields (`parent`, `ancestor`, `locale`, `publishedAt`, and other timestamps), supporting `and`, `or`, and `not` combinators.
 - `sort` orders by `[Sortable]` fields, using a leading `-` for descending order.
 - Each page returns up to 500 items, with `next` supplying the cursor for the next page.
 
@@ -36,4 +36,4 @@ GET /api/query/v1/sites/main/entries/post?sort=-publishedOn&limit=3&select=headi
 
 ## Caching
 
-Every response emits cache tags for the entries and queries it touched, so publishing purges only the pages affected by that change.
+Every response emits cache tags for the entries and queries it touched, so publishing purges only the pages affected by that change (see [Front ends](aronia:$front-ends)).

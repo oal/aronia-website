@@ -118,8 +118,8 @@ Every Aronia project has four main pieces:
 
 - **The model**: content types declared as C# records. Building the project writes `aronia.schema.json` alongside them.
 - **The host**: an ASP.NET Core app calling `AddAronia(...)` and `MapAronia()`.
-- **The front end**: any server-rendering framework, or in-process Razor. The template ships with TanStack Start, Astro, and Razor options.
-- **The seed**: a plan file defining the initial content for a fresh database.
+- **The front end**: any server-rendering framework, or in-process Razor (see [Front ends](aronia:$front-ends)). The template ships with TanStack Start, Astro, and Razor options.
+- **The seed**: a [plan](aronia:$plans) file defining the initial content for a fresh database.
 
 :::callout{tone=tip title="Commit the generated files"}
 The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json` and, with a headless front end, the generated `web/src/aronia.gen.ts`. CI checks fail if those files fall out of date.
@@ -130,4 +130,4 @@ The template does not initialize a Git repository, so run `git init` first. Comm
 - **The CLI reports that it signed in again.** A stored token from an earlier project on the same port was detected. On a local development host, the CLI replaces it automatically, so no action is needed.
 - **A port is already in use.** Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
 
-Next, you will add a custom content type to the model.
+Next, you will [add a custom content type](aronia:$model-a-content-type) to the model.

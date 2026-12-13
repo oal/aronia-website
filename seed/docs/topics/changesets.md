@@ -15,7 +15,7 @@ dotnet aronia cs preview          # generate a link showing the site with this c
 dotnet aronia cs publish          # publish every change in one transaction
 ```
 
-You can also schedule a changeset for a future timestamp. Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
+Every command is listed in the [CLI reference](aronia:$cli). You can also schedule a changeset for a future timestamp. Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
 
 ## Field-level patches
 
@@ -23,9 +23,9 @@ Drafts are stored as **field-level patches**, meaning publishing applies only th
 
 ## Isolated changesets for agents
 
-When an AI agent writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a live preview, and choose to publish or abandon it.
+When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$front-ends), and choose to publish or abandon it.
 
-When publishing requires approval, the changeset enters review. By default, approval is required only in production and only when an agent client attempts to publish. A human editor can still publish an agent's changeset directly unless `Aronia:Approvals:AgentChangesets` is enabled. Reviewers approve changesets on the admin approval page using a passkey, and each approval is cryptographically bound to the exact content reviewed: any subsequent edit invalidates it.
+When publishing requires approval, the changeset enters review. By default, approval is required only in production and only when an agent client attempts to publish. A human editor can still publish an agent's changeset directly unless `Aronia:Approvals:AgentChangesets` is enabled. Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) using a passkey, and each approval is cryptographically bound to the exact content reviewed: any subsequent edit invalidates it.
 
 ## Version history
 

@@ -1,5 +1,5 @@
 :::variant{for=tanstack}
-The TanStack Start front end uses a single catch-all route at `web/src/routes/$.tsx`. Its loader asks the Query API what lives at the requested URL, and the route renders the template registered for that content type:
+The TanStack Start front end uses a single catch-all route at `web/src/routes/$.tsx`. Its loader asks the [Query API](aronia:$query-api) what lives at the requested URL, and the route renders the template registered for that content type:
 
 ```tsx
 export const Route = createFileRoute("/$")({
@@ -19,7 +19,7 @@ function CatchAll() {
 :::
 
 :::variant{for=astro}
-The Astro front end uses a single catch-all route at `web/src/pages/[...path].astro`. It asks the Query API what lives at the requested URL and renders the template registered for that content type:
+The Astro front end uses a single catch-all route at `web/src/pages/[...path].astro`. It asks the [Query API](aronia:$query-api) what lives at the requested URL and renders the template registered for that content type:
 
 ```astro
 ---
@@ -146,11 +146,11 @@ Inside a template, `Entry` is your C# record itself: `Entry.PublishedOn` is a `D
 ## After a publish
 
 :::variant{for=headless}
-Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered.
+Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Front ends](aronia:$front-ends) covers caching and revalidation in depth.
 :::
 
 :::variant{for=razor}
 The host renders each page from the published content when it is requested, so a publish shows on the site at once. There is no separate front end to notify.
 :::
 
-Next, you will have a coding agent revise the post.
+Next, you will [have a coding agent revise the post](aronia:$let-an-agent-draft).
