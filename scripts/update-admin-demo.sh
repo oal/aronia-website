@@ -2,13 +2,13 @@
 # Rebuilds the start page's editor demo (the real Aronia admin on a fake host, packages/admin/demo in the Aronia repo)
 # and copies it into AroniaSite.Cms/wwwroot/admin-demo, which is committed. Usage:
 #
-#   scripts/update-admin-demo.sh [path to the Aronia repository, default ../podots]
+#   scripts/update-admin-demo.sh [path to the Aronia repository, default ../aronia]
 #
 # The Aronia repository needs `pnpm install` and its workspace packages built (`pnpm build` at its root) first.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-aronia="$(cd "${1:-$here/../podots}" && pwd)"
+aronia="$(cd "${1:-$here/../aronia}" && pwd)"
 target="$here/AroniaSite.Cms/wwwroot/admin-demo"
 
 if [[ ! -f "$aronia/packages/admin/demo/vite.config.ts" ]]; then

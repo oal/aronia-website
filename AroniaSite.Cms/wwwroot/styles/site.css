@@ -104,7 +104,7 @@ h1 span { color: var(--peri); }
 .rq-loc i { font-style: normal; }
 .rq-loc i::before { content: "·"; margin-right: 6px; color: #b0aecb; }
 .rq-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-.rq-preview { padding: 8px 14px; border-radius: 8px; background: #5a3fb0; color: #fff; font: 650 14.5px var(--text); }
+.rq-preview { padding: 8px 14px; border-radius: 8px; background: #4a40b4; color: #fff; font: 650 14.5px var(--text); }
 .rq-toggle { display: none; }
 .js .rq-toggle { display: inline; border: 0; background: none; padding: 6px 2px; color: #4c5fc4; font: 650 14.5px var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .rq-toggle:hover { color: var(--paper-ink); }
