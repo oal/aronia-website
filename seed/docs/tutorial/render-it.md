@@ -1,4 +1,4 @@
-The front end has one catch-all route, `web/src/pages/[...path].astro`. It asks the Query API what lives at the requested path, and renders the template for that entry's type. In short:
+The Astro front end uses a single catch-all route at `web/src/pages/[...path].astro`. It asks the Query API what lives at the requested URL and renders the template registered for that content type:
 
 ```astro
 ---
@@ -9,15 +9,15 @@ if (result.kind !== "page") return result.response;   // a redirect or a 404
 <PageTemplate templates={templates} page={result.page} />
 ```
 
-## A template per page type
+## Register a template per page type
 
-Templates are registered per type in `web/src/templates/index.ts`. Once you add a page type to the C# model, the registry is a type error until the new type has a template. See it for yourself:
+Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see it in action:
 
 ```sh
 cd web && npm run typecheck
 ```
 
-Then add the post to the registry:
+Now add `post` to the registry:
 
 ```ts
 import PostTemplate from "./PostTemplate.astro";
@@ -28,7 +28,7 @@ export const templates = defineTemplates<Schema>()({
 });
 ```
 
-Inside a template, `entry.fields` is typed from the model. A `DateOnly` arrives as an ISO date string, rich text as a typed document, and a reference as a stub with its title and URL. Save this as `web/src/templates/PostTemplate.astro`:
+Inside a template, `entry.fields` is fully typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Save the template at `web/src/templates/PostTemplate.astro`:
 
 ```astro
 ---
@@ -46,10 +46,10 @@ const { entry } = Astro.props;
 </article>
 ```
 
-Open `http://localhost:5181/hello` to see the post, and run `npm run typecheck` again: it passes.
+Open `http://localhost:5181/hello` to see your post rendered, then run `npm run typecheck` again. It passes cleanly.
 
-## Publishing refreshes the page
+## Tag-based cache invalidation
 
-Pages are cached by the cache tags of what they read. When something is published, the host posts a signed webhook to the front end, and only the pages that read what changed are rendered again.
+Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered.
 
-In the next part, an agent changes the post.
+Next, you will have a coding agent revise the post.

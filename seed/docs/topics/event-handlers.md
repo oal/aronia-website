@@ -1,8 +1,8 @@
-Your site's own code can react to what happens in Aronia: an article published, an entry deleted, a changeset scheduled. The rule to keep in mind: **a handler decides, a job does.**
+Your application code can react to lifecycle events in Aronia, such as an article being published, an entry being deleted, or a changeset being scheduled. Keep one principle in mind: **handlers decide, jobs do the work.**
 
 ## Event handlers
 
-An **event handler** runs on the worker after a change commits. It can't stop or alter the write that caused it: rules stay in the core. It declares the events it handles and, optionally, the sites, content types and locales it cares about:
+An **event handler** runs asynchronously on the background worker after a transaction commits. It cannot block or mutate the write that triggered it, because validation rules belong in the domain core. Each handler declares the event types it subscribes to and can optionally filter by site, content type, or locale:
 
 ```csharp
 public sealed class OnArticlePublished : IEventHandler
@@ -20,11 +20,11 @@ public sealed class OnArticlePublished : IEventHandler
 }
 ```
 
-Each handler keeps its own place in the event log, so a slow or broken handler holds back only itself. A new handler starts at the end of the log: it sees what happens from now on, not the past.
+Each handler tracks its own cursor in the event log, so a slow or failing handler never stalls any other handler. Newly registered handlers start at the tail of the log and process future events rather than replaying history.
 
 ## Jobs
 
-A **job** does the work: the HTTP call, the email, the image render. Jobs have retries, a timeout and a run record you can inspect. A job can take typed input:
+A **job** executes side effects such as outbound HTTP requests, emails, or external syncs. Jobs support retries, timeouts, inspectable run logs, and strongly typed input payloads:
 
 ```csharp
 public sealed record AnnounceInput(Guid Entry, IReadOnlyList<string> Paths);
@@ -43,7 +43,7 @@ public sealed class AnnounceArticle(HttpClient http) : IJob<AnnounceInput>
 }
 ```
 
-Register both in the host:
+Register both in your CMS host startup:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -52,30 +52,30 @@ builder.AddAronia(cms => cms
     .AddJob<AnnounceArticle, AnnounceInput>());
 ```
 
-## Why the split
+## Why separate handlers from jobs?
 
-When a handler queues a job, the job is queued in the same transaction that moves the handler past the event. If the process dies halfway, both roll back and the event is handled again, so the job is queued **exactly once**. Work done directly in the handler has no such guarantee: an HTTP call made there may happen twice.
+When a handler queues a job, the job insert commits in the exact same database transaction that advances the handler's event-log cursor. If the process crashes mid-flight, both roll back and the event replays cleanly, giving you **exactly-once job enqueueing**. Side effects performed directly inside a handler have no transactional guarantee: an HTTP call could easily fire twice.
 
-So keep handlers quick. A handler that runs longer than 5 seconds logs a warning, and one that reaches its timeout (30 seconds by default) fails with a message telling you to queue a job instead.
+Keep handlers fast. A handler running longer than 5 seconds logs a warning, and hitting the timeout (30 seconds by default) fails with a prompt to move the work into a job instead.
 
-## When a handler fails
+## Failure handling and parked events
 
-A failing event is retried with backoff while the handler waits, so events stay in order. After the last attempt (5 by default) the event is **parked** and the handler moves on. Parked events wait for you:
+When a handler throws on an event, Aronia retries it with exponential backoff while pausing that handler so events stay strictly ordered. After exhausting its attempts (5 by default), the event is **parked** and the handler continues processing newer events. Inspect and retry parked events from the CLI:
 
 ```sh
-dotnet aronia handlers ls                          # every handler, its lag and failures
-dotnet aronia handlers failures articles.announce  # what failed, and why
-dotnet aronia handlers replay articles.announce    # try the parked events again
+dotnet aronia handlers ls                          # list handlers, cursor lag, and failures
+dotnet aronia handlers failures articles.announce  # inspect failed events and error details
+dotnet aronia handlers replay articles.announce    # replay parked events
 ```
 
-A handler that must never skip an event sets `OnFailure = HandlerFailureMode.Block`: it retries until it succeeds or someone runs `aronia handlers skip`. `aronia doctor` reports parked events, and handlers you removed from code but whose place in the log remains.
+If a handler must never skip an event, set `OnFailure = HandlerFailureMode.Block`. It will retry until it succeeds or an operator explicitly skips it with `aronia handlers skip`. Running `aronia doctor` flags both parked events and orphaned handler cursors left behind after removing a handler from code.
 
-## Changing content
+## Writing content from handlers and jobs
 
-Handlers and jobs change content only through operations, like every other tool: `context.ExecuteAsync(…)` runs one as `system:{name}`. That actor may only read until you grant it more in `Aronia:Access:Grants`, and every rule applies to it. A handler skips the events its own writes cause, so a handler that edits on publish can't loop.
+Handlers and jobs modify content strictly through the operation catalog via `context.ExecuteAsync(…)`, authenticated as `system:{name}`. That system actor is read-only by default until you grant it additional permissions in `Aronia:Access:Grants`, and all core validation rules apply. Handlers automatically ignore events emitted by their own writes, preventing accidental infinite loops.
 
-## Copies of production
+## Restoring production databases safely
 
-A database restored from another environment doesn't run handlers (or webhooks, email and other outbound work) until you adopt it with `aronia env adopt`, so a staging copy never announces production's articles twice.
+A database restored into another environment suppresses event handlers, webhooks, emails, and other outbound work until you explicitly run `aronia env adopt`. That guarantees a staging copy of production never re-announces live articles.
 
-You can also queue a job by hand, with its input as JSON: `dotnet aronia jobs run articles.announce --input @input.json`.
+You can also trigger a job manually with JSON input: `dotnet aronia jobs run articles.announce --input @input.json`.

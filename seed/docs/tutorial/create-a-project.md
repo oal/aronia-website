@@ -1,8 +1,8 @@
-Aronia is a library you host in your own ASP.NET Core app, with Postgres as the only service it needs. The template gives you everything else: a content model, a host, a front end and some starter content.
+Aronia is a library you host inside your own ASP.NET Core app, with Postgres as its only external dependency. The project template wires up everything else: a content model, a host, a front end, and starter content.
 
 ## Install the template
 
-Install the template, then create a project. Pick the front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered by the host, without Node) or `none`. Add `--skill` if you work with a coding agent. This tutorial uses Astro, so it passes `--frontend astro`, and the skill:
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered directly by the host, with no Node.js required), or `none`. Add `--skill` if you work with a coding agent. This tutorial uses Astro and includes the agent skill:
 
 ```sh
 dotnet new install Aronia.Templates@0.1.0-preview.4
@@ -11,27 +11,27 @@ cd Example
 dotnet tool restore
 ```
 
-## Start it
+## Start the dev loop
 
-One command starts everything: Postgres in a container with a persistent volume, the host under `dotnet watch`, the seed, codegen in watch mode and the front end's dev server.
+One command brings up the full local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, starter content seeding, TypeScript codegen in watch mode, and the front-end dev server.
 
 ```sh
 dotnet aronia dev        # or: aspire run
 ```
 
-The host listens on `http://localhost:5180`, with the admin at `/admin`, and the front end on `http://localhost:5181`. Open the front end. The page you see comes from `seed/plan.yaml`.
+The host listens on `http://localhost:5180` (with the admin UI at `/admin`), and the front end runs on `http://localhost:5181`. Open the front end in your browser. The starter page you see is seeded from `seed/plan.yaml`.
 
 ## Check the setup
 
-Leave `aronia dev` running, and in another terminal check that everything is in place:
+Leave `aronia dev` running and open a second terminal to verify that everything is wired up:
 
 ```sh
 dotnet aronia doctor
 ```
 
-You don't need to sign in locally: on a development host, the CLI signs in as the local developer the first time you use it, with no password.
+You don't need to sign in locally. Against a development host, the CLI authenticates automatically as the local developer on first use, with no password required.
 
-## What you got
+## Project layout
 
 ```text
 Example.Model/      content types, aronia.schema.json, aronia.graphql
@@ -46,20 +46,20 @@ Example.slnx        the solution
 .claude/, .mcp.json the agent skill and the MCP server, for coding agents
 ```
 
-A project has four parts:
+Every Aronia project has four main pieces:
 
-- **The model**: content types as C# records. The build writes `aronia.schema.json` next to them.
-- **The host**: an ASP.NET Core app that calls `AddAronia(...)` and `MapAronia()`.
-- **The front end**: any server-rendering framework. The template ships Astro and TanStack Start.
-- **The seed**: a plan file with the content a fresh database starts with.
+- **The model**: content types declared as C# records. Building the project writes `aronia.schema.json` alongside them.
+- **The host**: an ASP.NET Core app calling `AddAronia(...)` and `MapAronia()`.
+- **The front end**: any server-rendering framework, or in-process Razor. The template ships with TanStack Start, Astro, and Razor options.
+- **The seed**: a plan file defining the initial content for a fresh database.
 
 :::callout{tone=tip title="Commit the generated files"}
-The template doesn't create a repository, so run `git init` first. Then commit all of it, including `aronia.schema.json` and the generated `web/src/aronia.gen.ts`: CI fails when they are stale.
+The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json` and the generated `web/src/aronia.gen.ts`. CI checks fail if those files fall out of date.
 :::
 
-## If something goes wrong
+## Troubleshooting
 
-- **The CLI says it signed in again.** A token from an earlier project on the same port was stored. The CLI replaces it on a local development host by itself, so there is nothing to do.
-- **A port is taken.** Create the project with other ports: `dotnet new aronia -n Example --frontend astro --cms-port 5190 --web-port 5191`. Postgres takes `--pg-port` on `dotnet aronia dev`.
+- **The CLI reports that it signed in again.** A stored token from an earlier project on the same port was detected. On a local development host, the CLI replaces it automatically, so no action is needed.
+- **A port is already in use.** Pass custom ports when creating the project: `dotnet new aronia -n Example --frontend astro --cms-port 5190 --web-port 5191`. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
 
-In the next part you add a content type of your own.
+Next, you will add a custom content type to the model.

@@ -1,37 +1,39 @@
-The Query API serves published content under `/api/query/v1`. No token is needed for published content; a preview token (`arp_…`) reads a stack of changesets over it.
+The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a preview token (`arp_…`) overlays a changeset or changeset stack on top of published content.
 
 ## Resolve a path
 
-A page render is one call: resolve a path to whatever lives there, a page or a redirect.
+Rendering a page takes a single call that resolves a URL path to either a page or a redirect:
 
 ```http
 GET /api/query/v1/sites/main/resolve?path=/blog
 ```
 
-The result is the entry, its route, and its breadcrumbs (the ancestors, root first). A redirect is returned, not followed: the front end owns the response.
+The response includes the resolved entry, its route metadata, and its breadcrumbs (ancestors ordered from root downward). Redirects are returned as data rather than followed via HTTP, leaving the front end in control of the response.
 
 ## Listings
 
-Lists are queries with `where`, `sort` and `select`:
+Collection listings support `where`, `sort`, and `select` parameters:
 
 ```http
 GET /api/query/v1/sites/main/entries/post?sort=-publishedOn&limit=3&select=heading,summary,publishedOn,authors(name)
 ```
 
-`where` takes a type's `[Filterable]` fields and the system fields (`parent`, `ancestor`, `locale`, `publishedAt` and the other timestamps), with `and`, `or` and `not`. `sort` takes `[Sortable]` fields, a leading `-` for descending. A page holds at most 500 items, and `next` is the cursor for the next one.
+- `where` filters on a type's `[Filterable]` fields and built-in system fields (`parent`, `ancestor`, `locale`, `publishedAt`, and other timestamps), supporting `and`, `or`, and `not` combinators.
+- `sort` orders by `[Sortable]` fields, using a leading `-` for descending order.
+- Each page returns up to 500 items, with `next` supplying the cursor for the next page.
 
-## Select
+## Field selection (`select`)
 
-`select` decides the shape: referenced entries are expanded where you name their fields, and image presets are requested inline (`hero:card`). Fields you don't name aren't sent.
+`select` controls the exact response shape. Referenced entries expand inline where you specify their nested fields, and image presets can be requested inline (`hero:card`). Unselected fields are omitted from the payload.
 
 ## Trees
 
-`GET /api/query/v1/sites/main/tree?root=<id>&depth=2` walks the page tree depth first, each page with its `depth` and `hasChildren`. The client's `cms.tree` pages through it and nests the result.
+`GET /api/query/v1/sites/main/tree?root=<id>&depth=2` traverses the page tree depth-first, annotating each page with `depth` and `hasChildren`. The JavaScript client's `cms.tree` pages through the response and assembles a nested tree structure.
 
-## Batch
+## Batching
 
-`batch` runs several queries in one round trip, and is cacheable over GET. It suits a layout that needs the menu, the settings and the page at once.
+`batch` executes multiple queries in a single round trip and remains cacheable over HTTP GET. Use it for layouts that need navigation menus, site settings, and the active page together.
 
 ## Caching
 
-Every response carries cache tags, and a publish purges exactly the pages that read what changed.
+Every response emits cache tags for the entries and queries it touched, so publishing purges only the pages affected by that change.

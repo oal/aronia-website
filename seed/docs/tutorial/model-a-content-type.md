@@ -1,4 +1,4 @@
-A content type is a `partial record` with an attribute that says what it is. A page has a route, and an entry doesn't. Add a blog post in a new file, `Example.Model/BlogPost.cs`:
+In Aronia, a content type is a C# `partial record` marked with an attribute. A **page** has a URL route; a plain **entry** does not. Create a new file at `Example.Model/BlogPost.cs` to define a blog post:
 
 ```csharp
 using Aronia;
@@ -18,29 +18,29 @@ public sealed partial record BlogPost : IPage<BlogPost>
 }
 ```
 
-## The rules come from the code
+## Rules live in code
 
-- `required` makes a field required when publishing. Drafts may be incomplete.
-- `string?` is optional.
-- `[Localized]` on the type gives every field one value per locale, and `[Invariant]` opts a field out.
-- `[Filterable]` and `[Sortable]` let the Query API filter and sort listings by the field.
-- References are typed: a `Refs<Person>` field can only point at people.
+- `required` enforces a value at publish time; drafts can stay incomplete while you work.
+- Nullable types like `string?` mark optional fields.
+- `[Localized]` gives every field a separate value per locale, while `[Invariant]` opts an individual field out.
+- `[Filterable]` and `[Sortable]` allow the Query API to filter and sort listings on that field.
+- References are strictly typed: a `Refs<Person>` field can only point to `Person` entries.
 
-## Build, and the schema follows
+## Save and let the schema update
 
-Save it. `aronia dev` rebuilds, and two files change: `aronia.schema.json` (the manifest) and `aronia.graphql`. The host restarts, sees the new manifest and applies the schema plan: steps that add things apply on their own, and steps that remove things need your confirmation. There is nothing to register.
+Save the file. `aronia dev` rebuilds the model project and updates two generated files: `aronia.schema.json` (the schema manifest) and `aronia.graphql`. The host restarts, compares the new manifest against the database, and applies the schema plan. Additive changes apply automatically, while removals ask for confirmation. There is nothing extra to register.
 
-The front end's types follow too: `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen`.
+Your front-end types update at the same time because `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen` manually.
 
-## Write a post
+## Create and publish a post
 
-Create a post under the front page from the CLI. It goes into your shared draft, so publish it too. Publishing asks you to confirm first (more on that in part 5):
+Create your first post under the home page using the CLI. New writes go into the shared draft, so publish it right after. Publishing prompts for confirmation first (more on that in part 5):
 
 ```sh
 dotnet aronia create post --parent / slug=hello heading="Hello" publishedOn=2026-12-10 body="The **first** post."
 dotnet aronia publish <id>
 ```
 
-`--parent /` places the post under the front page, so its URL is `/hello`. The `create` command prints the new entry's id, and rich text takes Markdown on the command line.
+Passing `--parent /` places the post under the home page, giving it the URL `/hello`. The `create` command prints the new entry's ID, and rich text fields accept Markdown directly on the command line.
 
-Until the new type has a template, `/hello` shows an error. In the next part you render it.
+Because the front end does not have a template for `post` yet, visiting `/hello` returns an error. Next, you will add the template to render it.

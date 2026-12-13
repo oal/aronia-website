@@ -1,6 +1,6 @@
 # aronia-website
 
-The website for [Aronia](https://github.com/oal/aronia), the agent-first headless CMS, running on Aronia itself: one
+The website for [Aronia](https://github.com/oal/aronia), the agent-first CMS for .NET and PostgreSQL, running on Aronia itself: one
 Aronia host that also renders the site with `Aronia.Razor`. It started from the published template (`Aronia.Templates`
 0.1.0-preview.1, with an Astro front end until 0.1.0-preview.4) and replaces `../podots-site`.
 

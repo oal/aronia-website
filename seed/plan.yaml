@@ -12,17 +12,17 @@ steps:
     locale: en
     fields:
       slug: home
-      heading: Aronia, content management with agents on the team
-      summary: Aronia is an open-source headless CMS for .NET and PostgreSQL, made for a web where AI agents help build and run sites, with your team deciding what goes live.
+      heading: Aronia — Content management built for people and agents
+      summary: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages directly in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
       sections:
         - type: hero
           key: hero
           fields:
-            headline: Content management, with agents on the team
-            text: Aronia is an open-source headless CMS for .NET and PostgreSQL, made for a web where AI agents help build and run sites. They model content, build pages, write, translate and tidy up, with the same tools and rules as your team, and you decide what goes live.
+            headline: Content management built for people and agents
+            text: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages in Razor or go headless with any front end, while AI agents model content, build pages, write, and translate under your team's rules. You decide what goes live.
             primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
-            secondaryAction: { label: See it for your role, target: { kind: internal, ref: { $key: home }, anchor: product } }
-            note: Works with Claude Code, Codex, Cursor and Gemini CLI, and with MCP clients.
+            secondaryAction: { label: Explore by role, target: { kind: internal, ref: { $key: home }, anchor: product } }
+            note: Works with Claude Code, Codex, Cursor, Gemini CLI, and any MCP client.
             demo: agentRequest
         - type: roleSwitcher
           key: roles
@@ -36,35 +36,35 @@ steps:
                 fields:
                   role: editor
                   label: an editor
-                  lead: Edit without worrying.
-                  text: Every keystroke is saved with its history, the real site is previewed beside the fields, related changes publish together, and an agent’s suggestions arrive as a change you approve.
+                  lead: Edit with confidence.
+                  text: Changes autosave with full history while you preview the real site side by side. Group related edits to publish together, and review agent drafts before anything goes live.
               - key: developer
                 fields:
                   role: developer
                   label: a developer
-                  lead: Content types are C# records.
-                  text: TypeScript types are generated for the front end, model changes apply as reviewed plans instead of hand-written migrations, and aronia dev runs the whole stack.
+                  lead: Model content as C# records.
+                  text: Generate typed TypeScript for your front end, or render directly with Razor. Schema updates apply as safe plans instead of hand-written migrations, and aronia dev runs the full stack.
               - key: agent
                 fields:
                   role: agent
                   label: an agent
-                  lead: You work through the same operations as people.
-                  text: Connect over MCP or the CLI, write into a changeset of your own, and dry-run anything destructive. A person reviews it and publishes.
+                  lead: Use the same operations as everyone else.
+                  text: Connect over MCP or the CLI, stage your edits in an isolated changeset, and dry-run destructive actions before running them. When you finish, hand off a preview link for review.
         - type: steps
           key: rules
           fields:
-            heading: Agents on the team, you in charge
+            heading: Built for agents, safe by design
             anchor: rules
-            text: Agents can model content, build pages, write, translate and tidy up. Four things in Aronia keep that work safe and visible.
+            text: Give agents real work across your schema and content. Four architectural guarantees keep every change visible, reversible, and under your control.
             items:
               - key: catalog
-                fields: { title: The same operations as your team, text: "Every action is one operation in one catalog. The admin, the HTTP API, the CLI and the MCP tools are all generated from it." }
+                fields: { title: One operation catalog, text: "Every action is defined once. The admin UI, HTTP API, CLI, and MCP tools are all generated from the same catalog." }
               - key: core
-                fields: { title: The same rules, text: "Permissions and validation live in the core, so an agent can only do what its role allows." }
+                fields: { title: Rules enforced in the core, text: "Permissions, schemas, and validation live in the domain core. An agent can never bypass what its role forbids." }
               - key: changeset
-                fields: { title: A changeset of its own, text: "Each agent works in a changeset, never directly on the live site, and you can see everything it changed." }
+                fields: { title: Isolated changesets, text: "Each agent stages work in its own changeset rather than touching live content, so you see the full diff and preview." }
               - key: review
-                fields: { title: You decide what goes live, text: "Someone on your team reviews and publishes. Approvals can ask for a fresh passkey check and a second person." }
+                fields: { title: Human approval to publish, text: "Your team reviews and publishes. Approvals can require a fresh passkey check and a second reviewer." }
         - type: figures
           key: numbers
           fields:
@@ -72,13 +72,13 @@ steps:
             anchor: numbers
             items:
               - key: resolve
-                fields: { value: "1.98", unit: ms, label: "to find the page for a URL without a cache, across 100 000 entries (p95)" }
+                fields: { value: "1.98", unit: ms, label: "Cache-miss route resolution across 100,000 entries (p95)" }
               - key: publish
-                fields: { value: "0.31", unit: s, label: "to publish 500 changes at once, all or nothing" }
+                fields: { value: "0.31", unit: s, label: "Atomic publish of a 500-change changeset" }
               - key: startup
-                fields: { value: "0.58", unit: s, label: "from start to serving, schema check included" }
+                fields: { value: "0.58", unit: s, label: "Cold startup to ready, including schema validation" }
             source:
-              $markdown: From the v1 quality bars, Postgres 18 on a Ryzen 9 9950X. [Method and full results](https://github.com/oal/aronia/blob/main/docs/perf/v1.md).
+              $markdown: Measured on PostgreSQL 18 (AMD Ryzen 9 9950X) for the v1 quality bars. [Method and full results](https://github.com/oal/aronia/blob/main/docs/perf/v1.md).
         - type: featureGroups
           key: features
           fields:
@@ -88,38 +88,38 @@ steps:
                 fields:
                   title: For editing
                   features:
-                    - { key: changesets, fields: { name: Changesets, text: "Group related changes, schedule them, and merge field by field" } }
-                    - { key: approvals, fields: { name: Review, text: "Approvals with an optional second reviewer" } }
-                    - { key: preview, fields: { name: Preview, text: "See the site as it will look after a changeset publishes" } }
-                    - { key: locales, fields: { name: Locales, text: "A variant per language and a side-by-side translation mode" } }
+                    - { key: changesets, fields: { name: Changesets, text: "Group related edits, schedule releases, and merge field by field" } }
+                    - { key: approvals, fields: { name: Review, text: "Bound approvals with passkeys and an optional second reviewer" } }
+                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing" } }
+                    - { key: locales, fields: { name: Locales, text: "Per-language variants with fallback chains and side-by-side translation" } }
               - key: building
                 fields:
                   title: For building
                   features:
-                    - { key: richtext, fields: { name: Rich text, text: "Components inside the text, Markdown in and out" } }
-                    - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text and vector search" } }
-                    - { key: frontends, fields: { name: Front ends, text: "Packages for React, TanStack Start and Astro" } }
-                    - { key: urls, fields: { name: Pages and URLs, text: "A page tree, with redirects made for every move" } }
+                    - { key: richtext, fields: { name: Rich text, text: "Embed typed components inline, with Markdown in and out" } }
+                    - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text search, and vector search" } }
+                    - { key: frontends, fields: { name: Front ends, text: "Render in-process with Razor, or go headless with React, TanStack Start, and Astro" } }
+                    - { key: urls, fields: { name: Pages and URLs, text: "Hierarchical page trees and mounted collections with automatic redirects" } }
               - key: running
                 fields:
                   title: For running
                   features:
-                    - { key: agents, fields: { name: Agents, text: "MCP, the CLI and a generated skill for coding agents" } }
-                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, OIDC providers and invitations" } }
-                    - { key: media, fields: { name: Media, text: "Focal points, AVIF and WebP, and where each file is used" } }
-                    - { key: operations, fields: { name: Operations, text: "Webhooks, jobs, environment sync, S3 and Azure storage" } }
+                    - { key: agents, fields: { name: Agents, text: "Remote and stdio MCP, an agent-aware CLI, and a generated skill" } }
+                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, OIDC providers, role mapping, and user invitations" } }
+                    - { key: media, fields: { name: Media, text: "Focal points, AVIF and WebP transforms, and usage tracking" } }
+                    - { key: operations, fields: { name: Operations, text: "Event handlers, webhooks, jobs, environment sync, and S3 or Azure storage" } }
         - type: getStarted
           key: start
           fields:
             heading: Start a project
             anchor: start
-            text: The template gives you a model, a host, an Astro front end and seed content. You need the .NET 10 SDK, Node.js and Podman or Docker.
+            text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
               - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.4" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
-            status: A preview release. Open source under MPL-2.0.
+            status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
 
@@ -134,7 +134,7 @@ steps:
     fields:
       slug: docs
       heading: Documentation
-      intro: "Aronia is the agent-first headless CMS for .NET and PostgreSQL. Start with the tutorial; come back to the topic guides to understand an idea, and to the reference to look one up."
+      intro: "Aronia is an agent-first CMS for .NET and PostgreSQL, supporting both in-process Razor sites and headless front ends. Start with the tutorial to build a site end to end, read topic guides to understand the design, and use the reference to look up commands and endpoints."
       groups:
         - key: first-steps
           fields:
@@ -144,33 +144,33 @@ steps:
         - key: model
           fields:
             title: The content model
-            text: Content types in C#, and how pages get their URLs.
+            text: Define content types in C#, map routes, and seed content with plans.
             links: [ { $key: content-model }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
-            text: How changes are drafted, reviewed and published.
+            text: Stage changes in drafts and changesets, preview them, and publish safely.
             links: [ { $key: changesets }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
-            text: Coding agents and assistants, working under the same rules as people.
+            text: Connect AI agents and assistants under the same rules as your team.
             links: [ { $key: agents }, { $key: let-an-agent-draft }, { $key: cli } ]
         - key: front-ends
           fields:
             title: Front ends
-            text: Rendering content, previews and caching.
+            text: Render in-process with Razor or go headless with JavaScript frameworks.
             links: [ { $key: front-ends }, { $key: graphql } ]
         - key: apis
           fields:
             title: The APIs
-            text: What a website reads, and what tools write.
+            text: Query published content on websites and drive authoring from tools.
             links: [ { $key: apis }, { $key: query-api } ]
         - key: running
           fields:
             title: Running Aronia
-            text: Hosting the CMS in production.
-            links: [ { $key: small-server } ]
+            text: Extend the host with event handlers and run lean in production.
+            links: [ { $key: event-handlers }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -180,7 +180,7 @@ steps:
     fields:
       slug: tutorial
       heading: Tutorial
-      summary: "Build a site with Aronia in five parts: a project, a content type, a template, an agent's draft and its review."
+      summary: "Build a site with Aronia in five parts: scaffold a project, model a content type, render it, let an agent draft an edit, and review and publish."
       body: { $markdown: "@docs/tutorial/index.md" }
 
   - create: docPage
@@ -191,7 +191,7 @@ steps:
     fields:
       slug: create-a-project
       heading: Create a project
-      summary: "Install the template, start the dev loop and see what the project holds."
+      summary: "Install the template, start the dev loop, and tour the generated solution."
       body: { $markdown: "@docs/tutorial/create-a-project.md" }
 
   - create: docPage
@@ -202,7 +202,7 @@ steps:
     fields:
       slug: model-a-content-type
       heading: Model a content type
-      summary: "Add a blog post as a C# record, and see the schema and the front end's types follow."
+      summary: "Define a blog post as a C# record and watch the schema and front-end types update automatically."
       body: { $markdown: "@docs/tutorial/model-a-content-type.md" }
 
   - create: docPage
@@ -213,7 +213,7 @@ steps:
     fields:
       slug: render-it
       heading: Render it
-      summary: "Give the new type a template in Astro, typed from the model."
+      summary: "Build a typed Astro template for the new content type."
       body: { $markdown: "@docs/tutorial/render-it.md" }
 
   - create: docPage
@@ -224,7 +224,7 @@ steps:
     fields:
       slug: let-an-agent-draft
       heading: Let an agent draft
-      summary: "Ask a coding agent for a change, and see it land in a changeset of its own."
+      summary: "Ask a coding agent to revise a post and see the edit land in an isolated changeset."
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
 
   - create: docPage
@@ -235,7 +235,7 @@ steps:
     fields:
       slug: review-and-publish
       heading: Review and publish
-      summary: "Read the agent's changes, preview them on the site, and publish them yourself."
+      summary: "Inspect the agent's diff, preview it on the site, and publish the changeset."
       body: { $markdown: "@docs/tutorial/review-and-publish.md" }
 
   - create: docPage
@@ -246,7 +246,7 @@ steps:
     fields:
       slug: how-to
       heading: How-to guides
-      summary: "Steps for a task you already have in mind."
+      summary: "Practical recipes for specific deployment and operations tasks."
       body: { $markdown: "@docs/how-to/index.md" }
 
   - create: docPage
@@ -257,7 +257,7 @@ steps:
     fields:
       slug: small-server
       heading: Run Aronia on a small server
-      summary: "The settings that let the host and Postgres run in a few hundred megabytes or less."
+      summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
@@ -268,7 +268,7 @@ steps:
     fields:
       slug: topics
       heading: Topic guides
-      summary: "How Aronia works and why: one idea per guide."
+      summary: "Deep dives into Aronia's core concepts and architecture."
       body: { $markdown: "@docs/topics/index.md" }
 
   - create: docPage
@@ -279,7 +279,7 @@ steps:
     fields:
       slug: content-model
       heading: The content model
-      summary: "Entries, pages, variants, components and references: what each one is and how they fit together."
+      summary: "Entries, pages, variants, components, and references: how Aronia models structured content."
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
@@ -290,7 +290,7 @@ steps:
     fields:
       slug: changesets
       heading: Drafts and changesets
-      summary: "The shared draft for everyday fixes, changesets for planned work, and how both publish."
+      summary: "Shared drafts for everyday edits, changesets for coordinated releases, and how both publish."
       body: { $markdown: "@docs/topics/changesets.md" }
 
   - create: docPage
@@ -301,7 +301,7 @@ steps:
     fields:
       slug: agents
       heading: Agents
-      summary: "The CLI, MCP and the skill, and the rules agents work under."
+      summary: "How agents connect via the CLI and MCP, and the core rules governing every write."
       body: { $markdown: "@docs/topics/agents.md" }
 
   - create: docPage
@@ -312,7 +312,7 @@ steps:
     fields:
       slug: plans
       heading: Plans
-      summary: "The portable format for seeding, imports and exports, applied as one changeset."
+      summary: "A portable YAML format for seeding, importing, and exporting content as a single changeset."
       body: { $markdown: "@docs/topics/plans.md" }
 
   - create: docPage
@@ -323,7 +323,7 @@ steps:
     fields:
       slug: routes
       heading: Pages and routes
-      summary: "Tree pages, collections mounted under a page, and the redirects every move makes."
+      summary: "Tree pages, mounted collections, locale URL strategies, and automatic redirects."
       body: { $markdown: "@docs/topics/routes.md" }
 
   - create: docPage
@@ -334,7 +334,7 @@ steps:
     fields:
       slug: front-ends
       heading: Front ends
-      summary: "Typed content, templates, preview and revalidation, with Astro as the example."
+      summary: "In-process Razor rendering, headless JavaScript adapters, typed content, live previews, and cache revalidation."
       body: { $markdown: "@docs/topics/front-ends.md" }
 
   - create: docPage
@@ -345,7 +345,7 @@ steps:
     fields:
       slug: apis
       heading: The two APIs
-      summary: "The Query API for websites, the Authoring API for tools, and the operation catalog behind it."
+      summary: "The Query API for reading published content, the Authoring API for tools, and the operation catalog behind it."
       body: { $markdown: "@docs/topics/apis.md" }
 
   - create: docPage
@@ -356,7 +356,7 @@ steps:
     fields:
       slug: event-handlers
       heading: Event handlers and jobs
-      summary: "Reacting to events in your own code: a handler decides, a job does."
+      summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
 
   - create: docPage
@@ -367,7 +367,7 @@ steps:
     fields:
       slug: ref
       heading: Reference
-      summary: "Every command, endpoint and option, described exactly."
+      summary: "Exact specifications for every command, endpoint, and option."
       body: { $markdown: "@docs/ref/index.md" }
 
   - create: docPage
@@ -378,7 +378,7 @@ steps:
     fields:
       slug: cli
       heading: CLI
-      summary: "Every aronia command and its options, generated from the CLI."
+      summary: "Every aronia command and option, generated directly from the CLI."
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
@@ -389,7 +389,7 @@ steps:
     fields:
       slug: query-api
       heading: Query API
-      summary: "Resolving paths, listings, select, trees and batches."
+      summary: "Path resolution, filtered listings, field selection, page trees, and batched queries."
       body: { $markdown: "@docs/ref/query-api.md" }
 
   - create: docPage
@@ -400,7 +400,7 @@ steps:
     fields:
       slug: graphql
       heading: GraphQL
-      summary: "The read-only GraphQL schema and trusted documents."
+      summary: "The read-only GraphQL schema, query compilation, and trusted documents."
       body: { $markdown: "@docs/ref/graphql.md" }
 
   # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
@@ -412,7 +412,7 @@ steps:
     fields:
       slug: changelog
       heading: Changelog
-      intro: What changed in each release of Aronia, newest first, and how to upgrade.
+      intro: Release notes and upgrade guides for every version of Aronia, newest first.
 
   - create: release
     key: release-0-1-0-preview-4
@@ -422,7 +422,7 @@ steps:
       slug: 0-1-0-preview-4
       version: 0.1.0-preview.4
       releasedOn: 2026-12-13
-      summary: "Event handlers and jobs with input, documents in webhooks, the admin's System section, site origins per environment, and the Razor front end."
+      summary: "Event handlers and typed jobs, webhook document payloads, the admin System section, per-environment site origins, and the Razor front end."
       body: { $markdown: "@changelog/0.1.0-preview.4.md" }
 
   - create: release
@@ -433,7 +433,7 @@ steps:
       slug: 0-1-0-preview-3
       version: 0.1.0-preview.3
       releasedOn: 2026-12-12
-      summary: "Invitation and recovery links without an email sender, and the first administrator's passkey without SMTP."
+      summary: "Shareable invitation and recovery links without an email provider, plus a CLI command to bootstrap the first administrator passkey."
       body: { $markdown: "@changelog/0.1.0-preview.3.md" }
 
   - create: release
@@ -444,7 +444,7 @@ steps:
       slug: 0-1-0-preview-2
       version: 0.1.0-preview.2
       releasedOn: 2026-12-10
-      summary: "New projects build again, editing on the page, and fixes from running the tutorial."
+      summary: "Restore fix for new projects, click-to-edit in the admin preview pane, and quality-of-life fixes from running the tutorial."
       body: { $markdown: "@changelog/0.1.0-preview.2.md" }
 
   - create: release
@@ -455,7 +455,7 @@ steps:
       slug: 0-1-0-preview-1
       version: 0.1.0-preview.1
       releasedOn: 2026-12-08
-      summary: "The first public preview: the NuGet and npm packages and the project template."
+      summary: "First public preview: NuGet packages, npm packages, and the dotnet project template."
       body: { $markdown: "@changelog/0.1.0-preview.1.md" }
 
   - create: siteSettings

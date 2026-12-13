@@ -1,1 +1,1 @@
-Topic guides explain how Aronia works and why it is shaped the way it is. They don't walk you through a task. Read one when you want to understand an idea well enough to make your own decisions with it.
+Topic guides explain how Aronia works and the design decisions behind it. Unlike the tutorial, they don't walk through a step-by-step build. Read them when you want a deep understanding of a concept so you can make informed choices in your own project.

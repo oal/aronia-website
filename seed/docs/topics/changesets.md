@@ -1,32 +1,32 @@
-Every write in Aronia lands in a draft, and drafts come in two kinds: the shared draft, and changesets.
+Every write in Aronia lands in a draft before going live. Aronia supports two drafting models: the **shared draft** and **changesets**.
 
 ## The shared draft
 
-Most edits go to the **shared draft**: one draft per entry part, shared by everyone, published when it's ready. That is how every mainstream CMS works, and it's right for everyday fixes.
+Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It works just like a traditional CMS and fits quick, everyday updates.
 
 ## Changesets
 
-Planned work goes into a **changeset** instead: a set of changes to many entries, previewed together and published atomically. A launch, a rename across the site, a translation pass.
+Coordinated work belongs in a **changeset**: a bundle of edits spanning multiple entries that you preview together and publish atomically. Changesets fit product launches, site-wide renames, and translation passes.
 
 ```sh
 dotnet aronia cs new "Spring launch"
 dotnet aronia set /features heading="Everything you need"
-dotnet aronia cs preview          # a link that shows the site with the changeset applied
-dotnet aronia cs publish          # every change goes live in one transaction
+dotnet aronia cs preview          # generate a link showing the site with this changeset applied
+dotnet aronia cs publish          # publish every change in one transaction
 ```
 
-A changeset can be scheduled to publish at a time. It is validated against the published state it will meet then, including earlier scheduled changesets, so a problem shows up when you schedule it, not when it comes due.
+You can also schedule a changeset for a future timestamp. Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
 
 ## Field-level patches
 
-Drafts are **field-level patches**, so publishing applies exactly the fields that changed. If someone published a different field of the same page in the meantime, both changes survive. If they changed the same field, publishing stops with a conflict marker for you to resolve: keep yours, take theirs, or write a new value.
+Drafts are stored as **field-level patches**, meaning publishing applies only the fields you actually modified. If a teammate publishes a change to a different field on the same page in the meantime, both edits merge cleanly. If both edits touch the same field, publishing pauses with a conflict marker so you can keep yours, accept theirs, or write a combined value.
 
-## Agents get their own changeset
+## Isolated changesets for agents
 
-When a coding agent or an assistant edits through the CLI or MCP, its writes land in a changeset of its own by default, never in the shared draft. You preview what it did and publish it, or throw it away.
+When an AI agent writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a live preview, and choose to publish or abandon it.
 
-Where publishing needs a person's approval, the changeset goes to review. By default that is only in production, and only when an agent client publishes: a person can still publish an agent's changeset without an approval, unless `Aronia:Approvals:AgentChangesets` is set. A person approves it on the approval page with a passkey, and the approval is bound to the changeset's content: any edit afterwards drops it.
+When publishing requires approval, the changeset enters review. By default, approval is required only in production and only when an agent client attempts to publish. A human editor can still publish an agent's changeset directly unless `Aronia:Approvals:AgentChangesets` is enabled. Reviewers approve changesets on the admin approval page using a passkey, and each approval is cryptographically bound to the exact content reviewed: any subsequent edit invalidates it.
 
-## History
+## Version history
 
-Every publish makes a new, immutable version of each part it changed. `aronia history <ref>` lists them, and `aronia restore-version` brings one back as a draft. Drafts also keep checkpoints while you edit, so an hour of work isn't lost to a bad paste.
+Every publish records a new, immutable version of each modified entry part. Run `aronia history <ref>` to inspect past versions, and `aronia restore-version` to bring an earlier version back as a draft. Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
