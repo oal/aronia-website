@@ -169,8 +169,8 @@ steps:
         - key: running
           fields:
             title: Running Aronia
-            text: Extend the host with event handlers and run lean in production.
-            links: [ { $key: event-handlers }, { $key: small-server } ]
+            text: Deploy to production, configure the host, extend it with event handlers, and run lean.
+            links: [ { $key: deploy }, { $key: configuration }, { $key: event-handlers }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -248,6 +248,17 @@ steps:
       heading: How-to guides
       summary: "Practical recipes for specific deployment and operations tasks."
       body: { $markdown: "@docs/how-to/index.md" }
+
+  - create: docPage
+    key: deploy
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: deploy
+      heading: Deploy Aronia to production
+      summary: "Configure origins, reverse proxies, blob storage, first-admin bootstrap, and health checks for production."
+      body: { $markdown: "@docs/how-to/deploy.md" }
 
   - create: docPage
     key: small-server
@@ -402,6 +413,17 @@ steps:
       heading: GraphQL
       summary: "The read-only GraphQL schema, query compilation, and trusted documents."
       body: { $markdown: "@docs/ref/graphql.md" }
+
+  - create: docPage
+    key: configuration
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: configuration
+      heading: Configuration
+      summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
+      body: { $markdown: "@docs/ref/configuration.md" }
 
   # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
   - create: changelogPage
