@@ -20,7 +20,7 @@ wiring AI agents into content work (CLI, MCP).
 
 ## Product Purpose
 
-Aronia is an open-source headless CMS where agents are first-class: everything an editor or developer can do is one
+Aronia is an open-source CMS where agents are first-class, supporting both in-process Razor rendering and headless front ends: everything an editor or developer can do is one
 operation in one catalog, reachable from the admin, the Authoring API, the CLI and MCP, with the same rules and
 permissions everywhere. Success for the site: a visitor understands within seconds that Aronia is a modern, agent-first
 CMS, sees what it is like for their role (editor, developer, agent), and goes to the docs or GitHub.
@@ -49,7 +49,7 @@ OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changese
 
 ## Capabilities and Constraints
 
-- Stack: ASP.NET Core (.NET 10) + Postgres 18; front end any JS framework; GraphQL read-only and REST Query API.
+- Stack: ASP.NET Core (.NET 10) + Postgres 18; in-process Razor (`Aronia.Razor`) or headless with any JS framework; GraphQL read-only and REST Query API.
 - Licence: MPL-2.0 (template content MIT-0). Repository: github.com/oal/aronia.
 - Packages: npm `@aronia-cms/*` and `aronia-cms`, NuGet `Aronia.*` (names decided; publication status: preview).
 - Localisation (e.g. en + nb), approvals, passkeys, OIDC providers, webhooks, S3/Azure blobs, vector search.

@@ -1,10 +1,20 @@
-Aronia works with any server-rendering front-end stack. For JavaScript and TypeScript sites, the framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere, `@aronia-cms/react` provides React components for rich text, images, templates, and preview, and dedicated adapters for Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`, re-exporting `@aronia-cms/react`) wire up preview, revalidation, and templates out of the box. For .NET teams that prefer to skip Node.js altogether, `Aronia.Razor` renders sites directly inside the CMS host using static Razor components typed against your C# model.
+Aronia works both as an integrated .NET CMS and as a headless CMS. You can render pages directly inside your ASP.NET Core host with `Aronia.Razor` (no Node.js required), or run a separate headless front end in any server-rendering framework over the Query API.
+
+For JavaScript and TypeScript front ends, the framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere. `@aronia-cms/react` provides React components for rich text, images, templates, and preview, while dedicated adapters for Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`, re-exporting `@aronia-cms/react`) wire up preview, revalidation, and templates out of the box.
 
 ## Typed end to end
 
-For JavaScript front ends, `aronia codegen` generates `aronia.gen.ts` directly from your C# model: an interface for every content type, discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating. With `Aronia.Razor`, your templates reference the C# model types directly with no codegen step needed.
+With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-## Astro example
+For JavaScript front ends, `aronia codegen` generates `aronia.gen.ts` directly from your C# model: an interface for every content type, discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
+
+## Razor (in-process)
+
+`Aronia.Razor` renders a site inside the CMS host using static Razor components typed against your C# model. Scaffold a project with `dotnet new aronia --frontend razor`, wire it up with `AddRazorSite<App>()`, and implement templates by inheriting `PageTemplate<T>` and `ComponentView<T>`.
+
+Razor sites support rich text, image presets, SEO head tags, sitemaps, `robots.txt`, host-per-locale routing, and the admin's live preview with click-to-edit. To run dedicated front-end instances without exposing the admin or authoring APIs, set `Aronia:Roles` to `site` and connect with a read-only database user.
+
+## Astro (headless example)
 
 `@aronia-cms/astro` provides middleware, catch-all route resolution, and rendering components for Astro sites:
 
@@ -41,4 +51,4 @@ In preview mode, clicking content on the page jumps straight to its field in the
 
 ## Tag-based revalidation
 
-When content is published, the host sends a signed webhook containing the affected cache tags to your front end. The middleware purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached.
+When content is published, the host sends a signed webhook containing the affected cache tags to headless front ends. The middleware purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached.

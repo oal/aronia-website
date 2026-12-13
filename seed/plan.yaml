@@ -13,13 +13,13 @@ steps:
     fields:
       slug: home
       heading: Aronia — Content management built for people and agents
-      summary: Aronia is an open-source headless CMS for .NET and PostgreSQL. AI agents help build and manage your site under the same rules as your team, while you decide what goes live.
+      summary: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages directly in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
       sections:
         - type: hero
           key: hero
           fields:
             headline: Content management built for people and agents
-            text: Aronia is an open-source headless CMS for .NET and PostgreSQL, built for teams running sites alongside AI agents. Agents model content, build pages, write, and translate through the same tools and rules as your team. You decide what goes live.
+            text: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages in Razor or go headless with any front end, while AI agents model content, build pages, write, and translate under your team's rules. You decide what goes live.
             primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
             secondaryAction: { label: Explore by role, target: { kind: internal, ref: { $key: home }, anchor: product } }
             note: Works with Claude Code, Codex, Cursor, Gemini CLI, and any MCP client.
@@ -98,7 +98,7 @@ steps:
                   features:
                     - { key: richtext, fields: { name: Rich text, text: "Embed typed components inline, with Markdown in and out" } }
                     - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text search, and vector search" } }
-                    - { key: frontends, fields: { name: Front ends, text: "Packages for React, TanStack Start, Astro, and in-process Razor" } }
+                    - { key: frontends, fields: { name: Front ends, text: "Render in-process with Razor, or go headless with React, TanStack Start, and Astro" } }
                     - { key: urls, fields: { name: Pages and URLs, text: "Hierarchical page trees and mounted collections with automatic redirects" } }
               - key: running
                 fields:
@@ -113,7 +113,7 @@ steps:
           fields:
             heading: Start a project
             anchor: start
-            text: The template sets up a content model, CMS host, Astro front end, and starter content (or swap in TanStack Start or Razor). Requires the .NET 10 SDK, Node.js, and Podman or Docker.
+            text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
               - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.4" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
@@ -134,7 +134,7 @@ steps:
     fields:
       slug: docs
       heading: Documentation
-      intro: "Aronia is an agent-first headless CMS for .NET and PostgreSQL. Start with the tutorial to build a site end to end, read topic guides to understand the design, and use the reference to look up commands and endpoints."
+      intro: "Aronia is an agent-first CMS for .NET and PostgreSQL, supporting both in-process Razor sites and headless front ends. Start with the tutorial to build a site end to end, read topic guides to understand the design, and use the reference to look up commands and endpoints."
       groups:
         - key: first-steps
           fields:
@@ -159,7 +159,7 @@ steps:
         - key: front-ends
           fields:
             title: Front ends
-            text: Render typed content with previews and tag-based caching.
+            text: Render in-process with Razor or go headless with JavaScript frameworks.
             links: [ { $key: front-ends }, { $key: graphql } ]
         - key: apis
           fields:
@@ -334,7 +334,7 @@ steps:
     fields:
       slug: front-ends
       heading: Front ends
-      summary: "Typed content, framework adapters, in-process Razor rendering, previews, and cache revalidation."
+      summary: "In-process Razor rendering, headless JavaScript adapters, typed content, live previews, and cache revalidation."
       body: { $markdown: "@docs/topics/front-ends.md" }
 
   - create: docPage

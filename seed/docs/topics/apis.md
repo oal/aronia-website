@@ -2,7 +2,7 @@ Aronia intentionally splits reading published content from authoring it across t
 
 ## The Query API
 
-The **Query API** delivers published content to websites and front ends. It exposes both REST and read-only GraphQL backed by a single query engine, with built-in cache headers and tag-based invalidation. Published content requires no authentication token; passing a preview token overlays drafts for preview sessions. See the [Query API reference](aronia:$query-api).
+The **Query API** delivers published content to headless front ends and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only GraphQL backed by a single query engine, with built-in cache headers and tag-based invalidation. Published content requires no authentication token; passing a preview token overlays drafts for preview sessions. See the [Query API reference](aronia:$query-api).
 
 ## The Authoring API
 

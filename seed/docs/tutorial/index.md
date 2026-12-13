@@ -3,5 +3,5 @@ This five-part tutorial builds a working site from an empty folder. You will sca
 Each part builds on the previous one, so work through them in order. Plan on about an hour from start to finish.
 
 :::callout{tone=note title="What you need"}
-The .NET 10 SDK, Node.js with npm, and Podman or Docker for Postgres. Once your project is created, `dotnet aronia doctor` verifies the full setup.
+The .NET 10 SDK, Podman or Docker for Postgres, and Node.js with npm (for the Astro front end used in this tutorial; Razor front ends require only .NET). Once your project is created, `dotnet aronia doctor` verifies the full setup.
 :::
