@@ -47,9 +47,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as
   the HTML.
-- `prototypes/`, `shared/`: the static prototypes the design came from (C, "studio", was the first site; the current
-  "Midnight" design is I, "ask"). `DESIGN.md` is the
-  design system as built, `PRODUCT.md` the product facts the site may use (no invented customers or numbers;
-  performance figures come from `docs/perf/v1.md` in the Aronia repo).
+- `DESIGN.md` is the design system as built, `PRODUCT.md` the product facts the site may use (no invented customers
+  or numbers; performance figures come from `docs/perf/v1.md` in the Aronia repo).
 
 Checks: `dotnet build AroniaSite.slnx` and `dotnet test AroniaSite.Tests`.
