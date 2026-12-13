@@ -41,6 +41,12 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   assets, served fingerprinted through `MapStaticAssets`. `wwwroot/admin-demo/` is the editor demo, the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), built and copied by `scripts/update-admin-demo.sh
   [path to the Aronia repo, default ../aronia]`; commit what it copies.
+- The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
+  docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
+  links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
+  and `/search.json?q=` what the search box (`wwwroot/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
+  purged by the same tags as pages, but kept at most five minutes at the edge, because the search index trails a publish
+  by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at

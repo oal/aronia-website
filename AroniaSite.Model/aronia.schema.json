@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:421a626c8d42e3a975980fa0ef4049c40a1441a8adf863f604588646f65db506",
+  "hash": "sha256:70a25ddae250c4e5e5f4374fdf5e67b0a43c85e2f947e7709626030433cd96c4",
   "sites": [
     {
       "id": "main",
@@ -179,6 +179,7 @@
             "maxLength": 300
           },
           "builtIn": false,
+          "searchable": "B",
           "label": "Summary",
           "description": "One or two sentences: in lists of guides, search engines and link previews.",
           "multiLine": true
@@ -200,6 +201,7 @@
           "constraints": {},
           "builtIn": false,
           "components": ["callout", "variant"],
+          "searchable": "C",
           "label": "Text"
         }
       ]
@@ -255,6 +257,7 @@
             "maxLength": 300
           },
           "builtIn": false,
+          "searchable": "C",
           "label": "Introduction",
           "description": "Under the heading, and for search engines and link previews.",
           "multiLine": true
@@ -922,6 +925,7 @@
             "maxLength": 300
           },
           "builtIn": false,
+          "searchable": "B",
           "label": "Summary",
           "description": "A sentence or two: on the changelog page and in link previews.",
           "multiLine": true
@@ -943,6 +947,7 @@
           "constraints": {},
           "builtIn": false,
           "components": ["callout", "variant"],
+          "searchable": "C",
           "label": "Notes"
         }
       ]

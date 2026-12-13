@@ -149,6 +149,8 @@ foreign = [loc for loc in locs if not same_origin(loc)]
 if foreign:
     sys.exit(f"The sitemap lists {foreign[0]}, not on {ORIGIN}: run against the site's configured origin, or nothing would be checked.")
 queue += locs
+# The docs search's results page links each result to the heading its match is under: a few searches check those anchors.
+queue += [f"{BASE}/search?q={q}" for q in ("redirect", "changeset", "webhook", "plan", "install", "preview+tok")]
 markdown = [f"{BASE}/llms.txt", f"{BASE}/llms-full.txt"]
 
 seen: set[str] = set()

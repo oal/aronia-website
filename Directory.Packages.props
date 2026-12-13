@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Every Aronia package (NuGet and npm) and the CLI share one version; aronia upgrade moves them together. -->
-    <AroniaVersion>0.1.0-preview.4</AroniaVersion>
+    <AroniaVersion>0.1.0-preview.6</AroniaVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Aronia" Version="$(AroniaVersion)" />

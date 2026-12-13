@@ -3,16 +3,22 @@ using Aronia;
 namespace AroniaSite.Model;
 
 /// <summary>
+/// The pages the docs search finds: the docs index, the docs pages and the release notes. Their headings are searched first,
+/// then their summaries, then their text (callouts and every front end's variants included).
+/// </summary>
+public interface IDocsText : IPage;
+
+/// <summary>
 /// The front page of the docs, at /docs. Its groups are picked by hand, by topic, the way Django's docs index is; the
 /// guides themselves are its children in the tree.
 /// </summary>
 [Page("docsIndex"), Localized, ChildTypes<DocPage>, Display("Docs index", Description = "The front page of the docs.")]
-public sealed partial record DocsIndex : IPage<DocsIndex>
+public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
     public required string Heading { get; init; }
 
-    [MaxLength(300), MultiLine, Display("Introduction", Description = "Under the heading, and for search engines and link previews.")]
+    [MaxLength(300), MultiLine, Searchable(SearchWeight.C), Display("Introduction", Description = "Under the heading, and for search engines and link previews.")]
     public string? Intro { get; init; }
 
     [MaxItems(12), Display("Groups", Description = "Links to guides, grouped by topic, in order.")]
@@ -37,15 +43,15 @@ public sealed record DocGroup
 /// guides, reference); the pages under it are the guides, and a guide can have parts under it.
 /// </summary>
 [Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide or reference page.")]
-public sealed partial record DocPage : IPage<DocPage>
+public sealed partial record DocPage : IPage<DocPage>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
     public required string Heading { get; init; }
 
-    [MaxLength(300), MultiLine, Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
+    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
     public string? Summary { get; init; }
 
-    [Display("Text")]
+    [Searchable(SearchWeight.C), Display("Text")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
 }
 
@@ -65,7 +71,7 @@ public sealed partial record ChangelogPage : IPage<ChangelogPage>
 /// changelog page by their slug ("/changelog/0-1-0-preview-1"), not placed in the tree, and listed by date.
 /// </summary>
 [Page("release"), Localized, Display("Release", Description = "The release notes for one version.")]
-public sealed partial record Release : IPage<Release>
+public sealed partial record Release : IPage<Release>, IDocsText
 {
     public static RoutePattern<Release> Route { get; } = RoutePattern.For<Release>()
         .MountedAt<SiteSettings>(s => s.Changelog)
@@ -77,10 +83,10 @@ public sealed partial record Release : IPage<Release>
     [Invariant, Filterable, Sortable, Display("Released on")]
     public required DateOnly ReleasedOn { get; init; }
 
-    [MaxLength(300), MultiLine, Display("Summary", Description = "A sentence or two: on the changelog page and in link previews.")]
+    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: on the changelog page and in link previews.")]
     public string? Summary { get; init; }
 
-    [Display("Notes")]
+    [Searchable(SearchWeight.C), Display("Notes")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
 }
 

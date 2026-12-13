@@ -2,8 +2,12 @@ using System.Text.Json.Nodes;
 using Aronia;
 using Aronia.Content;
 using Aronia.Operations.Entries;
+using Aronia.Reading;
+using Aronia.Search;
 using Aronia.Testing;
+using AroniaSite.Cms.Docs;
 using AroniaSite.Model;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AroniaSite.Tests;
 
@@ -112,5 +116,83 @@ public sealed class SiteTests
         Assert.Equal(["headless", "razor"], variants.Select(v => (string?)v["for"]));
         // The directive's body is the variant's text, its fenced code included.
         Assert.Equal(["paragraph", "codeBlock"], variants[0]["text"]!["content"]!.AsArray().Select(n => (string?)n!["type"]));
+    }
+
+    [Fact]
+    public async Task The_docs_search_finds_half_typed_words_and_links_to_the_heading_they_are_under()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        const string body = """
+            Every page has a path.
+
+            ## Anchored routes
+
+            A route follows its page when it moves.
+
+            ## Automatic redirects
+
+            :::callout{tone=tip title="Old links keep working"}
+            A moved page leaves a redirect behind.
+            :::
+
+            ## Automatic redirects
+
+            The same heading again, about webhooks.
+            """;
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(topics.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject
+            {
+                ["slug"] = "routes", ["heading"] = "Pages and routes", ["summary"] = "How pages get their addresses.",
+                ["body"] = new JsonObject { ["$markdown"] = body },
+            },
+        });
+        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Changelog" }, slug: "changelog", parent: home.Entry.Id, site: "main");
+        var settings = await host.CreateAsync(new SiteSettings { Changelog = changelog.Entry.Id }, site: "main");
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, guide.Entry.Id, changelog.Entry.Id, settings.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        var release = await host.CreateAsync(new Release { Version = "0.1.0", ReleasedOn = new DateOnly(2026, 12, 8), Summary = "Webhooks are signed." },
+            slug: "0-1-0", site: "main");
+        await host.PublishAsync(release.Entry.Id);
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+
+        // A half-typed word, matched in a callout: the result links to the heading above it, its place in the docs named.
+        var found = Assert.Single(await DocsSearch.FindAsync(site, "redir", 8, Ct));
+        Assert.Equal(("Pages and routes", "/docs/topics/routes#automatic-redirects", "Topic guides", "Automatic redirects"), (found.Title, found.Url, found.Kind, found.Section));
+        Assert.Contains(found.Parts(), part => part is { Match: true, Text: "redirect" });
+
+        // A heading that comes twice gets the anchor the page gives the second one; a release is in the changelog.
+        var results = await DocsSearch.FindAsync(site, "webhoo", 8, Ct);
+        Assert.Equal(["/changelog/0-1-0", "/docs/topics/routes#automatic-redirects-2"], results.Select(r => r.Url).Order());
+        Assert.Equal("Changelog", results.Single(r => r.Url.StartsWith("/changelog", StringComparison.Ordinal)).Kind);
+
+        // A match above the first heading links to the page; nothing to search for finds nothing.
+        Assert.Equal("/docs/topics/routes", Assert.Single(await DocsSearch.FindAsync(site, "path", 8, Ct)).Url);
+        Assert.Empty(await DocsSearch.FindAsync(site, "   ", 8, Ct));
+        Assert.Empty(await DocsSearch.FindAsync(site, "\"", 8, Ct));
+
+        // What an answer shows is tagged: the page found, and the docs page whose title names its place ("Topic guides").
+        var fresh = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.Single(await DocsSearch.FindAsync(fresh, "redir", 8, Ct));
+        Assert.Contains($"e:{guide.Entry.Id}", fresh.CacheTags);
+        Assert.Contains($"e:{topics.Entry.Id}", fresh.CacheTags);
+    }
+
+    [Fact]
+    public void A_long_query_is_cut_between_characters_never_inside_one()
+    {
+        var query = new string('a', DocsSearch.MaxLength - 1) + "😀";
+        Assert.Equal(new string('a', DocsSearch.MaxLength - 1), DocsSearch.Clean(query));
+        Assert.Equal("route", DocsSearch.Clean("  route\u0000"));
     }
 }

@@ -1,0 +1,77 @@
+/* The docs search: the header's Search link, the docs' search field, the search box (a dialog over the page, results as
+   you type) and the results page. The same ground as the docs: hairlines, the matches in the wine undertone. */
+
+/* The header's link: a magnifier and "Search", with the shortcut once scripts name it. */
+.head nav a.search-open { display: inline-flex; align-items: center; gap: 8px; }
+.search-open svg { flex: none; }
+.search-key { font: 500 12px/1 var(--text); color: var(--ink-3); padding: 4px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+.search-key[hidden] { display: none; }
+@media (max-width: 860px) { .search-open .search-key { display: none; } }
+@media (max-width: 720px) { .search-open .search-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+/* The docs' search field, above the navigation. */
+.docs-search { position: relative; margin: 0 0 22px; }
+.docs-search input { width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: rgb(195 201 242 / .06); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 15px var(--text); }
+.docs-search input::placeholder { color: var(--ink-3); }
+.docs-search input:hover { box-shadow: inset 0 0 0 1px var(--rule); }
+.docs-search input:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
+.docs-search input::-webkit-search-cancel-button { display: none; }
+.docs-search .search-key { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+@media (max-width: 860px) { .docs-search { display: none; } }
+
+/* The box. */
+html:has(.search-box[open]) { overflow: hidden; }
+.search-box { width: min(680px, calc(100vw - 32px)); max-height: min(640px, calc(100svh - 96px)); margin: 10svh auto auto; padding: 0; border: 0; border-radius: 14px; background: var(--night-2); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 40px 100px -30px rgb(0 0 0 / .9); overflow: hidden; }
+.search-box[open] { display: flex; flex-direction: column; }
+.search-box::backdrop { background: rgb(11 9 32 / .72); backdrop-filter: blur(3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .search-box[open] { animation: search-in .18s var(--ease); }
+  @keyframes search-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
+}
+.search-box form { display: flex; align-items: center; gap: 12px; padding: 0 14px 0 18px; border-bottom: 1px solid var(--line); }
+.search-box form svg { flex: none; color: var(--ink-3); }
+.search-box input { flex: 1; min-width: 0; padding: 18px 0; border: 0; background: none; color: var(--ink); font: 500 19px var(--text); outline: none; }
+.search-box input::placeholder { color: var(--ink-3); }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-close { flex: none; border: 0; padding: 5px 8px; border-radius: 6px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-3); font: 500 12px var(--text); cursor: pointer; }
+.search-close:hover { color: var(--ink); }
+.search-box-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.search-box ul { list-style: none; margin: 0; padding: 8px; }
+.search-box ul:empty { display: none; }
+.search-box-status { margin: 0; padding: 0 18px 14px; color: var(--ink-3); font-size: 14px; }
+.search-box ul:not(:empty) + .search-box-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.search-box ul:empty + .search-box-status:not(:empty) { padding-top: 16px; }
+/* The box couldn't reach the server: said in sight, above the row to the results page. */
+.search-box ul + .search-box-status.is-error { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding-top: 12px; }
+/* Results for what the box held before, until the new ones come: none is chosen. */
+.search-box ul.is-stale { opacity: .55; }
+.search-box-keys { display: flex; gap: 18px; margin: 0; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
+.search-box-keys kbd { display: inline-block; min-width: 1.6em; margin-right: 3px; padding: 1px 4px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); font: inherit; text-align: center; }
+@media (max-width: 600px), (pointer: coarse) { .search-box-keys { display: none; } }
+@media (max-width: 600px) { .search-box { margin-top: 12px; max-height: calc(100svh - 24px); } }
+
+/* A result: where it is, the page and the heading the match is under, and the excerpt. */
+.search-box li a, .search-results a { display: grid; gap: 2px; text-decoration: none; color: var(--ink-2); }
+.search-box li a { padding: 10px 12px; border-radius: 8px; }
+.search-box li[aria-selected="true"] a { background: rgb(195 201 242 / .08); box-shadow: inset 2px 0 0 var(--peri); }
+.sr-kind { color: var(--ink-3); font-size: 13px; }
+.sr-title { color: var(--ink); font-weight: 650; }
+.sr-section { font-weight: 500; color: var(--ink-2); }
+.sr-section::before { content: "›"; margin: 0 8px; color: var(--ink-3); font-weight: 400; }
+.sr-snippet { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.sr-snippet mark, .search-results mark { background: rgb(224 103 159 / .22); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+.search-box li.sr-all a { color: var(--peri); font-size: 15px; font-weight: 600; }
+
+/* The results page. */
+.search-form { display: flex; gap: 10px; margin: 8px 0 18px; }
+.search-form input { flex: 1; min-width: 0; padding: 12px 16px; border: 0; border-radius: 999px; background: rgb(195 201 242 / .06); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); font: 17px var(--text); }
+.search-form input::placeholder { color: var(--ink-3); }
+.search-form input:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
+.search-form .pill { border: 0; cursor: pointer; }
+.search-count { margin: 0 0 8px; color: var(--ink-3); font-size: 15px; }
+.search-results { list-style: none; margin: 0; padding: 0; }
+.search-results li { border-bottom: 1px solid var(--line); }
+.search-results a { padding: 18px 0; }
+.search-results .sr-title { font-size: 19px; }
+.search-results a:hover .sr-title { color: var(--peri); }
+.search-results .sr-snippet { -webkit-line-clamp: 3; font-size: 15.5px; }
