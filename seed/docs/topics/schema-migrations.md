@@ -23,10 +23,10 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Model change | Plan step | Behavior |
 |---|---|---|
 | Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` / `[Sortable]` fields. |
-| Add a required field | `addField` | Provide a default value or backfill with a `ContentMigration<T>` first. |
+| Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again: the plan step says so. Give the field a default, or backfill it with a `ContentMigration<T>`. |
 | Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key remains served as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Removing `[RenamedFrom]` contracts the alias and rewrites drafts/documents. |
 | Retire a field or type | `retire` | Add `[Retired]`. Data stays intact and readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. |
-| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). |
+| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` looks like this too: an `addField` for the new key and a `prune` for the old one. The plan holds it as destructive, and the step's description points to `[RenamedFrom]`. |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
 | Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. |
@@ -75,7 +75,9 @@ Content migrations never mutate published history directly or bypass validation.
 
 ## Compile-time analyzers
 
-Aronia's Roslyn source generator catches schema mistakes at build time before they reach any database:
+Aronia's Roslyn source generator catches model mistakes at build time, before they reach any database:
 
-- **Model rules (`ARN0001`–`ARN0032`):** Unsupported field types, duplicate keys, suspected renames missing `[RenamedFrom]` (`ARN0003`), newly added required fields without defaults (`ARN0004`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), invalid `[PersonalData]` scrub placeholders (`ARN0029`), and GraphQL naming collisions (`ARN0027`).
+- **Model rules:** Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others.
 - **Razor view checks (`ARN0034`, `ARN0035`):** In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths.
+
+The analyzers check the model on its own. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.
