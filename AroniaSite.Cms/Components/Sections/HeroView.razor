@@ -36,7 +36,7 @@
     </div>
     @if (Value.Demo is HeroDemo.AgentRequest)
     {
-        <AgentRequestDemo />
+        <AgentRequestDemo Key="@(Key ?? Index.ToString())" />
     }
 </section>
 

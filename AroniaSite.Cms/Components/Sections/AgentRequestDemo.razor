@@ -1,6 +1,6 @@
 @* The hero's demo: a request to a coding agent in plain words, and what comes back, a changeset with the entries it changed
-   and a preview. The commands it ran are one click away (wwwroot/scripts/site.js). Synthetic demo content, like the role
-   demos; the commands are real CLI verbs (seed/docs/ref/cli.md). *@
+   and a preview. The commands it ran are one click away (wwwroot/scripts/site.js; without scripts they are simply shown).
+   Synthetic demo content, like the role demos; the commands are real CLI verbs (seed/docs/ref/cli.md). *@
 
 <figure class="request" data-request aria-label="An example: a request to a coding agent, and the changeset it made">
     <p class="rq-who">You, to your coding agent</p>
@@ -21,14 +21,20 @@
         </ul>
         <div class="rq-foot">
             <span class="rq-preview">Open preview</span>
-            <button type="button" class="rq-toggle" aria-expanded="false" aria-controls="rq-cmds" data-cmds-toggle>Show the commands it ran</button>
+            <button type="button" class="rq-toggle" aria-expanded="false" aria-controls="@CommandsId" data-cmds-toggle>Show the commands it ran</button>
         </div>
-        <pre class="rq-cmds" id="rq-cmds" hidden><code>@((MarkupString)Commands)</code></pre>
+        <pre class="rq-cmds" id="@CommandsId" data-cmds><code>@((MarkupString)Commands)</code></pre>
     </div>
     <figcaption>Demonstration content</figcaption>
 </figure>
 
 @code {
+    /// <summary>Unique on the page: the hero's key.</summary>
+    [Parameter, EditorRequired]
+    public required string Key { get; set; }
+
+    private string CommandsId => $"rq-cmds-{Key}";
+
     private static readonly (string Op, string Type, string Name)[] Rows =
     [
         ("New", "Event", "Fish market at sunrise"),

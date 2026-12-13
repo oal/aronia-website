@@ -5,23 +5,18 @@
   if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
 
   // The hero's demo (Components/Sections/AgentRequestDemo.razor): the reply and the changeset arrive once when it comes
-  // into view, and the commands the agent ran open on request.
-  const request = document.querySelector('[data-request]');
-  if (request) {
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      request.classList.add('anim');
-      new IntersectionObserver((entries, o) => {
-        if (entries[0].isIntersecting) { requestAnimationFrame(() => request.classList.add('go')); o.disconnect(); }
-      }).observe(request);
-    }
-    const toggle = request.querySelector('[data-cmds-toggle]'), cmds = request.querySelector('#rq-cmds');
+  // into view (site.css hides them from the first paint, under html.js), and the commands the agent ran open on request.
+  document.querySelectorAll('[data-request]').forEach((request) => {
+    new IntersectionObserver((entries, o) => {
+      if (entries[0].isIntersecting) { requestAnimationFrame(() => request.classList.add('go')); o.disconnect(); }
+    }).observe(request);
+    const toggle = request.querySelector('[data-cmds-toggle]'), cmds = request.querySelector('[data-cmds]');
     toggle.addEventListener('click', () => {
-      const open = cmds.hidden;
-      cmds.hidden = !open;
+      const open = cmds.toggleAttribute('data-open');
       toggle.setAttribute('aria-expanded', String(open));
       toggle.textContent = open ? 'Hide the commands' : 'Show the commands it ran';
     });
-  }
+  });
 
   const root = document.querySelector('[data-switcher]');
   if (!root) return;

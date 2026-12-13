@@ -105,16 +105,19 @@ h1 span { color: var(--peri); }
 .rq-loc i::before { content: "·"; margin-right: 6px; color: #b0aecb; }
 .rq-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .rq-preview { padding: 8px 14px; border-radius: 8px; background: #5a3fb0; color: #fff; font: 650 14.5px var(--text); }
-.rq-toggle { border: 0; background: none; padding: 6px 2px; color: #4c5fc4; font: 650 14.5px var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.rq-toggle { display: none; }
+.js .rq-toggle { display: inline; border: 0; background: none; padding: 6px 2px; color: #4c5fc4; font: 650 14.5px var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .rq-toggle:hover { color: var(--paper-ink); }
 .rq-toggle:focus-visible { outline-color: #4c5fc4; }
 .rq-cmds { margin: 14px -20px -16px; padding: 14px 20px 16px; background: #120f29; border-radius: 0 0 12px 12px; overflow-x: auto; font: 13px/1.7 var(--mono); color: var(--ink); }
+.js .rq-cmds:not([data-open]) { display: none; }
 .rq-cmds code { color: inherit; font-size: inherit; }
 .rq-cmds .p, .rq-cmds .c { color: var(--ink-3); }
 .rq-cmds .p { user-select: none; }
 .request figcaption { margin-top: 10px; font-size: 13.5px; color: var(--ink-3); text-align: right; }
-/* The reply and the rows arrive once, in order: site.js adds .anim, then .go when the demo is in view. */
-.request.anim :is(.rq-reply, .rq-cs, .rq-rows li) { opacity: 0; transform: translateY(6px); }
+/* The reply and the rows arrive once, in order: hidden from the first paint when scripts run, and site.js adds .go when
+   the demo is in view. Without motion they are simply there. */
+@media (prefers-reduced-motion: no-preference) { .js .request:not(.go) :is(.rq-reply, .rq-cs, .rq-rows li) { opacity: 0; transform: translateY(6px); } }
 .request.go :is(.rq-reply, .rq-cs, .rq-rows li) { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .5s var(--ease); }
 .request.go .rq-reply { transition-delay: .5s; }
 .request.go .rq-cs { transition-delay: .9s; }
@@ -193,6 +196,7 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
 .start { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(96px, 11vw, 160px) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px clamp(32px, 5vw, 80px); align-items: center; }
 .start p { color: var(--ink-2); max-width: 32em; margin: 0 0 28px; }
 .start .status { margin: 24px 0 0; color: var(--ink-3); font-size: 15px; }
+.start:not(:has(.cmd)) { grid-template-columns: minmax(0, 1fr); }
 .cmd { display: grid; gap: 8px; min-width: 0; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; padding: 24px 28px; font-size: 15px; overflow-x: auto; }
 .cmd code { color: var(--ink); white-space: nowrap; }
 .cmd span { color: var(--peri); margin-right: 10px; user-select: none; }
@@ -224,6 +228,7 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
   .selector { grid-template-columns: 1fr; gap: 0; }
   .iam { padding: 1.3em 0 1.45em; }
   .points { grid-template-columns: 1fr; }
+  h1, .hero.with-demo h1 { font-size: clamp(36px, 10.5vw, 44px); }
   .product .demo-root { padding: 0; background: none; box-shadow: none; }
   .foot { flex-direction: column; align-items: flex-start; }
 }
