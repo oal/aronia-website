@@ -1,4 +1,4 @@
-Aronia treats a coding agent as a first-class user with its own guardrails. Agents use the exact same operations you do, but their writes go into an isolated changeset instead of touching the live site.
+Aronia treats AI agents as first-class users with their own guardrails. Agents use the exact same operations you do, but their writes go into an isolated changeset instead of touching the live site.
 
 ## What the template set up
 

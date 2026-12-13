@@ -154,7 +154,7 @@ steps:
         - key: agents
           fields:
             title: Agents
-            text: Connect coding agents and assistants under the same rules as your team.
+            text: Connect AI agents and assistants under the same rules as your team.
             links: [ { $key: agents }, { $key: let-an-agent-draft }, { $key: cli } ]
         - key: front-ends
           fields:
