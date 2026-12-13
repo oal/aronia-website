@@ -113,7 +113,7 @@ steps:
             anchor: start
             text: The template gives you a model, a host, an Astro front end and seed content. You need the .NET 10 SDK, Node.js and Podman or Docker.
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.2" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.4" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
@@ -411,6 +411,17 @@ steps:
       slug: changelog
       heading: Changelog
       intro: What changed in each release of Aronia, newest first, and how to upgrade.
+
+  - create: release
+    key: release-0-1-0-preview-4
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-4
+      version: 0.1.0-preview.4
+      releasedOn: 2026-12-13
+      summary: "Event handlers and jobs with input, documents in webhooks, the admin's System section, site origins per environment, and the Razor front end."
+      body: { $markdown: "@changelog/0.1.0-preview.4.md" }
 
   - create: release
     key: release-0-1-0-preview-3
