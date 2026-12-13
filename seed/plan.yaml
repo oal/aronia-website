@@ -88,26 +88,26 @@ steps:
                 fields:
                   title: For editing
                   features:
-                    - { key: changesets, fields: { name: Changesets, text: "Group related edits, schedule releases, and merge field by field" } }
-                    - { key: approvals, fields: { name: Review, text: "Bound approvals with passkeys and an optional second reviewer" } }
-                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing" } }
-                    - { key: locales, fields: { name: Locales, text: "Per-language variants with fallback chains and side-by-side translation" } }
+                    - { key: changesets, fields: { name: Changesets, text: "Group related edits, schedule releases, and merge field by field", target: { kind: internal, ref: { $key: changesets } } } }
+                    - { key: approvals, fields: { name: Review, text: "Bound approvals with passkeys and an optional second reviewer", target: { kind: internal, ref: { $key: review-and-publish }, anchor: approvals-in-production } } }
+                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing", target: { kind: internal, ref: { $key: front-ends }, anchor: live-preview } } }
+                    - { key: locales, fields: { name: Locales, text: "Per-language variants with fallback chains and side-by-side translation", target: { kind: internal, ref: { $key: content-model }, anchor: variants } } }
               - key: building
                 fields:
                   title: For building
                   features:
-                    - { key: richtext, fields: { name: Rich text, text: "Embed typed components inline, with Markdown in and out" } }
-                    - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text search, and vector search" } }
-                    - { key: frontends, fields: { name: Front ends, text: "Render in-process with Razor, or go headless with React, TanStack Start, and Astro" } }
-                    - { key: urls, fields: { name: Pages and URLs, text: "Hierarchical page trees and mounted collections with automatic redirects" } }
+                    - { key: richtext, fields: { name: Rich text, text: "Embed typed components inline, with Markdown in and out", target: { kind: internal, ref: { $key: content-model }, anchor: components } } }
+                    - { key: queries, fields: { name: Queries, text: "REST, read-only GraphQL, full-text search, and vector search", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
+                    - { key: frontends, fields: { name: Front ends, text: "Render in-process with Razor, or go headless with React, TanStack Start, and Astro", target: { kind: internal, ref: { $key: front-ends } } } }
+                    - { key: urls, fields: { name: Pages and URLs, text: "Hierarchical page trees and mounted collections with automatic redirects", target: { kind: internal, ref: { $key: routes } } } }
               - key: running
                 fields:
                   title: For running
                   features:
-                    - { key: agents, fields: { name: Agents, text: "Remote and stdio MCP, an agent-aware CLI, and a generated skill" } }
+                    - { key: agents, fields: { name: Agents, text: "Remote and stdio MCP, an agent-aware CLI, and a generated skill", target: { kind: internal, ref: { $key: agents } } } }
                     - { key: signin, fields: { name: Sign-in, text: "Passkeys, OIDC providers, role mapping, and user invitations" } }
                     - { key: media, fields: { name: Media, text: "Focal points, AVIF and WebP transforms, and usage tracking" } }
-                    - { key: operations, fields: { name: Operations, text: "Event handlers, webhooks, jobs, environment sync, and S3 or Azure storage" } }
+                    - { key: operations, fields: { name: Operations, text: "Event handlers, webhooks, jobs, environment sync, and S3 or Azure storage", target: { kind: internal, ref: { $key: event-handlers } } } }
         - type: getStarted
           key: start
           fields:

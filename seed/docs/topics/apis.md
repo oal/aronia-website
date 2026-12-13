@@ -2,11 +2,11 @@ Aronia intentionally splits reading published content from authoring it across t
 
 ## The Query API
 
-The **Query API** delivers published content to headless front ends and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only GraphQL backed by a single query engine, with built-in cache headers and tag-based invalidation. Published content requires no authentication token; passing a preview token overlays drafts for preview sessions. See the [Query API reference](aronia:$query-api).
+The **Query API** delivers published content to [headless front ends](aronia:$front-ends) and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only [GraphQL](aronia:$graphql) backed by a single query engine, with built-in cache headers and tag-based invalidation. Published content requires no authentication token; passing a preview token overlays drafts for preview sessions. See the [Query API reference](aronia:$query-api).
 
 ## The Authoring API
 
-The **Authoring API** powers every tool that creates or modifies content: the admin UI, the CLI, MCP, and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, CLI subcommands, MCP tools, and SDK methods are generated. Enforcing a rule once in the catalog enforces it everywhere.
+The **Authoring API** powers every tool that creates or modifies content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, [`plans.apply`](aronia:$plans), and so on), from which HTTP routes, CLI subcommands, MCP tools, and SDK methods are generated. Enforcing a rule once in the catalog enforces it everywhere.
 
 Every operation is self-describing, advertising its effect, required scopes, idempotency guarantees, and usage examples:
 

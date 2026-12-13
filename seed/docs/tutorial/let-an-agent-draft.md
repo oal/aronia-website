@@ -1,8 +1,8 @@
-Aronia treats AI agents as first-class users with their own guardrails. Agents use the exact same operations you do, but their writes go into an isolated changeset instead of touching the live site.
+Aronia treats AI agents as first-class users with their own guardrails. Agents use the exact same operations you do, but their writes go into an isolated [changeset](aronia:$changesets) instead of touching the live site.
 
 ## What the template set up
 
-Because you passed `--skill`, the template generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. It also wrote `.mcp.json` to connect coding agents to the host's MCP server. No extra configuration is needed.
+Because you passed `--skill`, the template generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. It also wrote `.mcp.json` to connect coding agents to the host's MCP server. [Agents](aronia:$agents) explains both ways to connect. No extra configuration is needed.
 
 When an agent invokes the CLI, Aronia detects the environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`) and authenticates with an **agent token** rather than your personal token. Locally, that token comes from the development identity; in deployed environments, it is minted from your own sign-in.
 
@@ -36,4 +36,4 @@ These rules live in the domain core rather than the client, so they apply identi
 - Destructive operations require a dry run first and must pass back the dry run's confirmation token.
 - Whenever publishing requires human approval (the default in production for agent clients), the agent can only request a review.
 
-In the final part, you will inspect the agent's changeset, preview it on the site, and publish it.
+In the [final part](aronia:$review-and-publish), you will inspect the agent's changeset, preview it on the site, and publish it.

@@ -1,4 +1,4 @@
-The Astro front end uses a single catch-all route at `web/src/pages/[...path].astro`. It asks the Query API what lives at the requested URL and renders the template registered for that content type:
+The Astro front end uses a single catch-all route at `web/src/pages/[...path].astro`. It asks the [Query API](aronia:$query-api) what lives at the requested URL and renders the template registered for that content type:
 
 ```astro
 ---
@@ -50,6 +50,6 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 
 ## Tag-based cache invalidation
 
-Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered.
+Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Front ends](aronia:$front-ends) covers caching and revalidation in depth.
 
-Next, you will have a coding agent revise the post.
+Next, you will [have a coding agent revise the post](aronia:$let-an-agent-draft).
