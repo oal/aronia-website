@@ -30,7 +30,7 @@
     <form action="/search" method="get" role="search">
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.75" /><path d="m13 13 4.25 4.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
         <input type="search" name="q" maxlength="@DocsSearch.MaxLength" autocomplete="off" spellcheck="false" placeholder="Search the docs"
-               role="combobox" aria-label="Search the docs and the changelog" aria-expanded="false" aria-controls="search-box-results" aria-autocomplete="list" />
+               role="combobox" aria-label="Search the docs and the release notes" aria-expanded="false" aria-controls="search-box-results" aria-autocomplete="list" />
         <button type="button" class="search-close" data-search-close>Esc</button>
     </form>
     <div class="search-box-body">
@@ -74,7 +74,7 @@
 
     /// <summary>
     /// Links to a place on a page give way first on narrow screens ("wide"); the main menu has none at the moment. On the
-    /// narrowest screens only the first two other links stay ("narrow" marks the rest: Docs and GitHub stay, Changelog goes).
+    /// narrowest screens only the first two other links stay ("narrow" marks the rest: Docs and GitHub stay, Release notes goes).
     /// </summary>
     private static List<(MenuItem, string?)> WithClasses(List<MenuItem> items)
     {

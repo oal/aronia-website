@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:8e1b60ffa1d4e2381e7640be2497d355d18de7739f33f087d5a38cdb47ed6dc1). The model build writes it; don't edit it by hand.
+# manifest (sha256:1262d4f6c82e67aa375a8e389cc1e171724edc74cee85c09ab0a29c5b66241b2). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -289,6 +289,15 @@ type CallToAction {
   target: Link
 }
 
+"The plain object CodeSample."
+type CodeSample {
+  "In a list of objects: the item's key."
+  key: String
+  file: String
+  language: String
+  code: String
+}
+
 "The plain object Command."
 type Command {
   "In a list of objects: the item's key."
@@ -329,6 +338,19 @@ type Figure {
   value: String
   unit: String
   label: String
+}
+
+"The plain object Highlight."
+type Highlight {
+  "In a list of objects: the item's key."
+  key: String
+  area: String
+  title: String
+  text: RichText
+  samples: [CodeSample!]!
+  result: RichText
+  link: Link
+  linkLabel: String
 }
 
 "The plain object RoleCopy."
@@ -660,7 +682,9 @@ type Release implements Entry {
   slug: String
   version: String
   releasedOn: Date
+  headline: String
   summary: String
+  highlights: [Highlight!]!
   body: RichText
 }
 

@@ -1,4 +1,4 @@
-@* The changelog: every release, newest first, each with its date, summary and a link to its notes. *@
+@* The release notes page: every release, newest first, each with its date, version, headline and summary, linking to its notes. *@
 @inherits PageTemplate<ChangelogPage>
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
@@ -20,7 +20,15 @@
                 <li>
                     <time datetime="@release.Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(release.Entry.ReleasedOn)</time>
                     <div>
-                        <h2><a href="@(UrlOf(release) ?? "#")">@release.Entry.Version</a></h2>
+                        @if (release.Entry.Headline is { Length: > 0 } headline)
+                        {
+                            <p class="releases-version">@release.Entry.Version</p>
+                            <h2><a href="@(UrlOf(release) ?? "#")">@headline</a></h2>
+                        }
+                        else
+                        {
+                            <h2><a href="@(UrlOf(release) ?? "#")">@release.Entry.Version</a></h2>
+                        }
                         @if (release.Entry.Summary is { Length: > 0 } summary)
                         {
                             <p>@summary</p>

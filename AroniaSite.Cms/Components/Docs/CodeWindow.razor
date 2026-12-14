@@ -1,0 +1,33 @@
+@* A code window: a title bar with each sample's file name as a tab, and the samples highlighted (Highlighting/CodeHighlighter.cs).
+   Without JavaScript every sample shows, each under its file name; with it, the tabs switch between them (scripts/site.js). *@
+@inject CodeHighlighter Highlighter
+
+<figure class="code-window" data-code-window>
+    @if (Samples.Count > 1)
+    {
+        <div class="code-window-bar" role="tablist" aria-label="Files">
+            @for (var i = 0; i < Samples.Count; i++)
+            {
+                <button type="button" role="tab" id="@($"{Id}-tab-{i}")" aria-controls="@($"{Id}-{i}")" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? 0 : -1)">@Samples[i].File</button>
+            }
+        </div>
+    }
+    @for (var i = 0; i < Samples.Count; i++)
+    {
+        var sample = Samples[i];
+        <div class="code-window-panel" id="@($"{Id}-{i}")" role="@(Samples.Count > 1 ? "tabpanel" : null)" aria-labelledby="@(Samples.Count > 1 ? $"{Id}-tab-{i}" : null)" data-on="@(i == 0 ? "" : null)">
+            <p class="code-window-file">@sample.File</p>
+            @((MarkupString)Highlighter.ToHtml(sample.Code.TrimEnd(), sample.Language))
+        </div>
+    }
+</figure>
+
+@code {
+    /// <summary>The samples, one tab each.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeSample> Samples { get; set; } = [];
+
+    /// <summary>A prefix for the tabs' and panels' ids, unique on the page.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+}

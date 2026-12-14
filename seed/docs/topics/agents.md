@@ -1,10 +1,10 @@
-Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis), and the admin UI, Authoring API, CLI, and MCP tools are all generated from it. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
+Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis), and the admin UI, Authoring API, CLI, and MCP tools all run through it; the operations marked `[McpTool]` become MCP tools. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
 
 ## Two ways to connect
 
 **The CLI.** Coding agents working inside your repo run [`dotnet aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token (set `ARONIA_AGENT=0` to force personal mode).
 
-**MCP.** Every Aronia host exposes a remote MCP server at `/mcp` via `AddMcp()`. Assistants authenticate over OAuth 2.1 on your behalf through a consent screen showing the exact permissions requested:
+**MCP.** A host that calls `AddMcp()` exposes a remote MCP server at `/mcp`. Assistants authenticate over OAuth 2.1 on your behalf through a consent screen showing the exact permissions requested:
 
 ```sh
 claude mcp add --transport http aronia https://cms.example.com/mcp
@@ -12,7 +12,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Set `Aronia:Mcp:PreviewUrl` (for example `https://www.example.com/__aronia/preview?path=/#token={token}`) so remote assistants return clickable preview links when they finish staging edits.
 
-For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both transports serve identical tool definitions generated directly from the operation catalog.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog; the stdio server adds `upload_asset` and the developer tools `schema_status`, `schema_plan`, and `codegen`.
 
 ## CLI output contract and exit codes
 

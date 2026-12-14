@@ -115,7 +115,7 @@ steps:
             anchor: start
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.4" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.7" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
@@ -145,7 +145,7 @@ steps:
           fields:
             title: The content model
             text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
+            links: [ { $key: content-model }, { $key: field-types }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -159,13 +159,13 @@ steps:
         - key: front-ends
           fields:
             title: Front ends
-            text: Render in-process with Razor or go headless with JavaScript frameworks.
-            links: [ { $key: front-ends }, { $key: graphql } ]
+            text: Render in-process with Razor or go headless with JavaScript frameworks, and test what you render.
+            links: [ { $key: front-ends }, { $key: graphql }, { $key: testing } ]
         - key: apis
           fields:
             title: The APIs
-            text: Query published content on websites and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api } ]
+            text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
+            links: [ { $key: apis }, { $key: query-api }, { $key: ef-core } ]
         - key: running
           fields:
             title: Running Aronia
@@ -246,7 +246,7 @@ steps:
     fields:
       slug: how-to
       heading: How-to guides
-      summary: "Practical recipes for specific deployment and operations tasks."
+      summary: "Practical recipes for deploying, running, testing, and extending a site."
       body: { $markdown: "@docs/how-to/index.md" }
 
   - create: docPage
@@ -270,6 +270,28 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: testing
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: testing
+      heading: Test your site
+      summary: "Run integration tests on a real host and a cloned database per test, and Playwright tests with a changeset per worker."
+      body: { $markdown: "@docs/how-to/testing.md" }
+
+  - create: docPage
+    key: ef-core
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: ef-core
+      heading: Query published content from EF Core
+      summary: "Join published entries with your own tables in one SQL statement through your DbContext."
+      body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
     key: topics
@@ -568,16 +590,28 @@ steps:
       summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
       body: { $markdown: "@docs/ref/configuration.md" }
 
-  # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
+  - create: docPage
+    key: field-types
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: field-types
+      heading: Field types and attributes
+      summary: "Every C# field type and the kind it maps to, every model attribute, and the build's model diagnostics."
+      body: { $markdown: "@docs/ref/field-types.md" }
+
+  # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
+  # The page was /changelog before; moving its slug records the redirects from the old addresses.
   - create: changelogPage
     key: changelog
     site: main
     parent: { $key: home }
     locale: en
     fields:
-      slug: changelog
-      heading: Changelog
-      intro: Release notes and upgrade guides for every version of Aronia, newest first.
+      slug: release-notes
+      heading: Release notes
+      intro: What's new in each version of Aronia, and what to change when you upgrade, newest first. Aronia is in preview, so a release can break things, and each one says what.
 
   - create: release
     key: release-0-1-0-preview-7
@@ -587,7 +621,104 @@ steps:
       slug: 0-1-0-preview-7
       version: 0.1.0-preview.7
       releasedOn: 2026-12-14
-      summary: "Confirmed abandons, original publish dates for imports, Razor page endpoints and page cultures, and multi-type listings in the typed client."
+      headline: Feeds from any page, and imports that keep their dates
+      summary: "Razor pages can answer with RSS, JSON or HTML fragments, plans can backdate imported posts, and the typed client lists several types in one query. Abandoning a changeset now asks first."
+      highlights:
+        - key: page-endpoints
+          fields:
+            area: Razor
+            title: A feed, a calendar or a fragment below every page
+            text:
+              $markdown: |
+                A blog needs an RSS feed, an events page an `.ics` file, a home page a "Load more" button. Map an endpoint to a page type with `app.MapPageEndpoint<TPage>`, and every page of that type answers it at `{page}/{name}`, reading the way the page does: preview, visitor groups, redirects and cache tags work with no extra code.
+
+                - RSS and Atom feeds, `.ics` calendars, JSON
+                - "Load more" as HTML, with `SiteFragmentResult<T>`
+                - Links from `Request.EndpointUrl` and `Request.AbsoluteUrl`
+            samples:
+              - key: pe-feed
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    // An RSS feed below every blog index: /en/blog/feed.xml
+                    app.MapPageEndpoint<BlogIndex>("feed.xml", async (SitePage<BlogIndex> blog) =>
+                    {
+                        var posts = await blog.Site.Query<Post>()
+                            .OrderByDescending(p => p.PublishedOn).Take(20).ToListAsync();
+
+                        // Your own feed writer; links are made absolute, as feeds need.
+                        var xml = Rss.Write(blog.Entry, posts,
+                            post => blog.Request.AbsoluteUrl(blog.Request.UrlOf(post)));
+                        return Results.Text(xml, "application/rss+xml; charset=utf-8");
+                    });
+              - key: pe-link
+                fields:
+                  file: BlogIndexTemplate.razor
+                  language: razor
+                  code: |
+                    @* Tell browsers and feed readers where it is *@
+                    <link rel="alternate" type="application/rss+xml"
+                          href="@Request.EndpointUrl("feed.xml")" />
+              - key: pe-more
+                fields:
+                  file: Load more
+                  language: csharp
+                  code: |
+                    // "Load more" as HTML: the MoreStories component, without the page around it
+                    app.MapPageEndpoint<Home>("more", (string? after) =>
+                        new SiteFragmentResult<MoreStories>(new { After = after }));
+
+                    // In HomeTemplate.razor:
+                    // <button data-more="@Request.EndpointUrl("more")">More stories</button>
+            result:
+              $markdown: "`GET /en/blog/feed.xml` answers with the 20 latest posts as RSS. In a changeset's preview, the feed shows its drafts too."
+            link: { kind: internal, ref: { $key: front-ends }, anchor: page-endpoints }
+            linkLabel: Page endpoints in Front ends
+        - key: publish-dates
+          fields:
+            area: Plans
+            title: Imported posts keep their original dates
+            text:
+              $markdown: |
+                Moving a blog into Aronia used to stamp every post with the day of the import. Give a plan's `create` step `publishedAt`, and the entry's first publish records that time instead, so date-sorted listings show the old posts in their real order.
+
+                It needs the new `content.backdate` permission, which no built-in role has. `dotnet aronia export --published-at` writes the dates out for you, and environment sync carries them. The event log, change feed and webhooks still record when the entry really published.
+            samples:
+              - key: dates-plan
+                fields:
+                  file: plan.yaml
+                  language: yaml
+                  code: |
+                    - create: post
+                      key: launch-notes
+                      site: main
+                      publishedAt: 2019-05-14T08:00:00Z   # when it first went live
+                      fields:
+                        slug: launch-notes
+                        heading: Launch notes
+            link: { kind: internal, ref: { $key: plans }, anchor: keeping-original-publish-dates }
+            linkLabel: Keeping original publish dates
+        - key: multi-type
+          fields:
+            area: Typed client
+            title: One listing, several types
+            text:
+              $markdown: |
+                A "latest" strip that mixes articles and news used to take two queries and a merge, and paging never lined up. `cms.entries(["article", "news"], …)` is one query with one sort and one cursor, typed as a union, with a `select` fragment per type. `where` and `sort` offer only the fields every listed type filters or sorts the same way.
+            samples:
+              - key: multi-type-ts
+                fields:
+                  file: latest.ts
+                  language: typescript
+                  code: |
+                    const { items } = await cms.entries(["article", "news"], {
+                      sort: ["-publishedOn"],
+                      select: { heading: true, "...article": { author: { name: true } } },
+                    });
+                    // items: (Entry<"article", { heading; author }> | Entry<"news", { heading }>)[]
+            link: { kind: internal, ref: { $key: front-ends }, anchor: typed-end-to-end }
+            linkLabel: The typed client in Front ends
       body: { $markdown: "@changelog/0.1.0-preview.7.md" }
 
   - create: release
@@ -598,7 +729,76 @@ steps:
       slug: 0-1-0-preview-6
       version: 0.1.0-preview.6
       releasedOn: 2026-12-13
-      summary: "Search as you type, the heading each snippet is under, and search in Razor reads."
+      headline: Search as you type, and search in Razor templates
+      summary: "Search now fits a search box: the last word of a query matches while it is still being typed, each snippet names the heading its match is under, and Razor front ends search with typed reads. This site's own docs search is built on it."
+      highlights:
+        - key: h1
+          fields:
+            area: Search
+            title: Results while the visitor is still typing
+            text:
+              $markdown: |
+                A search box that waits for whole words finds nothing for `redir`. With `prefix=true` (`"prefix": true` in a batch, `prefix: true` in GraphQL), the last word of the query also finds the words it begins, so `redir` finds "redirects" and `usin` finds "using". The other words are matched as before, and snippets highlight the words the prefix matched.
+
+                The prefix is matched against each document's words as written, which the search index now keeps beside their stems. So:
+
+                - stop words work as prefixes: `do` finds "documentation"
+                - a whole word doesn't find shorter ones: `postgres` doesn't find "posts"
+                - a query that ends in a space, a quote, or `or` is matched as whole words
+            samples:
+              - key: h1-s1
+                fields:
+                  file: Query API
+                  language: sh
+                  code: |
+                    # "redir" is half typed: it finds "redirect" and "redirects"
+                    curl 'http://localhost:5180/api/query/v1/search?site=main&locale=en&q=moving+redir&prefix=true&snippet=true'
+            result:
+              $markdown: "Entries that mention moving and a word starting with `redir`, best match first, each with a snippet that marks the matches."
+            link: { kind: internal, ref: { $key: search }, anchor: full-text-search-and-snippets }
+            linkLabel: Full-text search and snippets
+        - key: h2
+          fields:
+            area: Razor
+            title: Search with typed reads in Razor
+            text:
+              $markdown: |
+                A Razor site no longer needs the REST API, or its own SQL, for a search page. `Site.Search<T>(text)` searches the entries of a type or an interface in the reader's locale, with `.AsYouType()`, `.WithSnippets()`, `Take`, `After` and `Include`.
+
+                Each hit has its entry, its snippet with the matches as ranges, and its section. The reads are tagged for the page's cache like any other, so a publish refreshes the results.
+            samples:
+              - key: h2-s1
+                fields:
+                  file: Search
+                  language: csharp
+                  code: |
+                    // In a template: Site reads in the page's locale
+                    var hits = await Site.Search<Post>(query)
+                        .AsYouType()      // the last word may be half typed
+                        .WithSnippets()   // an excerpt, its matches, and the heading above
+                        .Take(8)
+                        .ToListAsync();
+              - key: h2-s2
+                fields:
+                  file: SearchResults.razor
+                  language: razor
+                  code: |
+                    @foreach (var hit in Hits)
+                    {
+                        <a href="@hit.Entry.Url">@hit.Entry.Title</a>
+                        @if (hit.Section is { } section)
+                        {
+                            <span>@section.Heading</span>
+                        }
+                        @* hit.Matches are ranges into the snippet: hit.Snippet[match] *@
+                        <p>@hit.Snippet</p>
+                    }
+
+                    @code {
+                        [Parameter] public IReadOnlyList<SearchHit<Post>> Hits { get; set; } = [];
+                    }
+            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
+            linkLabel: Razor in Front ends
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
   - create: release
@@ -609,7 +809,142 @@ steps:
       slug: 0-1-0-preview-5
       version: 0.1.0-preview.5
       releasedOn: 2026-12-13
-      summary: "Members-only pages, fields and files with one read token for every visitor, grant limits by site, subtree, type, locale and own entries, and the admin's new look."
+      headline: Members-only pages, fields and files, and roles limited to part of a site
+      summary: "Pages, fields and files can be kept for signed-in visitors or named groups, and an editor changes a page's visibility in a changeset like any other edit. A role can be limited to one site, one part of the page tree, some types, some locales or a person's own entries."
+      highlights:
+        - key: h1
+          fields:
+            area: Access
+            title: Pages and sections only members can read
+            text:
+              $markdown: |
+                A members' area, a paid guide or a staff handbook used to need a site of its own. Declare visibility groups in the model, and editors can make a page readable only by signed-in visitors or by named groups. Visibility narrows down the page tree, so a page created under a members-only section is members-only too.
+
+                - A type can set a minimum with `[Visibility("members")]`, which an entry can narrow but never widen.
+                - Editors set it with `entries.setVisibility`, or `visibility` on `entries.create`. It needs the new `content.visibility` permission, which the built-in `editor` and `admin` roles have.
+                - The change is drafted like a move: in a changeset it is reviewed, approved, scheduled, and applied when the changeset publishes.
+                - Widening access names the pages it opens up in the dry run, and needs its confirm token.
+            samples:
+              - key: h1-s1
+                fields:
+                  file: Model.cs
+                  language: csharp
+                  code: |
+                    // Declared once in the model project
+                    [assembly: VisibilityGroup("members", Label = "Members")]
+
+                    // Every guide is for members at least. An editor can narrow one further.
+                    [Page("memberGuide"), Visibility("members")]
+                    public sealed partial record MemberGuide : IPage<MemberGuide>
+                    {
+                        [Title] public required string Heading { get; init; }
+                    }
+              - key: h1-s2
+                fields:
+                  file: plan.yaml
+                  language: yaml
+                  code: |
+                    - create: page
+                      key: members-area
+                      site: main
+                      parent: { $key: home }
+                      visibility: [members]   # this page and every page below it
+                      fields:
+                        slug: members
+                        heading: For members
+            result:
+              $markdown: "Once the changeset publishes, `/en/members` and every page below it answer `restricted` (401) to a visitor who isn't signed in, and listings and search leave them out."
+            link: { kind: internal, ref: { $key: security }, anchor: audit-trail-and-visitor-visibility }
+            linkLabel: Visitor visibility in Security
+        - key: h2
+          fields:
+            area: Front ends
+            title: One read token for every visitor
+            text:
+              $markdown: |
+                A front end shouldn't need a token per visitor, or ever send one to the browser. It keeps one server-side read token that carries every group the site uses, and names the current visitor's groups per request with the `Aronia-Visitor-Groups` header. The visitor comes from your own sign-in.
+
+                In `@aronia-cms/client`, `createClient({ token, visitor: { groups } })` or `cms.withVisitor(visitor)` sets it, and `visitor: null` reads as a visitor who isn't signed in. In Razor, the `VisitorGroups` hook does the same in process.
+            samples:
+              - key: h2-s1
+                fields:
+                  file: cms.ts
+                  language: ts
+                  code: |
+                    // One server-side read token holds every group the site uses
+                    export const cms = createClient<Schema>({
+                      baseUrl: process.env.ARONIA_URL,
+                      schema,
+                      token: process.env.ARONIA_READ_TOKEN,
+                    });
+
+                    // Per request: the visitor your own sign-in found, or null
+                    const page = await cms
+                      .withVisitor(member ? { groups: member.groups } : null)
+                      .resolve(path);
+              - key: h2-s2
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    .AddRazorSite<App>(site =>
+                    {
+                        site.VisitorGroups = async context =>
+                        {
+                            // Null is a visitor who isn't signed in: public pages only
+                            var visitor = await context.AuthenticateAsync("Visitors");
+                            return visitor.Principal?.FindAll("group").Select(c => c.Value).ToList();
+                        };
+                        // A page they aren't admitted to: this scheme's Challenge or Forbid
+                        site.VisitorScheme = "Visitors";
+                    })
+            result:
+              $markdown: "A member's request is sent with `Aronia-Visitor-Groups: members`, and the page they get is `private`, so no shared cache keeps it."
+        - key: h3
+          fields:
+            area: Access
+            title: Limit a role to one site, section, type or locale
+            text:
+              $markdown: |
+                A blog author shouldn't be able to change the pricing page, and a translator should only touch their own language. A grant can now be limited to a site, a subtree (a page and everything under it), content types, locales, or the holder's own entries. Set limits in configuration or from People in the admin.
+
+                - A site limit also narrows reading. The other limits narrow changing, so an author limited to `/blog` still sees the rest of the site read-only.
+                - Moves are checked at both ends, and publishing or approving a changeset needs the right for every entry in it.
+                - No one can give a grant wider than their own.
+            samples:
+              - key: h3-s1
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    # Kari writes the blog: author rights under the blog page only
+                    dotnet aronia users set-roles kari@example.com \
+                      --grant author,site=main,subtree=0196f3a2-7c41-7d2e-9b8a-3f5e2c1d4a60
+
+                    # Ola translates articles and tags into Norwegian
+                    dotnet aronia users invite ola@example.com \
+                      --grant 'author,types=article|tag,locales=nb'
+              - key: h3-s2
+                fields:
+                  file: appsettings.json
+                  language: json
+                  code: |
+                    {
+                      "Aronia": {
+                        "Access": {
+                          "Grants": {
+                            "blog-author": {
+                              "User": "kari@example.com",
+                              "Roles": ["author"],
+                              "Site": "main",
+                              "Subtree": "0196f3a2-7c41-7d2e-9b8a-3f5e2c1d4a60"
+                            }
+                          }
+                        }
+                      }
+                    }
+            link: { kind: internal, ref: { $key: security }, anchor: roles-permissions-and-grants }
+            linkLabel: Roles, permissions, and grants
       body: { $markdown: "@changelog/0.1.0-preview.5.md" }
 
   - create: release
@@ -620,7 +955,191 @@ steps:
       slug: 0-1-0-preview-4
       version: 0.1.0-preview.4
       releasedOn: 2026-12-13
-      summary: "Event handlers and typed jobs, webhook document payloads, the admin System section, per-environment site origins, and the Razor front end."
+      headline: Render your site in the host with Razor, and react to content events in C#
+      summary: "Aronia.Razor renders a site inside the CMS host with no Node.js, event handlers and typed jobs run your code after a publish, and webhooks can carry the entry itself. Site addresses now live in each environment's configuration."
+      highlights:
+        - key: h1
+          fields:
+            area: Razor
+            title: A website rendered by the host, with no Node.js
+            text:
+              $markdown: |
+                A .NET team no longer needs a separate JavaScript app to show its content. `Aronia.Razor` renders the site inside the ASP.NET Core host with static Razor components, typed against your C# model. A template inherits `PageTemplate<T>`, a component view `ComponentView<T>`, and `AddRazorSite<App>()` wires it up.
+
+                - Typed reads, rich text, image presets, SEO head tags, sitemaps and `robots.txt`
+                - A host per locale, and the admin's live preview with click-to-edit
+                - `Aronia:Roles` set to `site` runs a read-only front-end instance against a read-only database user
+            samples:
+              - key: h1-s1
+                fields:
+                  file: PostTemplate.razor
+                  language: razor
+                  code: |
+                    @inherits PageTemplate<Post>
+                    @attribute [Include(nameof(Post.Author))]
+
+                    <PageHead Title="@Entry.Heading" Description="@Entry.Summary" />
+                    <article>
+                        <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+                        @if (Entry.Author?.Entry is { } author)
+                        {
+                            <p>By @author.Name</p>
+                        }
+                        <RichTextView Value="Entry.Body" Field="@nameof(Post.Body)" />
+                    </article>
+              - key: h1-s2
+                fields:
+                  file: BlogIndexTemplate.razor
+                  language: razor
+                  code: |
+                    @inherits PageTemplate<BlogIndex>
+
+                    <h1>@Entry.Heading</h1>
+                    <ul>
+                        @foreach (var post in _posts)
+                        {
+                            <li><a href="@UrlOf(post)">@post.Entry.Heading</a></li>
+                        }
+                    </ul>
+
+                    @code {
+                        private IReadOnlyList<EntryRead<Post>> _posts = [];
+
+                        protected override async Task OnInitializedAsync() =>
+                            _posts = await Site.Query<Post>()
+                                .OrderByDescending(p => p.PublishedOn).Take(20).ToListAsync();
+                    }
+              - key: h1-s3
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    // A new project: dotnet new aronia -n MySite --frontend razor
+                    builder.AddAronia(cms => cms
+                        // … the model, the site, storage …
+                        .AddAdmin()
+                        .AddRazorSite<App>());
+
+                    var app = builder.Build();
+                    app.MapStaticAssets();
+                    app.MapAronia();
+                    app.Run();
+            result:
+              $markdown: "Every published `Post` renders at its own URL from the host, and a click on the heading in the admin's preview opens its field."
+            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
+            linkLabel: Razor in Front ends
+        - key: h2
+          fields:
+            area: Events
+            title: Run your own code when content is published
+            text:
+              $markdown: |
+                Posting to a chat, refreshing a search index or calling another system after a publish used to need a webhook and a service to receive it. Now an `IEventHandler` in the host decides what to do, and queues a job with typed input that does the work. The job is queued in the same transaction that moves the handler past the event, so it is queued exactly once, even after a crash.
+
+                - Filter by event type, and by site, content type or locale
+                - Each handler keeps its own place in the event log
+                - A failing event is retried with backoff, then parked so the handler moves on. `OnFailure = HandlerFailureMode.Block` retries until it is resolved instead.
+            samples:
+              - key: h2-s1
+                fields:
+                  file: OnPostPublished.cs
+                  language: csharp
+                  code: |
+                    public sealed class OnPostPublished : IEventHandler
+                    {
+                        public static EventHandlerDefinition Definition =>
+                            new("posts.published", ["entry.published"]) { Types = ["post"] };
+
+                        public async Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct)
+                        {
+                            var published = e.Payload<EntryPublishedPayload>();
+                            var paths = published.Routes.Select(r => r.Path).ToList();
+                            await context.Jobs.QueueAsync<AnnouncePost, AnnouncePostInput>(
+                                new(e.Event.EntryId!.Value, paths), new() { Key = $"post:{e.Event.EntryId}" }, ct);
+                        }
+                    }
+              - key: h2-s2
+                fields:
+                  file: AnnouncePost.cs
+                  language: csharp
+                  code: |
+                    public sealed record AnnouncePostInput(Guid Post, IReadOnlyList<string> Paths);
+
+                    [JsonSerializable(typeof(AnnouncePostInput))]
+                    public sealed partial class SiteJson : JsonSerializerContext;
+
+                    public sealed class AnnouncePost(HttpClient http) : IJob<AnnouncePostInput>
+                    {
+                        public static JobDefinition Definition => new("posts.announce", null);
+                        public static JsonTypeInfo<AnnouncePostInput> InputType => SiteJson.Default.AnnouncePostInput;
+
+                        public async Task<JsonNode?> RunAsync(JobContext context, AnnouncePostInput? input, CancellationToken ct)
+                        {
+                            await http.PostAsJsonAsync("https://chat.example.com/hooks/news",
+                                new { text = $"New post: https://www.example.com{input!.Paths[0]}" }, ct);
+                            return null;
+                        }
+                    }
+              - key: h2-s3
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    builder.AddAronia(cms => cms
+                        // …
+                        .AddEventHandler<OnPostPublished>()
+                        .AddJob<AnnouncePost, AnnouncePostInput>());
+            result:
+              $markdown: "Publishing a post queues one `posts.announce` run, which posts its URL to the chat. A run that fails is retried, and its log is kept."
+            link: { kind: internal, ref: { $key: event-handlers } }
+            linkLabel: Event handlers and jobs
+        - key: h3
+          fields:
+            area: Webhooks
+            title: Webhooks that carry the entry
+            text:
+              $markdown: |
+                A webhook used to send ids only, so the receiver had to call back for the content. Set `include: document` on an entry-event webhook, and each delivery carries the entry, published or draft to match the event. It is read when the delivery is sent, with the permissions of the person who last saved the webhook, and fields they can't read are left out.
+
+                - `where`, in the Query API's syntax, sends only the entries that match
+                - `select` trims the document to the fields you need
+                - `GET /events/types` (`events.types`, or `dotnet aronia webhooks events`) lists the event types and what they carry
+            samples:
+              - key: h3-s1
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    dotnet aronia webhooks create search-sync \
+                      --url https://hooks.example.com/posts \
+                      --event entry.published \
+                      --type post \
+                      --include document \
+                      --where '{"publishedOn":{"gte":"2026-01-01"}}' \
+                      --select 'heading,summary,publishedOn,author{name}'
+              - key: h3-s2
+                fields:
+                  file: Delivery (shortened)
+                  language: json
+                  code: |
+                    {
+                      "type": "entry.published",
+                      "data": {
+                        "entryId": "0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90",
+                        "locale": "en",
+                        "document": {
+                          "source": "published",
+                          "layer": "shared",
+                          "version": 3,
+                          "locale": "en",
+                          "body": { "heading": "Spring campaign", "summary": "…", "publishedOn": "2026-03-01", "author": { "name": "Kari" } }
+                        }
+                      }
+                    }
+            result:
+              $markdown: "`aronia webhooks update` takes the same `--include`, `--where` and `--select`."
+            link: { kind: internal, ref: { $key: webhooks }, anchor: document-payloads }
+            linkLabel: Document payloads in Webhooks
       body: { $markdown: "@changelog/0.1.0-preview.4.md" }
 
   - create: release
@@ -631,7 +1150,70 @@ steps:
       slug: 0-1-0-preview-3
       version: 0.1.0-preview.3
       releasedOn: 2026-12-12
-      summary: "Shareable invitation and recovery links without an email provider, plus a CLI command to bootstrap the first administrator passkey."
+      headline: Invite and recover people without an email provider
+      summary: "Invitation and recovery links can come back to you to share yourself, and a host command gives the first administrator a passkey without SMTP."
+      highlights:
+        - key: h1
+          fields:
+            area: Access
+            title: The first administrator signs in without SMTP
+            text:
+              $markdown: |
+                A new host had no way to give its first administrator a passkey unless it could send email. Grant the address a role in `Aronia:Access:Grants`, then run the host's `recovery-link` command on the server. It prints a one-time link, valid for 24 hours, that registers a passkey for that address.
+
+                The link starts with `Aronia:Identity:Issuer`, which the command needs in development too. Once signed in, invite your teammates with `dotnet aronia users invite --link`. In your own code, `AroniaBootstrap.IssueRecoveryLinkAsync` makes the same link.
+            samples:
+              - key: h1-s1
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    # In development
+                    dotnet run --project MySite.Cms -- recovery-link you@example.com
+
+                    # In production, where the host is published
+                    dotnet MySite.Cms.dll recovery-link you@example.com
+              - key: h1-s2
+                fields:
+                  file: appsettings.Development.json
+                  language: json
+                  code: |
+                    {
+                      "Aronia": {
+                        "Access": {
+                          "Grants": { "owner": { "User": "you@example.com", "Roles": ["admin"] } }
+                        },
+                        "Identity": { "Issuer": "http://localhost:5180" }
+                      }
+                    }
+            result:
+              $markdown: "The command prints `http://localhost:5180/auth/recovery?token=…`. Open it once to register a passkey for `you@example.com`, with the `admin` role from configuration."
+            link: { kind: internal, ref: { $key: deploy }, anchor: 5-bootstrap-the-first-administrator }
+            linkLabel: Bootstrap the first administrator
+        - key: h2
+          fields:
+            area: CLI
+            title: Invitation links you pass on yourself
+            text:
+              $markdown: |
+                Without an email provider, an invitation had nowhere to go. `users.invite` now takes `delivery=link` and hands the single-use link back to you, valid for 24 hours, to send over a channel you trust.
+
+                - For people only, not agents or service accounts
+                - Confirmed with a dry run's token, like other sensitive changes
+                - You must hold every permission you grant
+            samples:
+              - key: h2-s1
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    # Print the link to pass on
+                    dotnet aronia users invite editor@example.com --role editor --link
+
+                    # Or open it in your browser, to set up your own passkey
+                    dotnet aronia users invite you@example.com --open
+            link: { kind: internal, ref: { $key: security }, anchor: built-in-users-and-passkeys }
+            linkLabel: Built-in users and passkeys
       body: { $markdown: "@changelog/0.1.0-preview.3.md" }
 
   - create: release
@@ -642,7 +1224,141 @@ steps:
       slug: 0-1-0-preview-2
       version: 0.1.0-preview.2
       releasedOn: 2026-12-10
-      summary: "Restore fix for new projects, click-to-edit in the admin preview pane, and quality-of-life fixes from running the tutorial."
+      headline: Click text in the preview to edit it, and new projects that build again
+      summary: "New projects restore again after a December 10 security advisory broke 0.1.0-preview.1. Clicking text in the admin's preview opens its field, EF Core queries can join published content, and rough edges found running the tutorial from an empty folder are fixed."
+      highlights:
+        - key: h1
+          fields:
+            area: Preview
+            title: Click any text in the preview to edit its field
+            text:
+              $markdown: |
+                In the admin's preview pane, click a heading or a paragraph, and the editor jumps to the field it came from. Your templates need no extra attributes: in the pane, the preview reads carry each field's address in invisible marks at the end of its text, and the preview overlay reads them.
+
+                - Only the pane's reads carry marks. Published pages and a preview in its own tab never do.
+                - Slugs, links, numbers, dates and `[Unique]` text are never marked. `[Stega(false)]` leaves out a field your code compares.
+                - Clean a value with `stegaClean` before you compare it, cut it to a length or put it in a URL. Rendered text needs nothing.
+            samples:
+              - key: h1-s1
+                fields:
+                  file: Post.cs
+                  language: csharp
+                  code: |
+                    [Page("post"), Localized]
+                    public sealed partial record Post : IPage<Post>
+                    {
+                        // Marked in the preview: click the heading to edit it
+                        [Title, MaxLength(120)]
+                        public required string Heading { get; init; }
+
+                        // The front end picks a stylesheet by this value, so it stays unmarked
+                        [Invariant, Stega(false), MaxLength(20)]
+                        public string? Theme { get; init; }
+                    }
+              - key: h1-s2
+                fields:
+                  file: post.ts
+                  language: typescript
+                  code: |
+                    import { stegaClean } from "@aronia-cms/preview";
+
+                    // In the preview pane, text ends in invisible marks:
+                    // clean it before you compare it or cut it to a length
+                    const isHome = stegaClean(page.fields.heading) === "Home";
+                    const description = stegaClean(post.fields.summary ?? "").slice(0, 160);
+            link: { kind: internal, ref: { $key: front-ends }, anchor: live-preview }
+            linkLabel: Live preview in Front ends
+        - key: h2
+          fields:
+            area: EF Core
+            title: Join published content in your own EF Core queries
+            text:
+              $markdown: |
+                Your app's own tables often belong with your content: reviews of a product, orders of a course. The new `Aronia.EntityFrameworkCore` package puts published Aronia content beside your `DbContext`'s tables in the same database, so one SQL statement can join them.
+
+                - A `Ref<T>` property on your own entity is a `uuid` column you join on
+                - `db.Published<T>(site, locale)` reads what the Query API's listings read, with the locale's fallback chain
+                - `Field(...)` filters and sorts on `[Filterable]` and `[Sortable]` fields with their indexes
+                - Read-only: Aronia's tables are never written, migrated or tracked through EF Core
+            samples:
+              - key: h2-s1
+                fields:
+                  file: Reviews.cs
+                  language: csharp
+                  code: |
+                    // Reviews joined to the products they are about, newest product first
+                    var reviews = await db.Reviews
+                        .Join(db.Published<Product>(MainSite.Definition, "en"),
+                            r => r.Product, d => d.Id, (r, d) => new { r, d })
+                        .OrderByDescending(x => x.d.Field(p => p.LaunchedOn))
+                        .Select(x => new
+                        {
+                            Product = x.d.Field(p => p.Name),
+                            x.r.Rating,
+                        })
+                        .ToListAsync();
+              - key: h2-s2
+                fields:
+                  file: ShopDb.cs
+                  language: csharp
+                  code: |
+                    public sealed class Review
+                    {
+                        public int Id { get; set; }
+                        public Ref<Product> Product { get; set; } = null!; // a uuid column
+                        public int Rating { get; set; }
+                    }
+
+                    public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options)
+                    {
+                        public DbSet<Review> Reviews => Set<Review>();
+                    }
+
+                    // Program.cs, after AddAronia(…)
+                    builder.Services.AddDbContext<ShopDb>((sp, o) =>
+                        o.UseNpgsql(connectionString).UseAronia(sp));
+            result:
+              $markdown: "One query returns each review with its product's name. A review of a product that isn't published doesn't join."
+            link: { kind: internal, ref: { $key: front-ends }, anchor: testing-and-ef-core-integration }
+            linkLabel: EF Core integration in Front ends
+        - key: h3
+          fields:
+            area: Plans
+            title: Link between a plan's pages by key
+            text:
+              $markdown: |
+                Docs kept as Markdown beside a seed could only link to each other by id or by path, and a path breaks when the page moves. In a plan's Markdown, `[Routes](aronia:$routes)` now links to the page the plan creates with the key `routes`. The link is stored as an ordinary internal link, so it follows the page when it moves, and `export --into` writes it back as `aronia:$routes`.
+            samples:
+              - key: h3-s1
+                fields:
+                  file: plan.yaml
+                  language: yaml
+                  code: |
+                    - create: docPage
+                      key: content-model
+                      site: main
+                      locale: en
+                      parent: { path: /docs }
+                      fields:
+                        slug: content-model
+                        heading: The content model
+                        body:
+                          $markdown: |
+                            A page's URL comes from its type's route pattern.
+                            See [Pages and routes](aronia:$routes).
+
+                    - create: docPage
+                      key: routes
+                      site: main
+                      locale: en
+                      parent: { path: /docs }
+                      fields:
+                        slug: routes
+                        heading: Pages and routes
+            result:
+              $markdown: "The link points to the `routes` page by its id, even though the plan creates that page later."
+            link: { kind: internal, ref: { $key: plans }, anchor: markdown-directives-and-assets }
+            linkLabel: Markdown in plans
       body: { $markdown: "@changelog/0.1.0-preview.2.md" }
 
   - create: release
@@ -653,7 +1369,151 @@ steps:
       slug: 0-1-0-preview-1
       version: 0.1.0-preview.1
       releasedOn: 2026-12-08
-      summary: "First public preview: NuGet packages, npm packages, and the dotnet project template."
+      headline: The first public preview of Aronia, a CMS on .NET and PostgreSQL
+      summary: "The first public release: NuGet packages, npm packages and the dotnet project template. Content types are C# records, agents draft in changesets of their own, and front ends read typed content over REST or GraphQL."
+      highlights:
+        - key: h1
+          fields:
+            area: Content model
+            title: Content types are C# records
+            text:
+              $markdown: |
+                You declare your content model in code, so it is reviewed, versioned and deployed with the rest of your app. Pages, entries, components, references, assets, and rich text that embeds components are all C# records. Attributes set the rules, and the admin, the APIs, the CLI and MCP enforce them the same way.
+
+                - The host compares the model with the database on startup and applies additive changes by itself
+                - `dotnet aronia codegen` writes the TypeScript types your front end reads with
+                - Rename a field in C#, and TypeScript flags every template that uses it
+            samples:
+              - key: h1-s1
+                fields:
+                  file: Post.cs
+                  language: csharp
+                  code: |
+                    [Page("post"), Localized]
+                    public sealed partial record Post : IPage<Post>
+                    {
+                        [Title, MaxLength(120)]
+                        public required string Heading { get; init; }
+
+                        [MaxLength(300)]
+                        public string? Summary { get; init; }
+
+                        public RichText Body { get; init; } = RichText.Empty;
+
+                        [Invariant, Filterable, Sortable]
+                        public required DateOnly PublishedOn { get; init; }
+
+                        [Invariant]
+                        public Ref<Person>? Author { get; init; }
+                    }
+
+                    [Entry("person")]
+                    public sealed partial record Person : IEntry
+                    {
+                        [Title, MaxLength(80)]
+                        public required string Name { get; init; }
+                    }
+              - key: h1-s2
+                fields:
+                  file: aronia.gen.ts
+                  language: typescript
+                  code: |
+                    // Written by `dotnet aronia codegen`
+                    /** The page type `post` (C# `Post`). */
+                    export type Post = Aronia.Entry<"post", PostFields>;
+
+                    export interface PostFields {
+                      /** Built in: the page's URL segment. Required. Localized. */
+                      slug: string;
+                      /** The title field. Required. At most 120 characters. Localized. */
+                      heading: string;
+                      /** At most 300 characters. Localized. */
+                      summary: string | null;
+                      /** Localized. */
+                      body: AroniaRichText.RichText;
+                      /** Required. */
+                      publishedOn: Aronia.IsoDate;
+                      author: Aronia.RefStub<"person"> | null;
+                    }
+            result:
+              $markdown: "A `post` page type with a heading per locale, a shared publish date that listings filter and sort on, and an optional author, typed the same way in C# and TypeScript."
+            link: { kind: internal, ref: { $key: content-model } }
+            linkLabel: The content model
+        - key: h2
+          fields:
+            area: Agents
+            title: An agent drafts in its own changeset, and you decide what goes live
+            text:
+              $markdown: |
+                Every action in Aronia is one operation in a single catalog, which the admin, the Authoring API, the CLI and MCP are all generated from. So an agent works under the same rules as your team. When a coding agent runs `dotnet aronia`, the CLI notices and signs in with an agent token, and the agent's writes go to a changeset of its own, never to the shared draft or the live site.
+
+                - Publishing exits with code `6` and the dry run, until a person confirms
+                - Assistants connect over remote MCP with OAuth, or over stdio with `dotnet aronia mcp`
+                - `dotnet aronia skill install` writes a skill that teaches coding agents your content types and commands
+            samples:
+              - key: h2-s1
+                fields:
+                  file: Coding agent
+                  language: sh
+                  code: |
+                    # Run by Claude Code, Codex, Cursor or Gemini CLI:
+                    # every write lands in the agent's own changeset
+                    dotnet aronia set /about heading="About us" summary="Who we are and what we make."
+
+                    dotnet aronia cs diff      # what publishing would change, field by field
+                    dotnet aronia cs preview   # a link to the site with the changeset applied
+                    dotnet aronia cs publish   # exit code 6: needs_confirmation, until you agree
+              - key: h2-s2
+                fields:
+                  file: MCP
+                  language: sh
+                  code: |
+                    # A remote assistant signs in over OAuth, with your consent
+                    claude mcp add --transport http aronia https://cms.example.com/mcp
+
+                    # A local coding agent over stdio, with the CLI's agent token
+                    dotnet aronia mcp
+            link: { kind: internal, ref: { $key: agents }, anchor: built-in-guardrails }
+            linkLabel: Agents and their guardrails
+        - key: h3
+          fields:
+            area: Typed client
+            title: Typed queries from your front end
+            text:
+              $markdown: |
+                `@aronia-cms/client` reads the Query API with types generated from your model. `where` takes only `[Filterable]` fields with the operators their kind allows, `sort` only `[Sortable]` ones, and `select` narrows the result to what you asked for, with references expanded in the same request. A mistake in a query fails type checking, not the page.
+            samples:
+              - key: h3-s1
+                fields:
+                  file: latest-posts.ts
+                  language: typescript
+                  code: |
+                    import { createClient } from "@aronia-cms/client";
+                    import { schema, type Schema } from "./aronia.gen";
+
+                    const cms = createClient<Schema>({ baseUrl: "https://cms.example.com", schema });
+
+                    const { items, next } = await cms.entries("post", {
+                      where: { publishedOn: { gte: "2026-01-01" } },
+                      sort: ["-publishedOn"],
+                      limit: 10,
+                      select: { heading: true, summary: true, author: { name: true } },
+                    });
+
+                    for (const post of items) {
+                      console.log(post.fields.heading, post.fields.author?.fields.name);
+                    }
+              - key: h3-s2
+                fields:
+                  file: REST
+                  language: sh
+                  code: |
+                    # The same read over REST
+                    curl -g 'https://cms.example.com/api/query/v1/entries?site=main&type=post&where[publishedOn][gte]=2026-01-01&sort=-publishedOn&limit=10&select=author{name},heading,summary'
+            result:
+              $markdown: "The ten newest posts of 2026 with their author's name, and `next`, the cursor for the page after."
+            link: { kind: internal, ref: { $key: front-ends }, anchor: typed-end-to-end }
+            linkLabel: Typed end to end in Front ends
       body: { $markdown: "@changelog/0.1.0-preview.1.md" }
 
   - create: siteSettings
@@ -675,7 +1535,7 @@ steps:
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
-        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: internal, ref: { $key: changelog } } } }
+        - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
 
   - create: menu
     key: footer-menu
@@ -686,4 +1546,4 @@ steps:
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
-        - { type: menuItem, key: changelog, fields: { label: Changelog, link: { kind: internal, ref: { $key: changelog } } } }
+        - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }

@@ -11,7 +11,7 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup; restoring a production backup into staging automatically puts the copy in **restored mode** (suppressing outbound webhooks, event handlers, and emails) until you run `dotnet aronia env adopt`.
+If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup; restoring a production backup into staging automatically puts the copy in **restored mode** (holding back outbound webhooks, event handlers, jobs, emails, the embedding provider, and sync's blob fall-through) until you run `dotnet aronia env adopt`. A host configured as `production` never holds them back.
 
 ## 2. Configure site origins and indexability
 
@@ -75,7 +75,7 @@ Next, set up the administrator's first passkey:
   ```
   Open the printed URL in your browser to register a passkey. You can invite teammates later from `/admin` → People or with `dotnet aronia users invite teammate@example.com --role editor --link`.
 - **With SMTP:** Configure `Aronia:Email:From` and `Aronia:Email:Smtp:*` (`Host`, `Port`, `UserName`, `Password`). Visit `/admin`, request a recovery link for `admin@example.com`, and follow the emailed link.
-- **For CI or scripts:** Print a bootstrap personal access token on the server with `dotnet MySite.Cms.dll bootstrap-token admin@example.com "ci"`, or create an OAuth service client with `dotnet aronia clients create` once signed in.
+- **For CI or scripts:** Once signed in, create a personal access token with `dotnet aronia token create ci`, or an OAuth service client with `dotnet aronia clients create ci --role editor`. To print a token on the server before anyone has signed in, add a command of your own to `Program.cs`, like `recovery-link`, that calls `app.Services.IssueUserTokenAsync(userId, name, scopes)`.
 
 For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:{name}` and optionally set `Aronia:Identity:BuiltInUsers=false` for OIDC-only sign-in. See the [Configuration reference](aronia:$configuration) for all identity and approval options.
 

@@ -23,11 +23,11 @@ Every command is listed in the [CLI reference](aronia:$cli). You can also schedu
 
 A changeset moves through explicit states:
 
-- `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes).
+- `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too.
 - `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced.
-- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `open`.
+- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`).
 - `scheduled` — Queued for automatic atomic publication at `publishAt`.
-- `publishing` → `published` (or `failed` if a scheduled publish could not run, preserving its drafts so an editor can fix and reschedule).
+- `publishing` → `published` (or `failed` if a scheduled publish could not run, preserving its drafts; unschedule it with `dotnet aronia cs unschedule` to reopen it, then fix and reschedule).
 - `abandoned` — Discarded via `dotnet aronia cs abandon`: its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning is always confirmed, by people and scripts alike (see [Abandoning a changeset](#abandoning-a-changeset)).
 
 ### Abandoning a changeset
@@ -42,7 +42,7 @@ Drafts are stored as **field-level patches**, meaning publishing applies only th
 
 When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$front-ends), and choose to publish or abandon it.
 
-When publishing requires approval, the changeset enters review. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
+When publishing requires approval, publishing (or scheduling) a changeset that a person hasn't approved is refused with `approvalRequired`: request a review with `dotnet aronia cs review` and have a person approve it. A publish without a changeset is refused where approval would be required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
 
 - `AgentChangesets: true` — Require approval for any changeset an agent wrote to, even when a human editor publishes it.
 - `FourEyes: true` — Require a second reviewer; anyone who wrote to the changeset (directly or through an agent) cannot approve it.

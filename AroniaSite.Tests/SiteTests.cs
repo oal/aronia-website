@@ -47,14 +47,14 @@ public sealed class SiteTests
     }
 
     [Fact]
-    public async Task Docs_nest_under_the_docs_index_and_releases_mount_under_the_changelog()
+    public async Task Docs_nest_under_the_docs_index_and_releases_mount_under_the_release_notes()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
         var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
         var guide = await host.CreateAsync(new DocPage { Heading = "The content model" }, slug: "content-model", parent: topics.Entry.Id, site: "main");
-        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Changelog" }, slug: "changelog", parent: home.Entry.Id, site: "main");
+        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Release notes" }, slug: "release-notes", parent: home.Entry.Id, site: "main");
         var settings = await host.CreateAsync(new SiteSettings { Changelog = changelog.Entry.Id }, site: "main");
         foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, guide.Entry.Id, changelog.Entry.Id, settings.Entry.Id })
         {
@@ -68,7 +68,7 @@ public sealed class SiteTests
         Assert.Equal("docPage", (string?)resolvedGuide["entry"]!["type"]);
         Assert.Equal(["page", "docsIndex", "docPage"], resolvedGuide["breadcrumbs"]!.AsArray().Select(b => (string?)b!["type"]));
 
-        var resolvedRelease = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/changelog/0-1-0-preview-1", UriKind.Relative), Ct))!;
+        var resolvedRelease = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/release-notes/0-1-0-preview-1", UriKind.Relative), Ct))!;
         Assert.Equal("release", (string?)resolvedRelease["entry"]!["type"]);
         Assert.Equal("2026-12-08", (string?)resolvedRelease["entry"]!["fields"]!["releasedOn"]);
 
@@ -199,7 +199,7 @@ public sealed class SiteTests
                 ["body"] = new JsonObject { ["$markdown"] = body },
             },
         });
-        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Changelog" }, slug: "changelog", parent: home.Entry.Id, site: "main");
+        var changelog = await host.CreateAsync(new ChangelogPage { Heading = "Release notes" }, slug: "release-notes", parent: home.Entry.Id, site: "main");
         var settings = await host.CreateAsync(new SiteSettings { Changelog = changelog.Entry.Id }, site: "main");
         foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, guide.Entry.Id, changelog.Entry.Id, settings.Entry.Id })
         {
@@ -216,10 +216,10 @@ public sealed class SiteTests
         Assert.Equal(("Pages and routes", "/docs/topics/routes#automatic-redirects", "Topic guides", "Automatic redirects"), (found.Title, found.Url, found.Kind, found.Section));
         Assert.Contains(found.Parts(), part => part is { Match: true, Text: "redirect" });
 
-        // A heading that comes twice gets the anchor the page gives the second one; a release is in the changelog.
+        // A heading that comes twice gets the anchor the page gives the second one; a release is in the release notes.
         var results = await DocsSearch.FindAsync(site, "webhoo", 8, Ct);
-        Assert.Equal(["/changelog/0-1-0", "/docs/topics/routes#automatic-redirects-2"], results.Select(r => r.Url).Order());
-        Assert.Equal("Changelog", results.Single(r => r.Url.StartsWith("/changelog", StringComparison.Ordinal)).Kind);
+        Assert.Equal(["/docs/topics/routes#automatic-redirects-2", "/release-notes/0-1-0"], results.Select(r => r.Url).Order());
+        Assert.Equal("Release notes", results.Single(r => r.Url.StartsWith("/release-notes", StringComparison.Ordinal)).Kind);
 
         // A match above the first heading links to the page; nothing to search for finds nothing.
         Assert.Equal("/docs/topics/routes", Assert.Single(await DocsSearch.FindAsync(site, "path", 8, Ct)).Url);
