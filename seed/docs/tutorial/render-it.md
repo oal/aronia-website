@@ -146,7 +146,7 @@ Inside a template, `Entry` is your C# record itself: `Entry.PublishedOn` is a `D
 ## After a publish
 
 :::variant{for=headless}
-Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Front ends](aronia:$front-ends) covers caching and revalidation in depth.
+Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Headless front ends](aronia:$headless) covers caching and revalidation in depth.
 :::
 
 :::variant{for=razor}
