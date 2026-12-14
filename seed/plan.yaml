@@ -399,9 +399,20 @@ steps:
     locale: en
     fields:
       slug: event-handlers
-      heading: Event handlers and jobs
+      heading: Event handlers
       summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
+    key: jobs
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: jobs
+      heading: Background jobs
+      summary: "Run your own code on the worker: on a schedule, queued from an event handler, or by hand, with retries, timeouts and a record of every run."
+      body: { $markdown: "@docs/topics/jobs.md" }
 
   - create: docPage
     key: security
@@ -545,6 +556,17 @@ steps:
       heading: Configuration
       summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
       body: { $markdown: "@docs/ref/configuration.md" }
+
+  - create: docPage
+    key: events
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: events
+      heading: Events and webhook payloads
+      summary: "Every event type and its payload, how filters match events, and the bodies, headers and signatures of webhook deliveries."
+      body: { $markdown: "@docs/ref/events.md" }
 
   - create: docPage
     key: field-types
