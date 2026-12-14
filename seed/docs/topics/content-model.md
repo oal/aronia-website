@@ -25,6 +25,29 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 - **Taxonomies (`ITerm<T>`):** Implement `ITerm<Tag>` instead of `IEntry` on a tag or category type to gain an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 - **Plain objects:** A regular C# record without `[Component]` (such as `SeoMeta` or `CallToAction`) embeds structured, non-polymorphic fields directly inside an entry or component without needing its own type key.
 
+### Sharing fields between types
+
+Content types are plain C# records, so three ordinary C# tools let several types share fields or be treated alike. The manifest still lists every content type with all of its fields, wherever they were declared.
+
+- **An abstract base record** shares fields. A content type takes every field property of its base records, at any depth, with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, …): the base's fields first, then its own. The base carries no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type. Declare each field once in the chain: don't declare a base's field again in a derived record.
+
+  ```csharp
+  public abstract record Content : IEntry
+  {
+      [Title, MaxLength(120)] public required string Heading { get; init; }
+      public string? Summary { get; init; }
+  }
+
+  [Page("article")]
+  public sealed partial record Article : Content, IPage<Article> { /* heading, summary, then its own fields */ }
+
+  [Entry("author")]
+  public sealed partial record Author : Content { /* heading, summary, then its own fields */ }
+  ```
+
+- **A plain object** groups fields that belong together (`SeoMeta`, an address) into one field that any type can hold, addressed by name (`seo.title`). Prefer it to a base record when the fields read as one thing, or when only some types need them.
+- **An interface with properties** treats several types alike. It names the allowed targets of a reference (`Refs<ITeaser>` accepts every content type that implements `ITeaser`), of a components field (`Components<ISection>`), and of a typed read in C# (`site.Query<ITeaser>()` lists entries of every such type, each as its own C# type). The types still declare the fields themselves, or take them from a base record.
+
 ## Pages
 
 A **page** is an entry with a URL route. Page types implement `IPage<T>` and carry the `[Page]` attribute:
@@ -58,6 +81,8 @@ public sealed partial class MainSite : ISite;
 - **Pages do not fall back by default.** A page gets a URL in a locale only when it is live there, so untranslated pages return 404 (`FallbackRouting.None`). Set `FallbackRouting.Redirect` to redirect to the fallback locale's URL, or `FallbackRouting.Canonical` to serve fallback content with a canonical link. See [Pages and routes](aronia:$routes).
 - **Fields do not fall back by default.** Setting `FieldFallback = true` on the site fills empty optional localized fields on a live variant from the fallback locale.
 
+Because listings fall back, a listing in `nb` also includes entries that only exist in `en`, served in `en` (each item's `locale` says which). To keep only entries with content in the requested locale, filter on it: `where[locale]=nb` in the [Query API](aronia:$query-api), or `.Where("locale", "nb")` in a C# query.
+
 ## Components
 
 Aronia gives you two ways to compose content: **components**, which are embedded inside an entry, and **references**, which link to separate entries.
@@ -86,6 +111,19 @@ Rich text fields can embed components as well: `RichText<T>` permits components 
 :::callout{tone=note title="Shared components"}
 Mark a component type with `[Component("banner", Standalone = true)]` to let it also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
 :::
+
+A shared component is placed through a `Component<T>` or `Components<T>` field, never a `Ref<T>`: references point to entries of entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared one (`IsShared`, `SharedEntryId`), and reading it gives the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` never returns it. Content that should have its own URL or be a reference target of its own (an author, a downloadable report) belongs in an entry or page type, referenced with `Ref<T>`.
+
+A components list holds components only. To place an entry among a page's sections, such as a featured article, give the list a component that references it: a teaser with a `Ref<Article>` and the fields that frame it (a heading, a layout).
+
+```csharp
+[Component("articleTeaser")]
+public sealed partial record ArticleTeaser : ISection
+{
+    public string? Heading { get; init; }
+    public required Ref<Article> Article { get; init; }
+}
+```
 
 ## References
 

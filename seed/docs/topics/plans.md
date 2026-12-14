@@ -35,6 +35,19 @@ Each entry under `steps` declares one action:
 
 A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs" }` (pointing to an existing published page).
 
+## Lists of plain objects
+
+An item of a list of plain objects (such as `IReadOnlyList<LinkItem>`) is written as `{ key, fields }`, like a component without a type: its fields go under `fields`, never on the item itself. `key` is optional on new items (one is generated). Like a component's key, it must be unique within the entry's part, across every list and component in it, not only within one list.
+
+```yaml
+- set: { $key: home }
+  fields:
+    links:
+      - key: docs
+        fields: { label: Documentation }
+      - fields: { label: Contact }      # a key is generated
+```
+
 ## Idempotent re-application
 
 Each step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key` (or an explicit `id` when provided). Re-applying a plan locates every existing entry and updates only the fields that drifted; running an unchanged plan again is a no-op. A `$key` reference can point forward to an entry declared later in the file, and pages preserve the order in which the plan creates them unless you specify `after` or `before`.

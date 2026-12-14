@@ -50,7 +50,7 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
 ```
 
 - `site` is optional when the host serves a single site. `type` accepts one content type key or a comma-separated list.
-- `locale` selects the locale to read (defaulting to the site's default locale, with locale fallback for untranslated entries).
+- `locale` selects the locale to read (defaulting to the site's default locale). With a fallback chain, the listing also includes entries that exist only in a later locale of the chain, served in that locale (their `locale` says so). Add `where[locale]=nb` to keep only entries with content in `nb` itself.
 - `where` uses bracket syntax on system fields (`type`, `parent`, `ancestor`, `publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `locale`) and fields marked [`[Filterable]`](aronia:$content-model):
   ```http
   GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
