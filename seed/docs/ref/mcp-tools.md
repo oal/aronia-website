@@ -38,7 +38,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 3. On a development host reached over loopback, the local developer identity.
 4. Otherwise, a new agent token minted with the person's stored sign-in (`dotnet aronia login`), then stored.
 
-Without any of these, the tools return an `unauthenticated` problem whose hint asks the user to sign in. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
+Without any of these, the server still starts: `initialize` adds the sign-in problem and its hint to the server's instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error carrying the problem's message. `--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
 
 To run it from a `.mcp.json` beside `aronia.json`:
 
@@ -74,7 +74,7 @@ None of the built-in write operations is marked idempotent. In the tables below,
 
 ## Dry runs, confirmations, and approvals
 
-Every write tool also takes two arguments beside its operation's input:
+Every write tool mapped from an operation also takes two arguments beside its operation's input (the composite `preview_link` and `upload_asset` don't):
 
 | Argument | Type | Description |
 |---|---|---|
@@ -140,7 +140,7 @@ The remote server returns `token`, `expiresAt`, `site` and `url`. The URL is `Ar
 | `move_entry` | `entries.move` | destructive | `content.publish` | Both |
 | `delete_entry` | `entries.delete` | destructive | `content.delete` | Both |
 
-The permissions are the ones a token's scopes map to: `content:read` gives `content.read`, `content:write` gives `content.write`, and so on. `content.visibility` comes from the user's role, not a scope.
+The permissions are the ones a token's scopes map to: `content:read` gives `content.read`, `content:write` gives `content.write`, and so on. `content.visibility` has no scope of its own: a token has it when its user's role does (as `editor` does) and the token carries `content:write`.
 
 ### `find_entries`
 
@@ -550,7 +550,7 @@ builder.AddAronia(cms => cms
 - `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
 - The operation's `Effect`, `Destructive` and `Idempotent` set the annotations, and whether a call goes through the confirmation flow.
 - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
-- A name already taken (by a built-in tool, or an earlier operation) isn't listed again.
+- Don't reuse a built-in tool's name. `whoami`, `describe_schema` and an earlier operation's name aren't listed again, but `preview_link` and the stdio-only tools are added after the operations without a check, so a clash lists the name twice.
 
 The remote server can also host tools written against the MCP C# SDK, beside the catalog's:
 
@@ -558,16 +558,17 @@ The remote server can also host tools written against the MCP C# SDK, beside the
 using System.ComponentModel;
 using ModelContextProtocol.Server;
 
+builder.AddAronia(cms => cms
+    // …
+    .AddMcp(mcp => mcp.WithTools<GreetingTools>()));
+
+// In its own file, or after Program.cs's top-level statements:
 [McpServerToolType]
 public sealed class GreetingTools
 {
     [McpServerTool(Name = "greet"), Description("Say hello.")]
     public static string Greet(string name) => $"Hello, {name}";
 }
-
-builder.AddAronia(cms => cms
-    // …
-    .AddMcp(mcp => mcp.WithTools<GreetingTools>()));
 ```
 
 These run as host code, outside the operation executor: no permission checks, dry runs or confirmations apply, and the stdio server doesn't list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` is the SDK's `IMcpServerBuilder`, for other SDK configuration.
