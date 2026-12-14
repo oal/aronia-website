@@ -50,11 +50,11 @@ Aronia ships with four built-in roles:
 | Role | Permissions |
 |---|---|
 | `admin` | `*` (every permission except `sync.readPersonalData` and `content.backdate`, which must always be granted explicitly) |
-| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `changesets.approve`, `assets.upload` |
+| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload` |
 | `author` | `content.read`, `content.write`, `assets.upload` |
 | `viewer` | `content.read` |
 
-Define additional roles in `Aronia:Access:Roles` using fine-grained permissions (`schema.apply`, `users.manage`, `roles.manage`, `tokens.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `graphql.register`, `audit.read`, `sync.readPersonalData`, `content.backdate`). `content.backdate` lets a plan or `entries.create` give imported content its original publish date (see [Plans](aronia:$plans)); like `sync.readPersonalData`, no built-in role has it. Roles live in configuration so they deploy consistently across environments.
+Define additional roles in `Aronia:Access:Roles` using fine-grained permissions (`content.visibility`, `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `tokens.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `graphql.register`, `audit.read`, `sync.readPersonalData`, `content.backdate`). `content.visibility` changes who may read an entry (`entries.setVisibility`, or `visibility` on `entries.create`); `settings.manage` adopts a restored copy (`dotnet aronia env adopt`) and, with `content.delete`, resets a development or test environment (`dotnet aronia reset`). `content.backdate` lets a plan or `entries.create` give imported content its original publish date (see [Plans](aronia:$plans)); like `sync.readPersonalData`, no built-in role has it. Roles live in configuration so they deploy consistently across environments.
 
 Grants come from three sources combined:
 

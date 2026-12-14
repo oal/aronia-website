@@ -107,7 +107,7 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 `GET /api/query/v1/assets/{id}/{name}` (and `HEAD`) streams published asset files with range requests, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: immutable` when `v` matches the current blob's SHA-256 prefix.
 
-- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=webp` or `jpeg`) and `dpr` up to `2`, never enlarging the source.
+- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp` or `jpeg`; when the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`) and `dpr` up to `2`, never enlarging the source.
 - **Signed transforms** (`sig`, created server-side) unlock arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
 - Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs carry a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
 

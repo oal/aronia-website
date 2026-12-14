@@ -40,11 +40,11 @@ The generated `Query` type mirrors the REST Query API:
 | `entry(id!, site, locale)` | `Entry` | Fetch one entry by UUID (including standalone components). |
 | `entries(site, locale, types, where, sort, first, after)` | `EntryConnection` | List entries across multiple types using system filters and sorts. |
 | `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). |
-| `<singletonType>(site, key?, locale)` | `<Type>` | Fetch a site singleton (pass `key` for keyed singletons such as `menu`). |
+| `<singletonType>(site, key, locale)` | `<Type>` | Fetch a site singleton. Keyed singletons such as `menu` take a required `key: String!`; unkeyed ones have no `key` argument. |
 | `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). |
 | `search(site, locale, q!, types, mode, first, after)` | `SearchConnection` | Search `[Searchable]` fields (`FTS`, `SEMANTIC`, `HYBRID`); select `hits { node snippet { text matches { start end } } }` for excerpts. |
 
-Connections expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount` (selecting `totalCount` runs an extra count query).
+Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount` (selecting `totalCount` runs an extra count query). `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`; neither has `totalCount`.
 
 ## Schema generation
 
