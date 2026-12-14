@@ -1,0 +1,573 @@
+This page lists every tool Aronia's two MCP servers offer, with its arguments, the permission it needs and its annotations, and how confirmations, approvals and configuration work. For why agents work this way and the rules they follow, read [Agents](aronia:$agents) first.
+
+Most tools are [operations](aronia:$apis) marked `[McpTool]`, so a tool takes its operation's input and runs through the operation executor with the same permission checks, validation and dry runs as the Authoring API. A few composite tools are built by the servers themselves.
+
+## The two servers
+
+| | Remote server | Stdio server |
+|---|---|---|
+| Started by | `AddMcp()` on the host; `MapAronia()` maps it (or `MapAroniaMcp()` on its own) | `dotnet aronia mcp`, run by the MCP host |
+| Transport | Streamable HTTP at `/mcp` | JSON-RPC over stdin and stdout, one message per line |
+| Signs in with | An OAuth access token issued for `/mcp` | The CLI's agent token for the environment |
+| Calls | The operation executor, in the host | The [Authoring API](aronia:$apis) over HTTP |
+| Tools | The shared tools, and SDK tools added with `WithTools<T>()` | The shared tools, `upload_asset`, and the developer tools |
+| Instructions | The rules, the actor, the environment, and `Aronia:Mcp:Instructions` | The rules, the actor and the environment |
+
+Both servers act as an agent, so a write that names no `changeset` and no `target` goes to the agent's per-client [changeset](aronia:$changesets).
+
+### Remote server authentication
+
+`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server answers `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow it to register (a Client ID Metadata Document, or dynamic registration), sign the user in, and show the consent page. A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+
+The consent page offers `content:read` (always), `content:write`, `content:publish` and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
+
+Each session is bound to the user and client that started it. Requests to `/mcp` are rate-limited by the `Mcp` policy ([`Aronia:RateLimits`](aronia:$configuration)).
+
+To connect Claude Code:
+
+```sh
+claude mcp add --transport http aronia https://cms.example.com/mcp
+```
+
+### Stdio server authentication
+
+`dotnet aronia mcp` talks to the environment that `--env` names (default: `ARONIA_ENV`, else `local`, else the only one in `aronia.json`). It signs in with, in order:
+
+1. `ARONIA_TOKEN`, when it is set.
+2. The agent token stored for the environment (`dotnet aronia login --agent`).
+3. On a development host reached over loopback, the local developer identity.
+4. Otherwise, a new agent token minted with the person's stored sign-in (`dotnet aronia login`), then stored.
+
+Without any of these, the tools return an `unauthenticated` problem whose hint asks the user to sign in. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
+
+To run it from a `.mcp.json` beside `aronia.json`:
+
+```json
+{
+  "mcpServers": {
+    "aronia": { "command": "dotnet", "args": ["aronia", "mcp", "--env", "local"] }
+  }
+}
+```
+
+## Calling conventions
+
+- **Entry references.** An argument of type *entry ref* takes an entry id, `id@version`, or `id:locale`. A page can also be named by its published path or URL (`/blog/hello`, `https://www.example.com/blog/hello`), which is replaced by the page's id before the input is bound.
+- **Write targets.** Write tools take `changeset` (a changeset id) and `target` (`"shared"` for the shared draft). With neither, the write goes to the agent's per-client changeset. The result's `target` says where it went.
+- **Rich text.** A rich-text field takes a ProseMirror-shaped document or `{ "$markdown": "…" }`, at most 200,000 characters of Markdown, with nothing else in the object. A directive writes a component (`:::callout{tone=tip} … :::`). This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, `set` and inserted items in `update_entry`. File references (`@texts/hello.md`) work only in [plans](aronia:$plans).
+- **Results.** A result is one text content block holding JSON. The tools declare no output schema. A write's result names the entry it wrote (`entry: { id, type, locale, sys }`) beside its `changes`, and `get_entry` reads the rest.
+- **Problems.** A refusal or error is a result with `isError: true` and `{ "error": { … } }` holding `code`, `reason`, `message`, `hint` and, where there is one, a `fix`, with the same codes and reasons as the Authoring API. The remote server adds the field-level `errors`, the stdio server the problem's `details`. An unknown tool name is a protocol error on the stdio server and an `isError` result on the remote one.
+- **Paging.** Tools that page return `next`. Pass it back as `cursor` (as `after` for `list_changesets`, and as `diffCursor` for `get_changeset`) with the same other arguments.
+
+### Annotations
+
+Each tool's MCP annotations come from its operation's metadata, by the same rule on both servers:
+
+| Operation effect | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `Read` | `true` | `false` | `true` | `false` |
+| `Write` | `false` | `false` | the operation's `Idempotent` | `false` |
+| `Write` with `Destructive = true`, `Publish`, `Destructive` | `false` | `true` | the operation's `Idempotent` | `false` |
+| `External` | `false` | `true` | the operation's `Idempotent` | `true` |
+
+None of the built-in write operations is marked idempotent. In the tables below, *read* means the read-only annotations, *write* the plain write annotations, and *destructive* `destructiveHint: true`.
+
+## Dry runs, confirmations, and approvals
+
+Every write tool also takes two arguments beside its operation's input:
+
+| Argument | Type | Description |
+|---|---|---|
+| `dryRun` | boolean | Run it and roll it back: the result is `{ "dryRun": true, "confirmToken": …, "result": … }`, and nothing is kept. |
+| `confirmToken` | string | The `confirmToken` from this tool's dry run, once the user agreed. Single use, valid for 10 minutes, bound to the input. |
+
+A call to a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects), without `dryRun` or `confirmToken`, first runs the dry run. Then:
+
+1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
+2. If the MCP host supports elicitation, the server asks the user through form elicitation: a message with the operation, the environment and the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If they confirm, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
+3. Otherwise the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if they agree.
+
+Other writes run directly. If one turns out to need confirmation (`set_entry_visibility` making an entry more public, say), the server runs the same flow.
+
+**Approvals.** Where publishing needs a person's approval (by default, an agent publishing in production), the agent can't approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (it declares `elicitation.url`), the server asks it to open that page for the user. The result's `approval` says what happened: `{ "url", "elicited", "action", "message" }`, with `elicited: false` when the host can't open URLs and the agent should give the user the link. A person approves on that page with a passkey step-up. A `publish_changeset` refused with `approvalRequired` or `approvalStale` carries the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+
+## Session tools
+
+These composite tools are built by the servers, not declared on operations.
+
+| Tool | Annotations | Needs | Servers |
+|---|---|---|---|
+| `whoami` | read | Signed in | Both |
+| `describe_schema` | read | `content.read` | Both |
+| `preview_link` | write | `content.read` | Both |
+
+### `whoami`
+
+Who the agent is signed in as. Takes no arguments. On the remote server: `actor` (`kind`, `id`, `name`, `client`, `agent`), `scopes`, `permissions`, `environment`, `may` (`write`, `publish`, `delete`) and `writesGoTo`. On the stdio server: the Authoring API's `meta` (the actor, its scopes and permissions, the environment and its kind).
+
+### `describe_schema`
+
+The content model, from `schema.get`: `sites`, `types` (with their fields' kind, required, localized and constraints), `enums` and `objects`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `type` | string | No | One content type's key: returns only that type. An unknown key is `usage` / `unknownType`. |
+
+### `preview_link`
+
+A preview of changesets over the shared drafts, through `preview.createToken`: a preview token for the Query API, and a link to the front end's preview route.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changesets` | uuid[] | No | The changesets to preview, lowest layer first. |
+| `site` | string | No | The site. Default: the host's only site; required when it serves several. |
+| `shared` | boolean | No | Include the shared drafts under the changesets. Default `true`. |
+
+The remote server returns `token`, `expiresAt`, `site` and `url`. The URL is `Aronia:Mcp:PreviewUrl` with `{token}` replaced; without that setting, a host that renders its site with `Aronia.Razor` uses its own preview route, and any other host returns a `note` instead of a `url`. The stdio server returns `token`, `url` (from `preview.url` in `aronia.json`, else null), `expiresAt`, `site`, `changesets` and `query`, a Query API resolve URL for the site's root.
+
+## Entry tools
+
+| Tool | Operation | Annotations | Needs | Servers |
+|---|---|---|---|---|
+| `find_entries` | `entries.find` | read | `content.read` | Both |
+| `search` | `entries.search` | read | `content.read` | Both |
+| `get_entry` | `entries.get` | read | `content.read` | Both |
+| `where_used` | `entries.whereUsed` | read | `content.read` | Both |
+| `create_entry` | `entries.create` | write | `content.write` | Both |
+| `update_entry` | `entries.update` | write | `content.write` | Both |
+| `add_locale` | `entries.addLocale` | write | `content.write` | Both |
+| `set_entry_visibility` | `entries.setVisibility` | write | `content.write`, `content.visibility` | Both |
+| `move_entry` | `entries.move` | destructive | `content.publish` | Both |
+| `delete_entry` | `entries.delete` | destructive | `content.delete` | Both |
+
+The permissions are the ones a token's scopes map to: `content:read` gives `content.read`, `content:write` gives `content.write`, and so on. `content.visibility` comes from the user's role, not a scope.
+
+### `find_entries`
+
+Entries as the Authoring API sees them, drafts included, newest first. Each item is a summary (id, title, status and status per locale, URL, locales, last edit, scheduled publish); read one with `get_entry`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `type` | string[] | No | Content type keys. Default: every type. |
+| `site` | string | No | Only this site's entries. Shared entries have no site. |
+| `q` | string | No | Text in the title, in any locale, published or drafted, case-insensitive. |
+| `locale` | string | No | Only entries with a variant in this locale, summarised in it. Default: every entry, in its default locale. |
+| `changeset` | uuid | No | See entries as this changeset has them, including entries created in it. |
+| `status` | string | No | `draft`, `published`, `changed` (live with draft changes), `scheduled` or `deleted`. |
+| `deleted` | boolean | No | Find deleted entries instead. Same as `status: "deleted"`. Default `false`. |
+| `editedBy` | string | No | Only entries this actor last wrote: `me`, or an actor's id. |
+| `mediaType` | string | No | Only assets of this media type: `image/png`, or `image/*`. |
+| `sort` | string | No | `createdAt`, `updatedAt` or `title`, with a leading `-` for descending. Default `-createdAt`. |
+| `limit` | integer | No | 1 to 100. Default 20. |
+| `cursor` | string | No | The previous page's `next`. |
+
+### `search`
+
+Full-text search over the shared drafts (or a changeset's view), drafts and unpublished entries included, best match first. Each match has the entry's summary, the locale it matched in, whether the matched document is a draft, its rank, and a snippet with the matches marked. Draft writes become searchable after the search indexer's next pass. See [Search](aronia:$search).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `q` | string | Yes | The words to find, at most 200 characters: quoted phrases, `or`, `-word`. |
+| `locale` | string | No | Only this locale's documents. Default: every locale. |
+| `type` | string[] | No | Only these content types. |
+| `site` | string | No | Only this site's entries, and shared entries. |
+| `changeset` | uuid | No | Search this changeset's view. Default: the shared drafts. |
+| `limit` | integer | No | 1 to 50. Default 20. |
+| `cursor` | string | No | The previous page's `next`. |
+
+### `get_entry`
+
+An entry in a locale, as the shared draft (or a changeset) has it: the invariant part and the locale's variant, with references as stubs. A rich-text value longer than 2,000 characters of JSON comes back as `{ "$truncated": true, "length", "preview" }` (the first 280 characters of its text) unless `full` or `select` is given.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `locale` | string | No | The locale to read. Default: the site's default locale. |
+| `changeset` | uuid | No | Read it as this changeset has it. |
+| `full` | boolean | No | Return long rich-text fields whole. Default `false`. |
+| `select` | string | No | Only these fields, comma-separated, returned whole. Picked by the server after reading the whole entry. |
+
+### `where_used`
+
+The entries that reference an entry (`direction: "in"`), or the ones it references (`"out"`), from the reference index, each with its summary. Deleted entries are left out.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `direction` | string | No | `in` or `out`. Default `in`. |
+| `published` | boolean | No | Only references from published versions. |
+| `locale` | string | No | The locale the stubs are shown in. |
+| `changeset` | uuid | No | Count this changeset's drafts' references too, and find entries created in it. |
+| `limit` | integer | No | 1 to 200. Default 50. |
+| `cursor` | string | No | The previous page's `next`. |
+
+### `create_entry`
+
+Create an entry with an optional first set of field values. A page takes a parent (none makes it the site's root), and a tree page a place among its siblings.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `type` | string | Yes | The content type's key. |
+| `fields` | object | No | First field values, by field key. A draft may be incomplete. A reference takes an entry id; a component list takes `[{ "type": "hero", "fields": { … } }]`. |
+| `site` | string | No | The owning site. Pages default to the host's only site; other entries to none (shared). |
+| `locale` | string | No | The locale of the first variant. Default: the site's default locale. |
+| `parent` | entry ref | No | The tree parent, for pages. |
+| `after` | entry ref | No | Place the page right after this sibling. Without `after` or `before`, it goes last. |
+| `before` | entry ref | No | Place the page right before this sibling. |
+| `id` | uuid | No | The new entry's id. Default: generated. |
+| `visibility` | string[] | No | `["public"]` (the default), `["signedIn"]`, or visibility groups. Anything other than public needs `content.visibility`. |
+| `publishedAt` | date-time | No | For imported content, its original publish time, not later than now. Needs `content.backdate`. |
+| `changeset` | uuid | No | Create it in this changeset. |
+| `target` | string | No | `shared` for the shared draft. |
+
+### `update_entry`
+
+Change fields of an entry's draft with a field patch. The draft is forked into the changeset on its first write there.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `set` | object | No | Values by path: a field (`heading`), an object's field (`seo.title`), or a list item by key and its fields (`sections[k:7Hq2].headline`), as deep as it goes. A list given here is replaced whole. |
+| `unset` | string[] | No | Paths to restore to their default, written as in `set`. |
+| `ops` | object[] | No | List operations, applied in order after `set`. See below. |
+| `locale` | string | No | The variant localized fields go to. Default: the site's default locale. Writing to a locale the entry lacks creates the variant. |
+| `baseRevision` | integer | No | The draft revision you last read. The patch still applies when the draft moved on, unless a field it touches changed. |
+| `changeset` | uuid | No | Write to this changeset. |
+| `target` | string | No | `shared` for the shared draft. |
+
+Each item of `ops` is `{ "op", "path", "key", "after", "before", "value" }`:
+
+| Field | Description |
+|---|---|
+| `op` | `insert`, `move` or `remove`. |
+| `path` | The list: a field (`sections`) or a list inside a component (`sections[k:faq].items`). |
+| `key` | For `move` and `remove`: the item's key, as `get_entry` returns it. |
+| `after`, `before` | For `insert` and `move`: the key of the item to place it next to (one of them; neither puts it at the end). |
+| `value` | For `insert`: a component `{ "type": "hero", "fields": { … } }` (its own `key` is optional) or a plain object. |
+
+```json
+{
+  "entry": "0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90",
+  "locale": "en",
+  "set": { "heading": "Hello, world", "body": { "$markdown": "Our **spring** issue." } },
+  "ops": [ { "op": "insert", "path": "sections", "value": { "type": "hero", "fields": { "headline": "New" } } } ]
+}
+```
+
+### `add_locale`
+
+Add a variant of an entry in another of its site's locales, empty or copied from another locale's current values.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `locale` | string | Yes | The new variant's locale. |
+| `from` | string | No | A locale whose localized values the variant starts from. Not the same as `locale`. |
+| `fields` | object | No | Localized field values, applied after copying. |
+| `changeset` | uuid | No | Add it in this changeset. |
+| `target` | string | No | `shared` for the shared draft. |
+
+### `set_entry_visibility`
+
+Set who may read an entry on the published site. A tree page's subtree is never more public than it. Like a move, the change is recorded in the changeset (an agent's by default) and applies when it publishes; in the shared draft it applies at once to a live entry. Making anything more public needs a confirm token; narrowing doesn't. The dry run lists the pages whose effective visibility changes.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `visibility` | string[] | Yes | `["public"]`, `["signedIn"]`, or visibility groups the model declares. |
+| `changeset` | uuid | No | Record the change in this changeset. |
+| `target` | string | No | `shared` to set it in the shared draft. |
+
+### `move_entry`
+
+Move a tree page to another parent, to the root, or among its siblings. Its subtree's URLs follow, and the old ones redirect. A published page moved in the shared draft moves on the live site at once, so that needs the confirm token; a move recorded in a changeset happens when it publishes. A move under a more public parent also needs `content.visibility` and the confirm token. See [Pages and routes](aronia:$routes).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The page. |
+| `parent` | entry ref | One of these | The new parent. Leave it out to keep the parent (a reorder). |
+| `root` | boolean | One of these | `true` to make it a root page. Not with `parent`. |
+| `after` | entry ref | One of these | Place it right after this sibling. |
+| `before` | entry ref | One of these | Place it right before this sibling. |
+| `changeset` | uuid | No | Record the move in this changeset. |
+| `target` | string | No | `shared` to move it now. |
+
+### `delete_entry`
+
+Delete an entry: unpublish every part and mark it deleted. It can be restored (`entries.restore`). Refused while published content requires it. An agent's delete is recorded in its changeset unless it passes `target: "shared"`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `changeset` | uuid | No | Record the delete in this changeset. |
+| `target` | string | No | `shared` to delete it now. |
+
+## History tools
+
+| Tool | Operation | Annotations | Needs | Servers |
+|---|---|---|---|---|
+| `get_history` | `entries.versions` | read | `content.read` | Both |
+| `get_version` | `entries.getVersion` | read | `content.read` | Both |
+| `diff_versions` | `entries.diff` | read | `content.read` | Both |
+| `restore_version` | `entries.restoreVersion` | write | `content.write` | Both |
+
+### `get_history`
+
+An entry's history, newest first: published versions and draft checkpoints (explicit saves and autosaves), each with its part, layer, actor and time.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `locale` | string | No | Only one part's versions: `invariant`, or a locale. Default: every part. |
+| `kind` | string | No | `published` or `checkpoint`. Default: both. |
+| `changeset` | uuid | No | Only the checkpoints of this changeset's drafts. |
+| `limit` | integer | No | 1 to 100. Default 20. |
+| `cursor` | string | No | The previous page's `next`. |
+
+### `get_version`
+
+One version from the history, with its fields in the current schema's shape.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `version` | uuid | Yes | The version's id, from `get_history`. |
+
+### `diff_versions`
+
+What changed between two states of an entry, per part, field by field and component by component.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `from` | string | No | A version id, `draft` or `published`. Default `published`. |
+| `to` | string | No | A version id, `draft` or `published`. Default `draft`. |
+| `changeset` | uuid | No | The changeset whose draft `draft` means. Default: the shared draft. |
+| `locale` | string | No | The variant compared beside the invariant part. Default: the entry's default locale. |
+
+### `restore_version`
+
+Write an earlier version's values into a draft as a patch, through the normal write path. Nothing is published or changed in place. Fields the version doesn't have, and the page's place, stay as they are.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry, by its plain id. |
+| `version` | uuid | Yes | The version to restore. |
+| `fields` | string[] | No | Only these top-level fields. Default: every field the version holds. |
+| `baseRevision` | integer | No | The draft revision you last read, checked as in `update_entry`. |
+| `changeset` | uuid | No | Restore into this changeset's draft. |
+| `target` | string | No | `shared` for the shared draft. |
+
+## Changeset tools
+
+| Tool | Operation | Annotations | Needs | Servers |
+|---|---|---|---|---|
+| `list_changesets` | `changesets.list` | read | `content.read` | Both |
+| `get_changeset` | `changesets.get` | read | `content.read` | Both |
+| `validate_changeset` | `changesets.validate` | read | `content.read` | Both |
+| `create_changeset` | `changesets.create` | write | `content.write` | Both |
+| `request_review` | `changesets.requestReview` | write | `content.write` | Both |
+| `publish_changeset` | `changesets.publish` | destructive | `content.publish` | Both |
+
+### `list_changesets`
+
+Changesets, most recently updated first.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `state` | string | No | `open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed` or `abandoned`. |
+| `finished` | boolean | No | `false`: only those still under way; `true`: only published and abandoned ones. Not with `state`. |
+| `kind` | string | No | Only changesets of this kind. |
+| `owner` | string | No | Only those this actor owns: `me`, or an actor's id. |
+| `author` | string | No | Only those this actor wrote to, directly or through an agent: `me`, or an actor's id. |
+| `awaitingMyReview` | boolean | No | Only those in review that you may approve and didn't write to. |
+| `sort` | string | No | `-updatedAt` (the default) or `publishAt`: only those with a publish time, soonest first. |
+| `limit` | integer | No | 1 to 200. Default 50. |
+| `after` | string | No | The previous page's `next`. |
+
+### `get_changeset`
+
+A changeset: its state, row version, content hash, and every entry it changes, with drafted parts, changed fields, conflicts and structural changes.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | uuid | Yes | The changeset. |
+| `diff` | boolean | No | Also return `diff`: the first page of what publishing would change (`changesets.diff`), with `next`. Default `false`. |
+| `diffCursor` | string | No | The diff's `next` from an earlier call, for its next page. Implies `diff`. |
+
+### `validate_changeset`
+
+Validate the changeset's whole future published state as publishing would, without publishing: field rules, conflicts, publishing order, required references, uniqueness, routes and scheduled changesets.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | uuid | Yes | The changeset. |
+
+### `create_changeset`
+
+Create a named changeset for related work. Pass its id as `changeset` to the write tools.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `title` | string | Yes | The title. Not empty. |
+| `description` | string | No | A description. |
+| `kind` | string | No | `named` (the default) or `migration`. An agent's per-client changeset is created on its first write. |
+| `id` | uuid | No | The new changeset's id. Default: generated. |
+
+### `request_review`
+
+Ask a person to review and approve a changeset. It is validated as publishing would, a checkpoint is kept of each of its drafts, and it moves to `in_review`. The result is the changeset with its review, plus `approvalUrl` and `approval` (see [approvals](#dry-runs-confirmations-and-approvals)).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | uuid | Yes | The changeset. |
+| `comment` | string | No | A note for the reviewer, at most 2,000 characters. |
+| `version` | integer | No | The changeset's row version you last read. |
+
+### `publish_changeset`
+
+Publish every draft and structural change in the changeset in one transaction, or nothing. Agents publish only when the user asked. Needs the confirm token from its dry run, and an approval where the policy requires one.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | uuid | Yes | The changeset. |
+| `version` | integer | No | The changeset's row version you last read. |
+| `contentHash` | string | No | The content hash you reviewed (from `get_changeset` or its diff). Refused if the content changed since. |
+
+## Stdio-only tools
+
+`dotnet aronia mcp` adds these. They don't exist on the remote server.
+
+| Tool | Annotations | Needs | Servers |
+|---|---|---|---|
+| `upload_asset` | write | `content.write`, `assets.upload` | Stdio |
+| `schema_status` | read | `content.read` | Stdio |
+| `schema_plan` | read | `content.read` | Stdio |
+| `codegen` | `readOnlyHint: false`, `idempotentHint: true` | Nothing: it runs locally | Stdio |
+
+### `upload_asset`
+
+Upload a file from the project and create an asset entry for it. The file is uploaded only when the host doesn't have it yet. The entry goes where the agent's other writes go. Returns the asset entry with its `blob`; reference it by id from an asset field. See [Media](aronia:$media).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | Yes | The file, relative to the folder with `aronia.json` (`seed/files/hero.jpg`). It can't point outside that folder. |
+| `alt` | string | No | The text alternative, for images. |
+| `type` | string | No | The asset type. Default: `image`, `video` or `audio` by the file's media type, else `file`. |
+| `locale` | string | No | The locale of the alt text. Default: the site's default locale. |
+| `changeset` | uuid | No | Write into this changeset. |
+
+`upload_asset` takes no `dryRun` or `confirmToken`.
+
+### `schema_status`
+
+Whether the host has applied the code's schema: the pending steps a schema apply would run, and retired fields still served. The same as `dotnet aronia schema status`. Takes no arguments.
+
+### `schema_plan`
+
+The schema plan (`schema.plan`): each step from the applied manifest to the code's, consumer-safe or breaking, destructive or not. Takes no arguments. See [Schema migrations](aronia:$schema-migrations).
+
+### `codegen`
+
+Regenerate the front end's TypeScript types (`aronia.gen.ts`) from the model's manifest, as `dotnet aronia codegen` does.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `check` | boolean | No | Write nothing; say whether the file is out of date. |
+
+## Configuration
+
+The remote server reads `Aronia:Mcp`:
+
+| Key | Description |
+|---|---|
+| `Aronia:Mcp:PreviewUrl` | The front end's preview URL with `{token}`, for `preview_link` (`https://www.example.com/__aronia/preview?path=/#token={token}`). |
+| `Aronia:Mcp:Instructions` | Text appended to the server instructions every session gets, after the generated part. |
+
+The generated instructions list the agent rules, the environment, the actor and its client, whether the token may publish and delete, that `publish_changeset` and `delete_entry` need a confirm token, that agents can't approve, and, in production, that the agent should propose changesets for a person to approve. Use `Aronia:Mcp:Instructions` for what is particular to your site:
+
+```json
+{
+  "Aronia": {
+    "Mcp": {
+      "Instructions": "Articles are written in British English. Put each campaign's pages in one named changeset."
+    }
+  }
+}
+```
+
+The stdio server gets its preview URL from `preview.url` in `aronia.json` and reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
+
+### One replica, or session affinity
+
+The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.
+
+## Add your own tools
+
+A module adds a tool by marking an operation with `[McpTool]`. Both servers then list it with the operation's input schema (plus `dryRun` and `confirmToken` for a write), its annotations, and the confirmation flow, and run it through the executor as the signed-in user:
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Aronia.Operations;
+
+[Operation("sample.wordCount", Effect = Effect.Read, Scope = Scopes.ContentRead,
+    Summary = "Count the words in a text.")]
+[HttpEndpoint("POST", "sample/word-count")]
+[McpTool("count_words", Title = "Count words", Description = "Count the words in a text.")]
+[OperationExample("Count words", """{ "text": "Hello world" }""")]
+public sealed record WordCount : IOperation<WordCountResult>
+{
+    public required string Text { get; init; }
+}
+
+public sealed record WordCountResult(int Words);
+
+internal sealed class WordCountHandler : IOperationHandler<WordCount, WordCountResult>
+{
+    public ValueTask<WordCountResult> Handle(WordCount op, OperationContext ctx, CancellationToken ct) =>
+        ValueTask.FromResult(new WordCountResult(op.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length));
+}
+
+[OperationCatalog]
+public static partial class SampleOperations;
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(WordCount))]
+[JsonSerializable(typeof(WordCountResult))]
+public sealed partial class SampleJsonContext : JsonSerializerContext;
+```
+
+Register the module's catalog on the host. The source generator fills in `Descriptors` and `AddHandlers`:
+
+```csharp
+builder.AddAronia(cms => cms
+    // …
+    .AddOperations(SampleOperations.Descriptors, SampleOperations.AddHandlers, SampleJsonContext.Default)
+    .AddMcp());
+```
+
+- `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
+- The operation's `Effect`, `Destructive` and `Idempotent` set the annotations, and whether a call goes through the confirmation flow.
+- The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
+- A name already taken (by a built-in tool, or an earlier operation) isn't listed again.
+
+The remote server can also host tools written against the MCP C# SDK, beside the catalog's:
+
+```csharp
+using System.ComponentModel;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class GreetingTools
+{
+    [McpServerTool(Name = "greet"), Description("Say hello.")]
+    public static string Greet(string name) => $"Hello, {name}";
+}
+
+builder.AddAronia(cms => cms
+    // …
+    .AddMcp(mcp => mcp.WithTools<GreetingTools>()));
+```
+
+These run as host code, outside the operation executor: no permission checks, dry runs or confirmations apply, and the stdio server doesn't list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` is the SDK's `IMcpServerBuilder`, for other SDK configuration.
