@@ -1,6 +1,6 @@
 An Aronia deployment needs two things in production: PostgreSQL 18 and somewhere to store blobs (S3-compatible storage, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is required.
 
-This guide covers the configuration every production deployment needs. If you are deploying to a memory-constrained VPS or container, follow up with [Run Aronia on a small server](aronia:$small-server).
+This guide covers the configuration every production deployment needs. If you are deploying to a memory-constrained VPS or container, follow up with [Run Aronia on a small server](aronia:$small-server). To move to a new version later, see [Upgrade Aronia](aronia:$upgrading).
 
 ## 1. Set the environment and public issuer
 
@@ -11,7 +11,7 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup; restoring a production backup into staging automatically puts the copy in **restored mode** (holding back outbound webhooks, event handlers, jobs, emails, the embedding provider, and sync's blob fall-through) until you run `dotnet aronia env adopt`. A host configured as `production` never holds them back.
+If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup; restoring a production backup into staging automatically puts the copy in **restored mode** (holding back outbound webhooks, event handlers, jobs, emails, the embedding provider, and sync's blob fall-through) until you run `dotnet aronia env adopt`. A host configured as `production` never holds them back. See [Back up, restore, and copy production to staging](aronia:$backups).
 
 ## 2. Configure site origins and indexability
 
@@ -81,7 +81,7 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 6. Wire up preview and front-end revalidation
 
-- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work automatically on the host. Point `Aronia:Mcp:PreviewUrl` at `https://www.example.com/__aronia/preview?path=/#token={token}` so remote MCP assistants return clickable preview links.
+- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work automatically on the host, and the admin's preview pane and the preview links remote MCP assistants return go to the site's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`) by themselves. Set `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl` only to send them somewhere else.
 - **Headless front end (Astro, TanStack Start, React):**
   1. Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to your front end's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`).
   2. Register a revalidation webhook pointing at `https://www.example.com/__aronia/revalidate` (`dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate`) and pass the printed signing secret to the front end as `ARONIA_REVALIDATE_SECRET`.
@@ -94,7 +94,7 @@ By default a single container runs both `web` and `worker` (`Aronia:Roles=web,wo
 
 - `Aronia__Roles=web` — Horizontally scaled API, admin, and Razor rendering pods without background worker loops.
 - `Aronia__Roles=worker` — Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing.
-- `Aronia__Roles=site` — Read-only `Aronia.Razor` front-end host that serves only the public website (no `/admin`, `/api`, or `/mcp`) and can connect with a read-only PostgreSQL user.
+- `Aronia__Roles=site` — Read-only `Aronia.Razor` front-end host that serves only the public website (no `/admin`, `/api`, or `/mcp`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts).
 
 ## 8. Verify the deployment
 
