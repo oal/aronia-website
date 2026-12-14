@@ -8,9 +8,9 @@ Published reads require no authentication token unless a site is listed in `Aron
 
 ## The Authoring API
 
-The **Authoring API** (`/api/authoring/v1`) powers every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and the SDK. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, OpenAPI 3.1 (`/api/authoring/v1/openapi.json`), CLI subcommands, and MCP tools are generated. Enforcing a rule once in the catalog enforces it everywhere.
+The **Authoring API** (`/api/authoring/v1`) powers every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and your own scripts. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, an OpenAPI 3.1 document (`/api/authoring/v1/openapi.json`), CLI commands, and MCP tools are generated. Enforcing a rule once in the catalog enforces it everywhere.
 
-Every operation is self-describing, advertising its effect (`Read`, `Write`, `Publish`, `Destructive`, `External`), required scope, idempotency guarantees, and usage examples:
+Every operation is self-describing, advertising its effect (`read`, `write`, `publish`, `destructive`, `external`), required scope, input schema, the problems it can return, and usage examples:
 
 ```sh
 dotnet aronia ops                         # list the operation catalog
@@ -18,42 +18,17 @@ dotnet aronia ops entries.update          # inspect one operation's input schema
 dotnet aronia op entries.update --input '{…}'
 ```
 
-### Authentication and tokens
+Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API never accepts the Query API's read or preview tokens, and what a token may do is the user's grants narrowed by the token's scopes (see [Security](aronia:$security)).
 
-The Authoring API never accepts Query API read or preview tokens. Callers authenticate with:
+The API is built for clients that retry and for agents that should look before they act:
 
-- **Personal access tokens (`aru_…`)** for scripts and local tooling.
-- **OAuth access tokens (`aro_…`)** from CLI browser/device sign-ins, remote MCP connections, or OAuth client credentials service clients (`arcs_…`).
-- **Service tokens (`ars_…`)** for headless automation that cannot speak OAuth client credentials.
-- **Session-bound tokens** exchanged by the admin UI at `/admin`.
+- **Field patches** change single fields, components by key, and list items, and merge with concurrent edits to other fields.
+- **Idempotency keys** make a retried write return the first result instead of running twice.
+- **Dry runs** execute the real operation inside a rolled-back PostgreSQL transaction, so you see exact results without side effects. Publishing, destructive, and external operations return a single-use **confirm token** bound to what the dry run showed, so what runs is what you inspected.
+- **Runs** carry large [plans](aronia:$plans) and content migrations: they return `202 Accepted` and apply in resumable transactional chunks.
 
-### Concurrency, round-tripping, and idempotency
-
-- **Values round-trip:** Anything returned by the Authoring API (reference stubs, resolved links, shared components) can be sent back unchanged; unchanged fields produce a no-op with no new version.
-- **Optimistic concurrency:** Draft updates accept `If-Match` / `baseRevision` and merge cleanly on non-overlapping top-level fields; conflicting edits return `409 conflict` / `fieldConflict` naming both values. Changeset mutations check the changeset's row `version` and `contentHash`.
-- **Idempotency keys:** Send an `Idempotency-Key` header on any write. Retries with the same key and body replay the stored response (`Aronia-Idempotent-Replay: true`) for 24 hours without running the operation twice.
-- **Field patches:** `PATCH /api/authoring/v1/entries/{id}` supports `set`, `unset`, and ordered list `ops` (`insert`, `move`, `remove`) addressing components by stable key (`sections[k:hero].headline`).
-
-## Dry runs and confirmations
-
-Every write operation supports a **dry run** (`?dryRun=true` or `Aronia-Dry-Run: true`), executing the real operation inside a rolled-back PostgreSQL transaction so you see exact results without side effects. Publishing, destructive, and external operations return a single-use `Aronia-Confirm-Token` header bound to the input and observed state (valid for 10 minutes); repeating the call with that token ensures what executes matches what you inspected.
-
-Large [plans](aronia:$plans) and content migrations exceeding `Aronia:Plans:DryRunStepLimit` (default 500 steps) execute asynchronously as resumable **runs**, returning `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. The worker processes steps in transactional chunks (100 steps by default) so interrupted runs resume cleanly from their last checkpoint.
+The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
 
 ## Structured errors
 
-Both APIs return RFC 9457 `application/problem+json` responses extended with a stable `code`, a typed `reason`, a human-readable `hint`, field-level `errors` with JSON Pointers, and often a machine-executable `fix`:
-
-```json
-{
-  "type": "urn:aronia:problem:validation",
-  "title": "The changeset can't be published",
-  "status": 422,
-  "code": "validation",
-  "reason": "invariantNotPublished",
-  "detail": "The 'nb' variant of 'Hello' can't go live before the entry's shared fields are published.",
-  "hint": "Add the invariant draft to this changeset, or publish it first.",
-  "fix": { "operation": "changesets.addEntry", "input": { "changeset": "…", "entry": "…", "parts": ["invariant"], "from": "shared" } },
-  "traceId": "00-…"
-}
-```
+Both APIs return RFC 9457 `application/problem+json` responses extended with a stable `code` (`validation`, `conflict`, `refused`, …), a typed `reason` (`invariantNotPublished`, `fieldConflict`, …), a human-readable `hint`, field-level `errors` with JSON Pointers, and often a machine-executable `fix`: an operation and the input that resolves the problem. The CLI's exit codes and MCP tool errors carry the same codes and reasons, so a client switches on them rather than on message text. The [Authoring API reference](aronia:$authoring-api) lists every code and reason.
