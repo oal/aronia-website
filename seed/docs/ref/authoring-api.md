@@ -38,7 +38,7 @@ Authorization: Bearer aru_…
 
 The Authoring API never accepts the Query API's read (`arr_`) and preview (`arp_`) tokens: they fail with `unauthenticated`/`invalidToken`. In a `development` environment, `Aronia:Authoring:DevelopmentToken` is accepted too, from loopback only, and signs in as the local developer; with it, the `Aronia-Client` header names the client and `Aronia-Agent: true` marks it as an agent. [Security](aronia:$security) covers the sign-in flows.
 
-What a token may do is the intersection of the user's grants and the token's scopes. Each operation needs one scope, listed in the [catalog](#operations) below, and the permissions its description lists:
+What a token may do is the intersection of the user's grants and the token's scopes. Each operation needs one scope, listed in the [catalog](#operations) below, and the permissions its description lists ([Permissions and scopes](aronia:$permissions) maps one to the other):
 
 | Scope | Covers |
 |---|---|

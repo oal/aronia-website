@@ -70,7 +70,7 @@ Each tool's MCP annotations come from its operation's metadata, by the same rule
 | `Write` with `Destructive = true`, `Publish`, `Destructive` | `false` | `true` | the operation's `Idempotent` | `false` |
 | `External` | `false` | `true` | the operation's `Idempotent` | `true` |
 
-None of the built-in write operations is marked idempotent. In the tables below, *read* means the read-only annotations, *write* the plain write annotations, and *destructive* `destructiveHint: true`.
+None of the built-in write tools is marked idempotent. In the tables below, *read* means the read-only annotations, *write* the plain write annotations, and *destructive* `destructiveHint: true`.
 
 ## Dry runs, confirmations, and approvals
 
