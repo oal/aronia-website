@@ -707,7 +707,7 @@ steps:
             result:
               $markdown: "`GET /en/blog/feed.xml` answers with the 20 latest posts as RSS. In a changeset's preview, the feed shows its drafts too."
             link: { kind: internal, ref: { $key: razor-sites }, anchor: page-endpoints }
-            linkLabel: Page endpoints in Front ends
+            linkLabel: Page endpoints in Razor sites
         - key: publish-dates
           fields:
             area: Plans
@@ -831,7 +831,7 @@ steps:
                         [Parameter] public IReadOnlyList<SearchHit<Post>> Hits { get; set; } = [];
                     }
             link: { kind: internal, ref: { $key: razor-sites }, anchor: typed-queries }
-            linkLabel: Razor in Front ends
+            linkLabel: Razor sites
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
   - create: release
@@ -1060,7 +1060,7 @@ steps:
             result:
               $markdown: "Every published `Post` renders at its own URL from the host, and a click on the heading in the admin's preview opens its field."
             link: { kind: internal, ref: { $key: razor-sites } }
-            linkLabel: Razor in Front ends
+            linkLabel: Razor sites
         - key: h2
           fields:
             area: Events
@@ -1300,7 +1300,7 @@ steps:
                     const isHome = stegaClean(page.fields.heading) === "Home";
                     const description = stegaClean(post.fields.summary ?? "").slice(0, 160);
             link: { kind: internal, ref: { $key: preview }, anchor: stega-marks }
-            linkLabel: Live preview in Front ends
+            linkLabel: Stega marks in Live preview
         - key: h2
           fields:
             area: EF Core
@@ -1353,7 +1353,7 @@ steps:
             result:
               $markdown: "One query returns each review with its product's name. A review of a product that isn't published doesn't join."
             link: { kind: internal, ref: { $key: ef-core } }
-            linkLabel: EF Core integration in Front ends
+            linkLabel: Query published content from EF Core
         - key: h3
           fields:
             area: Plans

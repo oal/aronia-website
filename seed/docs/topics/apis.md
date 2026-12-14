@@ -2,7 +2,7 @@ Aronia intentionally splits reading published content from authoring it across t
 
 ## The Query API
 
-The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$front-ends) and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only [GraphQL](aronia:$graphql) backed by a single query engine, with strong `ETag`s, cache headers, and tag-based invalidation.
+The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only [GraphQL](aronia:$graphql) backed by a single query engine, with strong `ETag`s, cache headers, and tag-based invalidation.
 
 Published reads require no authentication token unless a site is listed in `Aronia:Query:PrivateSites` (which requires a read token `arr_…`). Passing a preview token (`arp_…`) overlays drafts for preview sessions and disables public caching. See the [Query API reference](aronia:$query-api).
 

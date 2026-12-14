@@ -1,6 +1,6 @@
 An Aronia host and its Postgres database can run comfortably in a few hundred megabytes of RAM, or even less. Out of the box, however, .NET, Npgsql, and Postgres assume memory is plentiful. This guide walks through the settings that bring both down to a small server, what each setting changes, and the trade-offs involved.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Front ends](aronia:$front-ends)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
+Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
 
 ## What to expect
 

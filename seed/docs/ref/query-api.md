@@ -126,4 +126,4 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
   - `r:{site}:{locale}` for route sets, trees, and resolve misses
   - `a:{anchorId}` for pages mounted under a route anchor
   - `s:{site}` for singletons, or as a fallback when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200)
-- Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Front ends](aronia:$front-ends) for how adapters purge pages by tag on publish.
+- Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless#caching-and-revalidation) for how adapters purge pages by tag on publish.

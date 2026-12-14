@@ -21,7 +21,7 @@ The front end is in `web/`. `dotnet aronia dev` (or `aspire run`) starts it with
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 
 ```ts
-// src/cms.ts (Astro) or src/server/cms.ts (TanStack Start)
+// src/cms.ts (Astro; in TanStack Start, src/server/cms.ts importing "../aronia.gen")
 import { createClient } from "@aronia-cms/client";
 import { schema, type Schema } from "./aronia.gen";
 
@@ -227,6 +227,10 @@ export function PageTemplate({ entry }: TemplateProps<Schema, "page">) {
 PageTemplate.head = (entry: Page): TemplateHead => ({ description: entry.fields.summary });
 
 // src/templates/index.ts
+import { defineTemplates } from "@aronia-cms/tanstack-start";
+import type { Schema } from "../aronia.gen";
+import { PageTemplate } from "./PageTemplate";
+
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
