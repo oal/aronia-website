@@ -100,7 +100,7 @@
 /* An admin screenshot (Components/Docs/AdminShotView.razor): the admin's light picture on the night ground, its pins
    bright wine discs at their elements' corners, and the list under it numbered with the same discs. The picture sits in a
    browser window a step lighter than the ground, so the admin's dark sidebar doesn't run into the page, and rounds its
-   own corners, so a pin at its edge isn't cut off. Live, the picture is the admin demo itself (.adm-frame, demos.css). */
+   own corners, so a pin at its edge isn't cut off. Live, the demo opens in a dialog in the same window (site.js). */
 .admin-shot { margin: 8px 0 32px; }
 .admin-shot-window { padding: 0 6px 6px; border-radius: 14px; background: #2a2650; box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 24px 60px -24px rgb(0 0 0 / .7); }
 .admin-shot-bar { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 6px; }
@@ -109,7 +109,6 @@
 .admin-shot-url { flex: 0 1 22rem; margin: 0 auto; padding: 3px 12px; border-radius: 6px; background: rgb(11 9 32 / .45); color: var(--ink-3); font: 12.5px/1.4 var(--text); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-shot-stage { position: relative; container-type: inline-size; border-radius: 8px; }
 .admin-shot-stage img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.admin-shot-stage .adm-frame { border-radius: 8px; }
 .admin-shot-pin, .admin-shot figcaption ol > li::before { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 13px/1 var(--text); color: var(--night); background: var(--wine-hi); }
 /* On the picture the discs shrink with it (24px at the docs column's width), so they don't cover a phone's picture. */
 .admin-shot-pin { position: absolute; width: clamp(15px, 3.3cqi, 24px); height: clamp(15px, 3.3cqi, 24px); font-size: clamp(9px, 1.8cqi, 13px); transform: translate(-35%, -35%); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(0 0 0 / .4); pointer-events: none; }
@@ -121,10 +120,25 @@
 .admin-shot figcaption ol > li::before { content: counter(pin); position: absolute; left: 0; top: .1em; }
 .admin-shot figcaption p { margin: 0 0 10px; }
 .admin-shot-live { color: var(--ink-3); font-size: 15px; text-underline-offset: 3px; }
-.admin-shot.is-live .admin-shot-live { display: none; }
 .admin-shot-text { margin: 0 0 24px; }
 /* Too narrow to try it in place: the link opens it full screen (site.js). */
-@media (max-width: 759px) { .admin-shot-play { display: none; } .admin-shot-window { padding: 0 4px 4px; } .admin-shot-bar { height: 24px; } .admin-shot-url { display: none; } }
+/* The live demo: the same window, as large as the screen allows, the admin at its real size inside. */
+.admin-demo-dialog { width: min(1440px, 96vw); height: min(900px, 92vh); max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: visible; }
+.admin-demo-dialog::backdrop { background: rgb(5 4 16 / .78); backdrop-filter: blur(3px); }
+.admin-demo-dialog .admin-shot-window { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 40px 120px rgb(0 0 0 / .8); }
+.admin-demo-close { width: 28px; height: 28px; margin-right: -2px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: 22px/1 var(--text); cursor: pointer; }
+.admin-demo-close:hover { color: var(--ink); background: rgb(195 201 242 / .12); }
+.admin-demo-frame { flex: 1; min-height: 0; border-radius: 8px; overflow: hidden; background: var(--paper); }
+.admin-demo-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 759px) {
+  .admin-shot-play { inset: auto 10px 10px auto; padding: 7px 12px; font-size: 13.5px; }
+  .admin-shot-window { padding: 0 4px 4px; } .admin-shot-bar { height: 24px; } .admin-shot-url { display: none; }
+  .admin-demo-dialog { width: 100vw; height: 100dvh; margin: 0; }
+  .admin-demo-dialog .admin-shot-window { border-radius: 0; padding: 0; }
+  .admin-demo-dialog .admin-shot-bar { height: 40px; padding: 0 10px; }
+  .admin-demo-dialog .admin-shot-url { display: block; }
+  .admin-demo-frame { border-radius: 0; }
+}
 
 .release-date { margin: -6px 0 24px; color: var(--ink-3); font-size: 15px; }
 

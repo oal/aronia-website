@@ -30,7 +30,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
-  are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); clicked, a screenshot becomes the live demo. Releases (`release`) are mounted under the `changelogPage` the site
+  are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); "Try it live" opens the demo there in a dialog. Releases (`release`) are mounted under the `changelogPage` the site
   settings point to, and listed by date.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
   texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
