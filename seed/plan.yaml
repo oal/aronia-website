@@ -525,6 +525,17 @@ steps:
       body: { $markdown: "@docs/ref/graphql.md" }
 
   - create: docPage
+    key: js-client
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: js
+      heading: JavaScript packages
+      summary: "The npm packages for JavaScript front ends: the client, rich text, preview, and the React, Astro and TanStack Start adapters."
+      body: { $markdown: "@docs/ref/js.md" }
+
+  - create: docPage
     key: configuration
     site: main
     parent: { $key: reference }
