@@ -77,7 +77,7 @@ Audit-class events are kept for good, but draft-class events (`entry.draftSaved`
 - `Services`: the services of this event's scope. The handler itself is resolved from it, so its constructor can take services.
 - `Clock`: the host's `TimeProvider`.
 - `Attempt`: which attempt at this event this is, 1 the first time.
-- `IdempotencyKey`: `{handler name}:{event id}`, the same on every attempt.
+- `IdempotencyKey`: `{handler name}:{event id}` (the id without hyphens), the same on every attempt.
 - `ExecuteAsync(operation, ct, idempotencyKey)`: runs an operation as the handler (below).
 
 ## Why separate handlers from jobs?

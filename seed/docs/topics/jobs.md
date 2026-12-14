@@ -210,16 +210,17 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` besid
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references any more, after a day's grace. Destructive. |
 | `transforms.cleanup` | `15 4 * * *` | Removes cached image transforms unused for 30 days. |
 | `transforms.avif` | `*/15 * * * *` | Generates AVIF renders in the background. |
-| `users.recovery` | `5m` | Sends the recovery links people asked for. |
-| `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused. |
+| `users.recovery` | `5m` | Sends the recovery links people asked for (with `Aronia.Identity`). |
+| `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused (with `Aronia.Identity`). |
 
 ## Test a job
 
-The test host from `Aronia.Testing` runs the `web` role only, so no job runs on its own. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and after advancing `host.Clock`, `RunDueAsync` queues what came due and runs it:
+The test host from `Aronia.Testing` runs the `web` role only, so no job runs on its own. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, from the clock at that moment, so queue once before advancing `host.Clock`:
 
 ```csharp
 var scheduler = host.Services.GetRequiredService<JobScheduler>();
 await scheduler.RunPendingAsync(Ct);
+await scheduler.QueueDueAsync(Ct);      // sets each schedule's next run from now
 
 host.Clock.Advance(TimeSpan.FromDays(1));
 await scheduler.RunDueAsync(Ct);

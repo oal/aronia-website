@@ -166,7 +166,7 @@ Event handlers (`EventHandlerDefinition`) and webhooks take the same filters, an
 - **Types:** the event's content types are the payload's `type`, plus the `type` of each item in `entries` (a `changeset.published` names the types of every entry it published). An event that names no content type passes.
 - **Locales:** the event's locales are the payload's `locale` and `locales`. An event that names no locale passes.
 
-An empty filter matches everything. A filter therefore narrows only the events that carry the value it looks at: a webhook for `*` with `Types = ["article"]` still gets every changeset, user and token event, since those name no content type. Subscribe to the event types you want as well as filtering them.
+An empty filter matches everything. A filter therefore narrows only the events that carry the value it looks at: a webhook for `*` with `Types = ["article"]` still gets every user and token event and every changeset event but `changeset.published` (whose entries name their types), since those name no content type. Subscribe to the event types you want as well as filtering them.
 
 A webhook gets only events that happened after it was created. An event handler starts where its `StartAt` says (see [Event handlers](aronia:$event-handlers)).
 
@@ -214,7 +214,7 @@ Each matching event is one delivery, with message id `msg_{event id without hyph
 
 ### Documents in deliveries
 
-A webhook with `include: document` gets one delivery per event and locale, with message id `msg_{event id}_{locale}`. Its `data` adds:
+A webhook with `include: document` gets one delivery per event and locale, with message id `msg_{event id}_{locale}` (the event id without hyphens). Its `data` adds:
 
 - `locale`: the locale of this delivery. An event that names locales is sent for those (the webhook's `Locales` filter applies); one that names none is sent for every locale of the entry's site.
 - `document`: `{ "source": "published" | "draft", "layer", "version", "locale", "body" }`, or null. `layer` is `shared` or the changeset's id for a draft, null for a published document. `body` is the document as the Query API returns it, shaped by the webhook's `select`.
@@ -241,7 +241,7 @@ A revalidate webhook gets every event that carries cache tags (a direct publish,
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, numbered by `part` of `parts`, with message ids `msg_{event id}_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Front ends](aronia:$front-ends)).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, numbered by `part` of `parts`, with message ids `msg_{event id}_{part}` (the event id without hyphens); an event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Front ends](aronia:$front-ends)).
 
 ### Test messages
 
