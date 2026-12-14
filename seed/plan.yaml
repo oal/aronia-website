@@ -145,7 +145,7 @@ steps:
           fields:
             title: The content model
             text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
+            links: [ { $key: content-model }, { $key: field-types }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -501,6 +501,17 @@ steps:
       heading: Configuration
       summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
       body: { $markdown: "@docs/ref/configuration.md" }
+
+  - create: docPage
+    key: field-types
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: field-types
+      heading: Field types and attributes
+      summary: "Every C# field type and the kind it maps to, every model attribute, and the build's model diagnostics."
+      body: { $markdown: "@docs/ref/field-types.md" }
 
   # The changelog: the page releases are mounted under (the site settings point to it), then a release per version.
   - create: changelogPage
