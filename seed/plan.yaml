@@ -90,7 +90,7 @@ steps:
                   features:
                     - { key: changesets, fields: { name: Changesets, text: "Group related edits, schedule releases, and merge field by field", target: { kind: internal, ref: { $key: changesets } } } }
                     - { key: approvals, fields: { name: Review, text: "Bound approvals with passkeys and an optional second reviewer", target: { kind: internal, ref: { $key: review-and-publish }, anchor: approvals-in-production } } }
-                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing", target: { kind: internal, ref: { $key: front-ends }, anchor: live-preview } } }
+                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing", target: { kind: internal, ref: { $key: preview } } } }
                     - { key: locales, fields: { name: Locales, text: "Per-language variants with fallback chains and side-by-side translation", target: { kind: internal, ref: { $key: content-model }, anchor: variants } } }
               - key: building
                 fields:
@@ -378,8 +378,41 @@ steps:
     fields:
       slug: front-ends
       heading: Front ends
-      summary: "In-process Razor rendering, headless JavaScript adapters, typed content, live previews, and cache revalidation."
+      summary: "Choosing between in-process Razor and a headless JavaScript front end, typed content end to end, and cache revalidation."
       body: { $markdown: "@docs/topics/front-ends.md" }
+
+  - create: docPage
+    key: razor-sites
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: razor
+      heading: Razor sites
+      summary: "Render the site in the CMS host with Razor templates, typed queries, page endpoints, and a sitemap."
+      body: { $markdown: "@docs/topics/razor-sites.md" }
+
+  - create: docPage
+    key: headless
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: headless
+      heading: Headless front ends
+      summary: "Astro and TanStack Start over the Query API: the catch-all route, templates, the page cache, and revalidation."
+      body: { $markdown: "@docs/topics/headless.md" }
+
+  - create: docPage
+    key: preview
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: preview
+      heading: Live preview and click-to-edit
+      summary: "Preview links and tokens, stacks of changesets, stega marks, and editable attributes in Razor and JavaScript."
+      body: { $markdown: "@docs/topics/preview.md" }
 
   - create: docPage
     key: apis
@@ -673,8 +706,8 @@ steps:
                     // <button data-more="@Request.EndpointUrl("more")">More stories</button>
             result:
               $markdown: "`GET /en/blog/feed.xml` answers with the 20 latest posts as RSS. In a changeset's preview, the feed shows its drafts too."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: page-endpoints }
-            linkLabel: Page endpoints in Front ends
+            link: { kind: internal, ref: { $key: razor-sites }, anchor: page-endpoints }
+            linkLabel: Page endpoints in Razor sites
         - key: publish-dates
           fields:
             area: Plans
@@ -797,8 +830,8 @@ steps:
                     @code {
                         [Parameter] public IReadOnlyList<SearchHit<Post>> Hits { get; set; } = [];
                     }
-            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
-            linkLabel: Razor in Front ends
+            link: { kind: internal, ref: { $key: razor-sites }, anchor: typed-queries }
+            linkLabel: Razor sites
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
   - create: release
@@ -1026,8 +1059,8 @@ steps:
                     app.Run();
             result:
               $markdown: "Every published `Post` renders at its own URL from the host, and a click on the heading in the admin's preview opens its field."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
-            linkLabel: Razor in Front ends
+            link: { kind: internal, ref: { $key: razor-sites } }
+            linkLabel: Razor sites
         - key: h2
           fields:
             area: Events
@@ -1266,8 +1299,8 @@ steps:
                     // clean it before you compare it or cut it to a length
                     const isHome = stegaClean(page.fields.heading) === "Home";
                     const description = stegaClean(post.fields.summary ?? "").slice(0, 160);
-            link: { kind: internal, ref: { $key: front-ends }, anchor: live-preview }
-            linkLabel: Live preview in Front ends
+            link: { kind: internal, ref: { $key: preview }, anchor: stega-marks }
+            linkLabel: Stega marks in Live preview
         - key: h2
           fields:
             area: EF Core
@@ -1319,8 +1352,8 @@ steps:
                         o.UseNpgsql(connectionString).UseAronia(sp));
             result:
               $markdown: "One query returns each review with its product's name. A review of a product that isn't published doesn't join."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: testing-and-ef-core-integration }
-            linkLabel: EF Core integration in Front ends
+            link: { kind: internal, ref: { $key: ef-core } }
+            linkLabel: Query published content from EF Core
         - key: h3
           fields:
             area: Plans

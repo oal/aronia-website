@@ -1,4 +1,4 @@
-This page lists the npm packages for JavaScript and TypeScript front ends, their entry points, and their public API. For how they fit into a site, read [Front ends](aronia:$front-ends) first; for the HTTP endpoints underneath, see the [Query API reference](aronia:$query-api) and the [GraphQL reference](aronia:$graphql).
+This page lists the npm packages for JavaScript and TypeScript front ends, their entry points, and their public API. For how they fit into a site, read [Headless front ends](aronia:$headless) first; for the HTTP endpoints underneath, see the [Query API reference](aronia:$query-api) and the [GraphQL reference](aronia:$graphql).
 
 The packages are ES modules with TypeScript types. The framework-free ones (`@aronia-cms/client`, `@aronia-cms/richtext` and `@aronia-cms/preview`) have no runtime dependencies beyond each other and run wherever `fetch` does: Node, Bun, Deno, workers and edge runtimes.
 

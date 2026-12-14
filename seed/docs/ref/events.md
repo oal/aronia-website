@@ -241,7 +241,7 @@ A revalidate webhook gets every event that carries cache tags (a direct publish,
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, numbered by `part` of `parts`, with message ids `msg_{event id}_{part}` (the event id without hyphens); an event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Front ends](aronia:$front-ends)).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, numbered by `part` of `parts`, with message ids `msg_{event id}_{part}` (the event id without hyphens); an event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Headless front ends](aronia:$headless)).
 
 ### Test messages
 

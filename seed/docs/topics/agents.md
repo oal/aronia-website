@@ -50,4 +50,4 @@ token=$(dotnet aronia cs publish "$changeset" --dry-run --json | jq -r '.meta.co
 dotnet aronia cs publish "$changeset" --confirm "$token"
 ```
 
-When the agent finishes, it returns a [preview link](aronia:$front-ends) so you can inspect the result on the live site and either publish it or request another pass.
+When the agent finishes, it returns a [preview link](aronia:$preview) so you can inspect the result on the live site and either publish it or request another pass.
