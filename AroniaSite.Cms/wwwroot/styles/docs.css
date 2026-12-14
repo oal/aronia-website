@@ -168,15 +168,15 @@ html:not(.js) .code-window-panel + .code-window-panel { border-top: 1px solid #2
 .admin-shot-url { flex: 0 1 22rem; margin: 0 auto; padding: 3px 12px; border-radius: 6px; background: rgb(11 9 32 / .45); color: var(--ink-3); font: 12.5px/1.4 var(--text); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-shot-stage { position: relative; container-type: inline-size; border-radius: 8px; }
 .admin-shot-stage img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.admin-shot-pin, .admin-shot figcaption ol > li::before { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 13px/1 var(--text); color: var(--night); background: var(--wine-hi); }
+.admin-shot-pin, .admin-shot-list > ol > li::before { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 13px/1 var(--text); color: var(--night); background: var(--wine-hi); }
 /* On the picture the discs shrink with it (24px at the docs column's width), so they don't cover a phone's picture. */
 .admin-shot-pin { position: absolute; width: clamp(15px, 3.3cqi, 24px); height: clamp(15px, 3.3cqi, 24px); font-size: clamp(9px, 1.8cqi, 13px); transform: translate(-35%, -35%); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(0 0 0 / .4); pointer-events: none; }
 .admin-shot-play { position: absolute; inset: auto 16px 16px auto; padding: 9px 16px; border: 0; border-radius: 999px; font: 650 15px/1 var(--text); color: var(--ink); background: var(--night); box-shadow: 0 6px 18px rgb(0 0 0 / .35); cursor: pointer; opacity: .92; transition: opacity .2s var(--ease); }
 .admin-shot-stage:hover .admin-shot-play, .admin-shot-play:focus-visible { opacity: 1; }
 .admin-shot figcaption { margin-top: 14px; font-size: 15.5px; color: var(--ink-2); }
-.admin-shot figcaption ol { list-style: none; margin: 0 0 10px; padding: 0; counter-reset: pin; }
-.admin-shot figcaption ol > li { position: relative; margin: 0 0 6px; padding-left: 36px; counter-increment: pin; }
-.admin-shot figcaption ol > li::before { content: counter(pin); position: absolute; left: 0; top: .1em; }
+.admin-shot-list > ol { list-style: none; margin: 0 0 10px; padding: 0; counter-reset: pin; }
+.admin-shot-list > ol > li { position: relative; margin: 0 0 6px; padding-left: 36px; counter-increment: pin; }
+.admin-shot-list > ol > li::before { content: counter(pin); position: absolute; left: 0; top: .1em; }
 .admin-shot figcaption p { margin: 0 0 10px; }
 .admin-shot-live { color: var(--ink-3); font-size: 15px; text-underline-offset: 3px; }
 .admin-shot-text { margin: 0 0 24px; }

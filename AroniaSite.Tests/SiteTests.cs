@@ -125,7 +125,7 @@ public sealed class SiteTests
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
         const string body = """
-            :::adminShot{shot=media-list pins="upload view"}
+            :::adminShot{shot=media pins="upload view"}
             1. **Upload files:** or drop them on the page.
             2. **Grid or list.**
             :::
@@ -146,7 +146,7 @@ public sealed class SiteTests
         var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/media", UriKind.Relative), Ct))!;
         var shot = resolved["entry"]!["fields"]!["body"]!["content"]![0]!["attrs"]!;
         Assert.Equal("adminShot", (string?)shot["componentType"]);
-        Assert.Equal("media-list", (string?)shot["fields"]!["shot"]);
+        Assert.Equal("media", (string?)shot["fields"]!["shot"]);
         Assert.Equal("upload view", (string?)shot["fields"]!["pins"]);
         // The directive's body is the text: the list that says what each pin is.
         Assert.Equal(["orderedList"], shot["fields"]!["text"]!["content"]!.AsArray().Select(n => (string?)n!["type"]));

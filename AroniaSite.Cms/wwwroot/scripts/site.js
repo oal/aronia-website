@@ -42,7 +42,8 @@
       const stage = figure.querySelector('.admin-shot-stage'), link = figure.querySelector('.admin-shot-live');
       const play = document.createElement('button');
       play.type = 'button'; play.className = 'admin-shot-play'; play.textContent = 'Try it live';
-      const go = (e) => { e.preventDefault(); open(figure, link.getAttribute('href')); };
+      // A Ctrl-, Cmd-, Shift- or middle-click on the link still opens a tab, as a link's would.
+      const go = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return; e.preventDefault(); open(figure, link.getAttribute('href')); };
       play.addEventListener('click', go);
       link.addEventListener('click', go);
       stage.append(play);
