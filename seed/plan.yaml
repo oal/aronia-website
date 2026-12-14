@@ -360,6 +360,50 @@ steps:
       body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
+    key: aspire
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: aspire
+      heading: Run with Aspire
+      summary: "Start the host, PostgreSQL, the seed, codegen, and the front end from an Aspire AppHost, and wire your own services to them."
+      body: { $markdown: "@docs/how-to/aspire.md" }
+
+  - create: docPage
+    key: semantic-search
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: semantic-search
+      heading: Add semantic search
+      summary: "Search published content by meaning with pgvector and an embedding model: OpenAI, Ollama, or your own."
+      body: { $markdown: "@docs/how-to/semantic-search.md" }
+
+  - create: docPage
+    key: signed-image-urls
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: signed-image-urls
+      heading: Sign image URLs
+      summary: "Make signed transform URLs for crops and formats the unsigned policy doesn't allow, and manage the signing key."
+      body: { $markdown: "@docs/how-to/signed-image-urls.md" }
+
+  - create: docPage
+    key: content-migrations
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: content-migrations
+      heading: Backfill or reshape content
+      summary: "Change published content to fit a model change with a typed content migration, reviewed as a changeset."
+      body: { $markdown: "@docs/how-to/content-migrations.md" }
+
+  - create: docPage
     key: topics
     site: main
     parent: { $key: docs }
