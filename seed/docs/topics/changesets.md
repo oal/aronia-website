@@ -40,7 +40,7 @@ Drafts are stored as **field-level patches**, meaning publishing applies only th
 
 ## Isolated changesets for agents
 
-When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$front-ends), and choose to publish or abandon it.
+When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$preview), and choose to publish or abandon it.
 
 When publishing requires approval, publishing (or scheduling) a changeset that a person hasn't approved is refused with `approvalRequired`: request a review with `dotnet aronia cs review` and have a person approve it. A publish without a changeset is refused where approval would be required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
 
