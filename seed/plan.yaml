@@ -382,6 +382,17 @@ steps:
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
+    key: localization
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: localization
+      heading: Localization
+      summary: "Site locales, localized and invariant fields, variants, adding and translating locales, and fallback chains."
+      body: { $markdown: "@docs/topics/localization.md" }
+
+  - create: docPage
     key: schema-migrations
     site: main
     parent: { $key: topics }
@@ -633,6 +644,17 @@ steps:
       heading: Query API
       summary: "Path resolution, filtered listings, field selection, page trees, and batched queries."
       body: { $markdown: "@docs/ref/query-api.md" }
+
+  - create: docPage
+    key: authoring-api
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: authoring-api
+      heading: Authoring API
+      summary: "Authentication, request conventions, every operation's endpoint, field patches, idempotency keys, dry runs and confirm tokens, problems, and rate limits."
+      body: { $markdown: "@docs/ref/authoring-api.md" }
 
   - create: docPage
     key: graphql

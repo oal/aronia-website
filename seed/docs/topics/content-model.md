@@ -71,29 +71,11 @@ Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types c
 
 ## Variants
 
-Every field on a content type is either **localized** (one value per locale) or **invariant** (one shared value across all locales). Adding `[Localized]` to a type makes its fields localized by default, and `[Invariant]` opts individual fields out.
+Every field on a content type is either **localized** (one value per locale) or **invariant** (one shared value across all locales). Fields are invariant unless the type or the field is marked `[Localized]`, and `[Invariant]` opts a field of a localized type out.
 
-Internally, an entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part maintains its own published version, shared draft, and [changeset drafts](aronia:$changesets). Publishing the Norwegian variant of a page never touches the English one, and a translator cannot accidentally publish someone else's unfinished edit.
+An entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part has its own published version, shared draft, and [changeset drafts](aronia:$changesets), so publishing the Norwegian variant of a page never touches the English one. An entry is live in a locale when its invariant part and (if the type has localized fields) its variant in that locale are published. Sites declare fallback chains with `[Fallback]`, applied when content is read.
 
-```sh
-dotnet aronia get /about --locale nb      # read the Norwegian variant
-dotnet aronia locale add /about nb        # start a new variant
-```
-
-An entry is **live** in a locale when its invariant part is published and (if the type has localized fields) its variant in that locale is also published. A variant cannot go live before its invariant part. Aronia checks this at validation time, so a misconfigured scheduled changeset fails when you schedule it rather than at publish time.
-
-Sites define locale fallback chains with `[Fallback]`. If no chain is specified, locales fall back to the site's default locale. Fallback is resolved at read time without duplicating data:
-
-```csharp
-[Site("main", "en", "nb", "nb-NO"), Fallback("nb-NO", "nb", "en")]
-public sealed partial class MainSite : ISite;
-```
-
-- **Referenced entries and listings** fall back automatically: an author, teaser, or site settings record resolves from the first locale in the chain where it is live, and the response reports which locale was served.
-- **Pages do not fall back by default.** A page gets a URL in a locale only when it is live there, so untranslated pages return 404 (`FallbackRouting.None`). Set `FallbackRouting.Redirect` to redirect to the fallback locale's URL, or `FallbackRouting.Canonical` to serve fallback content with a canonical link. See [Pages and routes](aronia:$routes).
-- **Fields do not fall back by default.** Setting `FieldFallback = true` on the site fills empty optional localized fields on a live variant from the fallback locale.
-
-Because listings fall back, a listing in `nb` also includes entries that only exist in `en`, served in `en` (each item's `locale` says which). To keep only entries with content in the requested locale, filter on it: `where[locale]=nb` in the [Query API](aronia:$query-api), or `.Where("locale", "nb")` in a C# query.
+[Localization](aronia:$localization) covers sites and locales, localizing components, adding a locale to an entry, publishing and translating variants, and what reads return when content is missing in a locale.
 
 ## Components
 
