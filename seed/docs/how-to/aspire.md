@@ -48,7 +48,7 @@ builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOptions { Codeg
 | `cms-postgres` | A PostgreSQL container on the image tag `PostgresTag` (`18`), with a named volume `{AppHost name}-cms-pgdata` (`example-apphost-cms-pgdata` here) mounted at `/var/lib/postgresql`. Aspire generates its password and keeps it in the AppHost's user secrets, so the volume keeps working from run to run. |
 | `cms-db` | Its database, `aronia`, given to the host as `ConnectionStrings:aronia`. |
 | `cms` | The host project. It waits for the database and is ready when `/health/ready` answers. |
-| `cms-tools` | `dotnet tool restore` in the project root, so the seed and codegen find the local `aronia` tool. Left out when `Cli` is set. |
+| `cms-tools` | `dotnet tool restore` in the project root, so the seed and codegen find the local `aronia` tool. Left out when `Cli` is set, or when `Seed` and `Codegen` are both off. |
 | `cms-seed` | `aronia seed` once the host is ready. |
 | `cms-codegen` | `aronia codegen --watch`, which rewrites the front end's `aronia.gen.ts` when the model changes. |
 

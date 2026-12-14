@@ -125,12 +125,12 @@ Publishing it publishes every change at once. Where your approval policy require
 ### Running it again
 
 - **Before its changeset is published**, running the migration again writes into the same open changeset, so you can fix the migration, restart the host, and run it again. An entry the fixed migration no longer changes keeps what the earlier run wrote; abandon the changeset to start over.
-- **Once its changeset is published**, the migration is recorded as applied. Running it again writes nothing and returns `"alreadyApplied": true`.
-- **If its changeset was abandoned**, running it again writes into a new changeset.
+- **Once its changeset is published**, the migration counts as applied. Each run records the changeset it wrote, and a run that finds that changeset published writes nothing and returns `"alreadyApplied": true`.
+- **If its changeset was abandoned**, the migration's own changeset id is spent: every later run writes into a new changeset, including a run while an earlier new one is still open. Abandon or publish one before you run it again.
 
 ### Large migrations
 
-A migration that changes more entries than `Aronia:Plans:DryRunStepLimit` (`500` steps by default) runs as a resumable run in the worker, in chunks of `Aronia:Plans:ChunkSize` (`100`), and the call answers `202 Accepted` with the run. `aronia op` follows the run to its end unless you pass `--no-wait`. A run that fails resumes from its last chunk when you run the migration again.
+A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default; one step per entry and locale it changes) runs as a resumable run in the worker, in chunks of `Aronia:Plans:ChunkSize` (`100`), and the call answers `202 Accepted` with the run. `aronia op` follows the run to its end unless you pass `--no-wait`. A run that fails or is cancelled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise the run starts afresh.
 
 A migration that large can't be dry-run. Run it without `publish`, review the changeset it wrote, and publish that.
 
