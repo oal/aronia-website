@@ -31,7 +31,7 @@ Aronia embeds its own OAuth 2.1 authorization server for first-party and agent c
 
 | Client | Authentication flow |
 |---|---|
-| Admin UI and approval pages | Server session cookie (`aronia_session`) exchanging for short-lived session-bound bearer tokens |
+| Admin UI and approval pages | Server session cookie (`aronia_session`, `aronia_session_{port}` in development, or [`Aronia:Identity:SessionCookie`](aronia:$configuration)) exchanging for short-lived session-bound bearer tokens |
 | CLI | Authorization code + PKCE on loopback (`dotnet aronia login`), or device flow (`--device`) |
 | Remote MCP hosts | Authorization code + PKCE via Client ID Metadata Documents (CIMD) or dynamic registration |
 | CI and backend services | OAuth client credentials (`dotnet aronia clients create`, secret `arcs_…` → hour-long `aro_…` tokens), or service tokens (`ars_…`) |
@@ -49,12 +49,12 @@ Aronia ships with four built-in roles:
 
 | Role | Permissions |
 |---|---|
-| `admin` | `*` (every permission except `sync.readPersonalData`, which must always be granted explicitly) |
+| `admin` | `*` (every permission except `sync.readPersonalData` and `content.backdate`, which must always be granted explicitly) |
 | `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `changesets.approve`, `assets.upload` |
 | `author` | `content.read`, `content.write`, `assets.upload` |
 | `viewer` | `content.read` |
 
-Define additional roles in `Aronia:Access:Roles` using fine-grained permissions (`schema.apply`, `users.manage`, `roles.manage`, `tokens.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `graphql.register`, `audit.read`, `sync.readPersonalData`). Roles live in configuration so they deploy consistently across environments.
+Define additional roles in `Aronia:Access:Roles` using fine-grained permissions (`schema.apply`, `users.manage`, `roles.manage`, `tokens.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `graphql.register`, `audit.read`, `sync.readPersonalData`, `content.backdate`). `content.backdate` lets a plan or `entries.create` give imported content its original publish date (see [Plans](aronia:$plans)); like `sync.readPersonalData`, no built-in role has it. Roles live in configuration so they deploy consistently across environments.
 
 Grants come from three sources combined:
 

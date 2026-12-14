@@ -514,6 +514,17 @@ steps:
       intro: Release notes and upgrade guides for every version of Aronia, newest first.
 
   - create: release
+    key: release-0-1-0-preview-7
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-7
+      version: 0.1.0-preview.7
+      releasedOn: 2026-12-14
+      summary: "Confirmed abandons, original publish dates for imports, Razor page endpoints and page cultures, and multi-type listings in the typed client."
+      body: { $markdown: "@changelog/0.1.0-preview.7.md" }
+
+  - create: release
     key: release-0-1-0-preview-6
     site: main
     locale: en

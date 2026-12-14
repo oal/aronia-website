@@ -37,6 +37,8 @@ To discard the changeset instead:
 dotnet aronia cs abandon <changeset>
 ```
 
+Abandoning removes the changeset's drafts and every entry the agent created in it, and nothing can bring them back, so it asks you to confirm in the same way.
+
 ## Approvals in production
 
 In production, an agent cannot publish a changeset without human approval. That default rule applies only in production and only when an agent client initiates the publish. Instead of publishing, the agent requests a review, which gives you a link to the approval page:

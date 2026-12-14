@@ -17,6 +17,8 @@ public sealed partial record Person : IEntry
 }
 ```
 
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. A type without one is named by its first text field that has a value and that every reader can see, and an asset without a title by its file's name.
+
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
 ### Singletons, taxonomies, and plain objects

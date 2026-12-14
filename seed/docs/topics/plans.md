@@ -52,6 +52,30 @@ An item of a list of plain objects (such as `IReadOnlyList<LinkItem>`) is writte
 
 Each step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key` (or an explicit `id` when provided). Re-applying a plan locates every existing entry and updates only the fields that drifted; running an unchanged plan again is a no-op. A `$key` reference can point forward to an entry declared later in the file, and pages preserve the order in which the plan creates them unless you specify `after` or `before`.
 
+## Keeping original publish dates
+
+When you import content that was already published somewhere else, give its `create` step the time it was first published there:
+
+```yaml
+- create: post
+  key: launch-notes
+  site: main
+  publishedAt: 2019-05-14T08:00:00Z
+  fields:
+    slug: launch-notes
+    heading: Launch notes
+```
+
+The entry's first publish records that time as its `firstPublishedAt` and `publishedAt` instead of the moment the plan publishes, so listings sorted by `publishedAt` show the imported posts in their original order rather than all at the time of the import. Later publishes record their own time; `firstPublishedAt` keeps the original.
+
+- `publishedAt` can't be later than now. To publish something in the future, [schedule its changeset](aronia:$changesets) instead.
+- It needs the `content.backdate` permission, which the `admin` role's `*` doesn't include: add it to a role for the people or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
+- Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An existing entry that was never published takes a new date only when the plan's own changeset created it; for one in the shared draft the step is refused, as it would change outside the changeset's review. Times are kept to the microsecond.
+- Only the first publish takes the date. Before it, a preview lists the imported entry as new; the publish puts it in place.
+- Only the dates readers see change. The event log, change feed, and webhooks still record when the entry actually published here, so front ends and caches pick up imported content as usual.
+
+`entries.create` in the Authoring API takes the same `publishedAt` field, a content migration's steps need the same permission, and [environment sync](aronia:$sync) carries each entry's first publish date the same way.
+
 ## Markdown, directives, and assets
 
 Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives, and internal links can point to another plan entry with `aronia:$<key>`:
@@ -75,6 +99,10 @@ dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset f
 
 When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to detach immediately; if a run fails or is cancelled mid-way, re-applying the same plan resumes from its last checkpoint.
 
+A plan you change to fix the step that failed is a different plan, so applying it starts a new run in a new changeset, while the failed run's changeset still holds the entries it created. Abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or apply the fixed plan into it by naming it at the top of the plan (`changeset: { id: <changeset> }`). Otherwise a `create` step for one of those entries is refused with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
+
+A plan this large that also publishes can't be dry-run, because the steps aren't applied until the run starts. When an agent dry-runs one (which it must, to get the confirm token), nothing is applied, no steps are listed, and the result carries a `notDryRun` warning with the step `count`. The CLI prints the warning on stderr (`meta.warnings` in JSON). To check such a plan before it goes live, apply it with `--no-publish`, check its changeset with `dotnet aronia cs validate`, and then publish the changeset.
+
 ## Exporting back to plans
 
 [`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`), ready to apply in another environment:
@@ -82,6 +110,8 @@ When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Ar
 ```sh
 dotnet aronia export --type post --with-refs --out export/
 ```
+
+Add `--published-at` to write each published entry's first publish time (the earliest of its locales') into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have a `publishedAt` keep it.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
 Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op.

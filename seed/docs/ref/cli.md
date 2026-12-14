@@ -141,7 +141,7 @@ Subcommands: `abandon`, `add`, `approve`, `diff`, `ls`, `new`, `preview`, `publi
 
 ## `aronia cs abandon [changeset]`
 
-Abandon a changeset (changesets.abandon): its drafts are discarded.
+Abandon a changeset (changesets.abandon): its drafts are discarded and the entries created in it removed, for good. Confirmed first.
 
 | Option | Description |
 |---|---|
@@ -355,6 +355,7 @@ Export entries as a plan folder (plan.yaml, and published assets' files in files
 | `--type` `<type>` | Export every entry of this type (repeat it). |
 | `--site` `<site>` | Only entries of this site. |
 | `--with-refs` | Add the entries the exported ones reference, and theirs. |
+| `--published-at` | Give each published entry's create step the time it was first published (publishedAt), so applying the plan elsewhere keeps it (that needs the permission content.backdate there). With --into, steps that give one keep it either way. |
 | `--out`, `-o` `<dir>` | The folder to write the plan into (plan.yaml). |
 | `--into` `<plan>` | Write the entries into this plan (a seed written with keys) instead: its steps keep their keys, references to its entries are $key, rich text is Markdown (in the plan's own text files where it names them), new entries are added with a key and deleted ones removed. |
 
@@ -880,6 +881,7 @@ Invite someone by email (users.invite): they get a single-use link to register a
 |---|---|
 | `--name` `<name>` | Their name. |
 | `--role` `<role>` | A role to grant them (repeat it; needs roles.manage): aronia roles lists them. |
+| `--grant` `<grant>` | A role granted within limits (repeat it): role,site=main,subtree=<page id>,types=article\|tag,locales=en\|nb,own. Limits combine: the grant covers entries that meet all of them (own: entries they created). You can only give a grant you hold yourself with limits no narrower. |
 | `--link` | Print the link instead of emailing it (shown once, valid for 24 hours): pass it on yourself, over a channel you trust. |
 | `--open` | Open the link in your browser instead of emailing it: for setting up your own passkey. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
@@ -909,10 +911,11 @@ Make a recovery link for someone who can't sign in (users.recover; you need ever
 
 ## `aronia users set-roles <user> [role…]`
 
-Set the roles assigned to a user (users.setRoles; needs roles.manage). Roles from configuration and identity providers stay.
+Set the roles assigned to a user (users.setRoles; needs roles.manage): the roles given hold everywhere, each --grant only within its limits, and together they replace the assigned ones. Roles from configuration and identity providers stay.
 
 | Option | Description |
 |---|---|
+| `--grant` `<grant>` | A role granted within limits (repeat it): role,site=main,subtree=<page id>,types=article\|tag,locales=en\|nb,own. Limits combine: the grant covers entries that meet all of them (own: entries they created). You can only give a grant you hold yourself with limits no narrower. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
