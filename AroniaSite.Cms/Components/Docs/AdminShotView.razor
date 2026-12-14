@@ -1,4 +1,4 @@
-@* A screenshot of the admin in a guide (AdminShot): the picture from the Aronia.Admin.Demo package with its pins
+@* A screenshot of the admin in a guide (AdminShot), in a browser window: the picture from the Aronia.Admin.Demo package with its pins
    numbered at their elements' top left corners, the text under it saying what each is, and a link that opens the live
    demo at the same place. With JavaScript, on a wide enough screen, site.js turns the picture itself into the demo.
    Without the package's screenshots, only the text and the link. *@
@@ -9,12 +9,15 @@
 @if (_shot is { } shot)
 {
     <figure class="admin-shot" data-scene="@shot.Scene">
-        <div class="admin-shot-stage">
-            <img src="@Assets[AdminShots.Root + shot.Src]" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
-            @foreach (var (pin, number) in _pins)
-            {
-                <span class="admin-shot-pin" style="@Place(pin)" aria-hidden="true">@number</span>
-            }
+        <div class="admin-shot-window">
+            <div class="admin-shot-bar" aria-hidden="true"><span class="admin-shot-dots"><i></i><i></i><i></i></span><span class="admin-shot-url">example.com/admin</span></div>
+            <div class="admin-shot-stage">
+                <img src="@Assets[AdminShots.Root + shot.Src]" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
+                @foreach (var (pin, number) in _pins)
+                {
+                    <span class="admin-shot-pin" style="@Place(pin)" aria-hidden="true">@number</span>
+                }
+            </div>
         </div>
         <figcaption>
             <RichTextView Value="Value.Text" />
