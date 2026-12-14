@@ -305,6 +305,39 @@ steps:
       body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
+    key: sso
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: sso
+      heading: Sign in with your identity provider
+      summary: "Sign people in through Entra ID, Okta, Keycloak, Google, or any OpenID Connect provider, map its groups to roles, and set up step-up for approvals."
+      body: { $markdown: "@docs/how-to/sso.md" }
+
+  - create: docPage
+    key: blob-storage
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: blob-storage
+      heading: Store uploads in S3 or Azure Blob Storage
+      summary: "Keep uploads in Amazon S3, an S3-compatible store, or Azure Blob Storage, and move existing files off the local disk."
+      body: { $markdown: "@docs/how-to/blob-storage.md" }
+
+  - create: docPage
+    key: cdn
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: cdn
+      heading: Put a CDN in front
+      summary: "Cache pages at the edge with the headers Aronia sends, purge them by tag on publish, and keep visitors' real IP addresses."
+      body: { $markdown: "@docs/how-to/cdn.md" }
+
+  - create: docPage
     key: testing
     site: main
     parent: { $key: how-to }

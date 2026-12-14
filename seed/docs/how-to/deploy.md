@@ -42,6 +42,8 @@ Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ASP.NET Core's blanket `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies and trusts `X-Forwarded-For` from any caller, allowing clients who can reach the container to spoof IP addresses past rate limits and throttles. Use `Aronia:ForwardedHeaders` instead.
 :::
 
+Behind a CDN as well, see [Put a CDN in front](aronia:$cdn) to keep visitors' real IP addresses and purge cached pages on publish.
+
 ## 4. Choose blob storage
 
 In `Program.cs`, swap local disk storage for object storage whenever you run more than one replica or ephemeral containers:
@@ -55,6 +57,8 @@ cms.UseAzureBlobs();
 ```
 
 Configure `Aronia:Blobs:S3` (at minimum `Bucket`, using IAM roles or `ServiceUrl`/`AccessKey`/`SecretKey`) or `Aronia:Blobs:Azure` (`Container` plus `ServiceUri` for Managed Identity or `ConnectionString`). On a single-node Docker host, `UseFileSystemBlobs("/data/blobs")` mounted on a persistent volume works out of the box.
+
+For the package setup, the permissions the bucket needs, and moving existing files off the disk, see [Store uploads in S3 or Azure Blob Storage](aronia:$blob-storage).
 
 ASP.NET Core Data Protection keys and cursor signing keys are automatically persisted in PostgreSQL, so sessions and preview grants survive restarts and work across replicas with no extra setup.
 
@@ -77,7 +81,7 @@ Next, set up the administrator's first passkey:
 - **With SMTP:** Configure `Aronia:Email:From` and `Aronia:Email:Smtp:*` (`Host`, `Port`, `UserName`, `Password`). Visit `/admin`, request a recovery link for `admin@example.com`, and follow the emailed link.
 - **For CI or scripts:** Once signed in, create a personal access token with `dotnet aronia token create ci`, or an OAuth service client with `dotnet aronia clients create ci --role editor`. To print a token on the server before anyone has signed in, add a command of your own to `Program.cs`, like `recovery-link`, that calls `app.Services.IssueUserTokenAsync(userId, name, scopes)`.
 
-For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:{name}` and optionally set `Aronia:Identity:BuiltInUsers=false` for OIDC-only sign-in. See the [Configuration reference](aronia:$configuration) for all identity and approval options.
+For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:{name}` and optionally set `Aronia:Identity:BuiltInUsers=false` for OIDC-only sign-in. See the [Configuration reference](aronia:$configuration) for all identity and approval options, and [Sign in with your identity provider](aronia:$sso) for a walkthrough.
 
 ## 6. Wire up preview and front-end revalidation
 
@@ -100,7 +104,7 @@ By default a single container runs both `web` and `worker` (`Aronia:Roles=web,wo
 
 1. Check readiness via the built-in health probes:
    - `GET /health/live` — Process is alive.
-   - `GET /health/ready` — Startup completed, PostgreSQL is reachable, and the schema is applied (returns `503` while the database is unreachable).
+   - `GET /health/ready` — Startup completed, PostgreSQL is reachable, the schema is applied, and no event consumer lags behind. It returns `503` while any of these fails, including when a consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A consumer that waits on an outside service, such as a vector indexer calling its embedding provider, only reports degraded and stays ready.
 2. Run the diagnostic check from your workstation against the deployed environment:
    ```sh
    dotnet aronia login --env production
