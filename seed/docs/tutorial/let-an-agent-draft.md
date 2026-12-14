@@ -2,7 +2,7 @@ Aronia treats AI agents as first-class users with their own guardrails. Agents u
 
 ## What the template set up
 
-Because you passed `--skill`, the template generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. It also wrote `.mcp.json` to connect coding agents to the host's MCP server. [Agents](aronia:$agents) explains both ways to connect. No extra configuration is needed.
+The template wrote `.mcp.json` to connect coding agents to the host's MCP server; it always does. Because you passed `--skill`, it also generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. [Agents](aronia:$agents) explains both ways to connect. No extra configuration is needed.
 
 When an agent invokes the CLI, Aronia detects the environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`) and authenticates with an **agent token** rather than your personal token. Locally, that token comes from the development identity; in deployed environments, it is minted from your own sign-in.
 

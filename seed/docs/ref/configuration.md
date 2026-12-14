@@ -5,7 +5,7 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 | Key | Default | Purpose |
 |---|---|---|
 | `ConnectionStrings:aronia` | *(required)* | PostgreSQL connection string passed to `UsePostgres(...)`. |
-| `Aronia:Environment` | From ASP.NET Core environment | One of `development`, `test`, `staging`, or `production`. Unknown values default to `production`. |
+| `Aronia:Environment` | From ASP.NET Core environment | One of `development`, `test`, `staging`, or `production`; any other value stops the host from starting. Unset, it follows the ASP.NET Core environment: `Development`, `Staging`, `Test` or `Testing` map to their kind, and any other name to `production`. |
 | `Aronia:EnvironmentName` | Same as `Environment` | Distinct environment identifier (lowercase letters, digits, hyphens) stamped into the database to detect restored copies. |
 | `Aronia:Roles` | `"web,worker"` | Comma-separated process roles: `web` (HTTP surfaces) and `worker` (background loops), or `site` alone for a read-only `Aronia.Razor` front-end host. |
 | `Aronia:Authoring:DevelopmentToken` | `null` | Loopback-only bearer token (min 16 chars) signing in as the local developer. Rejected at startup outside `development`. |
@@ -83,8 +83,11 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:RateLimits:Enabled` | `false` in `development`, `true` elsewhere | Enable per-actor, per-client, and per-network rate limiting. |
 | `Aronia:RateLimits:Window` | `00:01:00` | Fixed rate-limit window duration. |
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests carrying unapplied forwarding headers are never exempt). |
-| `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges exempt from anonymous per-network limits (such as internal SSR front-end servers). |
-| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, or `PerPrefix` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, and `Cimd`. |
+| `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges whose requests aren't rate-limited at all (such as internal SSR front-end servers). |
+| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, and `Cimd` (`Cimd` has only `PerHost`, default `30`). |
+| `Aronia:RateLimits:MaxKeys` | `100000` | Keys a policy counts exactly; past it, new keys share `OverflowBuckets` counters by hash. |
+| `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (collisions only make a limit stricter). |
+| `Aronia:RateLimits:PrefixFactor` | `16` | A network prefix's (IPv4 /24, IPv6 /48) default limit as a multiple of the per-network one. |
 
 ## Email (`Aronia:Email`)
 
@@ -132,7 +135,7 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:Mcp` | `PreviewUrl` (template with `{token}` returned by MCP preview tools), `Instructions` (extra guidance appended to MCP server instructions). |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
-| `Aronia:Webhooks` | `AllowPrivateTargets` (dev only by default), `MaxAttempts` (`8`), `FailureThreshold` (`20`), `Timeout` (`10s`), `MaxTagsPerDelivery` (`250`), `Endpoints:{name}` (static config-defined webhooks). |
+| `Aronia:Webhooks` | `AllowPrivateTargets` (dev only by default), `MaxAttempts` (`8`), `FailureThreshold` (`20`), `FailurePeriod` (`24h`), `Timeout` (`10s`), `MaxTagsPerDelivery` (`250`), `Endpoints:{name}` (static config-defined webhooks). |
 | `Aronia:Search:Vector` | `Provider` (`"openai"` or `"ollama"`), `Endpoint`, `ApiKey`, `Model` (required), `Dimensions` (1–2000, required), `BatchSize` (`64`), `ChunkCharacters` (`1500`), `MaxQueryEmbeddingsPerMinute` (`120`), `QueryCacheSize` (`1024`). |
 | `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}`, `PageSize` (`100`), `RequireScrub` (`true` outside dev), `Timeout` (`30s`). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |

@@ -21,7 +21,7 @@ Enable it in the host's `.csproj` file:
 
 ```xml
 <PropertyGroup>
-  <ServerGarbageCollector>false</ServerGarbageCollector>
+  <ServerGarbageCollection>false</ServerGarbageCollection>
 </PropertyGroup>
 ```
 
@@ -107,7 +107,7 @@ Two .NET publish options trim memory usage and startup time further:
 
 ```xml
 <PropertyGroup>
-  <ServerGarbageCollector>false</ServerGarbageCollector>
+  <ServerGarbageCollection>false</ServerGarbageCollection>
   <InvariantGlobalization>true</InvariantGlobalization>
   <PublishReadyToRun>true</PublishReadyToRun>
   <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>

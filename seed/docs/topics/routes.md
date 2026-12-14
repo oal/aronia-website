@@ -29,7 +29,7 @@ For hand-crafted redirects (such as legacy URLs from a site migration), every mo
 
 ## Reserved URL prefixes
 
-When a site and the CMS share a hostname (as with an in-process `Aronia.Razor` host), publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` is refused at validation time (`addressReserved`) so content routes can never shadow host endpoints.
+When a site and the CMS share a hostname (as with an in-process `Aronia.Razor` host), publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` (and `/health` when the host renders the site itself) is refused at validation time (`addressReserved`) so content routes can never shadow host endpoints. `/__aronia`, the front end's preview routes (and a Razor site's images and health checks), is reserved on every site.
 
 ## Locale URL strategies
 

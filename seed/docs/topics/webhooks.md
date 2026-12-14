@@ -27,7 +27,7 @@ dotnet aronia webhooks create search-sync \
   --select 'heading,summary,publishedOn,author{name}'
 ```
 
-- `--include document` attaches the published or draft document matching the event, read at delivery time using the permissions of the user who last created or updated the webhook (restricted fields are omitted automatically).
+- `--include document` attaches the published or draft document matching the event, read at delivery time using the permissions of the user who last created or updated the webhook (restricted fields are omitted automatically). A webhook declared in configuration has no such user: it reads documents as the system, so set its `Visibility` to `public` to deliver only what the public may read.
 - `--where` applies [Query API](aronia:$query-api) filter predicates so only matching documents trigger a delivery.
 - `--select` shapes the embedded document payload.
 
@@ -44,6 +44,6 @@ The signing secret is printed once when a webhook is created. Always verify both
 ## Retries, failures, and safety
 
 - **Delivery guarantees:** Webhooks read from the append-only event log in the worker role, providing at-least-once delivery with exponential backoff up to `Aronia:Webhooks:MaxAttempts` (default 8) and a per-request timeout of `Aronia:Webhooks:Timeout` (default 10 seconds).
-- **Circuit breaking:** If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default 20), Aronia automatically disables it. Inspect failed deliveries with `dotnet aronia webhooks deliveries <id>`, test connectivity with `dotnet aronia webhooks test <id>`, redeliver a failed message with `dotnet aronia op webhooks.redeliver`, and re-enable via `dotnet aronia webhooks update <id> --enabled true`.
+- **Circuit breaking:** If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default 20) that also span `Aronia:Webhooks:FailurePeriod` (default 24 hours), Aronia automatically disables it. Inspect failed deliveries with `dotnet aronia webhooks deliveries <id>`, test connectivity with `dotnet aronia webhooks test <id>`, redeliver a failed message with `dotnet aronia op webhooks.redeliver`, and re-enable via `dotnet aronia webhooks update <id> --enabled true`.
 - **SSRF protection:** Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is explicitly enabled.
 - **Restored databases:** Restoring a production database into staging or local development automatically suppresses outbound webhook deliveries until `dotnet aronia env adopt` is run (and outside production, adopting disables restored API webhooks and drops unsent deliveries).

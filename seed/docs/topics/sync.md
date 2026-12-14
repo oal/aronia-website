@@ -69,13 +69,14 @@ public sealed partial record Person : IEntry
 
 On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production PostgreSQL backup into staging or local development, the host detects the mismatch and enters **restored mode**:
 
-- Event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, scheduled jobs, and recovery/invitation emails are all suppressed so a staging restore never emails live users or triggers production webhooks.
+- Event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, recovery/invitation emails, the embedding provider (and with it the vector indexer), and sync's blob fall-through are all held back so a staging restore never emails live users or triggers production webhooks.
+- A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
 - Check status with `dotnet aronia env status`.
 - Once ready to activate the copy under its new identity, run:
   ```sh
   dotnet aronia env adopt --env staging
   ```
-  Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, clears queued job runs and recovery requests, and revokes copied credentials (except the token running `adopt`; pass `--keep-credentials` to keep them).
+  Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials (except the token running `adopt`; pass `--keep-credentials` to keep them).
 
 ## Resetting test environments
 
