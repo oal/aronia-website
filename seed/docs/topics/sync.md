@@ -33,6 +33,7 @@ dotnet aronia sync pull --env staging --from production --scrub
 - If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`.
 - Pass `--reset` to re-read from the start of the source's feed (for example after the source was restored).
 - Referenced assets stream lazily from the source (set `ReadToken` on the source config if the source site is private).
+- Entries new to the target keep the date they were first published at the source, so listings sorted by `publishedAt` look the same in both environments. This needs the `content.backdate` permission on the target, without grant limits. The local developer has it and `admin` doesn't; without it, copies are dated when they publish on the target. The same applies to `push`.
 
 ### Pushing changes to another environment
 

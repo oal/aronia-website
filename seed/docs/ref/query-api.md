@@ -49,14 +49,14 @@ Query published entries with `GET /api/query/v1/entries`:
 GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=heading,summary,publishedOn,authors{name}
 ```
 
-- `site` is optional when the host serves a single site. `type` accepts one content type key or a comma-separated list.
+- `site` is optional when the host serves a single site. `type` accepts one content type key or a comma-separated list. When you list several types, `where` and `sort` accept only fields that every listed type filters or sorts as the same kind.
 - `locale` selects the locale to read (defaulting to the site's default locale). With a fallback chain, the listing also includes entries that exist only in a later locale of the chain, served in that locale (their `locale` says so). Add `where[locale]=nb` to keep only entries with content in `nb` itself.
 - `where` uses bracket syntax on system fields (`type`, `parent`, `ancestor`, `publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `locale`) and fields marked [`[Filterable]`](aronia:$content-model):
   ```http
   GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
   ```
   Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match`. Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields.
-- `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties).
+- `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties). `publishedAt` and `firstPublishedAt` are when the entry was published, except for imported content that kept its [original publish date](aronia:$plans#keeping-original-publish-dates). To pick up new content, follow the change feed rather than polling `where[publishedAt][gt]=…`.
 - `limit` returns between 1 and 500 items (default 50). Cursor pagination returns `{ "items": [ … ], "next": "<cursor>" | null }`. Pass `count=exact` to include `total` (adds a count query).
 
 ## Field selection (`select`)
@@ -71,7 +71,9 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - Unselected references come back as compact **stubs** (`id`, `type`, `sys.title`, `sys.url`, `sys.locale`). Expand them inline with curly braces (`authors{name}`), up to 3 levels deep.
 - Embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
 - Request named image presets on asset fields with colons (`hero:card:wide`), adding a `presets` map to the asset stub.
+- Inside a component field or rich text, `*` keeps the component types you don't name whole: `sections{*,...hero{headline}}` returns every section, with only `headline` for heroes. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`): the document comes back whole, with each embedded component's fields as selected.
 - Select `sys` to return system metadata only.
+- Where the type is only known once the entry is read (`resolve` by path or URL, an entry by id), `select` is checked against every type the read may return: a field the found entry's type lacks is left out, and a field no such type has is `badSelect`. A catch-all route can so select `heading,author{name}` whichever page it lands on.
 
 ## Trees, singletons, routes, and feed
 
@@ -91,13 +93,15 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 ## Batching
 
-`batch` executes up to 10 named sub-queries (`resolve`, `entries`, `entry`, `tree`, `singleton`, `routes`, or `search`) in a single round trip with shared reference expansion:
+`batch` executes up to 10 named sub-queries (`resolve`, `resolveUrl`, `entries`, `entry`, `tree`, `singleton`, `routes`, or `search`) in a single round trip with shared reference expansion:
 
 ```http
 GET /api/query/v1/batch?q={"menu":{"singleton":{"key":"main","site":"main","type":"menu"}},"page":{"resolve":{"path":"/","site":"main"}}}
 ```
 
 Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query/v1/batch?q=…` so identical batches share CDN cache entries. For batches too large for a URL, send `POST /api/query/v1/batch` with the JSON body (not cached by shared caches). Each key in the response holds its sub-query result or its own problem object; one failing sub-query does not fail the batch.
+
+`resolveUrl` (`{"resolveUrl":{"url":"https://www.example.com/blog"}}`, with no `site`) resolves an absolute URL as `GET /resolve?url=` does. A batch of one is also how to send any query too long for a URL: its item is exactly what the single endpoint would have answered. `@aronia-cms/client` does this on its own when a query's URL would pass `batchGetLimit` (4,000 characters by default). Since a `POST` isn't cached by shared caches, keep a query you want cached at the CDN under that limit.
 
 ## Assets and image transforms
 

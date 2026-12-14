@@ -34,6 +34,7 @@ Hostnames live strictly in environment configuration, never in the database or m
 | `Aronia:Identity:Issuer` | Request host in dev; **required** elsewhere | Public base URL of the CMS host (`https://cms.example.com`). Used for OAuth metadata, passkey relying party, and invitation/recovery links. |
 | `Aronia:Identity:BuiltInUsers` | `true` | Enable built-in passkey users and email invitations. Set `false` for OIDC-only installations. |
 | `Aronia:Identity:Passwords` | `false` | Allow passwords alongside passkeys for built-in users (min 12 chars, PBKDF2-SHA512, lockout after 5 failures). |
+| `Aronia:Identity:SessionCookie` | `aronia_session` (`aronia_session_{port}` in development) | Name of the sign-in session cookie, used as given in every environment. When unset, development on a port other than 80 or 443 adds the port, so two hosts on one machine don't sign each other out (browsers keep cookies per host name, not per port). A `__Host-` or `__Secure-` prefix and the names of Aronia's other cookies are refused. A name is no security boundary: anything served on the same host name can read the cookie. |
 | `Aronia:Identity:AccessTokenLifetime` | `01:00:00` | Lifetime of OAuth access tokens (`aro_…`). |
 | `Aronia:Identity:RefreshTokenLifetime` | `30.00:00:00` | Idle lifetime of rotating refresh tokens (`aror_…`). |
 | `Aronia:Identity:MaxConnectionLifetime` | `90.00:00:00` | Maximum lifetime of an OAuth connection before re-consent. |

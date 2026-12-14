@@ -28,7 +28,11 @@ A changeset moves through explicit states:
 - `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `open`.
 - `scheduled` — Queued for automatic atomic publication at `publishAt`.
 - `publishing` → `published` (or `failed` if a scheduled publish could not run, preserving its drafts so an editor can fix and reschedule).
-- `abandoned` — Discarded via `dotnet aronia cs abandon`.
+- `abandoned` — Discarded via `dotnet aronia cs abandon`: its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning is always confirmed, by people and scripts alike (see [Abandoning a changeset](#abandoning-a-changeset)).
+
+### Abandoning a changeset
+
+Abandoning can't be undone: unlike other writes, it leaves no checkpoint to restore. So everyone confirms it, not only agents. On a terminal, `dotnet aronia cs abandon` shows what will be removed and asks; elsewhere, run it with `--dry-run`, then again with the `--confirm <token>` it prints. The token is bound to the changeset as it was, so an edit made to it in between makes the call fail with `approvalStale`: dry-run it again. Over the [Authoring API](aronia:$apis), `changesets.abandon` without a token answers `needs_confirmation`. A scheduled changeset must be unscheduled first. The admin asks before it abandons a changeset, too.
 
 ## Field-level patches
 

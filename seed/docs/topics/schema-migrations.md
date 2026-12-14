@@ -77,7 +77,9 @@ Content migrations never mutate published history directly or bypass validation.
 
 Aronia's Roslyn source generator catches model mistakes at build time, before they reach any database:
 
-- **Model rules:** Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others.
+- **Model rules:** Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), `[Title]` on anything but a stored text field, including a `[Computed]` or get-only one (`ARN0014`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others.
 - **Razor view checks (`ARN0034`, `ARN0035`):** In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths.
+- **Query checks (`ARN0038`):** A typed read (`Site.Query<T>()`) that filters on a field without `[Filterable]`, sorts on one without `[Sortable]` (or on a decimal), or uses an operator the field's kind doesn't take (`Is.GreaterThan` on a boolean, `WhereContains` on text) fails the build instead of every read.
+- **Title suggestion (`ARN0037`, info):** A page, entry, or standalone component type without `[Title]` gets a suggestion to add one.
 
 The analyzers check the model on its own. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.
