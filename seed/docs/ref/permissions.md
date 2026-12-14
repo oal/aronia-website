@@ -15,8 +15,8 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | Permission | What it gates |
 |---|---|
 | `content.read` | Reading drafts, versions and history through the Authoring API: `entries.get`, `entries.find`, `entries.search`, `entries.versions`, `entries.diff`, `entries.whereUsed`, `entries.events`, `sites.tree`, `changesets.get`, `changesets.list`, `changesets.diff`, `changesets.validate`, `schema.get`, `schema.plan`, `sync.changes`, `uploads.get`, `uploads.file`. Also `preview.createToken`, and the operations on a person's own things: their tokens, connections, passkeys, runs and preferences, `access.mine`, `roles.list` and `system.status`. |
-| `content.write` | Creating entries and writing drafts: `entries.create`, `entries.update`, `entries.addLocale`, `entries.duplicate`, `entries.replacePart`, `entries.restoreVersion`, the `drafts.*` operations, `components.extract` and `components.inline`, creating and editing changesets (`changesets.create`, `update`, `addEntry`, `removeEntry`, `requestReview`, `abandon`), `plans.apply`, `migrations.run` and `sync.push`. A [field permission](#field-permissions) narrows it. |
-| `content.publish` | `entries.publish`, `entries.unpublish`, `entries.move`, `changesets.publish`, `changesets.schedule` and `changesets.unschedule`, and `sync.pull`. A plan or content migration with `publish: true` needs it too. |
+| `content.write` | Creating entries and writing drafts: `entries.create`, `entries.update`, `entries.addLocale`, `entries.duplicate`, `entries.replacePart`, `entries.restoreVersion`, the `drafts.*` operations but `drafts.list` (which needs `content.read`), `components.extract` and `components.inline`, creating and editing changesets (`changesets.create`, `update`, `addEntry`, `removeEntry`, `requestReview`, `abandon`), `plans.apply`, `migrations.run` and `sync.push`. A [field permission](#field-permissions) narrows it. |
+| `content.publish` | `entries.publish`, `entries.unpublish`, `entries.move`, `changesets.publish`, `changesets.schedule` and `changesets.unschedule`, and `sync.pull` (which needs `content.write` too). A plan or content migration with `publish: true` needs it too. |
 | `content.delete` | `entries.delete` and `entries.restore`. Publishing a changeset that deletes an entry needs it too. |
 | `content.visibility` | Changing who may read an entry: `entries.setVisibility`, `visibility` on `entries.create` (anything but `public`), a plan's or a sync's visibility change, and any move or publish that makes pages more public. See [Members-only content](aronia:$visibility). |
 | `content.backdate` | Creating an entry with its original publish time (`publishedAt` on `entries.create` and on a plan's `create` step). An [explicit permission](#explicit-permissions). |
@@ -186,7 +186,7 @@ Who can ask for which scopes:
 | The admin, in a browser session | Every scope. |
 | `aronia login` | `content:read`, `content:write`, `content:publish`, `content:delete`, and `schema:apply`. `--admin` adds `admin`, offered only to a person whose grants go beyond content. |
 | Other OAuth clients (remote MCP hosts) | `content:read`, `content:write`, `content:publish` and `content:delete` only; `content:read` and `content:write` when they ask for none. The consent page offers only the scopes the person's grants allow. |
-| Personal access tokens (`aronia token create --scope`) | Any scope; the creating token's scopes when none is given. |
+| Personal access tokens (`aronia token create --scope`) | Any scope the creating token carries (asking for another is refused with `missingScope`); the creating token's scopes when none is given. |
 | Read tokens (`arr_…`) | None: a read token reads the Query API only, for one site and the visibility groups it was created with. |
 
 `aronia whoami` shows the scopes the stored token carries, and the `access.mine` operation reports the actor's effective permissions per site and type, with any limited grants.
