@@ -426,6 +426,17 @@ steps:
       body: { $markdown: "@docs/topics/security.md" }
 
   - create: docPage
+    key: visibility
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: visibility
+      heading: Members-only content
+      summary: "Keep pages, fields and files for signed-in visitors or groups of them: entry and field visibility, read tokens, the visitor header, and what restricted readers get."
+      body: { $markdown: "@docs/topics/visibility.md" }
+
+  - create: docPage
     key: admin
     site: main
     parent: { $key: topics }
@@ -578,6 +589,17 @@ steps:
       heading: Field types and attributes
       summary: "Every C# field type and the kind it maps to, every model attribute, and the build's model diagnostics."
       body: { $markdown: "@docs/ref/field-types.md" }
+
+  - create: docPage
+    key: permissions
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: permissions
+      heading: Permissions and scopes
+      summary: "Every permission and the operations it gates, the built-in roles, custom roles and grants, grant limits, and the OAuth scopes tokens carry."
+      body: { $markdown: "@docs/ref/permissions.md" }
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
   # The page was /changelog before; moving its slug records the redirects from the old addresses.
