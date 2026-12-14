@@ -101,7 +101,7 @@
 
 /* One release, at the site's full measure: the headline, then each highlight as copy beside its code window (the
    homepage's pattern), then the notes with each top-level heading beside its section. */
-.release { max-width: var(--max); margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); }
+.release { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); }
 .release-head { padding-bottom: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--line); }
 .release-head .crumbs ol { margin-bottom: 14px; }
 .release-meta { margin: 0 0 16px; color: var(--ink-3); font-size: 16px; }

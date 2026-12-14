@@ -166,7 +166,7 @@ public static partial class MarkdownViews
                 return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), releases.Count > 0 ? string.Join('\n', releases) : "No releases yet.", source);
             case "release":
                 var released = DateOnly.ParseExact(Field(doc, "releasedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                var heading = Field(doc, "headline") is { } headline ? $"# Aronia {Field(doc, "version")}: {headline}" : $"# Aronia {Field(doc, "version")}";
+                var heading = Field(doc, "headline") is { Length: > 0 } headline ? $"# Aronia {Field(doc, "version")}: {headline}" : $"# Aronia {Field(doc, "version")}";
                 return Join([heading, $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), .. Highlights(doc, links), RichText(doc, "body", links), source]);
             default:
                 return Join($"# {entry.Title}", source);
@@ -189,14 +189,27 @@ public static partial class MarkdownViews
             var samples = (highlight["fields"]?["samples"] as JsonArray ?? []).OfType<JsonObject>().Select(sample =>
             {
                 var code = ((string?)sample["fields"]?["code"] ?? "").TrimEnd();
-                var fence = code.Contains("```", StringComparison.Ordinal) ? "````" : "```";
+                var fence = new string('`', Math.Max(3, LongestRun(code, '`') + 1));
                 return $"`{Field(sample, "file")}`:\n\n{fence}{Field(sample, "language")}\n{code}\n{fence}";
             });
-            var link = highlight["fields"]?["link"] is JsonObject target && (string?)target["url"] is { } url
-                ? $"[{Field(highlight, "linkLabel") ?? "Read more"}]({links.Markdown(url)}{((string?)target["anchor"] is { Length: > 0 } anchor ? $"#{anchor}" : "")})"
+            // An internal link goes to its page's Markdown view (which has no heading ids, so no anchor), an external one as it is.
+            var link = highlight["fields"]?["link"] is JsonObject target && ((string?)target["url"] ?? (string?)target["href"]) is { } url
+                ? $"[{Field(highlight, "linkLabel") ?? "Read more"}]({links.Markdown(url)})"
                 : null;
             return Join([$"## {Field(highlight, "title")}", RichText(highlight, "text", links), .. samples, RichText(highlight, "result", links), link]).TrimEnd();
         });
+
+    /// <summary>The longest run of a character in a text, so a code fence can be made longer than any inside it.</summary>
+    private static int LongestRun(string text, char c)
+    {
+        int longest = 0, run = 0;
+        foreach (var ch in text)
+        {
+            run = ch == c ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+        return longest;
+    }
 
     private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
 

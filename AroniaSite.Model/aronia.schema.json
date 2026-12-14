@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:e64cf50104e498e662d05e5738026ac4d1e1152f6205d796e7189a7f79dee6cd",
+  "hash": "sha256:eb695f620c6dbef0dd640952e10c0ea0b3393307535ea92b4726ded0069d34b1",
   "sites": [
     {
       "id": "main",
@@ -960,7 +960,7 @@
           "builtIn": false,
           "object": "Highlight",
           "label": "Highlights",
-          "description": "The features most readers care about, each told beside its code. The notes don't repeat them."
+          "description": "The features most readers care about, each told beside its code. The notes don't repeat them, so name them in the headline or summary, which the search reads."
         },
         {
           "key": "body",

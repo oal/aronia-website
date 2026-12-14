@@ -94,7 +94,9 @@ public sealed partial record Release : IPage<Release>, IDocsText
     [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: under the headline, on the release notes page and in link previews.")]
     public string? Summary { get; init; }
 
-    [MaxItems(3), Display("Highlights", Description = "The features most readers care about, each told beside its code. The notes don't repeat them.")]
+    // Fields in a list of objects can't be searchable, so the search finds a release's highlights by its headline and summary:
+    // name the highlights there.
+    [MaxItems(3), Display("Highlights", Description = "The features most readers care about, each told beside its code. The notes don't repeat them, so name them in the headline or summary, which the search reads.")]
     public IReadOnlyList<Highlight> Highlights { get; init; } = [];
 
     [Searchable(SearchWeight.C), Display("Notes", Description = "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section.")]
