@@ -159,7 +159,7 @@ public static partial class MarkdownViews
                 });
                 return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
             case "changelogPage":
-                var releases = (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync(cancellationToken))
+                var releases = (await DocsReading.ReleasesAsync(site, cancellationToken))
                     .Where(release => release.Url is not null)
                     .Select(release => Item($"{release.Entry.Version} ({DocsReading.FormatDate(release.Entry.ReleasedOn)})", links.Markdown(release.Url!), release.Entry.Summary))
                     .ToList();

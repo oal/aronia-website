@@ -36,5 +36,5 @@
     private IReadOnlyList<EntryRead<Release>> _releases = [];
 
     protected override async Task OnInitializedAsync() =>
-        _releases = await Site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync();
+        _releases = await DocsReading.ReleasesAsync(Site);
 }

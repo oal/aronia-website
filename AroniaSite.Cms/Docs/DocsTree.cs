@@ -145,4 +145,79 @@ public static class DocsReading
 
     /// <summary>A date as "8 December 2026".</summary>
     public static string FormatDate(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("en-GB"));
+
+    /// <summary>
+    /// The releases, newest first. The date is only a day, so releases on the same day are ordered by their version:
+    /// the query can't break that tie, and left alone the database returns them in any order.
+    /// </summary>
+    public static async Task<IReadOnlyList<EntryRead<Release>>> ReleasesAsync(SiteReader site, CancellationToken cancellationToken = default) =>
+        (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync(cancellationToken))
+            .OrderByDescending(release => release.Entry.ReleasedOn)
+            .ThenByDescending(release => release.Entry.Version, VersionComparer.Instance)
+            .ToList();
+}
+
+/// <summary>
+/// Compares versions such as "0.1.0" and "0.1.0-preview.10" by semantic versioning's precedence: numbers as numbers, so
+/// preview.10 comes after preview.9, and a release after its previews.
+/// </summary>
+public sealed class VersionComparer : IComparer<string>
+{
+    public static VersionComparer Instance { get; } = new();
+
+    public int Compare(string? x, string? y)
+    {
+        if (x is null || y is null)
+        {
+            return x is null ? (y is null ? 0 : -1) : 1;
+        }
+        var (xCore, xPre) = Split(x);
+        var (yCore, yPre) = Split(y);
+        var core = ComparePart(xCore, yCore, '.');
+        if (core != 0)
+        {
+            return core;
+        }
+        return (xPre, yPre) switch
+        {
+            (null, null) => 0,
+            (null, _) => 1,
+            (_, null) => -1,
+            _ => ComparePart(xPre, yPre, '.'),
+        };
+    }
+
+    private static (string Core, string? Pre) Split(string version)
+    {
+        var plus = version.IndexOf('+');
+        if (plus >= 0)
+        {
+            version = version[..plus];
+        }
+        var dash = version.IndexOf('-');
+        return dash < 0 ? (version, null) : (version[..dash], version[(dash + 1)..]);
+    }
+
+    private static int ComparePart(string x, string y, char separator)
+    {
+        var xs = x.Split(separator);
+        var ys = y.Split(separator);
+        for (var i = 0; i < Math.Min(xs.Length, ys.Length); i++)
+        {
+            var xNumber = long.TryParse(xs[i], NumberStyles.None, CultureInfo.InvariantCulture, out var xn);
+            var yNumber = long.TryParse(ys[i], NumberStyles.None, CultureInfo.InvariantCulture, out var yn);
+            var order = (xNumber, yNumber) switch
+            {
+                (true, true) => xn.CompareTo(yn),
+                (true, false) => -1,
+                (false, true) => 1,
+                _ => string.CompareOrdinal(xs[i], ys[i]),
+            };
+            if (order != 0)
+            {
+                return order;
+            }
+        }
+        return xs.Length.CompareTo(ys.Length);
+    }
 }
