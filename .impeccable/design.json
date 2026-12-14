@@ -558,7 +558,7 @@
       },
       {
         "name": "The Demos in Admin Tokens Rule",
-        "body": "The editor demo is the Aronia admin's own build (`AroniaSite.Cms/wwwroot/admin-demo/`), so it brings its Enamel tokens (violet actions `#4a40b4`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's \"Open preview\" button is that violet); code is drawn in the code scheme above.",
+        "body": "The editor demo is the Aronia admin's own build (the `Aronia.Admin.Demo` package, at `/admin-demo/`), so it brings its Enamel tokens (violet actions `#4a40b4`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's \"Open preview\" button is that violet); code is drawn in the code scheme above.",
         "section": "colors"
       },
       {

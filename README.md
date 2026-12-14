@@ -38,9 +38,9 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   changelog and releases, the 404 and the error page); `Components/Sections/` has one view per section type, found by
   type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose and callouts. `wwwroot/` holds
   the CSS, the scripts (the berry logo in WebGL, the role demos and the picker, as classic scripts) and the brand
-  assets, served fingerprinted through `MapStaticAssets`. `wwwroot/admin-demo/` is the editor demo, the real Aronia
-  admin on a fake host (`packages/admin/demo` in the Aronia repo), built and copied by `scripts/update-admin-demo.sh
-  [path to the Aronia repo, default ../aronia]`; commit what it copies.
+  assets, served fingerprinted through `MapStaticAssets`. The editor demo at `/admin-demo/` is the real Aronia
+  admin on a fake host (`packages/admin/demo` in the Aronia repo), from the unlisted `Aronia.Admin.Demo` package at
+  `$(AroniaVersion)`: its static web assets, so `aronia upgrade` moves it with the rest and nothing built is committed.
 - The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)

@@ -17,6 +17,12 @@
           "Aronia.Postgres": "0.1.0-preview.6"
         }
       },
+      "Aronia.Admin.Demo": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.6, )",
+        "resolved": "0.1.0-preview.6",
+        "contentHash": "8nAKciR0G7PfcVYH3/g0823nF+W7auepmS+Pud8kKsKS5dVUe6uf25GHNYRGbxvNxsHwooFYni6u99Se78n7xQ=="
+      },
       "Aronia.Media.NetVips": {
         "type": "Direct",
         "requested": "[0.1.0-preview.6, )",

@@ -766,6 +766,7 @@
         "type": "Project",
         "dependencies": {
           "Aronia": "[0.1.0-preview.6, )",
+          "Aronia.Admin.Demo": "[0.1.0-preview.6, )",
           "Aronia.Media.NetVips": "[0.1.0-preview.6, )",
           "Aronia.Razor": "[0.1.0-preview.6, )",
           "AroniaSite.Model": "[1.0.0, )",
@@ -798,6 +799,12 @@
         "requested": "[0.1.0-preview.6, )",
         "resolved": "0.1.0-preview.6",
         "contentHash": "d6YBGx6KEIR+Rf2//Ltz8Xzoy16aePCfSrIGZ8fWBCS73M5rcM0GL6P0xzp3+hOlTuRt5KNQyN0IA9kPAKfQZw=="
+      },
+      "Aronia.Admin.Demo": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-preview.6, )",
+        "resolved": "0.1.0-preview.6",
+        "contentHash": "8nAKciR0G7PfcVYH3/g0823nF+W7auepmS+Pud8kKsKS5dVUe6uf25GHNYRGbxvNxsHwooFYni6u99Se78n7xQ=="
       },
       "Aronia.Media.NetVips": {
         "type": "CentralTransitive",
