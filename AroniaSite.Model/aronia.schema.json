@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:70a25ddae250c4e5e5f4374fdf5e67b0a43c85e2f947e7709626030433cd96c4",
+  "hash": "sha256:8e1b60ffa1d4e2381e7640be2497d355d18de7739f33f087d5a38cdb47ed6dc1",
   "sites": [
     {
       "id": "main",
@@ -10,6 +10,73 @@
     }
   ],
   "types": [
+    {
+      "key": "adminShot",
+      "name": "AdminShot",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Admin screenshot",
+      "fields": [
+        {
+          "key": "shot",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z-]*$"
+          },
+          "builtIn": false,
+          "label": "Screenshot",
+          "description": "Its name in the demo package, such as \"media\" or \"review\"."
+        },
+        {
+          "key": "pins",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200,
+            "pattern": "^[A-Za-z]+( [A-Za-z]+)*$"
+          },
+          "builtIn": false,
+          "label": "Pins",
+          "description": "The pins to number, in order, by their names in the package, separated by spaces."
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Text",
+          "description": "Under the picture: a numbered list, item n for pin n."
+        }
+      ]
+    },
     {
       "key": "callout",
       "name": "Callout",
@@ -200,7 +267,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout", "variant"],
+          "components": ["adminShot", "callout", "variant"],
           "searchable": "C",
           "label": "Text"
         }
@@ -946,7 +1013,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout", "variant"],
+          "components": ["adminShot", "callout", "variant"],
           "searchable": "C",
           "label": "Notes"
         }

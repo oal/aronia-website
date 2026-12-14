@@ -27,7 +27,10 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   Aspire, if you prefer `aspire run`.
 - `AroniaSite.Model/Docs.cs`: the docs and the changelog. A `docsIndex` at /docs holds groups of links picked by hand;
   `docPage`s nest under it (first level: the kind of page, Tutorial, Topic guides or Reference; then the guides; then
-  their parts), and their text may embed `callout`s. Releases (`release`) are mounted under the `changelogPage` the site
+  their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
+  with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
+  `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
+  are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); clicked, a screenshot becomes the live demo. Releases (`release`) are mounted under the `changelogPage` the site
   settings point to, and listed by date.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
   texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
@@ -39,7 +42,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose and callouts. `wwwroot/` holds
   the CSS, the scripts (the berry logo in WebGL, the role demos and the picker, as classic scripts) and the brand
   assets, served fingerprinted through `MapStaticAssets`. The editor demo at `/admin-demo/` is the real Aronia
-  admin on a fake host (`packages/admin/demo` in the Aronia repo), from the unlisted `Aronia.Admin.Demo` package at
+  admin on a fake host (`packages/admin/demo` in the Aronia repo), from the `Aronia.Admin.Demo` package at
   `$(AroniaVersion)`: its static web assets, so `aronia upgrade` moves it with the rest and nothing built is committed.
 - The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`

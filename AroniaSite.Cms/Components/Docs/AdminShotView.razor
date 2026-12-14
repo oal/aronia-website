@@ -1,0 +1,64 @@
+@* A screenshot of the admin in a guide (AdminShot): the picture from the Aronia.Admin.Demo package with its pins
+   numbered at their elements' top left corners, the text under it saying what each is, and a link that opens the live
+   demo at the same place. With JavaScript, on a wide enough screen, site.js turns the picture itself into the demo.
+   Without the package's screenshots, only the text and the link. *@
+@inherits ComponentView<AdminShot>
+@inject AdminShots Shots
+@inject ILogger<AdminShotView> Logger
+
+@if (_shot is { } shot)
+{
+    <figure class="admin-shot" data-scene="@shot.Scene">
+        <div class="admin-shot-stage">
+            <img src="@Assets[AdminShots.Root + shot.Src]" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
+            @foreach (var (pin, number) in _pins)
+            {
+                <span class="admin-shot-pin" style="@Place(pin)" aria-hidden="true">@number</span>
+            }
+        </div>
+        <figcaption>
+            <RichTextView Value="Value.Text" />
+            <a class="admin-shot-live" href="@AdminShots.SceneUrl(shot.Scene)" target="_blank" rel="noopener">Try it in the live demo</a>
+        </figcaption>
+    </figure>
+}
+else
+{
+    <div class="admin-shot admin-shot-text">
+        <RichTextView Value="Value.Text" />
+        <a class="admin-shot-live" href="@AdminShots.SceneUrl(Value.Shot)" target="_blank" rel="noopener">See it in the live demo</a>
+    </div>
+}
+
+@code {
+    private AdminShotInfo? _shot;
+    private IReadOnlyList<(AdminShotPin Pin, int Number)> _pins = [];
+
+    protected override void OnParametersSet()
+    {
+        _shot = Shots.Find(Value.Shot);
+        if (_shot is null)
+        {
+            return;
+        }
+        // Numbered in the order the text names them; a name the package doesn't have keeps its number, so the list
+        // under the picture still matches the pins it does have.
+        var names = (Value.Pins ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var pins = new List<(AdminShotPin, int)>();
+        for (var i = 0; i < names.Length; i++)
+        {
+            if (_shot.Pins.TryGetValue(names[i], out var pin))
+            {
+                pins.Add((pin, i + 1));
+            }
+            else
+            {
+                Logger.LogWarning("The admin screenshot {Shot} has no pin {Pin}.", Value.Shot, names[i]);
+            }
+        }
+        _pins = pins;
+    }
+
+    private static string Place(AdminShotPin pin) =>
+        FormattableString.Invariant($"left: {pin.X * 100:0.##}%; top: {pin.Y * 100:0.##}%");
+}

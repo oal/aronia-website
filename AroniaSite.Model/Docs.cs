@@ -122,6 +122,24 @@ public sealed partial record Variant : IDocEmbed
     public RichText Text { get; init; } = RichText.Empty;
 }
 
+/// <summary>
+/// A screenshot of the admin with numbered pins, which turns into the live admin demo at the same place when clicked. The
+/// screenshots and their pins come from the Aronia.Admin.Demo package (admin-demo/shots/shots.json), captured from the
+/// admin at Aronia's version, so they never go stale here. The text is a numbered list: item n says what pin n shows.
+/// </summary>
+[Component("adminShot"), Display("Admin screenshot")]
+public sealed partial record AdminShot : IDocEmbed
+{
+    [MaxLength(40), Pattern(@"^[a-z][a-z-]*$"), Display("Screenshot", Description = "Its name in the demo package, such as \"media\" or \"review\".")]
+    public required string Shot { get; init; }
+
+    [MaxLength(200), Pattern(@"^[A-Za-z]+( [A-Za-z]+)*$"), Display("Pins", Description = "The pins to number, in order, by their names in the package, separated by spaces.")]
+    public string? Pins { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text", Description = "Under the picture: a numbered list, item n for pin n.")]
+    public RichText Text { get; init; } = RichText.Empty;
+}
+
 /// <summary>The front ends the docs are written for, in the order the template offers them, named as its --frontend option is.</summary>
 public enum FrontEnd
 {

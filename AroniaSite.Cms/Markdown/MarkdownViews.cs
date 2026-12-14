@@ -184,8 +184,8 @@ public static partial class MarkdownViews
     private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
 
     /// <summary>
-    /// A rich-text field as Markdown: internal links to their pages' Markdown views, callouts and front-end variants as block
-    /// quotes under their labels. With a front end, only its variants are kept, and without their labels.
+    /// A rich-text field as Markdown: internal links to their pages' Markdown views, callouts, front-end variants and admin
+    /// screenshots (their text and a link to the live demo) as block quotes under their labels. With a front end, only its variants are kept, and without their labels.
     /// </summary>
     private static string RichText(JsonNode? entry, string field, Linker links)
     {
@@ -210,6 +210,10 @@ public static partial class MarkdownViews
                     case "variant":
                         var keys = FrontEnds.KeysOf((string?)fields["for"]);
                         return links.FrontEnd is null ? Quoted(FrontEnds.NameOf(keys), body) : keys.Contains(links.FrontEnd) ? body : "";
+                    case "adminShot":
+                        // The picture's numbers can't be seen here: its text, and the live demo at the same place.
+                        var demo = links.Page(AdminShots.SceneUrl((string?)fields["shot"] ?? ""));
+                        return Quoted("Screenshot of the admin", $"{body}\n\n[Open it in the live admin demo]({demo})".TrimStart());
                     default:
                         return "";
                 }

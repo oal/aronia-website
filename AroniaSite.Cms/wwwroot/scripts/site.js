@@ -4,6 +4,30 @@
   const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: 'aronia-berry' });
   if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
 
+  // The docs' admin screenshots (Components/Docs/AdminShotView.razor): on a screen wide enough for it, the picture
+  // turns into the live admin demo at the same place, rendered at 1280 x 800 and scaled to fit as the start page's
+  // (demos.css). On a phone the link opens it full screen instead, at the phone's own width.
+  document.querySelectorAll('.admin-shot[data-scene]').forEach((figure) => {
+    const stage = figure.querySelector('.admin-shot-stage'), link = figure.querySelector('.admin-shot-live');
+    const play = document.createElement('button');
+    play.type = 'button'; play.className = 'admin-shot-play'; play.textContent = 'Try it live';
+    const goLive = (e) => {
+      if (!matchMedia('(min-width: 760px)').matches) return;
+      e.preventDefault();
+      const frame = document.createElement('div'), iframe = document.createElement('iframe');
+      frame.className = 'adm-frame';
+      iframe.title = 'Aronia admin, demonstration: ' + (stage.querySelector('img').alt || figure.dataset.scene);
+      iframe.width = '1280'; iframe.height = '800'; iframe.referrerPolicy = 'no-referrer'; iframe.src = link.getAttribute('href');
+      frame.append(iframe); stage.replaceChildren(frame); figure.classList.add('is-live');
+      const fit = () => { if (frame.clientWidth > 0) frame.style.setProperty('--s', String(frame.clientWidth / 1280)); };
+      fit(); new ResizeObserver(fit).observe(frame);
+      iframe.focus();
+    };
+    play.addEventListener('click', goLive);
+    link.addEventListener('click', goLive);
+    stage.append(play);
+  });
+
   // The hero's demo (Components/Sections/AgentRequestDemo.razor): the reply and the changeset arrive once when it comes
   // into view (site.css hides them from the first paint, under html.js), and the commands the agent ran open on request.
   document.querySelectorAll('[data-request]').forEach((request) => {

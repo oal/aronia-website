@@ -5,6 +5,7 @@ using Aronia.Media.NetVips;
 using Aronia.Postgres;
 using Aronia.Razor;
 using AroniaSite.Cms;
+using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
 using AroniaSite.Model;
 
@@ -48,6 +49,8 @@ builder.AddAronia(cms => cms
         site.Organization = new() { ["@type"] = "Organization", ["name"] = "Aronia", ["url"] = "https://github.com/oal/aronia" };
     }));
 builder.Services.AddSingleton<CodeHighlighter>();
+// The docs' admin screenshots, from the Aronia.Admin.Demo package (Docs/AdminShots.cs).
+builder.Services.AddSingleton<AdminShots>();
 
 // Outside development name the site's address, for absolute URLs, the sitemap, the Markdown views and search engines, and
 // say it may be indexed:

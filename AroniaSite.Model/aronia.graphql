@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:70a25ddae250c4e5e5f4374fdf5e67b0a43c85e2f947e7709626030433cd96c4). The model build writes it; don't edit it by hand.
+# manifest (sha256:8e1b60ffa1d4e2381e7640be2497d355d18de7739f33f087d5a38cdb47ed6dc1). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -347,6 +347,14 @@ type Step {
   key: String
   title: String
   text: String
+}
+
+"AdminShot: the component type 'adminShot'."
+type AdminShot {
+  key: String
+  shot: String
+  pins: String
+  text: RichText
 }
 
 "Callout: the component type 'callout'."

@@ -97,6 +97,29 @@
 .releases h2 a { text-decoration: none; }
 .releases h2 a:hover { color: var(--peri); }
 .releases p { margin: 6px 0 0; color: var(--ink-2); }
+/* An admin screenshot (Components/Docs/AdminShotView.razor): the admin's light picture on the night ground, its pins
+   night discs with periwinkle numerals at their elements' corners (dark on the light picture), and the list under it
+   numbered with the same discs the other way round (periwinkle on the night ground). Live, the picture is the
+   admin demo itself (.adm-frame, demos.css). */
+.admin-shot { margin: 8px 0 32px; }
+.admin-shot-stage { position: relative; container-type: inline-size; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / .6); }
+.admin-shot-stage img { display: block; width: 100%; height: auto; }
+.admin-shot-pin, .admin-shot figcaption ol > li::before { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 700 13px/1 var(--text); color: var(--night); background: var(--peri); }
+/* On the picture the discs shrink with it (24px at the docs column's width), so they don't cover a phone's picture. */
+.admin-shot-pin { position: absolute; width: clamp(15px, 3.3cqi, 24px); height: clamp(15px, 3.3cqi, 24px); font-size: clamp(9px, 1.8cqi, 13px); transform: translate(-35%, -35%); color: var(--peri); background: var(--night); box-shadow: 0 0 0 2px var(--peri), 0 4px 10px rgb(0 0 0 / .35); pointer-events: none; }
+.admin-shot-play { position: absolute; inset: auto 16px 16px auto; padding: 9px 16px; border: 0; border-radius: 999px; font: 650 15px/1 var(--text); color: var(--ink); background: var(--night); box-shadow: 0 6px 18px rgb(0 0 0 / .35); cursor: pointer; opacity: .92; transition: opacity .2s var(--ease); }
+.admin-shot-stage:hover .admin-shot-play, .admin-shot-play:focus-visible { opacity: 1; }
+.admin-shot figcaption { margin-top: 14px; font-size: 15.5px; color: var(--ink-2); }
+.admin-shot figcaption ol { list-style: none; margin: 0 0 10px; padding: 0; counter-reset: pin; }
+.admin-shot figcaption ol > li { position: relative; margin: 0 0 6px; padding-left: 36px; counter-increment: pin; }
+.admin-shot figcaption ol > li::before { content: counter(pin); position: absolute; left: 0; top: .1em; }
+.admin-shot figcaption p { margin: 0 0 10px; }
+.admin-shot-live { color: var(--ink-3); font-size: 15px; text-underline-offset: 3px; }
+.admin-shot.is-live .admin-shot-live { display: none; }
+.admin-shot-text { margin: 0 0 24px; }
+/* Too narrow to try it in place: the link opens it full screen (site.js). */
+@media (max-width: 759px) { .admin-shot-play { display: none; } }
+
 .release-date { margin: -6px 0 24px; color: var(--ink-3); font-size: 15px; }
 
 @media (max-width: 1100px) {

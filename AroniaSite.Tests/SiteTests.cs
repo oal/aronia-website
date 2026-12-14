@@ -119,6 +119,51 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public async Task Admin_screenshots_written_as_Markdown_directives_are_adminShot_components()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        const string body = """
+            :::adminShot{shot=media-list pins="upload view"}
+            1. **Upload files:** or drop them on the page.
+            2. **Grid or list.**
+            :::
+            """;
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "media", ["heading"] = "Media", ["body"] = new JsonObject { ["$markdown"] = body } },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/media", UriKind.Relative), Ct))!;
+        var shot = resolved["entry"]!["fields"]!["body"]!["content"]![0]!["attrs"]!;
+        Assert.Equal("adminShot", (string?)shot["componentType"]);
+        Assert.Equal("media-list", (string?)shot["fields"]!["shot"]);
+        Assert.Equal("upload view", (string?)shot["fields"]!["pins"]);
+        // The directive's body is the text: the list that says what each pin is.
+        Assert.Equal(["orderedList"], shot["fields"]!["text"]!["content"]!.AsArray().Select(n => (string?)n!["type"]));
+
+        // Pins are names separated by single spaces, as the package names them: a draft may hold others, but it can't publish.
+        var bad = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "bad", ["heading"] = "Bad", ["body"] = new JsonObject { ["$markdown"] = ":::adminShot{shot=media pins=\"upload, view\"}\n:::" } },
+        });
+        await Assert.ThrowsAnyAsync<Exception>(() => host.PublishAsync(bad.Entry.Id));
+    }
+
+    [Fact]
     public async Task The_docs_search_finds_half_typed_words_and_links_to_the_heading_they_are_under()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
