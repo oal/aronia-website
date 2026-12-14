@@ -235,7 +235,7 @@ docker exec <cms container> cat /sys/fs/cgroup/memory.peak
 
 If a container gets OOM-killed, `docker inspect` reports `"OOMKilled": true` and the host logs end abruptly without a shutdown message.
 
-The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied (it turns unhealthy again if an event consumer falls more than `Aronia:Health:MaxOutboxLag` behind):
+The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied (it turns unhealthy again if an event consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag`, 10 minutes by default; a lagging advisory consumer only makes it degraded):
 
 ```sh
 curl -fsS http://localhost:8080/health/ready
