@@ -14,6 +14,16 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 | `Aronia:Worker:SearchIndexInterval` | `00:00:02` | Polling interval for the full-text search indexer. |
 | `Aronia:Plans:DryRunStepLimit` | `500` | Maximum steps applied in a single transaction (and eligible for dry run); larger [plans](aronia:$plans) run in chunks. |
 | `Aronia:Plans:ChunkSize` | `100` | Steps per transaction during a chunked plan run. |
+| `Aronia:Health:MaxOutboxLag` | `00:10:00` | How old an event consumer's oldest pending event may be. Past it, `/health/ready` reports unhealthy and names the lagging consumers. A consumer that waits on something outside the host (an advisory one, such as a vector indexer calling its provider) only reports degraded, which stays ready. |
+
+### PostgreSQL storage options
+
+`UsePostgres(connectionString, options => …)` takes these options in code. They aren't read from configuration:
+
+| Option | Default | Purpose |
+|---|---|---|
+| `Schema` | `"aronia"` | The PostgreSQL schema Aronia's tables live in, so the host app can keep its own tables beside them. |
+| `MaxConnections` | The connection string's `Maximum Pool Size` if it sets one, else `65` | Pooled connections this process opens in total, split between Query API reads (most) and operations (about a quarter, at least 2). The default leaves room under PostgreSQL's default `max_connections` of 100. |
 
 ## Sites (`Aronia:Sites:{site}`)
 
@@ -38,12 +48,19 @@ Hostnames live strictly in environment configuration, never in the database or m
 | `Aronia:Identity:AccessTokenLifetime` | `01:00:00` | Lifetime of OAuth access tokens (`aro_…`). |
 | `Aronia:Identity:RefreshTokenLifetime` | `30.00:00:00` | Idle lifetime of rotating refresh tokens (`aror_…`). |
 | `Aronia:Identity:MaxConnectionLifetime` | `90.00:00:00` | Maximum lifetime of an OAuth connection before re-consent. |
+| `Aronia:Identity:RefreshReuseGrace` | `00:00:10` | How soon after a refresh token was used a second use counts as a client's retry (refused, connection kept) rather than a stolen token (connection revoked). |
+| `Aronia:Identity:DeviceCodeLifetime` | `00:10:00` | How long a device code (`aronia login --device`) waits for approval. Must be between 1 minute and 1 hour. |
+| `Aronia:Identity:AllowLoopbackClients` | `true` in `development`, `false` elsewhere | Accept Client ID Metadata Documents on `http://` loopback URLs. Setting it to `true` outside `development` stops the host from starting; elsewhere a client id must be an `https` URL on the public internet. |
 | `Aronia:Identity:InvitationLifetime` | `7.00:00:00` | Lifetime of emailed invitation links. |
 | `Aronia:Identity:RecoveryLifetime` | `01:00:00` | Lifetime of emailed recovery links. |
 | `Aronia:Identity:HandedLinkLifetime` | `1.00:00:00` | Lifetime of links printed via `--link` or the server `recovery-link` command. |
 | `Aronia:Identity:Recovery:AllowLinkedUsers` | `false` | Whether users linked to an OIDC provider may register a passkey via email recovery. |
 | `Aronia:Identity:Registration:Enabled` | `true` | Serve `POST /oauth/register` for dynamic MCP client registration. |
 | `Aronia:Identity:Registration:RedirectHosts` | `[]` | Extra HTTPS hosts (`claude.ai`, `*.example.com`) or app schemes allowed for dynamically registered clients beyond loopback. |
+| `Aronia:Identity:Registration:PerIpPerHour` | `10` | Registrations accepted from one IP address per hour. |
+| `Aronia:Identity:Registration:MaxUnused` | `500` | Registered clients that haven't connected yet, at most. When full, a new registration removes the oldest unused one from the network holding the most. |
+| `Aronia:Identity:Registration:MaxUnusedPerNetwork` | `20` | Unused registrations from one network (an IPv4 address or an IPv6 /64); more are refused until some connect or expire. |
+| `Aronia:Identity:Registration:UnusedLifetime` | `1.00:00:00` | How long a registration that never connects is kept. |
 
 ### OIDC providers (`Aronia:Identity:Providers:{name}`)
 
@@ -53,6 +70,7 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 |---|---|---|
 | `Authority`, `ClientId`, `ClientSecret` | `null` | Provider issuer URL and client credentials. |
 | `Scopes` | `"openid profile email"` | Space-separated OIDC scopes. |
+| `RequireHttpsMetadata` | `true` | Fetch the provider's discovery document over HTTPS only. Turn it off only for a local provider in development. |
 | `DisplayName` | Provider host | Button label on the sign-in page. |
 | `Provisioning` | `true` | Just-in-time user creation on first sign-in. |
 | `TrustEmailWithoutVerification` | `false` | Trust `email` when `email_verified` is omitted (only for single-tenant directories such as Entra ID). |
@@ -66,7 +84,16 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 |---|---|---|
 | `Aronia:Access:Roles:{name}` | Built-in: `admin`, `editor`, `author`, `viewer` | Define additional roles as arrays of permission names (e.g. `content.read`, `content.write`, `content.publish`). |
 | `Aronia:Access:Grants:{name}:User` | Key `{name}` | User email (lowercase) or subject, or `system:{handlerOrJob}` for code actors. Use a plain key name when setting via environment variables (`Aronia__Access__Grants__owner__User`). |
-| `Aronia:Access:Grants:{name}:Roles` | `[]` | Roles granted to the user from configuration. |
+| `Aronia:Access:Grants:{name}:Roles` | *(required)* | Roles granted to the user from configuration. A grant without roles, or two grants naming the same user with the same limits, stops the host from starting. |
+| `Aronia:Access:Grants:{name}:Site` | `null` (every site) | Limit the grant to one site. This limit narrows reading as well as changing. |
+| `Aronia:Access:Grants:{name}:Subtree` | `null` (whole site) | Limit what the grant lets its holder change to one page (by id) and the pages below it. |
+| `Aronia:Access:Grants:{name}:Types`, `Locales` | `null` (all) | Limit what the grant lets its holder change to these content types or locales. An empty list is refused. |
+| `Aronia:Access:Grants:{name}:OwnOnly` | `false` | Limit what the grant lets its holder change to entries they created. |
+
+Every limit that is set applies, and a limited grant gives only content permissions, never ones that administer the platform. Grants of the same user with different limits add up. See [Identity, access, and security](aronia:$security) for roles and permissions.
+
+| Key | Default | Purpose |
+|---|---|---|
 | `Aronia:Approvals:Required` | `false` | Require human approval for every changeset publish and schedule. |
 | `Aronia:Approvals:FourEyes` | `false` | Prevent anyone who authored edits in a changeset (directly or via an agent) from approving it. |
 | `Aronia:Approvals:StepUpWindow` | `00:10:00` | How recent a passkey or MFA step-up must be to approve changesets, destructive schema plans, or browser-minted tokens. |
@@ -84,7 +111,7 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:RateLimits:Window` | `00:01:00` | Fixed rate-limit window duration. |
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests carrying unapplied forwarding headers are never exempt). |
 | `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges whose requests aren't rate-limited at all (such as internal SSR front-end servers). |
-| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, and `Cimd` (`Cimd` has only `PerHost`, default `30`). |
+| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, and `Cimd`. Defaults per window: `Query` 6000 per actor, 3000 per network; `GraphQL` 3000, 1200; `Authoring` 1200 per actor, 12000 per client, 300 per network; `Identity` 300 per network; `Mcp` 600 per actor, 6000 per client, 120 per network; `Search` 300 per actor, 30 per network; `Cimd` 30 per host. `PerPrefix` defaults to `PrefixFactor` times `PerNetwork`. |
 | `Aronia:RateLimits:MaxKeys` | `100000` | Keys a policy counts exactly; past it, new keys share `OverflowBuckets` counters by hash. |
 | `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (collisions only make a limit stricter). |
 | `Aronia:RateLimits:PrefixFactor` | `16` | A network prefix's (IPv4 /24, IPv6 /48) default limit as a multiple of the per-network one. |
@@ -105,6 +132,7 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | PostgreSQL `statement_timeout` for Query API reads (`0` disables). |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` / GraphQL). |
+| `Aronia:Query:CursorKey` | `null` | Key that signs pagination cursors (any string, hashed with SHA-256). Unset, a random key is created once and kept in the database (`system_keys`), so every replica shares it. If you set it, set the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
 | `Aronia:Query:BatchConcurrency`, `OverlayLimit`, `TreeBudget` | `4`, `200`, `2000` | Concurrency for batched sub-queries, max overlapping entries merged in preview stacks, and hidden-page scan budget in trees. |
 | `Aronia:Query:PreviewStreamsPerToken`, `PreviewStreams` | `4`, `200` | SSE `/preview/stream` connection limits per token and per replica. |
@@ -114,6 +142,24 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:Preview:Stega` | `true` | Allow `Aronia-Stega: 1` click-to-edit markers on preview reads. |
 | `Aronia:GraphQL:Sites:{site}:AdHoc` | `false` | Permit ad-hoc [GraphQL](aronia:$graphql) queries outside development when presenting a read or preview token. |
 
+### GraphQL limits (`Aronia:GraphQL`)
+
+A document's size is checked before it is parsed, its shape before it is validated, and its cost after its variables are bound:
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:GraphQL:MaxDocumentLength` | `16384` | Longest document, in characters. |
+| `Aronia:GraphQL:MaxTokens` | `4000` | Lexical tokens the parser reads. |
+| `Aronia:GraphQL:MaxNodes` | `4000` | Syntax nodes the parser builds. |
+| `Aronia:GraphQL:MaxFields` | `500` | Field selections a document may write. |
+| `Aronia:GraphQL:MaxSelections` | `1000` | Field selections once fragments are expanded where they are spread. |
+| `Aronia:GraphQL:MaxAliases` | `64` | Aliases a document may write. |
+| `Aronia:GraphQL:MaxDepth` | `16` | Deepest selection set, counted from the root fields. |
+| `Aronia:GraphQL:MaxRootFields` | `10` | Root fields one operation runs. |
+| `Aronia:GraphQL:CostBudget` | `10000` | Most work one operation may ask for, summed over its root fields: the entries each may return times what each entry expands. |
+
+Introspection and ad-hoc documents without a token are on in `development` only; they can't be set from configuration.
+
 ## Media and blob storage
 
 | Key | Default | Purpose |
@@ -121,8 +167,15 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 | `Aronia:Media:BaseUrl` | `null` | Optional CDN or separate asset origin prepended to asset URLs. |
 | `Aronia:Media:MaxImageBytes`, `MaxVideoBytes`, `MaxAudioBytes`, `MaxFileBytes` | `30 MB`, `1 GB`, `200 MB`, `100 MB` | Upload size caps per asset kind. |
 | `Aronia:Media:MaxPixels`, `MaxDimension`, `MaxDecodedBytes` | `64000000`, `8192`, `536870912` | Decode and output dimension safeguards (checked from headers before decoding). |
+| `Aronia:Media:MaxFrames`, `MaxTotalPixels`, `MaxInputSide` | `256`, `1000000000`, `32768` | Further header checks before decoding: frames (pages) an animated or multi-page image may declare, pixels all its frames may hold together, and the longest side it may declare. |
 | `Aronia:Media:Widths`, `DefaultQuality` | `[64..3840]`, `80` | Allowed unsigned width buckets and default encoding quality. |
-| `Aronia:Media:MaxConcurrentTransforms`, `LibvipsThreads` | CPU count, auto | Image transform parallelism (see [Run Aronia on a small server](aronia:$small-server)). |
+| `Aronia:Media:SigningKey` | `null` | Base64 key that signs (use at least 32 random bytes) transform URLs. Unset, a key is created once and kept in the database (`system_keys`), so every replica shares it. If you set it, set the same value on every replica. |
+| `Aronia:Media:MaxConcurrentTransforms`, `LibvipsThreads` | CPU count, CPU count ÷ `MaxConcurrentTransforms` (at least 1) | Image transform parallelism (see [Run Aronia on a small server](aronia:$small-server)). |
+| `Aronia:Media:MaxConcurrentAvifEncodes` | CPU count ÷ 4 (at least 1) | Concurrent AVIF encodes per process. When full, an AVIF request gets WebP (not cached by shared caches) and the AVIF is generated in the background. |
+| `Aronia:Media:AvifEffort` | `4` | AVIF encoder effort, `0` (fastest) to `9` (smallest files). |
+| `Aronia:Media:MaxQueuedTransforms` | `10000` | AVIF renders waiting to be generated in the background; past it, fallbacks queue nothing. |
+| `Aronia:Media:PresetSweepImages` | `2000` | Published images one run of the `transforms.avif` job checks for missing AVIF preset renders, continuing where the last run stopped. |
+| `Aronia:Media:StagingDirectory` | `aronia-uploads` in the system temp folder | Where uploads are staged while they stream in. |
 | `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | Retention before unreferenced blobs and cached transforms are collected. |
 | `Aronia:Blobs:S3:*` | — | `Aronia.Blobs.S3`: `Bucket` (required), `Prefix`, `Region`, `ServiceUrl`, `ForcePathStyle`, `AccessKey`, `SecretKey`, `CreateBucket`, `PartSize` (16 MiB). |
 | `Aronia:Blobs:Azure:*` | — | `Aronia.Blobs.Azure`: `Container` (required), `ConnectionString` or `ServiceUri` (`DefaultAzureCredential`), `Prefix`, `CreateContainer`, `BlockSize` (8 MiB). |
@@ -131,17 +184,65 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 
 | Section | Key settings & defaults |
 |---|---|
-| `Aronia:Admin` | `PreviewUrl` (template with `{token}` for the admin preview pane), `Origin` (CMS origin when separate from `Identity:Issuer`). |
+| `Aronia:Admin` | `PreviewUrl` (template with `{token}` for the admin preview pane), `Origin` (the origin people open the admin at; defaults to the origin of `Identity:Issuer`, or the request's own when that is unset). See the preview URL fallback below. |
 | `Aronia:Mcp` | `PreviewUrl` (template with `{token}` returned by MCP preview tools), `Instructions` (extra guidance appended to MCP server instructions). |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
-| `Aronia:Webhooks` | `AllowPrivateTargets` (dev only by default), `MaxAttempts` (`8`), `FailureThreshold` (`20`), `FailurePeriod` (`24h`), `Timeout` (`10s`), `MaxTagsPerDelivery` (`250`), `Endpoints:{name}` (static config-defined webhooks). |
-| `Aronia:Search:Vector` | `Provider` (`"openai"` or `"ollama"`), `Endpoint`, `ApiKey`, `Model` (required), `Dimensions` (1–2000, required), `BatchSize` (`64`), `ChunkCharacters` (`1500`), `MaxQueryEmbeddingsPerMinute` (`120`), `QueryCacheSize` (`1024`). |
-| `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}`, `PageSize` (`100`), `RequireScrub` (`true` outside dev), `Timeout` (`30s`). |
+| `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` lets a source on a private network or loopback be used outside dev), `PageSize` (`100`, at most `500`), `RequireScrub` (`true` outside dev), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; a larger change feed page fails the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false` — advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
+
+The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `Aronia:Mcp:PreviewUrl`, then the preview route of the Razor site the host renders (`AddRazorSite`), at `{site origin}/__aronia/preview?path=/#token={token}`. The first one set wins: if it has no `{token}`, the admin offers no preview pane rather than trying the next, and so it does when none is set.
+
+## Webhooks (`Aronia:Webhooks`)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:Webhooks:AllowPrivateTargets` | `true` in `development`, `false` elsewhere | Allow targets on private, loopback and link-local addresses. |
+| `Aronia:Webhooks:MaxAttempts` | `8` | Attempts per delivery before it is dead (about 2 hours of exponential backoff). |
+| `Aronia:Webhooks:FailureThreshold`, `FailurePeriod` | `20`, `1.00:00:00` | A webhook is disabled after this many failed attempts in a row that also span this period. |
+| `Aronia:Webhooks:Timeout` | `00:00:10` | How long one attempt may take. |
+| `Aronia:Webhooks:MaxTagsPerDelivery` | `250` | Cache tags per revalidation delivery; a publish with more is sent in several. |
+| `Aronia:Webhooks:Interval` | `00:00:02` | How often the delivery loop looks for work when no `NOTIFY` wakes it. |
+
+`Aronia:Webhooks:Endpoints:{name}` declares a webhook in configuration. It is kept in step with the database at startup and is read-only through the API (see [Webhooks](aronia:$webhooks)):
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Url` | *(required)* | Target URL. Private addresses follow `AllowPrivateTargets`. |
+| `Secret` | *(required)* | Signing secret, `whsec_` followed by base64 of at least 24 bytes. |
+| `Kind` | `"events"` | `events` (each matching event) or `revalidate` (each publish's cache tags). |
+| `Events` | `[]` (all) | Event types for an `events` webhook; `entry.*` and `*` match by prefix. Ignored for `revalidate`. |
+| `Sites`, `Types`, `Locales` | `[]` (all) | Only events about these sites, content types and locales. |
+| `Include` | `null` | `document` to carry the document each event is about. |
+| `Where` | `null` | A Query API `where` as JSON text (`{"category":{"eq":"news"}}`), since configuration has no JSON values. |
+| `Select` | `null` | A Query API `select` for the included document. |
+| `Visibility` | `null` | `public` to deliver only what the public may read. Needs `Include`. |
+
+## Vector search (`Aronia:Search:Vector`)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Provider` | `"openai"` | `openai` (any OpenAI-compatible `/embeddings` endpoint) or `ollama` (Ollama's `/api/embed`). Ignored when the host registers its own `IEmbeddingGenerator<string, Embedding<float>>`. |
+| `Endpoint` | `https://api.openai.com/v1` for `openai`, `http://localhost:11434` for `ollama` | The provider's base URL. |
+| `ApiKey` | `null` | Sent as a bearer token; never logged. |
+| `Model` | *(required)* | Embedding model (`text-embedding-3-small`, `nomic-embed-text`). Changing it rebuilds the index. |
+| `Dimensions` | *(required)* | Embedding dimensions, 1 to 2000. Changing it rebuilds the index. |
+| `AllowPrivateNetworks` | `false` | Let a provider whose endpoint names a public host resolve to a private network or loopback. A loopback or private IP literal, or `localhost`, is always allowed. |
+| `BatchSize` | `64` | Texts per embedding request. |
+| `MaxRequestsPerMinute` | `300` | Requests the indexer sends the provider per minute (`0` is no limit). |
+| `ChunkCharacters`, `ChunkOverlap` | `1500`, `200` | Chunk length for long text, and how many characters the next chunk repeats when a paragraph is cut. |
+| `MaxChunksPerDocument` | `64` | Chunks one document is embedded in; text past them is found by full-text search only. |
+| `Candidates` | `200` | Documents a vector search ranks. |
+| `IndexInterval` | `00:00:05` | How often the indexer looks for events when nothing wakes it. |
+| `RequestTimeout` | `00:01:00` | How long a provider request may take. |
+| `MaxQueryEmbeddingsPerMinute` | `120` | Provider calls per replica per minute for search queries (`0` is no limit); past it, searches rank by full text. |
+| `MaxConcurrentQueryEmbeddings` | `4` | Provider calls for search queries at once per replica; a search finding none free ranks by full text. |
+| `QueryCacheSize` | `1024` | Query embeddings kept in memory, least recently used out first. |
+
+See [Search](aronia:$search) for how indexing and fallback work.
 
 ## Project configuration (`aronia.json`) and CLI variables
 
@@ -164,8 +265,13 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 }
 ```
 
-The [CLI](aronia:$cli) also reads three environment variables:
+The [CLI](aronia:$cli) also reads these environment variables:
 
 - `ARONIA_ENV` — Default environment name from `aronia.json` (or a host URL) when `--env` is omitted.
 - `ARONIA_TOKEN` — Bearer token used for CI or scripts, overriding stored sign-ins.
 - `ARONIA_AGENT` — Set to `1` to force agent mode (agent token and per-client changeset) or `0` to force personal mode even when running inside a coding-agent environment.
+- `ARONIA_CONFIG_DIR` — Folder for stored credentials and per-project state. Defaults to `$XDG_CONFIG_HOME/aronia`, else the platform's application data folder.
+- `ARONIA_KEYCHAIN` — `1` or `0` to store token secrets in the OS keychain or not. Defaults to the keychain unless `ARONIA_CONFIG_DIR` is set, in which case everything stays in that folder.
+- `ARONIA_CONTAINER_CLI` — Container runtime `aronia dev` runs Postgres with (`podman`, `docker`, or a path). Defaults to `podman`, then `docker`, from the `PATH`.
+- `ARONIA_DEV_HOST_NETWORK` — `1` or `0` to run the `aronia dev` Postgres container on the host's network or not. Defaults to on for rootless Podman on Linux, whose published ports stall mid-sized results.
+- `ARONIA_COMMAND` — The command prefix the CLI prints in hints and fixes. Defaults to `dotnet aronia` when run as a .NET tool, else `aronia`; the `aronia-cms` npm wrapper sets it to `npx aronia-cms`.
