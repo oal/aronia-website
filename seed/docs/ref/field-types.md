@@ -15,7 +15,7 @@ The kind is the field's `kind` in `aronia.schema.json`. The JSON is the value as
 | `decimal` | `decimal` | `"19.99"` | A string, so no precision is lost. A JSON number is accepted on write. At most 28 significant digits. Filters take `eq`, `ne`, `in`, `nin` and `exists`; the Query API doesn't sort on a decimal. |
 | `bool` | `boolean` | `true` | |
 | `DateOnly` | `date` | `"2027-03-01"` | |
-| `TimeOnly` | `time` | `"09:30:00"` | `HH:mm` and `HH:mm:ss` are accepted on write. |
+| `TimeOnly` | `time` | `"09:30:00"` | `HH:mm`, `HH:mm:ss` and fractional seconds are accepted on write; a read keeps the fraction when there is one. |
 | `DateTimeOffset` | `instant` | `"2027-03-01T09:30:00Z"` | RFC 3339 with an offset on write; stored and returned in UTC. `DateTime` is refused (`ARN0001`): use `DateTimeOffset` for an instant or `DateOnly` for a date. |
 | An enum | `enum` | `"draft"` | The member's key: its name in camelCase, or its `[EnumKey]`. The manifest names the enum, listed under `enums`. Not `[Flags]`, at least one member, no two members with one value (`ARN0024`). |
 | `Slug` | `slug` | `"hello-world"` | Lowercase letters and digits separated by single hyphens, checked when a publish is validated. Every page has a built-in `slug` field. |
@@ -48,13 +48,13 @@ Any other type is `ARN0001`, among them `float`, `Guid`, `DateTime` and other co
 
 A plain object is a class or record declared in the model's source that isn't a content or component type and isn't generic. It groups fields under one key (`seo.title`), with no type key of its own. It:
 
-- needs an accessible parameterless constructor and `init` or `set` accessors (`ARN0022`), so positional records don't work;
+- needs an accessible parameterless constructor (`ARN0022`), so positional records don't work, and its fields need `init` or `set` accessors (a property without one isn't a field);
 - can't contain itself, directly or through another object (`ARN0022`);
 - needs a name no other plain object in the model has, since generated front-end types are named after it (`ARN0022`);
 - takes no `[Display]` on the class (`ARN0030`): label the fields that hold it, and its own fields;
 - takes no `[Localized]` or `[Invariant]` on its fields (`ARN0021`): they belong to the field that holds the object.
 
-Fields inside a plain object or a component can't be `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]` or have a `[Visibility]`.
+Fields inside a plain object or a component can't be `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]` or have a `[Visibility]`. In a list of plain objects, the build reads only the items' editor attributes, `[Stega]`, `[RenamedFrom]`, `[Retired]` and localization: query, constraint, visibility and permission attributes there are dropped without a diagnostic.
 
 ## Type attributes
 
@@ -65,7 +65,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[Page("key", Plural = …)]` | A type implementing `IPage<Self>` | A routable content type. `Plural` names its GraphQL listing (`people` for `person`); the default is an English plural of the key. |
 | `[Entry("key", Plural = …)]` | A type implementing `IEntry`, not `IPage` or an asset interface | A content type without a route. Implement `ITerm<Self>` instead of `IEntry` for a taxonomy term with a built-in `parent` reference. |
 | `[Component("key", Standalone = …, Plural = …)]` | A type implementing `IComponent`, not `IEntry` | A component type. With `Standalone = true` it may also exist as a shared entry. |
-| `[Asset("key", Plural = …)]` | A type implementing exactly one of `IImage`, `IVideo`, `IAudio` and `IFile` | An asset type: an entry whose content is a file. It has one `[Invariant] public AssetBlob? Blob { get; init; }`. The built-in `Image`, `Video`, `Audio` and `File` cover the common case. |
+| `[Asset("key", Plural = …)]` | A type implementing exactly one of `IImage`, `IVideo`, `IAudio` and `IFile` | An asset type: an entry whose content is a file. It has exactly one `AssetBlob` field, `Blob`, conventionally `[Invariant] public AssetBlob? Blob { get; init; }`. The built-in `Image`, `Video`, `Audio` and `File` cover the common case. |
 | `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | One entry per site, which can't be deleted. With `Key`, one per site and value of that field, which must be a required, invariant text field (`ARN0026`). |
 | `[Localized]` | Entry, page and asset types, standalone component types | Its fields are localized unless marked `[Invariant]`. Not on an embedded component type (`ARN0021`). |
 | `[Display("Name", Description = …)]` | Content, component and asset types | The type's label and help text in the admin. `Group` and `Order` belong on fields (`ARN0030`). |
@@ -143,8 +143,8 @@ The model's diagnostics come from the source generator in `Aronia.Abstractions` 
 | `ARN0012` | Error | An optional field has no default the manifest can record: mark it `required`, make it nullable, or give it a constant initializer. |
 | `ARN0013` | Error | A constraint doesn't apply to the field's kind, `[Unique]` is inside a component or plain object, or a `[Pattern]` isn't a valid regular expression. |
 | `ARN0014` | Error | `[Title]` is on a field that isn't text, on more than one field, or on a property that isn't a field (a computed or get-only one). |
-| `ARN0015` | Error | A field uses a reserved key: `slug` on a page, `id` on an entry type, `parent` on a term type. |
-| `ARN0016` | Error | A content type has no accessible parameterless constructor, is abstract or generic. |
+| `ARN0015` | Error | A field uses a reserved key: `slug` on a page, `id` on an entry type or a standalone component, `parent` on a term type. |
+| `ARN0016` | Error | A content type has no accessible parameterless constructor, or is abstract, static or generic. |
 | `ARN0017` | Error | A site declaration is invalid: its id, its locales, its URL strategy or fallbacks, or the class isn't a top-level partial `ISite`. |
 | `ARN0018` | Warning | The assembly declares content types but no content model class, so no manifest is written. |
 | `ARN0019` | Error | The assembly declares more than one content model class. |
@@ -158,14 +158,16 @@ The model's diagnostics come from the source generator in `Aronia.Abstractions` 
 | `ARN0027` | Error | A generated name is taken: two interfaces share a C# name, or a GraphQL name the schema derives would name two things. See [GraphQL](aronia:$graphql). |
 | `ARN0028` | Error | `[PersonalData]` is on a field inside a component or plain object. |
 | `ARN0029` | Error | Scrubbing couldn't give a `[PersonalData]` field a value that publishes. |
-| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) doesn't apply where it is, or a `[Display]` text is empty. |
-| `ARN0031` | Error | A `Labels.{language}.resx` file is invalid: a key the model doesn't have, a key twice, an empty text, or a file that can't be read. |
+| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) doesn't apply where it is, or a `[Display]` text is empty. `[Display]` on a site class is refused too. |
+| `ARN0031` | Error | A `Labels.{language}.resx` file is invalid: a key the model doesn't have, a key twice, an empty text, an entry without a name or a string value, two files for one language, a file name that isn't a language code, or a file that isn't valid `.resx`. |
 | `ARN0032` | Warning | A labels file doesn't translate every `[Display]` text; the default text shows instead. |
 | `ARN0033` | Error | `[Stega]` is on a field that is never marked. |
-| `ARN0036` | Error | A `[Visibility]` or `[assembly: VisibilityGroup]` is invalid: an undeclared group, `public`, `signedIn` with groups, on a component or nested field, on a non-nullable field, on the title or a route field. |
+| `ARN0036` | Error | A `[Visibility]` or `[assembly: VisibilityGroup]` is invalid: an undeclared group, `public`, `signedIn` with groups, on a component or nested field, on a non-nullable field, on the title or a route field, on a computed property, `nobody` with other names, a group declared twice, or a group renamed from a name still declared. |
 | `ARN0037` | Info | A page or entry type, or a standalone component type, has no `[Title]` field. Singletons and assets aren't reported. |
 
-Two more come with the packages that read the model rather than with the model itself:
+The same generator reports `ARN0101`–`ARN0104` (errors) for a host that declares operations of its own: an operation with no handler or more than one, two operations with one name, or an `[Operation]` that doesn't implement `IOperation<TResult>`.
+
+Three more come with the packages that read the model rather than with the model itself:
 
 | Id | Severity | Package | Meaning |
 |---|---|---|---|
