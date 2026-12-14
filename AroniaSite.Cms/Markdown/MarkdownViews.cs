@@ -96,7 +96,7 @@ public static partial class MarkdownViews
         }
         if ((await site.Query<ChangelogPage>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } logUrl } log)
         {
-            parts.Add($"## Optional\n\n- [{log.Title ?? "Changelog"}]({links.Markdown(logUrl)}): every release, with its notes");
+            parts.Add($"## Optional\n\n- [{log.Title ?? "Release notes"}]({links.Markdown(logUrl)}): every release, with its notes");
         }
         return Text(context, site, string.Join("\n\n", parts) + "\n", TextType, known);
     }
@@ -166,7 +166,8 @@ public static partial class MarkdownViews
                 return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), releases.Count > 0 ? string.Join('\n', releases) : "No releases yet.", source);
             case "release":
                 var released = DateOnly.ParseExact(Field(doc, "releasedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-                return Join($"# Aronia {Field(doc, "version")}", $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), RichText(doc, "body", links), source);
+                var heading = Field(doc, "headline") is { Length: > 0 } headline ? $"# Aronia {Field(doc, "version")}: {headline}" : $"# Aronia {Field(doc, "version")}";
+                return Join([heading, $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), .. Highlights(doc, links), RichText(doc, "body", links), source]);
             default:
                 return Join($"# {entry.Title}", source);
         }
@@ -180,6 +181,35 @@ public static partial class MarkdownViews
             var nested = Outline(node, links, depth + 1);
             return nested.Length > 0 ? $"{line}\n{nested}" : line;
         }));
+
+    /// <summary>A release's highlights, each a section: its title, text, code (each sample under its file name), result and link.</summary>
+    private static IEnumerable<string> Highlights(JsonNode? release, Linker links) =>
+        (release?["fields"]?["highlights"] as JsonArray ?? []).OfType<JsonObject>().Select(highlight =>
+        {
+            var samples = (highlight["fields"]?["samples"] as JsonArray ?? []).OfType<JsonObject>().Select(sample =>
+            {
+                var code = ((string?)sample["fields"]?["code"] ?? "").TrimEnd();
+                var fence = new string('`', Math.Max(3, LongestRun(code, '`') + 1));
+                return $"`{Field(sample, "file")}`:\n\n{fence}{Field(sample, "language")}\n{code}\n{fence}";
+            });
+            // An internal link goes to its page's Markdown view (which has no heading ids, so no anchor), an external one as it is.
+            var link = highlight["fields"]?["link"] is JsonObject target && ((string?)target["url"] ?? (string?)target["href"]) is { } url
+                ? $"[{Field(highlight, "linkLabel") ?? "Read more"}]({links.Markdown(url)})"
+                : null;
+            return Join([$"## {Field(highlight, "title")}", RichText(highlight, "text", links), .. samples, RichText(highlight, "result", links), link]).TrimEnd();
+        });
+
+    /// <summary>The longest run of a character in a text, so a code fence can be made longer than any inside it.</summary>
+    private static int LongestRun(string text, char c)
+    {
+        int longest = 0, run = 0;
+        foreach (var ch in text)
+        {
+            run = ch == c ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+        return longest;
+    }
 
     private static readonly Dictionary<string, string> CalloutLabels = new(StringComparer.Ordinal) { ["note"] = "Note", ["tip"] = "Tip", ["warning"] = "Warning" };
 

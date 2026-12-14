@@ -1,25 +1,75 @@
-@* One release's notes: the version, its date, the summary and the notes, with the way back to the changelog. *@
+@* One release's notes: the version and date, the headline and summary, up to three highlights told as copy beside their
+   code, then the notes, each top-level section with its heading beside it (docs.css), with the way back to the release notes. *@
 @inherits PageTemplate<Release>
 
 @* The title names Aronia already, so it goes without the site's name after it. *@
-<PageHead Title="@($"Aronia {Entry.Version}")" Description="@Entry.Summary" />
+<PageHead Title="@($"Aronia {Entry.Version} release notes")" Description="@(Entry.Summary ?? Entry.Headline)" />
 <article class="release">
-    @* A release is mounted under the changelog page, which is its nearest breadcrumb. *@
-    @if (Page!.Breadcrumbs.LastOrDefault() is { } changelog)
+    <header class="release-head">
+        @* A release is mounted under the release notes page, which is its nearest breadcrumb. *@
+        @if (Page!.Breadcrumbs.LastOrDefault() is { } notes)
+        {
+            <nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="@(UrlOf(notes) ?? "#")">@notes.Title</a></li></ol></nav>
+        }
+        @if (Entry.Headline is { Length: > 0 } headline)
+        {
+            <p class="release-meta"><strong @attributes="Edit(r => r.Version)">@Entry.Version</strong> · @Date</p>
+            <h1 @attributes="Edit(r => r.Headline)">@headline</h1>
+        }
+        else
+        {
+            <p class="release-meta">@Date</p>
+            <h1 @attributes="Edit(r => r.Version)">@Entry.Version</h1>
+        }
+        @if (Entry.Summary is not null)
+        {
+            <p class="lede" @attributes="Edit(r => r.Summary)">@Entry.Summary</p>
+        }
+    </header>
+    @if (Entry.Highlights.Count > 0)
     {
-        <nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="@(UrlOf(changelog) ?? "#")">@changelog.Title</a></li></ol></nav>
+        <div class="highlights" @attributes="Edit(r => r.Highlights)">
+            @for (var i = 0; i < Entry.Highlights.Count; i++)
+            {
+                var highlight = Entry.Highlights[i];
+                var id = $"highlight-{i + 1}";
+                <section class="highlight" aria-labelledby="@id">
+                    <div class="highlight-copy">
+                        @if (highlight.Area is { Length: > 0 } area)
+                        {
+                            <p class="highlight-area">@area</p>
+                        }
+                        <h2 id="@id">@highlight.Title</h2>
+                        <RichTextView Value="highlight.Text" Class="highlight-text" />
+                        @if (highlight.Link is not null)
+                        {
+                            <SiteLink Link="highlight.Link" class="more">@(highlight.LinkLabel ?? "Read more") <span aria-hidden="true">→</span></SiteLink>
+                        }
+                    </div>
+                    @if (highlight.Samples.Count > 0 || !highlight.Result.IsEmpty)
+                    {
+                        <div class="highlight-code">
+                            @if (highlight.Samples.Count > 0)
+                            {
+                                <CodeWindow Samples="highlight.Samples" Id="@($"{id}-code")" />
+                            }
+                            @if (!highlight.Result.IsEmpty)
+                            {
+                                <RichTextView Value="highlight.Result" Class="highlight-result" />
+                            }
+                        </div>
+                    }
+                </section>
+            }
+        </div>
     }
-    <h1 @attributes="Edit(r => r.Version)">@Entry.Version</h1>
-    <p class="release-date"><time datetime="@Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(Entry.ReleasedOn)</time></p>
-    @if (Entry.Summary is not null)
-    {
-        <p class="lede" @attributes="Edit(r => r.Summary)">@Entry.Summary</p>
-    }
-    <div @attributes="Edit(r => r.Body)"><Prose Value="Entry.Body" Field="@nameof(Release.Body)" Headings="_headings" /></div>
+    <div class="release-notes" @attributes="Edit(r => r.Body)"><Prose Value="Entry.Body" Field="@nameof(Release.Body)" Headings="_headings" /></div>
 </article>
 
 @code {
     private IReadOnlyList<TocItem> _headings = [];
+
+    private RenderFragment Date => @<time datetime="@Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(Entry.ReleasedOn)</time>;
 
     protected override void OnParametersSet() => _headings = DocsReading.Headings(Entry.Body).Headings;
 }

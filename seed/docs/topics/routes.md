@@ -19,7 +19,7 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
     .Slug();                                  // followed by the post's slug
 ```
 
-That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [changelog](aronia:$changelog) uses the same pattern: releases mount under the changelog page and sort by release date.
+That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) use the same pattern: releases mount under the release notes page and sort by release date.
 
 ## Automatic redirects
 
