@@ -32,7 +32,7 @@ Authorization: Bearer aru_…
 
 | Token | Prefix | Where it comes from |
 |---|---|---|
-| Personal access token | `aru_` | `tokens.create`, with explicit scopes and an expiry (90 days by default, at most a year). |
+| Personal access token | `aru_` | `tokens.create`, with scopes (the creating token's when none are given) and an expiry (90 days by default, at most a year). |
 | Service token | `ars_` | `tokens.create` with `kind: "service"` and roles, for automation that can't use OAuth client credentials. Needs `tokens.manage`. |
 | OAuth access token | `aro_` | Aronia's OAuth server: the CLI's browser or device sign-in, a service client's client credentials (`arcs_` secret), or the admin's session (session-bound tokens of at most 15 minutes). A token issued for the remote MCP server (`/mcp`) isn't accepted here, nor the other way round. |
 
@@ -59,7 +59,7 @@ Each endpoint has a method and a path from the catalog. The operation's input is
 - **The query string.** Any other input property, as `name=value`. An array takes comma-separated values or the parameter repeated; `null` is the literal `null`. `GET` endpoints take their whole input this way.
 - **The body.** A JSON object with `Content-Type: application/json` (an empty body is `{}`). `POST /uploads` alone takes `multipart/form-data`.
 
-A property given in two places is refused (`usage`/`badInput`), and so is a property the operation doesn't have. `dryRun` and `confirmToken` in the query string are read by the API itself, never bound to the input.
+A property given in the path and the body must have the same value, and one in the query string can't also be in the path or body; otherwise, and for a property the operation doesn't have, the call is refused (`usage`/`badInput`). `dryRun` and `confirmToken` in the query string are read by the API itself, never bound to the input.
 
 ```http
 PATCH /api/authoring/v1/entries/0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90?dryRun=true
@@ -72,7 +72,7 @@ If-Match: "7"
 
 ### Responses
 
-A success answers with the operation's success status (`200`, or `201` for one that creates something, with a `Location` header) and its result as JSON. Responses are `Cache-Control: no-store` and carry `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `Referrer-Policy: no-referrer`.
+A success answers with the operation's success status (`200`, or `201` for one that creates something, with a `Location` header) and its result as JSON. Responses are `Cache-Control: no-store` (except `uploads.file`, which sends the file's own private cache header and a `sandbox` policy) and carry `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `Referrer-Policy: no-referrer`.
 
 | Header | When |
 |---|---|
@@ -122,11 +122,11 @@ Lists return `{ "items": [ … ], "next": … }`. Pass `next` back unchanged, wi
 - **`locale`** names the variant localized fields go to (the site's default locale when left out); invariant fields go to the invariant part, so one patch can change both. Writing to a locale the entry has no variant in creates it. See [Localization](aronia:$localization).
 - **`baseRevision`** (or `If-Match: "7"`) is the revision the caller last read. The patch still applies when the draft moved on since, unless a field it touches changed too: then it is `409` `conflict`/`fieldConflict`, with both values in the problem's `fields`.
 
-`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces one part whole (`invariant`, or a locale): fields left out go back to their defaults, and it needs the exact current revision (`conflict`/`revisionMismatch` otherwise). Changeset operations that take `version` read `If-Match` as the changeset's row version.
+`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces one part whole (`invariant`, or a locale): fields left out go back to their defaults, and it needs the exact current revision (`conflict`/`revisionMismatch` otherwise). Changeset operations that take `version` read `If-Match` as the changeset's row version, and approving or publishing also takes the `contentHash` you reviewed (`conflict`/`contentChanged` when the changeset's content moved on since).
 
 ## Idempotency keys
 
-Send `Idempotency-Key` on any write, a value of 1 to 255 printable characters (a UUID per request). For 24 hours, a retry from the same actor with the same key and the same input returns the stored result without running the operation again, with `Aronia-Idempotent-Replay: true`. The same key with another operation or input is `409` `conflict`/`idempotencyKeyReused`; while the first request with the key is still running, a second one gets `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
+Send `Idempotency-Key` on any write, a value of 1 to 255 printable characters (a UUID per request). For 24 hours, a retry from the same actor with the same key and the same input returns the stored result without running the operation again, with `Aronia-Idempotent-Replay: true`. The same key with another operation or input is `409` `conflict`/`idempotencyKeyReused`; a second request with the key while the first is still running waits for it and then returns its result as a replay (only if no stored result turns up is it `conflict`/`concurrentChange`). Reads and dry runs ignore the key.
 
 Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnavailable` (with `Retry-After`) means the connection may have dropped while the write committed.
 
@@ -134,13 +134,13 @@ Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnava
 
 Every write takes `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run runs the real operation inside a PostgreSQL transaction and rolls it back, so the result is exactly what the call would do, with nothing kept. Any value but `true`, `1`, `false` or `0` is refused rather than run for real.
 
-A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiry in `Aronia-Confirm-Token-Expires`) when the operation publishes, is destructive or external, or asks for confirmation. Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
+A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiry in `Aronia-Confirm-Token-Expires`) when the operation changes published content, is destructive or external, or asks for confirmation (a publishing operation recorded in a changeset changes nothing published, so it gets none). Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
 
 - The token is bound to the actor, the operation and the input. Another call, an expired token, or an unknown one is `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that changed since, the call is `409` `conflict`/`approvalStale`: run the dry run again.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
 
-A call that needs a token and has none is `428` `needs_confirmation`/`confirmTokenRequired`. Every client needs one to move a published page outside a changeset, abandon a changeset, skip an event handler's failing event, adopt a restored database, make content more public (`entries.setVisibility`, or a move that widens visibility), and to have an invitation or recovery link handed back instead of emailed. Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`. Applying a schema plan with destructive steps needs `allowDestructive: true` and, outside development, the dry run's token (`needs_confirmation`/`destructiveSteps`). Confirmations guard against mistakes; scopes, grants and approvals are the boundaries.
+A call that needs a token and has none is `428` `needs_confirmation`/`confirmTokenRequired`. Every client needs one to move a published page outside a changeset, abandon a changeset, skip an event handler's failing event, adopt a restored database, make content more public (`entries.setVisibility`, or a move that widens visibility), and to have an invitation or recovery link handed back instead of emailed. Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`. Applying a schema plan with destructive steps needs `allowDestructive: true` and, outside development, a person's approval of that plan (`schema.approve`) with the apply naming its hash (`plan: "sha256:…"`): without one it is `refused`/`approvalRequired`, and with an approval of another plan `conflict`/`approvalStale`. (The `destructiveSteps` reason's hint below still mentions a confirm token; the approval is what the host checks.) Confirmations guard against mistakes; scopes, grants and approvals are the boundaries.
 
 ```sh
 curl -X POST "$HOST/api/authoring/v1/entries/$ID/publish?dryRun=true" -H "Authorization: Bearer $TOKEN" -i
