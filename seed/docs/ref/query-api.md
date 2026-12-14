@@ -51,12 +51,12 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
 
 - `site` is optional when the host serves a single site. `type` accepts one content type key or a comma-separated list. When you list several types, `where` and `sort` accept only fields that every listed type filters or sorts as the same kind.
 - `locale` selects the locale to read (defaulting to the site's default locale). With a fallback chain, the listing also includes entries that exist only in a later locale of the chain, served in that locale (their `locale` says so). Add `where[locale]=nb` to keep only entries with content in `nb` itself.
-- `where` uses bracket syntax on system fields (`type`, `parent`, `ancestor`, `publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `locale`) and fields marked [`[Filterable]`](aronia:$content-model):
+- `where` uses bracket syntax on system fields (`id`, `type`, `parent`, `ancestor`, `publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `locale`) and fields marked [`[Filterable]`](aronia:$content-model):
   ```http
   GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
   ```
-  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match`. Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields.
-- `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties). `publishedAt` and `firstPublishedAt` are when the entry was published, except for imported content that kept its [original publish date](aronia:$plans#keeping-original-publish-dates). To pick up new content, follow the change feed rather than polling `where[publishedAt][gt]=…`.
+  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match`. Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields. `id` takes `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads a set of up to 100 entries by id.
+- `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties). `publishedAt` and `firstPublishedAt` are when the entry was published, except for imported content that kept its original publish date (see [Plans](aronia:$plans)). To pick up new content, follow the change feed rather than polling `where[publishedAt][gt]=…`.
 - `limit` returns between 1 and 500 items (default 50). Cursor pagination returns `{ "items": [ … ], "next": "<cursor>" | null }`. Pass `count=exact` to include `total` (adds a count query).
 
 ## Field selection (`select`)
@@ -101,7 +101,7 @@ GET /api/query/v1/batch?q={"menu":{"singleton":{"key":"main","site":"main","type
 
 Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query/v1/batch?q=…` so identical batches share CDN cache entries. For batches too large for a URL, send `POST /api/query/v1/batch` with the JSON body (not cached by shared caches). Each key in the response holds its sub-query result or its own problem object; one failing sub-query does not fail the batch.
 
-`resolveUrl` (`{"resolveUrl":{"url":"https://www.example.com/blog"}}`, with no `site`) resolves an absolute URL as `GET /resolve?url=` does. A batch of one is also how to send any query too long for a URL: its item is exactly what the single endpoint would have answered. `@aronia-cms/client` does this on its own when a query's URL would pass `batchGetLimit` (4,000 characters by default). Since a `POST` isn't cached by shared caches, keep a query you want cached at the CDN under that limit.
+`resolveUrl` (`{"page":{"resolveUrl":{"url":"https://www.example.com/blog"}}}`, with no `site`) resolves an absolute URL as `GET /resolve?url=` does. A batch of one is also how to send any query too long for a URL: its item is exactly what the single endpoint would have answered. `@aronia-cms/client` does this on its own when a query's URL would pass `batchGetLimit` (4,000 characters by default). Since a `POST` isn't cached by shared caches, keep a query you want cached at the CDN under that limit.
 
 ## Assets and image transforms
 
