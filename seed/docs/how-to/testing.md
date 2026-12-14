@@ -69,7 +69,7 @@ The host runs with `Aronia:Environment` set to `development` and gives you:
 You don't run a database for the tests. `Aronia.Testing` does this:
 
 1. **One server per test run.** On first use it starts a `docker.io/library/postgres:18` container through Testcontainers, tuned for tests (`fsync`, `synchronous_commit`, and `full_page_writes` off), shared by every test in the process.
-2. **A template database per content model.** The template is migrated and has your model's schema plan applied by the same startup code a host runs. It is built once for each manifest hash, so it is rebuilt only when the model changes.
+2. **A template database per content model.** The template is migrated and has your model's schema plan applied by the same startup code a host runs. It is built once per test run for each manifest hash, the first time a test needs it. It is keyed by the model alone, so tests whose `configure` differs (other sites, say) share the template the first of them built: keep `configure` deterministic.
 3. **A cloned database per test.** Each `StartAsync` clones the template (`CREATE DATABASE … TEMPLATE`), which takes milliseconds. Tests run in parallel with no shared state, and disposing the host drops its database.
 
 These environment variables change that:
@@ -80,7 +80,7 @@ These environment variables change that:
 | `ARONIA_TEST_POSTGRES_IMAGE` | Another image for the container (default `docker.io/library/postgres:18`). |
 | `ARONIA_TEST_PGVECTOR` | A connection string to a server with pgvector you run, for vector search tests. |
 | `ARONIA_TEST_PGVECTOR_IMAGE` | The pgvector image (default `docker.io/pgvector/pgvector:pg18`). |
-| `ARONIA_TEST_HOST_NETWORK` | `1` or `0`: whether the container runs on the host's network (see below). |
+| `ARONIA_TEST_HOST_NETWORK` | `1` or `true` (anything else is false): whether the container runs on the host's network (see below). |
 | `ARONIA_TEST_LOG` | A file the hosts append their warnings and errors to, to find the cause of a test's `500`. |
 
 The pgvector server is a second shared server, started only when a test asks for it with `server: await AroniaPostgres.GetVectorAsync()`. The shared server stays plain PostgreSQL, as databases without pgvector are.
@@ -147,6 +147,7 @@ Every timestamp comes from `host.Clock`, a `FakeTimeProvider`. Advance it to tes
 ```csharp
 using Aronia.Operations.Changesets;
 using Aronia.Operations.Entries;
+using Microsoft.Extensions.DependencyInjection;
 
 var tomorrow = await host.ExecuteAsync(new CreateChangeset { Title = "Tomorrow" });
 await host.ExecuteAsync(new UpdateEntry { Entry = plan.IdOf("home"), Changeset = tomorrow.Id, Set = new JsonObject { ["heading"] = "Tomorrow's heading" } });
@@ -156,7 +157,7 @@ var publisher = host.Services.GetRequiredService<ScheduledPublisher>();
 Assert.Equal(0, await publisher.RunDueAsync(Ct));   // not due yet
 
 host.Clock.Advance(TimeSpan.FromHours(1));
-Assert.Equal(1, await publisher.RunDueAsync(Ct));   // published
+Assert.Equal(1, await publisher.RunDueAsync(Ct));   // the one due changeset was handled
 ```
 
 To run the real worker loop instead, pass `configuration: new Dictionary<string, string?> { ["Aronia:Roles"] = "web,worker" }`. Its loops tick on the fake clock, so a test advances the clock in small steps until what it waits for has happened.
@@ -168,6 +169,7 @@ To run the real worker loop instead, pass `configuration: new Dictionary<string,
 ```csharp
 using Aronia.Jobs;
 using Example.Cms.Reactions;
+using Microsoft.Extensions.DependencyInjection;
 
 await using var host = await AroniaTestHost.StartAsync<StarterModel>(cms => cms.AddSite<MainSite>()
     .AddEventHandler<OnPagePublished>()
