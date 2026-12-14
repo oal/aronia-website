@@ -164,7 +164,7 @@ To run the real worker loop instead, pass `configuration: new Dictionary<string,
 
 ## Run event handlers and jobs
 
-[Event handlers and jobs](aronia:$event-handlers) also run on the worker, which the test host doesn't run. Run them yourself, as the starter's test does:
+[Event handlers](aronia:$event-handlers) and [jobs](aronia:$jobs) also run on the worker, which the test host doesn't run. Run them yourself, as the starter's test does:
 
 ```csharp
 using Aronia.Jobs;
