@@ -50,7 +50,7 @@ function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaC
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | (required) | The host's base URL, such as `https://cms.example.com`. Without one, `createClient` throws a `TypeError`. |
-| `site` | The schema's only site | The site queries read unless they name one. With several sites and no `site`, a query that names none throws a `TypeError`. |
+| `site` | The schema's only site, when `schema` is given | The site queries read unless they name one. Without it (and without a one-site `schema`), a query that names no site throws a `TypeError`. |
 | `token` | none | A read token (`arr_…`). Optional for a public site. |
 | `visitor` | none | The visitor reads are for: `{ groups: [...] }` for a signed-in visitor, `null` for one who isn't signed in. Sent as `Aronia-Visitor-Groups`, and only with a token. Without it, the token reads with all its groups. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
@@ -155,7 +155,7 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 | `cacheTags` | The failed response's cache tags. A `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. |
 
 - A network failure has code `unavailable` and reason `unreachable`; a timeout, reason `timeout`.
-- A body that isn't JSON (a proxy's error page, say) has code `internal` and reason `badResponse`.
+- A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (a proxy's error page, say) gets the code for its status, such as `unavailable` for a 502, 503 or 504, with no reason.
 - A read of live content the reader isn't admitted to throws a `RestrictedError`, a subclass with `visibility` (what admits a reader) and `signedIn` (`false`: ask the visitor to sign in, `401`; `true`: they may not read it, `403`).
 - Calls the client can refuse before sending (no site, a `select` without the schema, a field that isn't in the type, a batch of more than 10) throw a `TypeError`.
 
@@ -213,7 +213,7 @@ The receiving end of the [revalidation webhook](aronia:$webhooks), Standard Webh
 | Function | What it does |
 |---|---|
 | `createRevalidateHandler({ secret, purge, toleranceSeconds, maxBodyBytes, replayGuard })` | A `(request: Request) => Promise<Response>` with a replay guard of its own. |
-| `handleRevalidate(request, options)` | The same, for one request. Answers `204` once `purge` has run, `401` when verification fails, `405` for anything but `POST`, and `413` for a body over `maxBodyBytes` (default 256 KiB). A message id already purged within the window answers `204` without purging again. |
+| `handleRevalidate(request, options)` | The same, for one request. Answers `204` once `purge` has run, `401` when verification fails, `405` for anything but `POST`, and `413` for a body over `maxBodyBytes` (default 256 KiB). Given a `replayGuard` (`createReplayGuard()`), a message id already purged within the window answers `204` without purging again; `createRevalidateHandler` supplies one. |
 | `verifyWebhook(headers, body, { secret, toleranceSeconds })` | Checks `webhook-id`, `webhook-timestamp` (within `toleranceSeconds`, default 300) and a `v1,` signature in `webhook-signature` over the raw body. Throws `WebhookVerificationError`. |
 | `parseRevalidation(body)` | Reads a verified body as an `aronia.revalidate` message: its `data.tags` are the cache tags to purge. |
 | `signWebhook(secret, id, timestamp, body)` | Signs a message, for tests. |
@@ -576,7 +576,7 @@ TanStack Start streams the page, so marks aren't taken out of attributes and the
 npm install -D @aronia-cms/testing @playwright/test
 ```
 
-Playwright fixtures that give each worker its own changeset and preview token on a running host. `@aronia-cms/testing` exports `definePlan` (a seed plan typed against the generated `Schema`, with each key's entry id in `refs`) and `deterministicId`; `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup` and `expect`. The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`. See [Test your site](aronia:$testing) for a walkthrough.
+Playwright fixtures that give each worker its own changeset and preview token on a running host. `@aronia-cms/testing` exports `definePlan` (a seed plan, typed by writing it `as const satisfies Plan<Schema>` with the generated `Schema`, with each key's entry id in `refs`) and `deterministicId`; `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup` and `expect`. The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`. See [Test your site](aronia:$testing) for a walkthrough.
 
 ## `aronia-cms`
 
