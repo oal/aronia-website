@@ -43,7 +43,7 @@ Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `ref
 
 ### Scripting confirmed commands
 
-In text mode the confirm token appears only on stderr, in the `fix:` line of the `needs_confirmation` problem. A script asks for the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error carries it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
+In text mode the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or, after `--dry-run`, in the note `dry run: nothing was kept. Confirm with --confirm <token>`. A script asks for the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error carries it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
 
 ```sh
 token=$(dotnet aronia cs publish "$changeset" --dry-run --json | jq -r '.meta.confirmToken')

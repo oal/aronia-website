@@ -46,7 +46,17 @@ Content types are plain C# records, so three ordinary C# tools let several types
   ```
 
 - **A plain object** groups fields that belong together (`SeoMeta`, an address) into one field that any type can hold, addressed by name (`seo.title`). Prefer it to a base record when the fields read as one thing, or when only some types need them.
-- **An interface with properties** treats several types alike. It names the allowed targets of a reference (`Refs<ITeaser>` accepts every content type that implements `ITeaser`), of a components field (`Components<ISection>`), and of a typed read in C# (`site.Query<ITeaser>()` lists entries of every such type, each as its own C# type). The types still declare the fields themselves, or take them from a base record.
+- **An interface with properties** treats several types alike. An interface that extends `IEntry` names the allowed targets of a reference (`Refs<ITeaser>` accepts every content type that implements `ITeaser`) and of a typed read in C# (`site.Query<ITeaser>()` lists entries of every such type, each as its own C# type); one that extends `IComponent` names the allowed types of a components field (`Components<ISection>`). The types still declare the fields themselves, or take them from a base record.
+
+  ```csharp
+  public interface ITeaser : IEntry
+  {
+      string Heading { get; }
+      string? Summary { get; }
+  }
+
+  // Declare the base above as `Content : ITeaser`, and Article and Author both implement it.
+  ```
 
 ## Pages
 
