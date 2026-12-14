@@ -261,6 +261,39 @@ steps:
       body: { $markdown: "@docs/how-to/deploy.md" }
 
   - create: docPage
+    key: site-only-hosts
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: site-only-hosts
+      heading: Serve the site from site-only hosts
+      summary: "Run a Razor site in hosts of its own, without the admin or the APIs, as a database user that may only read."
+      body: { $markdown: "@docs/how-to/site-only-hosts.md" }
+
+  - create: docPage
+    key: backups
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: backups
+      heading: Back up, restore, and copy production to staging
+      summary: "What to back up, how to restore it, and how to bring a copy of production into staging safely, from a backup or with environment sync."
+      body: { $markdown: "@docs/how-to/backups.md" }
+
+  - create: docPage
+    key: upgrading
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: upgrading
+      heading: Upgrade Aronia
+      summary: "Move every Aronia package to a new version together, regenerate, and deploy the CMS host first."
+      body: { $markdown: "@docs/how-to/upgrading.md" }
+
+  - create: docPage
     key: small-server
     site: main
     parent: { $key: how-to }
