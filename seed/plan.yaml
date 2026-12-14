@@ -492,6 +492,17 @@ steps:
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
+    key: mcp-tools
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: mcp-tools
+      heading: MCP tools
+      summary: "Every tool of the remote and stdio MCP servers, their arguments and permissions, confirmations and approvals, and adding your own."
+      body: { $markdown: "@docs/ref/mcp-tools.md" }
+
+  - create: docPage
     key: query-api
     site: main
     parent: { $key: reference }

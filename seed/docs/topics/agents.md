@@ -12,7 +12,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Set `Aronia:Mcp:PreviewUrl` (for example `https://www.example.com/__aronia/preview?path=/#token={token}`) so remote assistants return clickable preview links when they finish staging edits.
 
-For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog; the stdio server adds `upload_asset` and the developer tools `schema_status`, `schema_plan`, and `codegen`.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog, and the stdio server adds a few tools for uploads and development. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments and the permission it needs.
 
 ## CLI output contract and exit codes
 
