@@ -38,7 +38,7 @@ Use the `pg_dump` of the server's major version (18) or newer. A managed databas
 
 Copy the blob store after the database dump, not before. A file uploaded between the two is then in the copy even if the dump doesn't need it, while the other order can leave the dump referring to a file the copy lacks.
 
-Keep blob backups at least as long as database backups. The `blobs.collect` job deletes files nothing references any more (after a day's grace, `Aronia:Media:BlobGracePeriod`), so an older database backup may refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
+Keep blob backups at least as long as database backups. The `blobs.collect` job deletes files nothing references any more (once they're older than `Aronia:Media:BlobGracePeriod`, a day by default, counted from the upload), so an older database backup may refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
 
 For files on disk, back up the folder you passed to `UseFileSystemBlobs` (with Docker, the volume mounted there).
 
@@ -87,7 +87,7 @@ Until you adopt the copy, a non-production host on it runs in restored mode:
 - The embedding provider isn't called, so vector searches rank by full text alone.
 - Environment sync's blob fall-through fetches nothing.
 
-Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database. Readiness stays healthy. `dotnet aronia env status` shows the database's identity beside the host's, and `dotnet aronia doctor` warns while the copy is restored.
+Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database. Readiness turns unhealthy, though, once a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default; `dotnet aronia doctor` reports it under "outbox"): a load balancer that gates on `/health/ready` takes the copy out after the first publish, so adopt promptly or point the probe at `/health/live`. `dotnet aronia env status` shows the database's identity beside the host's, and `dotnet aronia doctor` warns while the copy is restored.
 
 Restored mode holds back outbound work, not sign-ins. Until the copy is adopted, it accepts production's tokens and sessions, so keep it where only production's people can reach it.
 
@@ -112,7 +112,7 @@ You can also sign in with a personal access token from production that has the `
 `dotnet aronia env adopt` stamps the database with the host's name and kind and a new id, and turns outbound work on. On a non-production host it first quiets what came with the copy:
 
 - Webhooks created through the API are disabled, since their URLs were production's. Check each one, then turn it back on with `dotnet aronia webhooks update <id> --enabled true`.
-- Deliveries not yet sent are dropped, and the webhook consumer moves to the end of the event log, so nothing from before the adoption goes out.
+- Deliveries not yet sent are dropped, and the webhook consumer and every outbound handler (those without `RunsWhenRestored`) move to the end of the event log, with their recorded failures cleared and queued job inputs wiped, so nothing from before the adoption goes out.
 - Queued and running job runs fail, and pending recovery requests are cleared.
 - The credentials that came with the copy are revoked: every API token, OAuth connection, and session, every service client's secret, and every invitation and recovery link not yet used. The token making the call stays, with its connection and session, so you aren't locked out. Passkeys and passwords stay, so people sign in again.
 

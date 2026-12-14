@@ -81,7 +81,7 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 6. Wire up preview and front-end revalidation
 
-- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work automatically on the host, and the admin's preview pane and the preview links remote MCP assistants return go to the site's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`) by themselves. Set `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl` only to send them somewhere else.
+- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work automatically on the host, and the admin's preview pane and the preview links remote MCP assistants return go to the site's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`) by themselves. Set `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl` (which the admin also falls back to) only to send them somewhere else.
 - **Headless front end (Astro, TanStack Start, React):**
   1. Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to your front end's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`).
   2. Register a revalidation webhook pointing at `https://www.example.com/__aronia/revalidate` (`dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate`) and pass the printed signing secret to the front end as `ARONIA_REVALIDATE_SECRET`.
