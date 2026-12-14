@@ -23,7 +23,7 @@ Configure one or more OpenID Connect providers (Microsoft Entra ID, Google, Okta
 - **Just-in-time provisioning** (`Provisioning: true` by default) or invite-only sign-in (`Provisioning: false`).
 - **Role mapping** via `RoleClaim` (`roles` or `groups`) and `RoleMappings`, re-evaluated on every sign-in so removing someone from an identity-provider group revokes their CMS role on their next login.
 - **Account-linking protection:** By default, a provider only matches a user by verified email when that user has no existing sign-in method yet. Enable `LinkByEmail: true` only for your organization's own workforce directory (and `TrustEmailWithoutVerification: true` only for single-tenant directories such as Entra ID that omit `email_verified`).
-- **OIDC-only mode:** Set `Aronia:Identity:BuiltInUsers: false` to disable local passkeys and route straight to your provider.
+- **OIDC-only mode:** Set `Aronia:Identity:BuiltInUsers: false` to disable local passkeys: with one provider configured, sign-in goes straight to it; with several, the sign-in page lists them.
 
 ### OAuth 2.1 and tokens
 
