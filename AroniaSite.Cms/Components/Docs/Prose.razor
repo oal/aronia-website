@@ -1,5 +1,5 @@
 @* The text of a docs page or release: rich text with callouts (CalloutView) and front-end variants (VariantView) between
-   its paragraphs, anchors on its headings and highlighted code blocks. *@
+   its paragraphs, anchors on its headings (each heading links to itself) and highlighted code blocks. *@
 
 <RichTextView Value="Value" Field="@Field" Class="prose">
     <Node Context="node">
@@ -45,11 +45,17 @@
         return node.Id;
     }
 
+    /// <summary>A heading with its anchor, its text a link to itself so the section's address is a click away.
+    /// A heading's text has no links of its own to nest.</summary>
     private static RenderFragment Heading(RichTextNode node, string id) => builder =>
     {
         builder.OpenElement(0, $"h{node.Level}");
         builder.AddAttribute(1, "id", id);
-        builder.AddContent(2, node.Content);
+        builder.OpenElement(2, "a");
+        builder.AddAttribute(3, "class", "anchor");
+        builder.AddAttribute(4, "href", $"#{id}");
+        builder.AddContent(5, node.Content);
+        builder.CloseElement();
         builder.CloseElement();
     };
 }
