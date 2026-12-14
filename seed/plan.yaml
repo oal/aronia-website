@@ -115,7 +115,7 @@ steps:
             anchor: start
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.4" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.7" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
@@ -145,7 +145,7 @@ steps:
           fields:
             title: The content model
             text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
+            links: [ { $key: content-model }, { $key: field-types }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -159,13 +159,13 @@ steps:
         - key: front-ends
           fields:
             title: Front ends
-            text: Render in-process with Razor or go headless with JavaScript frameworks.
-            links: [ { $key: front-ends }, { $key: graphql } ]
+            text: Render in-process with Razor or go headless with JavaScript frameworks, and test what you render.
+            links: [ { $key: front-ends }, { $key: graphql }, { $key: testing } ]
         - key: apis
           fields:
             title: The APIs
-            text: Query published content on websites and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api } ]
+            text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
+            links: [ { $key: apis }, { $key: query-api }, { $key: ef-core } ]
         - key: running
           fields:
             title: Running Aronia
@@ -246,7 +246,7 @@ steps:
     fields:
       slug: how-to
       heading: How-to guides
-      summary: "Practical recipes for specific deployment and operations tasks."
+      summary: "Practical recipes for deploying, running, testing, and extending a site."
       body: { $markdown: "@docs/how-to/index.md" }
 
   - create: docPage
@@ -270,6 +270,28 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: testing
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: testing
+      heading: Test your site
+      summary: "Run integration tests on a real host and a cloned database per test, and Playwright tests with a changeset per worker."
+      body: { $markdown: "@docs/how-to/testing.md" }
+
+  - create: docPage
+    key: ef-core
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: ef-core
+      heading: Query published content from EF Core
+      summary: "Join published entries with your own tables in one SQL statement through your DbContext."
+      body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
     key: topics
@@ -501,6 +523,17 @@ steps:
       heading: Configuration
       summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
       body: { $markdown: "@docs/ref/configuration.md" }
+
+  - create: docPage
+    key: field-types
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: field-types
+      heading: Field types and attributes
+      summary: "Every C# field type and the kind it maps to, every model attribute, and the build's model diagnostics."
+      body: { $markdown: "@docs/ref/field-types.md" }
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
   # The page was /changelog before; moving its slug records the redirects from the old addresses.

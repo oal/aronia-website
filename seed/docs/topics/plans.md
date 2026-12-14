@@ -28,7 +28,7 @@ Each entry under `steps` declares one action:
 | Action | Behavior |
 |---|---|
 | `create: <type>` | Creates or updates an entry of `<type>`. Defaults to `mode: upsert` (use `mode: create` to fail if it exists, or `mode: update` to require it to exist). |
-| `set: <target>` | Updates fields on an existing entry (by `{ $key }`, `{ id }`, or `{ path }`) in the given `locale`. |
+| `set: <target>` | Updates fields on an existing entry (by `{ $key }`, `{ id }`, or a bare id) in the given `locale`. |
 | `move: <target>` | Moves a tree page under a new `parent` and/or positions it with `after` or `before`. |
 | `unpublish: <target>` | Unpublishes an entry (or one `locale` variant when `locale` is set). |
 | `delete: <target>` | Soft-deletes an entry in the changeset. |
@@ -86,7 +86,7 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 :::
 ```
 
-Asset steps can reference local files relative to the plan folder (such as files in `files/` produced by `export`) using `$asset`, uploading only blobs the host does not already hold.
+Plans can reference local files relative to the plan folder, uploading only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, as `export` writes it for the files it puts in `files/`; a field that takes an asset can instead make one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
 ## Applying plans and large runs
 
