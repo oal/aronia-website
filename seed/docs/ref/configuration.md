@@ -169,7 +169,7 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:Media:MaxPixels`, `MaxDimension`, `MaxDecodedBytes` | `64000000`, `8192`, `536870912` | Decode and output dimension safeguards (checked from headers before decoding). |
 | `Aronia:Media:MaxFrames`, `MaxTotalPixels`, `MaxInputSide` | `256`, `1000000000`, `32768` | Further header checks before decoding: frames (pages) an animated or multi-page image may declare, pixels all its frames may hold together, and the longest side it may declare. |
 | `Aronia:Media:Widths`, `DefaultQuality` | `[64..3840]`, `80` | Allowed unsigned width buckets and default encoding quality. |
-| `Aronia:Media:SigningKey` | `null` | Base64 key (at least 32 bytes) that signs transform URLs. Unset, a key is created once and kept in the database (`system_keys`), so every replica shares it. If you set it, set the same value on every replica. |
+| `Aronia:Media:SigningKey` | `null` | Base64 key that signs (use at least 32 random bytes) transform URLs. Unset, a key is created once and kept in the database (`system_keys`), so every replica shares it. If you set it, set the same value on every replica. |
 | `Aronia:Media:MaxConcurrentTransforms`, `LibvipsThreads` | CPU count, CPU count ÷ `MaxConcurrentTransforms` (at least 1) | Image transform parallelism (see [Run Aronia on a small server](aronia:$small-server)). |
 | `Aronia:Media:MaxConcurrentAvifEncodes` | CPU count ÷ 4 (at least 1) | Concurrent AVIF encodes per process. When full, an AVIF request gets WebP (not cached by shared caches) and the AVIF is generated in the background. |
 | `Aronia:Media:AvifEffort` | `4` | AVIF encoder effort, `0` (fastest) to `9` (smallest files). |
@@ -194,7 +194,7 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false` — advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
 
-The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `Aronia:Mcp:PreviewUrl`, then the preview route of the Razor site the host renders (`AddRazorSite`), at `{site origin}/__aronia/preview?path=/#token={token}`. A value without `{token}` counts as none, and without any the admin offers no preview pane.
+The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `Aronia:Mcp:PreviewUrl`, then the preview route of the Razor site the host renders (`AddRazorSite`), at `{site origin}/__aronia/preview?path=/#token={token}`. The first one set wins: if it has no `{token}`, the admin offers no preview pane rather than trying the next, and so it does when none is set.
 
 ## Webhooks (`Aronia:Webhooks`)
 
