@@ -79,6 +79,27 @@
     }));
   }
 
+  // A release highlight's code window (Components/Docs/CodeWindow.razor): its file names are tabs, with the arrow keys,
+  // Home and End moving between them as in any tab list.
+  document.querySelectorAll('[data-code-window] [role="tablist"]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const select = (tab) => tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).toggleAttribute('data-on', on);
+    });
+    list.addEventListener('click', (e) => { const tab = e.target.closest('[role="tab"]'); if (tab) select(tab); });
+    list.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement);
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (i < 0 || next === undefined) return;
+      e.preventDefault();
+      const tab = tabs[(next + tabs.length) % tabs.length];
+      select(tab); tab.focus();
+    });
+  });
+
   const root = document.querySelector('[data-switcher]');
   if (!root) return;
   const wheel = root.querySelector('.wheel');

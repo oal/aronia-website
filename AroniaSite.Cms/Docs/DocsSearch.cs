@@ -10,7 +10,7 @@ namespace AroniaSite.Cms.Docs;
 /// <summary>A search result: the page, where it is in the docs, the heading the match is under, and an excerpt.</summary>
 /// <param name="Title">The page's heading.</param>
 /// <param name="Url">The page's address, with the heading's anchor when the match is under one.</param>
-/// <param name="Kind">Where the page is: the guides above it ("Topic guides › Routes"), "Changelog", or "Docs".</param>
+/// <param name="Kind">Where the page is: the guides above it ("Topic guides › Routes"), "Release notes", or "Docs".</param>
 /// <param name="Section">The heading above the match, or null when it is above the page's first heading.</param>
 /// <param name="Snippet">An excerpt around the matches, as text.</param>
 /// <param name="Matches">Where the matches are in <paramref name="Snippet"/>.</param>
@@ -125,7 +125,7 @@ public static class DocsSearch
             var headings = DocsReading.Headings(body).Headings;
             anchor = section.Index < headings.Count ? headings[section.Index].Id : null;
         }
-        var kind = entry.Entry is Release ? "Changelog" : places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs";
+        var kind = entry.Entry is Release ? "Release notes" : places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs";
         return new DocsSearchResult(entry.Title ?? "", anchor is null ? entry.Url! : $"{entry.Url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
             hit.Snippet, hit.Matches);
     }

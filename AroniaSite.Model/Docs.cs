@@ -55,8 +55,11 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
 }
 
-/// <summary>The page releases are listed on, at /changelog (the site settings point to it).</summary>
-[Page("changelogPage"), Localized, LeafPage, Display("Changelog page", Description = "Lists the releases, newest first.")]
+/// <summary>
+/// The page releases are listed on, at /release-notes (the site settings point to it). Its type keeps the key it had when
+/// the section was called the changelog.
+/// </summary>
+[Page("changelogPage"), Localized, LeafPage, Display("Release notes page", Description = "Lists the releases, newest first.")]
 public sealed partial record ChangelogPage : IPage<ChangelogPage>
 {
     [Title, MaxLength(120), Display("Heading")]
@@ -67,8 +70,10 @@ public sealed partial record ChangelogPage : IPage<ChangelogPage>
 }
 
 /// <summary>
-/// The release notes for one version: what's new, what changed and how to upgrade. Releases are mounted under the
-/// changelog page by their slug ("/changelog/0-1-0-preview-1"), not placed in the tree, and listed by date.
+/// The release notes for one version: a headline, up to three highlights shown as copy beside code, then the notes (how to
+/// upgrade, breaking changes, what else is new, fixes), each section of which has its heading beside it. Releases are
+/// mounted under the release notes page by their slug ("/release-notes/0-1-0-preview-1"), not placed in the tree, and
+/// listed by date.
 /// </summary>
 [Page("release"), Localized, Display("Release", Description = "The release notes for one version.")]
 public sealed partial record Release : IPage<Release>, IDocsText
@@ -83,11 +88,55 @@ public sealed partial record Release : IPage<Release>, IDocsText
     [Invariant, Filterable, Sortable, Display("Released on")]
     public required DateOnly ReleasedOn { get; init; }
 
-    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: on the changelog page and in link previews.")]
+    [MaxLength(120), Searchable(SearchWeight.B), Display("Headline", Description = "What the release brings, in plain words: the page's heading, under the version.")]
+    public string? Headline { get; init; }
+
+    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: under the headline, on the release notes page and in link previews.")]
     public string? Summary { get; init; }
 
-    [Searchable(SearchWeight.C), Display("Notes")]
+    [MaxItems(3), Display("Highlights", Description = "The features most readers care about, each told beside its code. The notes don't repeat them.")]
+    public IReadOnlyList<Highlight> Highlights { get; init; } = [];
+
+    [Searchable(SearchWeight.C), Display("Notes", Description = "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section.")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
+}
+
+/// <summary>A feature a release leads with: what it lets you do, beside the code that does it.</summary>
+public sealed record Highlight
+{
+    [MaxLength(30), Display("Area", Description = "A short tag above the title, such as Razor or Admin.")]
+    public string? Area { get; init; }
+
+    [MaxLength(80), Display("Title")]
+    public required string Title { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text", Description = "Why it matters and how it works, briefly.")]
+    public RichText Text { get; init; } = RichText.Empty;
+
+    [MaxItems(3), Display("Code", Description = "One tab each.")]
+    public IReadOnlyList<CodeSample> Samples { get; init; } = [];
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Result", Description = "Optional: a line under the code on what it gives you, such as the URL it answers.")]
+    public RichText Result { get; init; } = RichText.Empty;
+
+    [Display("Read more", Description = "Where to read more, such as the guide on it.")]
+    public Link? Link { get; init; }
+
+    [MaxLength(80), Display("Read more text", Description = "Such as \"Page endpoints in Front ends\".")]
+    public string? LinkLabel { get; init; }
+}
+
+/// <summary>A piece of code shown in a highlight's code window, under its file name.</summary>
+public sealed record CodeSample
+{
+    [MaxLength(60), Display("File", Description = "The file name on its tab, such as Program.cs, or a short label.")]
+    public required string File { get; init; }
+
+    [MaxLength(20), Display("Language", Description = "For highlighting: csharp, razor, typescript, yaml, sh, json, diff.")]
+    public string? Language { get; init; }
+
+    [MaxLength(4000), MultiLine, Display("Code")]
+    public required string Code { get; init; }
 }
 
 /// <summary>What docs and release notes may embed between their paragraphs.</summary>

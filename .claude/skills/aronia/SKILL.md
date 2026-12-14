@@ -1,8 +1,8 @@
 ---
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
-aronia-skill-version: 0.1.0-preview.2
-aronia-skill-hash: sha256:859ea1f6deaa2a09da8b051cdad6add8
+aronia-skill-version: 0.1.0-preview.7
+aronia-skill-hash: sha256:1fb97f049db0d584d9a8eff8e40281cc
 ---
 # Aronia
 
@@ -17,6 +17,7 @@ This project's content lives in an Aronia host. Change it only through `aronia` 
 5. Address entries by id and components by key, never by position.
 6. Use `select` and `--select` to keep responses small. Ask for full rich text only when it is needed.
 7. You can't approve. Where publishing needs a person's approval (production, by default, for agents), request a review (`request_review`, `aronia cs review`) and give the user the approval page it returns; publish only after a person approved it there, and ask again if an edit dropped the approval.
+8. When writing site code that reacts to events, a handler decides, a job does: an event handler (`IEventHandler`) only decides and queues a job through `context.Jobs` (which commits with its cursor, exactly once); slow or outbound work such as HTTP calls and emails goes in the job (`IJob<TInput>`), and content changes only through operations (`context.ExecuteAsync`).
 
 ## How to work
 
@@ -47,7 +48,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia connections ls`: List your connections: the apps (MCP hosts, this CLI's sign-ins) you consented to, their scopes and last use (connections.list).
 - `aronia connections revoke`: Revoke a connection (connections.revoke): its tokens, and the tokens made with them, stop working, and the app asks for consent again next time.
 - `aronia create`: Create an entry (entries.create) in the current write target.
-- `aronia cs abandon`: Abandon a changeset (changesets.abandon): its drafts are discarded.
+- `aronia cs abandon`: Abandon a changeset (changesets.abandon): its drafts are discarded and the entries created in it removed, for good.
 - `aronia cs add`: Add an entry to a changeset (changesets.addEntry): its parts are forked into it.
 - `aronia cs approve`: Open a changeset's approval page in the browser, where a person approves it with their passkey.
 - `aronia cs diff`: What publishing a changeset would change, per field and component (changesets.diff): the first page of entries, or every page with --all.
@@ -74,6 +75,11 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia get`: Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or a changeset's view.
 - `aronia graphql ls`: List the trusted documents, newest first, each checked against the schema the host serves now (graphql.listDocuments): one a schema change broke shows invalid.
 - `aronia graphql register`: Register trusted documents with the host (graphql.registerDocuments): each is checked against its schema and stored by the SHA-256 of its text; registering one again changes nothing.
+- `aronia handlers failures`: The events handlers failed on: parked (the handler moved on), retrying (it waits) or waiting to be replayed, with the error (handlers.failures).
+- `aronia handlers forget`: Remove the cursor and parked events of an event handler that is no longer declared (handlers.forget).
+- `aronia handlers ls`: List the event handlers: events, cursor and lag, parked events, the failing event one waits on, and handlers no longer declared (handlers.list).
+- `aronia handlers replay`: Replay a handler's parked events (one, or all): the worker handles them again before the events at its cursor (handlers.replay).
+- `aronia handlers skip`: Move a handler past the failing event it waits on (a blocking handler's above all); the event is parked, so it can still be replayed.
 - `aronia history`: An entry's history (entries.versions), newest first: published versions and draft checkpoints (saves, the autosave history) with who and when.
 - `aronia jobs ls`: List the declared jobs: schedule, whether destructive, the next run and the latest (jobs.list).
 - `aronia jobs run`: Queue a run of a job now and follow it to its end (jobs.run, then jobs.getRun); a worker runs it.
@@ -87,7 +93,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia ops`: List the host's operations (GET /operations) with their effect and summary, or describe one.
 - `aronia publish`: Publish an entry's shared draft (entries.publish), or some locales of it.
 - `aronia refs`: Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, and the target changeset's drafts).
-- `aronia reset`: Delete all content in a development environment (system.reset) and apply the seed plan again.
+- `aronia reset`: Delete all content in a development or test environment (system.reset) and apply the seed plan again.
 - `aronia restore`: Restore a deleted entry (entries.restore).
 - `aronia restore-version`: Write an earlier version's values into a draft in the current write target (entries.restoreVersion).
 - `aronia roles`: List the roles and their permissions (roles.list): the built-in ones and those in Aronia:Access:Roles.
@@ -115,11 +121,15 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia users enable`: Enable a disabled user (users.enable).
 - `aronia users invite`: Invite someone by email (users.invite): they get a single-use link to register a passkey, valid for 7 days.
 - `aronia users ls`: List the users: state (invited, active, disabled), roles and how they sign in (users.list; needs users.manage).
-- `aronia users set-roles`: Set the roles assigned to a user (users.setRoles; needs roles.manage).
+- `aronia users recover`: Make a recovery link for someone who can't sign in (users.recover; you need every permission they hold): opening it registers a new passkey.
+- `aronia users set-roles`: Set the roles assigned to a user (users.setRoles; needs roles.manage): the roles given hold everywhere, each --grant only within its limits, and together they replace the assigned ones.
 - `aronia users show`: A user: state, roles and where each comes from, sign-in methods and times (users.get).
+- `aronia webhooks create`: Register a webhook (webhooks.create): its URL, the events it gets and its filters, optionally with documents.
 - `aronia webhooks deliveries`: A webhook's recent deliveries: state, attempts, the last response (webhooks.deliveries).
+- `aronia webhooks events`: The event types a webhook can get: each one's label, retention and the document its deliveries carry with --include document (events.types).
 - `aronia webhooks ls`: List the webhooks: kind, URL, events, whether enabled (webhooks.list).
 - `aronia webhooks test`: Send a signed webhook.test message to a webhook now and show the receiver's response (webhooks.test).
+- `aronia webhooks update`: Change a webhook (webhooks.update): only the options given change.
 - `aronia whoami`: Who you are signed in as in an environment: the actor, its scopes and permissions, the environment's kind, and the server's version (GET /meta).
 
 ## This project
