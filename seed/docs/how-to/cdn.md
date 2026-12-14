@@ -15,7 +15,9 @@ Every response Aronia makes from published content says how long a shared cache 
 | A page read for a signed-in visitor with visibility groups, or from a private site | `private, max-age=0` |
 | A members-only page the visitor may not see | `private, no-store` |
 | An error, a response that read no content, or a request to a host name that isn't the site's | `no-store` |
-| A page endpoint (`{page}/{name}`) | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
+| A page endpoint (`{page}/{name}`) | As its page |
+| `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
+| `/robots.txt` | `public, max-age=0, s-maxage=3600` |
 
 A `private` or `no-store` that your own code or template sets is kept.
 
@@ -32,7 +34,7 @@ It also sends a strong `ETag` (`If-None-Match` gets `304`) and `Vary: Authorizat
 
 **Assets** (`/api/query/v1/assets/…`): an asset URL with its version (`?v=`, which every URL Aronia writes has) is `public, max-age=31536000, immutable`, because a new file gets a new URL. Without `v`, it is `public, max-age=60, s-maxage=300`. Restricted assets are `private`. When an AVIF render isn't ready, the response is WebP with `no-store`, so no cache keeps it in place of the AVIF.
 
-**The CMS's own pages and APIs** answer with `no-store`: the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`.
+**The CMS's own pages and APIs** answer with `no-store` (apart from versioned static files and blob downloads, which are immutable or private): the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`.
 
 ### Cache tags
 
@@ -41,9 +43,12 @@ Responses carry their cache tags in the `Cache-Tag` header, separated by commas.
 Name the header your CDN reads with `Aronia:Cache:TagHeader`:
 
 ```text
-Aronia__Cache__TagHeader=Cache-Tag        # Cloudflare (the default)
-Aronia__Cache__TagHeader=Edge-Cache-Tag   # Akamai
-Aronia__Cache__TagHeader=Surrogate-Key    # Fastly
+# Cloudflare (the default)
+Aronia__Cache__TagHeader=Cache-Tag
+# Akamai
+Aronia__Cache__TagHeader=Edge-Cache-Tag
+# Fastly
+Aronia__Cache__TagHeader=Surrogate-Key
 ```
 
 Aronia always separates tags with commas. Fastly's `Surrogate-Key` expects spaces, so with Fastly, replace the commas with spaces at the edge before it reads the header.
@@ -188,8 +193,10 @@ Aronia__ForwardedHeaders__KnownNetworks__1=103.21.244.0/22
 **If a reverse proxy sits between the CDN and the host** (CDN, then Traefik or nginx, then Kestrel), the proxy appends the CDN's address to `X-Forwarded-For`, and the host reads only the last entry by default. Trust both hops, the proxy's network and the CDN's ranges, and let the host read two entries:
 
 ```text
-Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14     # the proxy
-Aronia__ForwardedHeaders__KnownNetworks__1=173.245.48.0/20   # the CDN's ranges
+# the proxy
+Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
+# the CDN's ranges
+Aronia__ForwardedHeaders__KnownNetworks__1=173.245.48.0/20
 # …
 ```
 
@@ -204,7 +211,7 @@ If you skip this step, the site still works, but every visitor shares the rate l
 
 ## Serve assets from their own host name (optional)
 
-Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a CDN host name of their own, point that host name at the CMS through the CDN and set `Aronia:Media:BaseUrl`:
+Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a CDN host name of their own, point that host name at the CMS through the CDN and set `Aronia:Media:BaseUrl`. The host routes by host name, so when the site and the CMS have host names of their own, the CDN must send these requests to the origin with the CMS's `Host` header (an origin host header override); a host name the host doesn't know reaches only the site:
 
 ```text
 Aronia__Media__BaseUrl=https://media.example.com

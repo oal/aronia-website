@@ -10,7 +10,7 @@ When someone signs in, Aronia looks for the user in this order:
 
 1. The user this provider's subject (`sub`) was linked to at an earlier sign-in.
 2. The user whose id is the token's email, if the email is trusted (see [Link sign-ins by email](#link-sign-ins-by-email)).
-3. Otherwise, with just-in-time provisioning (`Provisioning`, on by default), a new user. Their id is the trusted email, or the provider's subject when there is no trusted email.
+3. Otherwise, with just-in-time provisioning (`Provisioning`, on by default), a new user. Their id is the trusted email, or the provider's subject when there is no trusted email. A subject that looks like an email address is never used as an id: without a trusted email, that sign-in is refused.
 
 A bare subject never finds an existing user. Subjects are unique per provider only, so another provider's user with the same id is someone else.
 
@@ -22,7 +22,7 @@ Create an OIDC client (often called a "web application") at the provider. You ne
 - **The response type**: authorization code, with PKCE. Aronia sends a client secret too when you configure one.
 - **The scopes**: `openid profile email` by default.
 
-Provider names are 1 to 32 lowercase letters, digits, and dashes. The name `oidc` is taken by the older single-provider key `Aronia:Identity:Oidc`, whose callback is `/oauth/callback` without a name. New setups should use `Aronia:Identity:Providers`.
+Provider names are 1 to 32 lowercase letters, digits, and dashes. A provider named `oidc` gets the older callback `/oauth/callback`, without a name, and can't be combined with the older single-provider key `Aronia:Identity:Oidc`. New setups should use `Aronia:Identity:Providers`.
 
 The provider's callback is answered on the CMS's own host name only. Behind a reverse proxy, [trust the proxy](aronia:$deploy) so the host sees `https` and builds the redirect URI the provider expects.
 
@@ -140,7 +140,7 @@ Then sign in at `/admin` through the provider with that address. If the provider
 
 ## 6. Set up step-up for approvals
 
-Approving a changeset, approving a destructive schema plan, adding or removing a passkey, and creating tokens from the admin all need a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
+Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, and creating tokens, client secrets or connections from the admin all need a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
 
 - The ID token meets the provider's rule. That means `amr` names one of `StepUpAmr` (default `["mfa"]`), or `acr` is one of `StepUpAcr`, or `StepUpAnySignIn` is `true`.
 - The ID token carries `auth_time`, and it is within the last five minutes.

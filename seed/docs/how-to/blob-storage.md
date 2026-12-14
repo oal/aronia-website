@@ -113,7 +113,7 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-`s3:ListBucket` matters even though the host never lists. Before each write it checks whether the key exists. Without `s3:ListBucket`, S3 answers that check with `403 Forbidden` instead of `404 Not Found`, and the upload fails. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
+`s3:ListBucket` matters even though the host never lists. It checks whether keys exist, before each write and when a file or transform is missing. Without `s3:ListBucket`, S3 answers those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file is an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
 
 The bucket needs no public access, no CORS rules, and no website hosting. Uploads stream through the host, and the host serves every file.
 
