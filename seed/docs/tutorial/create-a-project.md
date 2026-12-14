@@ -6,7 +6,7 @@ Install the template package and scaffold a new project. Choose a front end with
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.6
+dotnet new install Aronia.Templates@0.1.0-preview.7
 dotnet new aronia -n Example --skill
 cd Example
 dotnet tool restore
@@ -15,7 +15,7 @@ dotnet tool restore
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.6
+dotnet new install Aronia.Templates@0.1.0-preview.7
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
@@ -24,7 +24,7 @@ dotnet tool restore
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.6
+dotnet new install Aronia.Templates@0.1.0-preview.7
 dotnet new aronia -n Example --frontend razor --skill
 cd Example
 dotnet tool restore
