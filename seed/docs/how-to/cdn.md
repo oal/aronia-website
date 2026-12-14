@@ -78,7 +78,7 @@ This site uses two Cloudflare Cache Rules: one makes the site's pages eligible f
 
 ## 3. Purge by tag on publish
 
-Every publish (and a schema change or `content.reset`) sends a signed [revalidate webhook](aronia:$webhooks) with the tags it changed ([its body](aronia:$events#revalidate-webhooks)):
+Every publish (and a schema change or `content.reset`) sends a signed [revalidate webhook](aronia:$webhooks) with the tags it changed (its body is in [Events and webhook payloads](aronia:$events)):
 
 ```json
 {
