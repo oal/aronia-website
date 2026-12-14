@@ -103,5 +103,4 @@ When content is published, the host sends a signed [revalidation webhook](aronia
 
 ## Testing and EF Core integration
 
-- **Testing:** `Aronia.Testing` boots an isolated in-process `AroniaTestHost` (`AroniaTestHost.StartAsync<TModel>(...)`) against a cloned PostgreSQL test database per test, while `@aronia-cms/testing` provides Playwright fixtures and plan helpers for end-to-end front-end tests.
-- **EF Core:** `Aronia.EntityFrameworkCore` lets your application's own `DbContext` join published CMS content directly in SQL queries alongside your domain tables.
+To test a site against a real host and database, or run Playwright tests on a front end with a changeset per worker, see [Test your site](aronia:$testing). To join published content with your own tables in an EF Core `DbContext`, see [Query published content from EF Core](aronia:$ef-core).
