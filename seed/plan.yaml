@@ -159,13 +159,13 @@ steps:
         - key: front-ends
           fields:
             title: Front ends
-            text: Render in-process with Razor or go headless with JavaScript frameworks.
-            links: [ { $key: front-ends }, { $key: graphql } ]
+            text: Render in-process with Razor or go headless with JavaScript frameworks, and test what you render.
+            links: [ { $key: front-ends }, { $key: graphql }, { $key: testing } ]
         - key: apis
           fields:
             title: The APIs
-            text: Query published content on websites and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api } ]
+            text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
+            links: [ { $key: apis }, { $key: query-api }, { $key: ef-core } ]
         - key: running
           fields:
             title: Running Aronia
@@ -246,7 +246,7 @@ steps:
     fields:
       slug: how-to
       heading: How-to guides
-      summary: "Practical recipes for specific deployment and operations tasks."
+      summary: "Practical recipes for deploying, running, testing, and extending a site."
       body: { $markdown: "@docs/how-to/index.md" }
 
   - create: docPage
@@ -270,6 +270,28 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: testing
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: testing
+      heading: Test your site
+      summary: "Run integration tests on a real host and a cloned database per test, and Playwright tests with a changeset per worker."
+      body: { $markdown: "@docs/how-to/testing.md" }
+
+  - create: docPage
+    key: ef-core
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: ef-core
+      heading: Query published content from EF Core
+      summary: "Join published entries with your own tables in one SQL statement through your DbContext."
+      body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
     key: topics
