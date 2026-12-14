@@ -41,4 +41,13 @@ Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `ref
 - **Human approvals:** Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
 - **Data stays data:** Content stored inside entries is strictly treated as data and can never alter tool permissions or behavior.
 
+### Scripting confirmed commands
+
+In text mode the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or, after `--dry-run`, in the note `dry run: nothing was kept. Confirm with --confirm <token>`. A script asks for the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error carries it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
+
+```sh
+token=$(dotnet aronia cs publish "$changeset" --dry-run --json | jq -r '.meta.confirmToken')
+dotnet aronia cs publish "$changeset" --confirm "$token"
+```
+
 When the agent finishes, it returns a [preview link](aronia:$front-ends) so you can inspect the result on the live site and either publish it or request another pass.

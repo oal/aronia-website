@@ -48,7 +48,7 @@ How locales appear in URLs is controlled by `UrlStrategy` on the site attribute:
 public sealed partial class MainSite : ISite;
 ```
 
-A page has a URL in a locale only when it is live in that locale. Configure `FallbackRouting` on the site (see [locale fallback](aronia:$content-model)) to control what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`).
+A page has a URL in a locale only when it is live in that locale. A tree page can be published in a locale only where its parent is live in that locale (has a canonical route there); a parent's fallback route doesn't count. Publishing a page's `nb` variant under a parent that is live only in `en` fails with `parentNotLive`: publish the parent's `nb` variant first, or in the same changeset. Configure `FallbackRouting` on the site (see [locale fallback](aronia:$content-model)) to control what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`).
 
 ## Per-environment site origins
 

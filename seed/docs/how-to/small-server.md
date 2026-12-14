@@ -145,7 +145,7 @@ This Compose file brings together all of the settings above for Postgres and the
 ```yaml
 services:
   postgres:
-    image: postgres:18
+    image: docker.io/library/postgres:18
     restart: unless-stopped
     mem_limit: 64m
     environment:

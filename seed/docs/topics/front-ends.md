@@ -28,10 +28,11 @@ For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aro
 </article>
 ```
 
-- **Typed queries:** Every template inherits `Site` (`SiteReader`), letting you run typed reads such as `await Site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(20).ToListAsync()` or `await Site.SingletonAsync<Menu>("main")` while automatically accumulating cache tags for the response.
+- **Typed queries:** Every template inherits `Site` (`SiteReader`), letting you run typed reads such as `await Site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(20).ToListAsync()` or `await Site.SingletonAsync<Menu>("main")` while automatically accumulating cache tags for the response. System fields are named by key: `.Where("parent", id)` finds a page's children, and `.Where("ancestor", id)` every page below it at any depth.
 - **Explicit reference includes:** Accessing `Ref<T>.Entry` requires declaring `[Include(...)]` on the template or query (otherwise `NotIncludedException` tells you which include to add), preventing accidental N+1 queries.
 - **Built-in components and templates:** `<PageHead>`, `<RichTextView>` (with `<Node>` overrides for custom blocks), `<ComponentList>`, `<ComponentItem>`, `<Picture>`, `NotFoundTemplate`, `ErrorTemplate`, and `JsonLd(...)` structured data graphs.
 - **Compile-time view checks:** `Aronia.Razor.Analyzers` warns when a page or component type has no template (`ARN0034`; opt out with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths (`ARN0035`).
+- **Naming:** Name templates `{Type}Template.razor` and component views `{Type}View.razor` (`ArticleTemplate`, `QuoteView`), so the component's class doesn't hide your model type; where that name is taken, pick another (the starter's `Page` template is `StandardPage.razor`). Don't give model types `Aronia.Razor`'s names, such as `Picture`, `PageHead`, `RichTextView`, or `PageTemplate`.
 - **Site-only hosts:** To run dedicated front-end instances without exposing `/admin`, `/api`, or `/mcp`, set `Aronia:Roles` to `site` and connect with a read-only PostgreSQL user.
 
 ## Astro (headless example)
