@@ -24,7 +24,7 @@ Without `--no-shared`, the changesets are previewed over the shared drafts. The 
 
 ## The preview badge and the bridge
 
-In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview.
+In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. Inside the admin, in the preview pane and the [full-screen preview](aronia:$admin-preview), the badge is left out: the admin shows the draft and its own way out.
 
 - **Razor:** `<PageView>` adds the badge, the bridge, and the editing overlay to every page in preview. There is nothing to wire.
 - **Astro:** put `<AroniaPreview session={preview} />` in the layout. It renders nothing outside preview.
@@ -33,7 +33,7 @@ In preview, the page shows a badge with an Exit link, and a bridge listens to th
 
 ## Click to edit
 
-In the admin's preview pane, clicking content on the page opens its field in the editor. Two mechanisms address the fields:
+In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, and so does pointing at something for the [assistant](aronia:$admin-assistant). Two mechanisms address the fields:
 
 - **Stega marks, for text.** The host appends invisible characters to the text of every field a preview read returns, encoding the field's address. Clicking text finds its mark. No template code is needed.
 - **Editable attributes, for structure.** An image, a list, or a section carries no text to mark, so give its element a `data-aronia` attribute with `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.

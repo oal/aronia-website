@@ -22,6 +22,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `content.backdate` | Creating an entry with its original publish time (`publishedAt` on `entries.create` and on a plan's `create` step). An [explicit permission](#explicit-permissions). |
 | `changesets.approve` | `changesets.approve` and `changesets.reject`, with `content.publish`. Approving also needs a person in a browser session, stepped up recently. |
 | `assets.upload` | `uploads.create`. |
+| `assistant.use` | Using the [admin assistant](aronia:$admin-assistant), which spends the host's model budget. It gives no other rights: what the assistant may change is what the person may. |
 | `schema.apply` | `schema.apply` and `schema.approve`. |
 | `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable` and `users.delete`. Recovering, disabling, enabling or deleting a user, or revoking their invitation, also needs every permission that user holds. |
 | `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants. |
@@ -64,8 +65,8 @@ The core checks it on every write at any depth, including inside a plain object,
 | Role | Permissions |
 |---|---|
 | `admin` | `*`: every permission except the explicit ones (`content.backdate`, `sync.readPersonalData`) |
-| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload` |
-| `author` | `content.read`, `content.write`, `assets.upload` |
+| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload`, `assistant.use` |
+| `author` | `content.read`, `content.write`, `assets.upload`, `assistant.use` |
 | `viewer` | `content.read` |
 
 An `editor` has no field permissions, so it can't change a field with `[RequiresPermission]`. `aronia roles` lists the roles a host has, with their permissions.
@@ -112,7 +113,7 @@ Aronia__Access__Grants__ops__Roles__0=admin
 
 Two grants of the same user with the same limits stop the host at startup: merge them. Grants with different limits are allowed.
 
-No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants, and issuing a service token or client needs every permission of its roles, everywhere. Disabling, recovering or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable` nor `users.delete` takes `roles.manage` away from the last person who could give roles back, except on a development host.
+No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which gives no rights of its own), and issuing a service token or client needs every permission of its roles, everywhere. Disabling, recovering or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable` nor `users.delete` takes `roles.manage` away from the last person who could give roles back, except on a development host.
 
 ## Grant limits
 
@@ -158,7 +159,7 @@ The roles named as arguments hold everywhere, each `--grant` only within its lim
 
 The checks that apply to limited grants:
 
-- **Content permissions only.** A limited grant gives only permissions about content: `content.*`, `changesets.approve`, `assets.upload` and field permissions. It never gives `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `tokens.manage`, `audit.read`, `graphql.register` or `sync.readPersonalData`, even when its role is `admin`.
+- **Content permissions only.** A limited grant gives only permissions about content: `content.*`, `changesets.approve`, `assets.upload`, `assistant.use` and field permissions. It never gives `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `tokens.manage`, `audit.read`, `graphql.register` or `sync.readPersonalData`, even when its role is `admin`.
 - **Where a page is** depends on the layer written: a write to the shared draft takes the page's drafted place, a write to a changeset its place in that changeset, and a publish each entry's place after the publish. `aronia tree` shows the place for a layer.
 - **Moves are checked at both ends.** Moving a page, creating one under a parent, or changing a reference that anchors a route needs the right where the entry is and where it goes.
 - **Changesets are checked per entry.** Publishing, scheduling, approving or rejecting a changeset needs the right for every entry in it, so a reviewer never approves only the part they could see. A refusal names up to 20 of the entries in its `errors`.
@@ -171,13 +172,13 @@ A token carries OAuth scopes. They are coarse, and each covers a set of permissi
 | Scope | Operations it allows | Permissions it covers |
 |---|---|---|
 | `content:read` | Reading, and a person's own tokens, connections and preferences | `content.read`, `sync.readPersonalData` |
-| `content:write` | Writing drafts and changesets, uploads, visibility | `content.write`, `assets.upload`, `content.visibility`, `content.backdate`, every field permission |
+| `content:write` | Writing drafts and changesets, uploads, visibility | `content.write`, `assets.upload`, `content.visibility`, `content.backdate`, `assistant.use`, every field permission |
 | `content:publish` | Publishing, scheduling, moving, approving | `content.publish` |
 | `content:delete` | Deleting and restoring | `content.delete` |
 | `schema:apply` | Applying and approving schema plans | `schema.apply` |
 | `admin` | Every operation | Every permission the grants give |
 
-No scope but `admin` covers `changesets.approve` or the platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage` and the rest). An `admin` user whose token has only `content:read` and `content:write` acts with `content.read`, `content.write`, `assets.upload`, `content.visibility` and every field permission, and nothing more.
+No scope but `admin` covers `changesets.approve` or the platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage` and the rest). An `admin` user whose token has only `content:read` and `content:write` acts with `content.read`, `content.write`, `assets.upload`, `content.visibility`, `assistant.use` and every field permission, and nothing more.
 
 Who can ask for which scopes:
 
@@ -197,6 +198,7 @@ An agent acts with its person's grants, narrowed by its token's scopes, under th
 
 - An agent's writes go to its own per-client changeset unless it names a changeset or the shared draft.
 - Every change an agent makes to published content, and every destructive operation, needs the confirm token from a dry run.
+- The [admin assistant](aronia:$admin-assistant) writes to a changeset per conversation instead, and only there. It can't publish or approve at all.
 - In production, publishing what an agent wrote needs a person's approval by default (`Aronia:Approvals`).
 - An agent can't approve a changeset or a schema plan, can't receive an invitation or recovery link (`--link`), can't change passkeys, and can't change its person's preferences. These are refused as `refused`/`personRequired`.
 

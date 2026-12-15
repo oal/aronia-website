@@ -6,6 +6,8 @@ Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms
 - **Content and page tree:** Browse, reorder, and nest tree pages (respecting `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]`), filter collection entries by status, locale, or editor, and inspect where any entry is referenced before unpublishing or deleting it.
 - **Entry editor:** Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor supporting inline typed components (`RichText<T>`) and internal links that survive page moves.
 - **Side-by-side live preview and click-to-edit:** Open the live site beside the editor to preview the shared draft or any changeset stack. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`.
+- **Full-screen preview:** See the site at the size of the window, walk through it with a changeset applied, and correct text on the page. See [The full-screen preview](aronia:$admin-preview).
+- **The assistant:** An optional agent in the admin. Editors ask for changes in words, and it makes them in a changeset to review. See [The assistant](aronia:$admin-assistant).
 
 ## Collaboration, history, and safety
 

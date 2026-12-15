@@ -150,12 +150,12 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
             text: Connect AI agents and assistants under the same rules as your team.
-            links: [ { $key: agents }, { $key: mcp-tools }, { $key: let-an-agent-draft }, { $key: cli } ]
+            links: [ { $key: agents }, { $key: admin-assistant }, { $key: add-assistant }, { $key: mcp-tools }, { $key: let-an-agent-draft }, { $key: cli } ]
         - key: front-ends
           fields:
             title: Front ends
@@ -392,6 +392,17 @@ steps:
       body: { $markdown: "@docs/how-to/semantic-search.md" }
 
   - create: docPage
+    key: add-assistant
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: assistant
+      heading: Add the admin assistant
+      summary: "Give editors an agent in the admin: choose a model, add your house style, limit the cost, and test it."
+      body: { $markdown: "@docs/how-to/assistant.md" }
+
+  - create: docPage
     key: signed-image-urls
     site: main
     parent: { $key: how-to }
@@ -610,6 +621,28 @@ steps:
       heading: The admin UI
       summary: "Editorial workflows at /admin: page tree, autosave and edit leases, live preview, media, People, and System."
       body: { $markdown: "@docs/topics/admin.md" }
+
+  - create: docPage
+    key: admin-preview
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: preview
+      heading: The full-screen preview
+      summary: "The site at the size of the window: walk through a changeset, and correct text on the page itself."
+      body: { $markdown: "@docs/topics/admin/preview.md" }
+
+  - create: docPage
+    key: admin-assistant
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: assistant
+      heading: The assistant
+      summary: "Ask for changes in words, point at what you mean, and review what the assistant did in its changeset."
+      body: { $markdown: "@docs/topics/admin/assistant.md" }
 
   - create: docPage
     key: media
