@@ -952,7 +952,7 @@ steps:
                     Aronia__Assistant__Models__default__ApiKey=sk-ant-...
             link: { kind: internal, ref: { $key: add-assistant } }
             linkLabel: Add the admin assistant
-        - key: full-screen-preview
+        - key: full-screen
           fields:
             area: Preview
             title: The whole site, with the changeset applied
