@@ -1,6 +1,6 @@
 Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis), and the admin UI, Authoring API, CLI, and MCP tools all run through it; the operations marked `[McpTool]` become MCP tools. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
 
-## Two ways to connect
+## Three ways to work with an agent
 
 **The CLI.** Coding agents working inside your repo run [`dotnet aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token (set `ARONIA_AGENT=0` to force personal mode).
 
@@ -13,6 +13,8 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 Set `Aronia:Mcp:PreviewUrl` (for example `https://www.example.com/__aronia/preview?path=/#token={token}`) so remote assistants return clickable preview links when they finish staging edits.
 
 For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog, and the stdio server adds a few tools for uploads and development. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments and the permission it needs.
+
+**The admin assistant.** A host that calls `AddAssistant()` has an agent in the admin itself, for editors who don't bring their own. It runs on a model you configure and works in a changeset per conversation. Editors read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
 
 ## CLI output contract and exit codes
 

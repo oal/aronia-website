@@ -115,7 +115,7 @@ steps:
             anchor: start
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.7" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.8" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
@@ -150,12 +150,12 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
             text: Connect AI agents and assistants under the same rules as your team.
-            links: [ { $key: agents }, { $key: mcp-tools }, { $key: let-an-agent-draft }, { $key: cli } ]
+            links: [ { $key: agents }, { $key: admin-assistant }, { $key: add-assistant }, { $key: mcp-tools }, { $key: let-an-agent-draft }, { $key: cli } ]
         - key: front-ends
           fields:
             title: Front ends
@@ -390,6 +390,17 @@ steps:
       heading: Add semantic search
       summary: "Search published content by meaning with pgvector and an embedding model: OpenAI, Ollama, or your own."
       body: { $markdown: "@docs/how-to/semantic-search.md" }
+
+  - create: docPage
+    key: add-assistant
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: assistant
+      heading: Add the admin assistant
+      summary: "Give editors an agent in the admin: choose a model, add your house style, limit the cost, and test it."
+      body: { $markdown: "@docs/how-to/assistant.md" }
 
   - create: docPage
     key: signed-image-urls
@@ -634,6 +645,17 @@ steps:
       body: { $markdown: "@docs/topics/admin/editor.md" }
 
   - create: docPage
+    key: admin-preview
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: preview
+      heading: The full-screen preview
+      summary: "The site at the size of the window: walk through a changeset, and correct text on the page itself."
+      body: { $markdown: "@docs/topics/admin/preview.md" }
+
+  - create: docPage
     key: admin-review
     site: main
     parent: { $key: admin }
@@ -643,6 +665,17 @@ steps:
       heading: Changesets and review
       summary: "The changeset list, and reviewing, approving, and publishing a changeset."
       body: { $markdown: "@docs/topics/admin/review.md" }
+
+  - create: docPage
+    key: admin-assistant
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: assistant
+      heading: The assistant
+      summary: "Ask for changes in words, point at what you mean, and review what the assistant did in its changeset."
+      body: { $markdown: "@docs/topics/admin/assistant.md" }
 
   - create: docPage
     key: admin-media
@@ -853,6 +886,97 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia, and what to change when you upgrade, newest first. Aronia is in preview, so a release can break things, and each one says what.
+
+  - create: release
+    key: release-0-1-0-preview-8
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-8
+      version: 0.1.0-preview.8
+      releasedOn: 2026-12-15
+      headline: An assistant in the admin, and your site in full screen
+      summary: "Editors can ask for changes in words, point at what they mean on the page, and review the result in a changeset before anything goes live. The new full-screen preview lets them walk through the site and correct text on it."
+      highlights:
+        - key: assistant
+          fields:
+            area: Admin
+            title: Ask for a change, then review it
+            text:
+              $markdown: |
+                "Shorten the summaries of the three newest articles." "Translate this page to Norwegian." The new assistant in the admin finds the content, makes the changes in a changeset of its own, and leaves them for a person to review. It can't publish, and it never has more rights than the person asking.
+
+                It's optional, in the new `Aronia.Assistant` package, and off until you configure a model:
+
+                - Anthropic, OpenAI, or any server that speaks Chat Completions, also one on your own network
+                - your own instructions for tone and terms, from a Markdown file
+                - a daily budget per person
+
+                Messages and the content it reads go to the provider you choose, so check what may leave the host first.
+            samples:
+              - key: as-host
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    using Aronia.Assistant;
+
+                    builder.AddAronia(cms => cms
+                        .UsePostgres(connectionString)
+                        .AddContentModel<SiteModel>()
+                        .AddSite<MainSite>()
+                        .AddAdmin()
+                        .AddAssistant());
+              - key: as-config
+                fields:
+                  file: appsettings.json
+                  language: json
+                  code: |
+                    {
+                      "Aronia": {
+                        "Assistant": {
+                          "Models": {
+                            "default": { "Protocol": "anthropic", "Model": "claude-sonnet-5-5" }
+                          },
+                          "InstructionsFile": "assistant.md",
+                          "DailyBudget": 2000000
+                        }
+                      }
+                    }
+              - key: as-key
+                fields:
+                  file: Environment
+                  language: sh
+                  code: |
+                    # Keep the key out of appsettings.json
+                    Aronia__Assistant__Models__default__ApiKey=sk-ant-...
+            link: { kind: internal, ref: { $key: add-assistant } }
+            linkLabel: Add the admin assistant
+        - key: full-screen-preview
+          fields:
+            area: Preview
+            title: The whole site, with the changeset applied
+            text:
+              $markdown: |
+                A preview beside a form is narrow. The full-screen preview gives the site the whole window, with one small bar from the admin. Follow links as a visitor would, switch between desktop, tablet, and phone widths, and click a heading to correct it right there.
+
+                Open it from the editor, the page tree, or a changeset's **Preview**. The address holds the page, the language, and the changeset, so you can send a colleague the link. Text that couldn't be saved stays on the bar until you've dealt with it.
+
+                It works with any site that has live preview set up.
+            link: { kind: internal, ref: { $key: admin-preview } }
+            linkLabel: The full-screen preview
+        - key: point
+          fields:
+            area: Admin
+            title: Point at it instead of describing it
+            text:
+              $markdown: |
+                "The second paragraph under the third heading" is a slow way to say *this one*. Choose **Point**, click the text or image on the page, and write "make this shorter". The assistant gets the exact field, read by the host with your rights.
+
+                In the full-screen preview, the page then follows the assistant to its changeset, so you watch the changes appear.
+            link: { kind: internal, ref: { $key: admin-assistant }, anchor: point-at-something-on-the-page }
+            linkLabel: The assistant, for editors
+      body: { $markdown: "@changelog/0.1.0-preview.8.md" }
 
   - create: release
     key: release-0-1-0-preview-7

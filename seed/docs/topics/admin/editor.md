@@ -16,6 +16,8 @@ Forms are generated from your C# [content model](aronia:$content-model) using `[
 
 Open the live site beside the editor to preview the shared draft or any changeset stack. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`.
 
+For the whole site at the size of the window, open the [full-screen preview](aronia:$admin-preview).
+
 ## Autosave and history
 
 Edits autosave as field-level patches and periodically capture immutable draft checkpoints (every 10 minutes by default, plus on explicit saves, review requests, and discards). Editors can compare versions side by side and restore an earlier version—whole or field by field—into a draft.
