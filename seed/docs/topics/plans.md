@@ -101,7 +101,7 @@ When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Ar
 
 A plan you change to fix the step that failed is a different plan, so applying it starts a new run in a new changeset, while the failed run's changeset still holds the entries it created. Abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or apply the fixed plan into it by naming it at the top of the plan (`changeset: { id: <changeset> }`). Otherwise a `create` step for one of those entries is refused with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
-A plan this large that also publishes can't be dry-run, because the steps aren't applied until the run starts. When an agent dry-runs one (which it must, to get the confirm token), nothing is applied, no steps are listed, and the result carries a `notDryRun` warning with the step `count`. The CLI prints the warning on stderr (`meta.warnings` in JSON). To check such a plan before it goes live, apply it with `--no-publish`, check its changeset with `dotnet aronia cs validate`, and then publish the changeset.
+A plan this large can't be dry-run, because the steps aren't applied until the run starts: a dry run of one is refused (`usage`/`notSupported`). The exception is an agent's dry run of one that publishes, which it needs for the confirm token: nothing is applied, no steps are listed, and the result carries a `notDryRun` warning with the step `count`. The CLI prints the warning on stderr (`meta.warnings` in JSON). To check such a plan before it goes live, apply it with `--no-publish`, check its changeset with `dotnet aronia cs validate`, and then publish the changeset.
 
 ## Exporting back to plans
 

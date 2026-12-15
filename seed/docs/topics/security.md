@@ -23,7 +23,7 @@ Configure one or more OpenID Connect providers (Microsoft Entra ID, Google, Okta
 - **Just-in-time provisioning** (`Provisioning: true` by default) or invite-only sign-in (`Provisioning: false`).
 - **Role mapping** via `RoleClaim` (`roles` or `groups`) and `RoleMappings`, re-evaluated on every sign-in so removing someone from an identity-provider group revokes their CMS role on their next login.
 - **Account-linking protection:** By default, a provider only matches a user by verified email when that user has no existing sign-in method yet. Enable `LinkByEmail: true` only for your organization's own workforce directory (and `TrustEmailWithoutVerification: true` only for single-tenant directories such as Entra ID that omit `email_verified`).
-- **OIDC-only mode:** Set `Aronia:Identity:BuiltInUsers: false` to disable local passkeys and route straight to your provider.
+- **OIDC-only mode:** Set `Aronia:Identity:BuiltInUsers: false` to disable local passkeys: with one provider configured, sign-in goes straight to it; with several, the sign-in page lists them.
 
 ### OAuth 2.1 and tokens
 
@@ -45,16 +45,7 @@ In `development`, loopback requests can sign in as the local developer without s
 
 ## Roles, permissions, and grants
 
-Aronia ships with four built-in roles:
-
-| Role | Permissions |
-|---|---|
-| `admin` | `*` (every permission except `sync.readPersonalData` and `content.backdate`, which must always be granted explicitly) |
-| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload` |
-| `author` | `content.read`, `content.write`, `assets.upload` |
-| `viewer` | `content.read` |
-
-Define additional roles in `Aronia:Access:Roles` using fine-grained permissions (`content.visibility`, `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `tokens.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `graphql.register`, `audit.read`, `sync.readPersonalData`, `content.backdate`). `content.visibility` changes who may read an entry (`entries.setVisibility`, or `visibility` on `entries.create`); `settings.manage` adopts a restored copy (`dotnet aronia env adopt`) and, with `content.delete`, resets a development or test environment (`dotnet aronia reset`). `content.backdate` lets a plan or `entries.create` give imported content its original publish date (see [Plans](aronia:$plans)); like `sync.readPersonalData`, no built-in role has it. Roles live in configuration so they deploy consistently across environments.
+Permissions are fine-grained (`content.write`, `content.publish`, `content.visibility`, `users.manage`, and so on), and roles bundle them. Aronia ships with four built-in roles: `admin` (every permission except the explicit `content.backdate` and `sync.readPersonalData`), `editor` (content, publishing, visibility and approvals), `author` (writing drafts and uploading), and `viewer` (reading). Define more in `Aronia:Access:Roles`; roles live in configuration so they deploy consistently across environments. [Permissions and scopes](aronia:$permissions) lists every permission, the operations it gates, and what each scope covers.
 
 Grants come from three sources combined:
 
@@ -63,6 +54,36 @@ Grants come from three sources combined:
 3. **Provider grants** — synced from an OIDC provider's `RoleMappings` on sign-in.
 
 To prevent privilege escalation, no actor can grant a role, issue a service client/token, or disable, recover, or delete a user who holds permissions the actor does not hold themselves.
+
+### Giving an editor one section or language
+
+A grant can be limited, so a person gets a role for part of the content only: one site, one page and everything under it, some content types, some locales, or only the entries they created. Every limit on a grant applies, and grants add up, so an author of the blog who also keeps the tags holds two grants. A site limit narrows reading too; the other limits narrow what the person may change, so they still read the rest of the site and can pick references outside their part.
+
+To let Kari edit and publish the blog section, and Ola translate into Norwegian, give them limited grants from the CLI (signed in with `dotnet aronia login --admin`), or in the admin under People:
+
+```sh
+dotnet aronia tree main   # find the blog page's id
+dotnet aronia users invite kari@example.com --grant "editor,site=main,subtree=0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90"
+dotnet aronia users set-roles ola@example.com --grant "editor,site=main,locales=nb"
+```
+
+`--grant` takes the role, then `site=`, `subtree=` (a page id), `types=` and `locales=` (lists separated by `|`), and `own`. You can repeat it. `set-roles` replaces the user's assigned grants with the roles and grants you give it. A locale limit never covers what is shared by every locale (invariant fields, the page's place, deleting or moving it), and entries without a route, such as authors and tags, are never under a page: give a `types=` grant for those.
+
+The same limits work in configuration, beside `Roles`:
+
+```json
+{
+  "Aronia": {
+    "Access": {
+      "Grants": {
+        "ola": { "User": "ola@example.com", "Roles": [ "editor" ], "Site": "main", "Locales": [ "nb" ] }
+      }
+    }
+  }
+}
+```
+
+A limited grant gives content permissions only, never platform ones such as `users.manage` or `schema.apply`, even with the `admin` role. You can only give a grant that one of your own grants contains. See [Grant limits](aronia:$permissions) for every key and rule.
 
 ### Field-level permissions
 
@@ -99,7 +120,32 @@ Configure when changeset publishing requires approval under `Aronia:Approvals`:
 
 Every approval binds cryptographically to the changeset's `contentHash` (or schema plan's `planHash`); any subsequent edit invalidates the approval automatically.
 
+## Giving the CMS its own host name
+
+A host that renders the site with `Aronia.Razor` serves the site and the CMS from one process, and so does a proxy that sends `/admin` and the APIs to the host and everything else to a front end. Both may share one host name, in production too. That is simpler to run, but the browser then treats the site and the admin as one origin: script that gets into a public page, such as a third-party tag or an injection bug in a template, runs with the session of any editor who visits the page, and can call the Authoring API as that person, within their rights. `HttpOnly` cookies and the admin's own Content Security Policy don't stop it. Approving and other actions that need a step-up still need the person, unless they stepped up a moment ago.
+
+Give the CMS a host name of its own, beside the site's origin:
+
+```json
+{
+  "Aronia": {
+    "Sites": { "main": { "Origin": "https://www.example.com" } },
+    "Admin": { "Origin": "https://cms.example.com" },
+    "Identity": { "Issuer": "https://cms.example.com" }
+  }
+}
+```
+
+`Aronia:Admin:Origin` is where people open the CMS; when it isn't set, the issuer's origin is used. Set `Aronia:Identity:Issuer` to the same name, because sign-in, its links and the OAuth metadata are at the issuer's name. With a name each, each host name answers its own addresses only:
+
+- The admin, the Authoring and Query APIs, sign-in, MCP and `/.well-known` answer on the CMS's name, and its cookies belong to that name alone.
+- The site's pages answer on the site's name, so their scripts never run on the admin's origin, and `/admin` or `/api` on the site's name are free for pages.
+- Any other name, such as the IP address a load balancer probes, gets the site's pages and `/health`.
+- The app's own endpoints and static files answer on every name.
+
+Two names under one domain (`www.example.com` and `cms.example.com`) are enough: they are two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's host name as a note (`sharedHostName`), not as a warning. If you keep one name, load no third-party script on the site's pages and send a strict Content Security Policy there.
+
 ## Audit trail and visitor visibility
 
 - **Audit log:** Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same PostgreSQL transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
-- **Private sites and visitor visibility:** By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. In `Aronia.Razor`, configure `RazorSiteOptions.VisitorGroups` to map your ASP.NET Core visitor identity to visibility groups so gated entries stay hidden from anonymous visitors and shared caches.
+- **Private sites and visitor visibility:** By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To keep some pages for signed-in visitors or groups of them, give entries a visibility: see [Members-only content](aronia:$visibility).

@@ -1,6 +1,6 @@
 An Aronia host and its Postgres database can run comfortably in a few hundred megabytes of RAM, or even less. Out of the box, however, .NET, Npgsql, and Postgres assume memory is plentiful. This guide walks through the settings that bring both down to a small server, what each setting changes, and the trade-offs involved.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Front ends](aronia:$front-ends)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
+Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
 
 ## What to expect
 
@@ -235,7 +235,7 @@ docker exec <cms container> cat /sys/fs/cgroup/memory.peak
 
 If a container gets OOM-killed, `docker inspect` reports `"OOMKilled": true` and the host logs end abruptly without a shutdown message.
 
-The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied:
+The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied (it turns unhealthy again if an event consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag`, 10 minutes by default; a lagging advisory consumer only makes it degraded):
 
 ```sh
 curl -fsS http://localhost:8080/health/ready

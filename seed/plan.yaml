@@ -90,7 +90,7 @@ steps:
                   features:
                     - { key: changesets, fields: { name: Changesets, text: "Group related edits, schedule releases, and merge field by field", target: { kind: internal, ref: { $key: changesets } } } }
                     - { key: approvals, fields: { name: Review, text: "Bound approvals with passkeys and an optional second reviewer", target: { kind: internal, ref: { $key: review-and-publish }, anchor: approvals-in-production } } }
-                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing", target: { kind: internal, ref: { $key: front-ends }, anchor: live-preview } } }
+                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied before publishing", target: { kind: internal, ref: { $key: preview } } } }
                     - { key: locales, fields: { name: Locales, text: "Per-language variants with fallback chains and side-by-side translation", target: { kind: internal, ref: { $key: content-model }, anchor: variants } } }
               - key: building
                 fields:
@@ -144,33 +144,43 @@ steps:
         - key: model
           fields:
             title: The content model
-            text: Define content types in C#, evolve schemas safely, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: field-types }, { $key: schema-migrations }, { $key: routes }, { $key: plans } ]
+            text: Define content types in C#, localize them, evolve schemas and content safely, map routes, and seed content with plans.
+            links: [ { $key: content-model }, { $key: field-types }, { $key: localization }, { $key: schema-migrations }, { $key: content-migrations }, { $key: routes }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
-            text: Work in the admin UI, stage changes in drafts and changesets, preview them, and publish safely.
-            links: [ { $key: admin }, { $key: changesets }, { $key: media }, { $key: review-and-publish } ]
+            text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
+            links: [ { $key: admin }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
             text: Connect AI agents and assistants under the same rules as your team.
-            links: [ { $key: agents }, { $key: let-an-agent-draft }, { $key: cli } ]
+            links: [ { $key: agents }, { $key: mcp-tools }, { $key: let-an-agent-draft }, { $key: cli } ]
         - key: front-ends
           fields:
             title: Front ends
             text: Render in-process with Razor or go headless with JavaScript frameworks, and test what you render.
-            links: [ { $key: front-ends }, { $key: graphql }, { $key: testing } ]
+            links: [ { $key: front-ends }, { $key: razor-sites }, { $key: headless }, { $key: js-client }, { $key: signed-image-urls }, { $key: testing }, { $key: aspire } ]
         - key: apis
           fields:
             title: The APIs
             text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api }, { $key: ef-core } ]
+            links: [ { $key: apis }, { $key: query-api }, { $key: graphql }, { $key: authoring-api }, { $key: ef-core } ]
+        - key: access
+          fields:
+            title: Access and security
+            text: Sign people in, decide who may do what, and keep content for members only.
+            links: [ { $key: security }, { $key: permissions }, { $key: sso }, { $key: visibility } ]
+        - key: extending
+          fields:
+            title: Extending the host
+            text: React to events with handlers, jobs, and webhooks, add search, and sync environments.
+            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: sync } ]
         - key: running
           fields:
             title: Running Aronia
-            text: Deploy to production, secure access, configure the host, extend it with event handlers, webhooks, search, and sync, and run lean.
-            links: [ { $key: deploy }, { $key: security }, { $key: configuration }, { $key: event-handlers }, { $key: webhooks }, { $key: search }, { $key: sync }, { $key: small-server } ]
+            text: Deploy to production, store files, cache at the edge, scale out the site, back up, upgrade, and run lean.
+            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server } ]
 
   - create: docPage
     key: tutorial
@@ -261,6 +271,39 @@ steps:
       body: { $markdown: "@docs/how-to/deploy.md" }
 
   - create: docPage
+    key: site-only-hosts
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: site-only-hosts
+      heading: Serve the site from site-only hosts
+      summary: "Run a Razor site in hosts of its own, without the admin or the APIs, as a database user that may only read."
+      body: { $markdown: "@docs/how-to/site-only-hosts.md" }
+
+  - create: docPage
+    key: backups
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: backups
+      heading: Back up, restore, and copy production to staging
+      summary: "What to back up, how to restore it, and how to bring a copy of production into staging safely, from a backup or with environment sync."
+      body: { $markdown: "@docs/how-to/backups.md" }
+
+  - create: docPage
+    key: upgrading
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: upgrading
+      heading: Upgrade Aronia
+      summary: "Move every Aronia package to a new version together, regenerate, and deploy the CMS host first."
+      body: { $markdown: "@docs/how-to/upgrading.md" }
+
+  - create: docPage
     key: small-server
     site: main
     parent: { $key: how-to }
@@ -270,6 +313,39 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: sso
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: sso
+      heading: Sign in with your identity provider
+      summary: "Sign people in through Entra ID, Okta, Keycloak, Google, or any OpenID Connect provider, map its groups to roles, and set up step-up for approvals."
+      body: { $markdown: "@docs/how-to/sso.md" }
+
+  - create: docPage
+    key: blob-storage
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: blob-storage
+      heading: Store uploads in S3 or Azure Blob Storage
+      summary: "Keep uploads in Amazon S3, an S3-compatible store, or Azure Blob Storage, and move existing files off the local disk."
+      body: { $markdown: "@docs/how-to/blob-storage.md" }
+
+  - create: docPage
+    key: cdn
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: cdn
+      heading: Put a CDN in front
+      summary: "Cache pages at the edge with the headers Aronia sends, purge them by tag on publish, and keep visitors' real IP addresses."
+      body: { $markdown: "@docs/how-to/cdn.md" }
 
   - create: docPage
     key: testing
@@ -294,6 +370,50 @@ steps:
       body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
+    key: aspire
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: aspire
+      heading: Run with Aspire
+      summary: "Start the host, PostgreSQL, the seed, codegen, and the front end from an Aspire AppHost, and wire your own services to them."
+      body: { $markdown: "@docs/how-to/aspire.md" }
+
+  - create: docPage
+    key: semantic-search
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: semantic-search
+      heading: Add semantic search
+      summary: "Search published content by meaning with pgvector and an embedding model: OpenAI, Ollama, or your own."
+      body: { $markdown: "@docs/how-to/semantic-search.md" }
+
+  - create: docPage
+    key: signed-image-urls
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: signed-image-urls
+      heading: Sign image URLs
+      summary: "Make signed transform URLs for crops and formats the unsigned policy doesn't allow, and manage the signing key."
+      body: { $markdown: "@docs/how-to/signed-image-urls.md" }
+
+  - create: docPage
+    key: content-migrations
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: content-migrations
+      heading: Backfill or reshape content
+      summary: "Change published content to fit a model change with a typed content migration, reviewed as a changeset."
+      body: { $markdown: "@docs/how-to/content-migrations.md" }
+
+  - create: docPage
     key: topics
     site: main
     parent: { $key: docs }
@@ -314,6 +434,17 @@ steps:
       heading: The content model
       summary: "Entries, pages, variants, components, and references: how Aronia models structured content."
       body: { $markdown: "@docs/topics/content-model.md" }
+
+  - create: docPage
+    key: localization
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: localization
+      heading: Localization
+      summary: "Site locales, localized and invariant fields, variants, adding and translating locales, and fallback chains."
+      body: { $markdown: "@docs/topics/localization.md" }
 
   - create: docPage
     key: schema-migrations
@@ -378,8 +509,41 @@ steps:
     fields:
       slug: front-ends
       heading: Front ends
-      summary: "In-process Razor rendering, headless JavaScript adapters, typed content, live previews, and cache revalidation."
+      summary: "Choosing between in-process Razor and a headless JavaScript front end, typed content end to end, and cache revalidation."
       body: { $markdown: "@docs/topics/front-ends.md" }
+
+  - create: docPage
+    key: razor-sites
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: razor
+      heading: Razor sites
+      summary: "Render the site in the CMS host with Razor templates, typed queries, page endpoints, and a sitemap."
+      body: { $markdown: "@docs/topics/razor-sites.md" }
+
+  - create: docPage
+    key: headless
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: headless
+      heading: Headless front ends
+      summary: "Astro and TanStack Start over the Query API: the catch-all route, templates, the page cache, and revalidation."
+      body: { $markdown: "@docs/topics/headless.md" }
+
+  - create: docPage
+    key: preview
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: preview
+      heading: Live preview and click-to-edit
+      summary: "Preview links and tokens, stacks of changesets, stega marks, and editable attributes in Razor and JavaScript."
+      body: { $markdown: "@docs/topics/preview.md" }
 
   - create: docPage
     key: apis
@@ -399,9 +563,20 @@ steps:
     locale: en
     fields:
       slug: event-handlers
-      heading: Event handlers and jobs
+      heading: Event handlers
       summary: "React to content events in your own C# code: handlers decide, jobs do the work."
       body: { $markdown: "@docs/topics/event-handlers.md" }
+
+  - create: docPage
+    key: jobs
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: jobs
+      heading: Background jobs
+      summary: "Run your own code on the worker: on a schedule, queued from an event handler, or by hand, with retries, timeouts and a record of every run."
+      body: { $markdown: "@docs/topics/jobs.md" }
 
   - create: docPage
     key: security
@@ -411,8 +586,19 @@ steps:
     fields:
       slug: security
       heading: Identity, access, and security
-      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and permissions, approvals, and the audit trail."
+      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and grant limits, approvals, a CMS host name of its own, and the audit trail."
       body: { $markdown: "@docs/topics/security.md" }
+
+  - create: docPage
+    key: visibility
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: visibility
+      heading: Members-only content
+      summary: "Keep pages, fields and files for signed-in visitors or groups of them: entry and field visibility, read tokens, the visitor header, and what restricted readers get."
+      body: { $markdown: "@docs/topics/visibility.md" }
 
   - create: docPage
     key: admin
@@ -558,6 +744,17 @@ steps:
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
+    key: mcp-tools
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: mcp-tools
+      heading: MCP tools
+      summary: "Every tool of the remote and stdio MCP servers, their arguments and permissions, confirmations and approvals, and adding your own."
+      body: { $markdown: "@docs/ref/mcp-tools.md" }
+
+  - create: docPage
     key: query-api
     site: main
     parent: { $key: reference }
@@ -567,6 +764,17 @@ steps:
       heading: Query API
       summary: "Path resolution, filtered listings, field selection, page trees, and batched queries."
       body: { $markdown: "@docs/ref/query-api.md" }
+
+  - create: docPage
+    key: authoring-api
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: authoring-api
+      heading: Authoring API
+      summary: "Authentication, request conventions, every operation's endpoint, field patches, idempotency keys, dry runs and confirm tokens, problems, and rate limits."
+      body: { $markdown: "@docs/ref/authoring-api.md" }
 
   - create: docPage
     key: graphql
@@ -580,6 +788,17 @@ steps:
       body: { $markdown: "@docs/ref/graphql.md" }
 
   - create: docPage
+    key: js-client
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: js
+      heading: JavaScript packages
+      summary: "The npm packages for JavaScript front ends: the client, rich text, preview, and the React, Astro and TanStack Start adapters."
+      body: { $markdown: "@docs/ref/js.md" }
+
+  - create: docPage
     key: configuration
     site: main
     parent: { $key: reference }
@@ -591,6 +810,17 @@ steps:
       body: { $markdown: "@docs/ref/configuration.md" }
 
   - create: docPage
+    key: events
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: events
+      heading: Events and webhook payloads
+      summary: "Every event type and its payload, how filters match events, and the bodies, headers and signatures of webhook deliveries."
+      body: { $markdown: "@docs/ref/events.md" }
+
+  - create: docPage
     key: field-types
     site: main
     parent: { $key: reference }
@@ -600,6 +830,17 @@ steps:
       heading: Field types and attributes
       summary: "Every C# field type and the kind it maps to, every model attribute, and the build's model diagnostics."
       body: { $markdown: "@docs/ref/field-types.md" }
+
+  - create: docPage
+    key: permissions
+    site: main
+    parent: { $key: reference }
+    locale: en
+    fields:
+      slug: permissions
+      heading: Permissions and scopes
+      summary: "Every permission and the operations it gates, the built-in roles, custom roles and grants, grant limits, and the OAuth scopes tokens carry."
+      body: { $markdown: "@docs/ref/permissions.md" }
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
   # The page was /changelog before; moving its slug records the redirects from the old addresses.
@@ -673,8 +914,8 @@ steps:
                     // <button data-more="@Request.EndpointUrl("more")">More stories</button>
             result:
               $markdown: "`GET /en/blog/feed.xml` answers with the 20 latest posts as RSS. In a changeset's preview, the feed shows its drafts too."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: page-endpoints }
-            linkLabel: Page endpoints in Front ends
+            link: { kind: internal, ref: { $key: razor-sites }, anchor: page-endpoints }
+            linkLabel: Page endpoints in Razor sites
         - key: publish-dates
           fields:
             area: Plans
@@ -797,8 +1038,8 @@ steps:
                     @code {
                         [Parameter] public IReadOnlyList<SearchHit<Post>> Hits { get; set; } = [];
                     }
-            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
-            linkLabel: Razor in Front ends
+            link: { kind: internal, ref: { $key: razor-sites }, anchor: typed-queries }
+            linkLabel: Razor sites
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
   - create: release
@@ -1026,8 +1267,8 @@ steps:
                     app.Run();
             result:
               $markdown: "Every published `Post` renders at its own URL from the host, and a click on the heading in the admin's preview opens its field."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: razor-in-process }
-            linkLabel: Razor in Front ends
+            link: { kind: internal, ref: { $key: razor-sites } }
+            linkLabel: Razor sites
         - key: h2
           fields:
             area: Events
@@ -1266,8 +1507,8 @@ steps:
                     // clean it before you compare it or cut it to a length
                     const isHome = stegaClean(page.fields.heading) === "Home";
                     const description = stegaClean(post.fields.summary ?? "").slice(0, 160);
-            link: { kind: internal, ref: { $key: front-ends }, anchor: live-preview }
-            linkLabel: Live preview in Front ends
+            link: { kind: internal, ref: { $key: preview }, anchor: stega-marks }
+            linkLabel: Stega marks in Live preview
         - key: h2
           fields:
             area: EF Core
@@ -1319,8 +1560,8 @@ steps:
                         o.UseNpgsql(connectionString).UseAronia(sp));
             result:
               $markdown: "One query returns each review with its product's name. A review of a product that isn't published doesn't join."
-            link: { kind: internal, ref: { $key: front-ends }, anchor: testing-and-ef-core-integration }
-            linkLabel: EF Core integration in Front ends
+            link: { kind: internal, ref: { $key: ef-core } }
+            linkLabel: Query published content from EF Core
         - key: h3
           fields:
             area: Plans
