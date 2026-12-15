@@ -133,6 +133,7 @@ The remote server returns `token`, `expiresAt`, `site` and `url`. The URL is `Ar
 | `search` | `entries.search` | read | `content.read` | Both |
 | `get_entry` | `entries.get` | read | `content.read` | Both |
 | `where_used` | `entries.whereUsed` | read | `content.read` | Both |
+| `list_tree` | `sites.tree` | read | `content.read` | Both |
 | `create_entry` | `entries.create` | write | `content.write` | Both |
 | `update_entry` | `entries.update` | write | `content.write` | Both |
 | `add_locale` | `entries.addLocale` | write | `content.write` | Both |
@@ -200,6 +201,20 @@ The entries that reference an entry (`direction: "in"`), or the ones it referenc
 | `changeset` | uuid | No | Count this changeset's drafts' references too, and find entries created in it. |
 | `limit` | integer | No | 1 to 200. Default 50. |
 | `cursor` | string | No | The previous page's `next`. |
+
+### `list_tree`
+
+A site's page tree as the shared drafts, or a changeset, have it: each page's id, title, type, status, URL, parent, depth, and whether it has children, depth first. Use it to find where a page sits before moving or creating pages.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `site` | string | Yes | The site. |
+| `root` | uuid | No | The page to start from. Default: the site's top-level pages. |
+| `depth` | integer | No | How many levels below the start to go, 0 to 64. Default: all of them. |
+| `changeset` | uuid | No | The changeset whose view to read. Default: the shared drafts. |
+| `locale` | string | No | The locale titles and statuses are read in. |
+| `limit` | integer | No | Pages per answer, 1 to 200. Default 50. |
+| `cursor` | string | No | The `next` of the previous answer. |
 
 ### `create_entry`
 
@@ -550,6 +565,7 @@ builder.AddAronia(cms => cms
 - `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
 - The operation's `Effect`, `Destructive` and `Idempotent` set the annotations, and whether a call goes through the confirmation flow.
 - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
+- Set `Assistant = true` to offer the tool to the [admin assistant](aronia:$add-assistant) too.
 - Don't reuse a built-in tool's name. `whoami`, `describe_schema` and an earlier operation's name aren't listed again, but `preview_link` and the stdio-only tools are added after the operations without a check, so a clash lists the name twice.
 
 The remote server can also host tools written against the MCP C# SDK, beside the catalog's:

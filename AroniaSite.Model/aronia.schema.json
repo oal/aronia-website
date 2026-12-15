@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:eb695f620c6dbef0dd640952e10c0ea0b3393307535ea92b4726ded0069d34b1",
+  "hash": "sha256:1262d4f6c82e67aa375a8e389cc1e171724edc74cee85c09ab0a29c5b66241b2",
   "sites": [
     {
       "id": "main",
@@ -10,6 +10,73 @@
     }
   ],
   "types": [
+    {
+      "key": "adminShot",
+      "name": "AdminShot",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Admin screenshot",
+      "fields": [
+        {
+          "key": "shot",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z-]*$"
+          },
+          "builtIn": false,
+          "label": "Screenshot",
+          "description": "Its name in the demo package, such as \"media\" or \"review\"."
+        },
+        {
+          "key": "pins",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200,
+            "pattern": "^[A-Za-z]+( [A-Za-z]+)*$"
+          },
+          "builtIn": false,
+          "label": "Pins",
+          "description": "The pins to number, in order, by their names in the package, separated by spaces."
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Text",
+          "description": "Under the picture: a numbered list, item n for pin n."
+        }
+      ]
+    },
     {
       "key": "callout",
       "name": "Callout",
@@ -200,7 +267,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout", "variant"],
+          "components": ["adminShot", "callout", "variant"],
           "searchable": "C",
           "label": "Text"
         }
@@ -978,7 +1045,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["callout", "variant"],
+          "components": ["adminShot", "callout", "variant"],
           "searchable": "C",
           "label": "Notes",
           "description": "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section."

@@ -200,7 +200,7 @@ A near-black violet ground, three steps of cool lilac-white ink, one periwinkle 
 Code windows, the hero's command reveal and docs code blocks share one dark scheme: `code-bg` ground, `code-bar` title bar, `code-line` dividers, `code-ink` text, `ink-3` for comments and dim text, and syntax in `syntax-keyword`, `syntax-type`, `syntax-string` and `syntax-number`. The server-side highlighter uses the same values.
 
 ### Named Rules
-**The One Accent Rule.** Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, one callout rule.
+**The One Accent Rule.** Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, one callout rule, and the numbered pins on the docs' admin screenshots.
 
 **The Flat Night Rule.** No gradient, glow or coloured light on any section. Depth is the step from `night` to `night-2`, inset hairlines, and one long soft shadow under the objects that show the product.
 
@@ -313,7 +313,7 @@ Three columns: a 700 16px `peri` `h3` over a `rule` line, then rows separated by
 Two columns: the heading, an `ink-2` paragraph (max 32em), the big pill pair and a 15px `ink-3` status line, beside the command block (`night-2`, inset edge, 12px radius, 24px 28px padding, mono 15px, one command per line, scrolls sideways rather than wrapping, a `peri` `$` that is not selectable).
 
 ### Docs
-Three columns (240px nav, a 46rem text column, 200px contents), collapsing to a disclosure at 860px. Nav links carry a 1px `line` left rule that turns `peri` on the current page. Prose is `ink-2` with `ink` headings and links underlined in `peri`; code blocks are 12px, inset edge, mono 14.5px in the code scheme; callouts have a 2px `rule` left border (`wine-hi` for warnings). Lists, tables and the changelog are hairline rows.
+Three columns (240px nav, a 46rem text column, 200px contents), collapsing to a disclosure at 860px. Nav links carry a 1px `line` left rule that turns `peri` on the current page. Prose is `ink-2` with `ink` headings and links underlined in `peri`; code blocks are 12px, inset edge, mono 14.5px in the code scheme; callouts have a 2px `rule` left border (`wine-hi` for warnings). Admin screenshots (`adminShot`, pictures from the `Aronia.Admin.Demo` package) sit in a browser window a step lighter than `night` (`#2a2650`, a 34px bar with three dots and an `example.com/admin` address, a 6px edge, 14px radius), so the admin's dark sidebar doesn't run into the page; the picture inside rounds to 8px. "Try it live" opens the demo in the same window as a dialog over a dimmed page, up to 1440 × 900 (the whole screen on a phone), with the admin at its real size; their pins are 24px `wine-hi` discs with `night` numerals (6.15:1), ringed in white on the picture, and the list under them is numbered with the same discs; their "Try it live" pill is `night` with `ink` text. The pins are wine rather than `peri` because they must stand out both on the admin's light lavender and on the site's night violet, where periwinkle and night discs disappeared. Lists, tables and the changelog are hairline rows.
 
 ### Footer
 Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline above: the wordmark at 26px in `ink`, the licence note, then the footer links with 6px block padding. Stacks at 720px.

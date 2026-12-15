@@ -4,6 +4,52 @@
   const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: 'aronia-berry' });
   if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
 
+  // The docs' admin screenshots (Components/Docs/AdminShotView.razor): "Try it live" opens the admin demo at the same
+  // place in a dialog over the page, as large as the screen allows (the whole screen on a phone), at its real size rather
+  // than scaled down, so the admin lays itself out for it. Each opening starts the demo afresh; closing it (the button,
+  // Esc or a click outside) unloads it.
+  const shots = document.querySelectorAll('.admin-shot[data-scene]');
+  if (shots.length) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-demo-dialog';
+    dialog.innerHTML = '<div class="admin-shot-window"><div class="admin-shot-bar"><span class="admin-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="admin-shot-url" aria-hidden="true">example.com/admin</span><button type="button" class="admin-demo-close" aria-label="Close the demo">×</button></div>' +
+      '<div class="admin-demo-frame"></div></div>';
+    document.body.append(dialog);
+    const holder = dialog.querySelector('.admin-demo-frame');
+    dialog.querySelector('.admin-demo-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => holder.replaceChildren());
+    const open = (figure, href) => {
+      const iframe = document.createElement('iframe');
+      const what = figure.querySelector('img').alt || figure.dataset.scene;
+      iframe.title = 'Aronia admin, demonstration: ' + what;
+      iframe.referrerPolicy = 'no-referrer';
+      iframe.src = href;
+      // Esc in the demo is the demo's (its dialogs and menus close on it and say so); one it leaves alone closes this.
+      // The demo is on this site's origin, so its keys can be heard.
+      iframe.addEventListener('load', () => {
+        try {
+          iframe.contentWindow.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) dialog.close(); });
+        } catch { /* another origin: the close button and a click outside still work */ }
+      });
+      dialog.setAttribute('aria-label', 'Aronia admin demo: ' + what);
+      holder.replaceChildren(iframe);
+      dialog.showModal();
+      iframe.focus();
+    };
+    shots.forEach((figure) => {
+      const stage = figure.querySelector('.admin-shot-stage'), link = figure.querySelector('.admin-shot-live');
+      const play = document.createElement('button');
+      play.type = 'button'; play.className = 'admin-shot-play'; play.textContent = 'Try it live';
+      // A Ctrl-, Cmd-, Shift- or middle-click on the link still opens a tab, as a link's would.
+      const go = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return; e.preventDefault(); open(figure, link.getAttribute('href')); };
+      play.addEventListener('click', go);
+      link.addEventListener('click', go);
+      stage.append(play);
+    });
+  }
+
   // The hero's demo (Components/Sections/AgentRequestDemo.razor): the reply and the changeset arrive once when it comes
   // into view (site.css hides them from the first paint, under html.js), and the commands the agent ran open on request.
   document.querySelectorAll('[data-request]').forEach((request) => {

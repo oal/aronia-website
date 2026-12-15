@@ -254,7 +254,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
-| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner or author. |
+| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, or the client an author wrote through (`authorClient=aronia-assistant` for the [admin assistant](aronia:$admin-assistant)'s). |
 | `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash and entries. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
@@ -425,6 +425,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `serviceClient` | A service client acting with its own access token can't create tokens or clients: they would outlive its secret's rotation and its deletion. | Sign in as a person, or use a service token, for that. |
 | `userRequired` | Preferences belong to a stored user: a service token or client, Aronia itself, or an identity without a user (the local developer before it signs in on the host's pages) has none. | Set them as a person signed in to the host (the local developer: sign in on the host's pages once). |
 | `draftLeased` | Someone else holds the edit lease on the part (an open form), and this environment makes edit leases blocking (`Aronia:Leases:Blocking`): only the holder writes to it. | Wait until they close it (a lease lapses two minutes after its last renewal), or take it over with `drafts.lease` and takeOver: true. |
+| `outsideChangeset` | The admin assistant writes only in its conversation's changeset, and the tool would have written elsewhere or published. | Make the change in the conversation's changeset; a person makes the others, and publishes. |
 | `restricted` | The entry is live, but its visibility doesn't admit the reader (the read token's groups, narrowed to the visitor's). | Show the visitor that the page is for others (visibility says who); a read token or visitor groups that include one of them read it. |
 | `localIdentityNotAllowed` | The local developer identity is issued only by a development environment, over loopback. | Use a personal access token, or sign in. |
 

@@ -111,7 +111,7 @@ Every limit that is set applies, and a limited grant gives only content permissi
 | `Aronia:RateLimits:Window` | `00:01:00` | Fixed rate-limit window duration. |
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests carrying unapplied forwarding headers are never exempt). |
 | `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges whose requests aren't rate-limited at all (such as internal SSR front-end servers). |
-| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, and `Cimd`. Defaults per window: `Query` 6000 per actor, 3000 per network; `GraphQL` 3000, 1200; `Authoring` 1200 per actor, 12000 per client, 300 per network; `Identity` 300 per network; `Mcp` 600 per actor, 6000 per client, 120 per network; `Search` 300 per actor, 30 per network; `Cimd` 30 per host. `PerPrefix` defaults to `PrefixFactor` times `PerNetwork`. |
+| `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for `Query`, `GraphQL`, `Authoring`, `Identity`, `Mcp`, `Search`, `Cimd`, and `Assistant`. Defaults per window: `Query` 6000 per actor, 3000 per network; `GraphQL` 3000, 1200; `Authoring` 1200 per actor, 12000 per client, 300 per network; `Identity` 300 per network; `Mcp` 600 per actor, 6000 per client, 120 per network; `Search` 300 per actor, 30 per network; `Cimd` 30 per host; `Assistant` 20 per actor (turns), 20 per network. `PerPrefix` defaults to `PrefixFactor` times `PerNetwork`. |
 | `Aronia:RateLimits:MaxKeys` | `100000` | Keys a policy counts exactly; past it, new keys share `OverflowBuckets` counters by hash. |
 | `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (collisions only make a limit stricter). |
 | `Aronia:RateLimits:PrefixFactor` | `16` | A network prefix's (IPv4 /24, IPv6 /48) default limit as a multiple of the per-network one. |
@@ -188,6 +188,7 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:Mcp` | `PreviewUrl` (template with `{token}` returned by MCP preview tools), `Instructions` (extra guidance appended to MCP server instructions). |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
+| `Aronia:Assistant` | The admin assistant; see [below](#admin-assistant-aronia-assistant). |
 | `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` lets a source on a private network or loopback be used outside dev), `PageSize` (`100`, at most `500`), `RequireScrub` (`true` outside dev), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; a larger change feed page fails the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
@@ -243,6 +244,37 @@ The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `
 | `QueryCacheSize` | `1024` | Query embeddings kept in memory, least recently used out first. |
 
 See [Search](aronia:$search) for how indexing and fallback work.
+
+## Admin assistant (`Aronia:Assistant`)
+
+Read by `Aronia.Assistant` (`AddAssistant()`); see [Add the admin assistant](aronia:$add-assistant). Without a model, the assistant is off.
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:Assistant:Instructions` | `null` | Text added to what every conversation starts with. Set this or `InstructionsFile`, not both. |
+| `Aronia:Assistant:InstructionsFile` | `null` | A Markdown file with the instructions, relative to the host's content root. |
+| `Aronia:Assistant:DailyBudget` | `null` (no limit) | Weighted tokens per person and day (UTC). |
+| `Aronia:Assistant:MaxStepsPerTurn` | `25` | Tool calls in one turn. |
+| `Aronia:Assistant:MaxToolResultTokens` | `8000` | Size of one tool result; a longer one is cut, with a note to the model. |
+| `Aronia:Assistant:MaxConversationTokens` | `200000` | Size of a conversation; past it, the person starts a new one. |
+| `Aronia:Assistant:MaxRequestBytes` | `4194304` | Largest turn request the host reads. |
+| `Aronia:Assistant:CacheTtl` | `5m` | How long entries live in Anthropic's prompt cache: `5m` or `1h`. |
+| `Aronia:Assistant:SendPersonalData` | `false` | Send `[PersonalData]` values to the model too. |
+| `Aronia:Assistant:RequestTimeout` | `00:05:00` | How long to wait for the provider's answer to start. |
+| `Aronia:Assistant:StreamIdleTimeout` | `00:01:30` | How long an answer may send nothing before the turn fails. |
+
+Each model sits under a name of 1 to 40 letters, digits, dashes, or underscores. The one named `default` is the default; without one, the first by name.
+
+| Key (`Aronia:Assistant:Models:{name}:`) | Default | Purpose |
+|---|---|---|
+| `Protocol` | *(required)* | `anthropic` (Messages API) or `openai` (Chat Completions). Not needed when the host registers its own `IChatClient` under the name. |
+| `Model` | *(required)* | The provider's model id. |
+| `Endpoint` | The protocol's public API | Base URL, such as `https://api.openai.com/v1`. |
+| `ApiKey` | `null` | The provider's key. Required for `anthropic`. |
+| `Effort` | `null` | The model's reasoning effort, passed on to the provider. |
+| `MaxOutputTokens` | `8000` | Output tokens per call to the model (256 to 128,000). |
+| `Weights` | `Input` 1, `CacheWrite` 1.25 (2 with `CacheTtl` `1h`), `CacheRead` 0.1, `Output` 5 | What each kind of token counts against `DailyBudget`. |
+| `AllowPrivateNetwork` | `false` | Let `Endpoint` be on loopback or a private network. Always allowed in development. |
 
 ## Project configuration (`aronia.json`) and CLI variables
 
