@@ -1,6 +1,7 @@
 @* The docs' front page: the introduction, then the topics an editor picked, one open at a time, each with its guides and
    their summaries. It has no docs navigation beside it: the topics are the navigation here. On a narrow screen they are an
-   accordion, and without JavaScript every topic is open. *@
+   accordion. Without JavaScript every topic is open, and in preview too: there a click edits the group, so it can't also
+   open a topic. *@
 @using Aronia.Content
 @inherits PageTemplate<DocsIndex>
 
@@ -13,13 +14,13 @@
     }
     @if (_topics.Count > 0)
     {
-        <div class="topics" @attributes="Edit(d => d.Groups)">
+        <div class="topics @(Request.Preview is null ? "topics-one" : null)" @attributes="Edit(d => d.Groups)">
             @foreach (var (index, topic) in _topics.Index())
             {
                 @* The heading holds the button; with room beside the list, the open topic's title is also drawn large above its
                    guides, for the eye only. *@
-                <h2 style="--row: @(index + 1)"><button type="button" id="topic-@topic.Id" aria-expanded="@(index == 0 ? "true" : "false")" aria-controls="guides-@topic.Id" data-topic="@topic.Id">@topic.Title</button></h2>
-                <section class="topic" id="guides-@topic.Id" aria-labelledby="topic-@topic.Id" data-on="@(index == 0)">
+                <h2 id="@topic.Id" style="--row: @(index + 1)"><button type="button" aria-expanded="true" aria-controls="guides-@topic.Id">@topic.Title</button></h2>
+                <section class="topic" id="guides-@topic.Id" aria-labelledby="@topic.Id" data-on="@(index == 0)">
                     @if (topic.Course is { } course)
                     {
                         <div class="topic-course">
@@ -56,7 +57,20 @@
                 </section>
             }
         </div>
-        @((MarkupString)TopicsScript)
+        @if (Request.Preview is null)
+        {
+            @((MarkupString)TopicsScript)
+        }
+    }
+    @if (_kinds.Count > 0)
+    {
+        <nav class="docs-kinds" aria-label="All pages by kind">
+            <span>Or see all pages:</span>
+            @foreach (var kind in _kinds)
+            {
+                <a href="@kind.Url">@kind.Title</a>
+            }
+        </nav>
     }
 </div>
 
@@ -68,10 +82,14 @@
 
     private List<Topic> _topics = [];
 
+    /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
+    private IReadOnlyList<DocsNode> _kinds = [];
+
     protected override async Task OnInitializedAsync()
     {
         // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
+        _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
         var nodes = tree.ReadingOrder().ToDictionary(node => node.Id);
         foreach (var group in Entry.Groups)
         {
@@ -86,7 +104,10 @@
         }
     }
 
-    /// <summary>Opens the topic that is pressed, and the one the address names (/docs#agents), before the page paints.</summary>
+    /// <summary>
+    /// Opens the topic that is pressed, and the one the address names (/docs#agents), before the page paints. The browser
+    /// scrolls to it: in the accordion to its heading, beside the list to the top (scroll-margin-top in docs.css).
+    /// </summary>
     private const string TopicsScript = """
         <script>
           (function () {
@@ -97,9 +118,8 @@
                 document.getElementById(other.getAttribute('aria-controls')).toggleAttribute('data-on', other === button);
               });
             }
-            function openNamed() {
-              var named = buttons.find(function (button) { return '#' + button.dataset.topic === location.hash; });
-              if (named) open(named);
+            function named() {
+              return buttons.find(function (button) { return '#' + button.parentElement.id === location.hash; });
             }
             buttons.forEach(function (button) {
               button.addEventListener('click', function () {
@@ -108,11 +128,14 @@
                 open(button);
                 scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
                 // In the address, so Back from a guide returns to its topic, and a topic can be linked to.
-                history.replaceState(history.state, '', '#' + button.dataset.topic);
+                history.replaceState(history.state, '', '#' + button.parentElement.id);
               });
             });
-            addEventListener('hashchange', openNamed);
-            openNamed();
+            addEventListener('hashchange', function () {
+              var button = named() || (location.hash ? null : buttons[0]);
+              if (button) open(button);
+            });
+            open(named() || buttons[0]);
           })();
         </script>
         """;

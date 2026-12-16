@@ -33,7 +33,9 @@ When a passage serves another kind's reader, move it to a page of that kind and 
 ## Add a page
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.
-2. Add its `docPage` to `seed/plan.yaml` with the kind as `parent`. The summary says what the reader gets from the page.
-3. Link it from the kind's `index.md`, and from a group of the `docsIndex` in the plan, so it shows on /docs.
+2. Add its `docPage` to `seed/plan.yaml` with the kind as `parent`: the key
+   `tutorial`, `how-to`, `topics` or `reference` (its folder is `ref/`). The summary says what the reader gets from the page.
+3. Link it from the kind's `index.md`, and from a group of the `docsIndex` in the plan, so it shows on /docs. The
+   first group is the tutorial and its parts only: anything else there turns off its numbered layout.
 4. Link it with the pages of the other kinds on the same subject, in both directions, by plan key: `[Search](aronia:$search)`.
 5. Seed the running site and run `scripts/check-links.py`: 0 broken.
