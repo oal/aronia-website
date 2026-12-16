@@ -38,7 +38,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   changes, Also new, Fixed) the template sets beside their sections; `seed/changelog/0.1.0-preview.8.md` shows the form.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
   texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
-  seed/plan.yaml` writes edits made in the CMS back into them. `seed/docs/ref/cli.md` is generated:
+  seed/plan.yaml` writes edits made in the CMS back into them. The docs follow [Diátaxis](https://diataxis.fr/):
+  `seed/docs/AGENTS.md` says how. `seed/docs/ref/cli.md` is generated:
   `scripts/import-cli-reference.sh [path to the Aronia repo]` copies the CLI reference from there.
 - `AroniaSite.Cms` renders the site with Razor components. `App.razor` is the document, `Layouts/MainLayout.razor` the
   shell (header, footer, scripts); `Templates/` has one template per page type (`SitePageTemplate`, the docs, the
