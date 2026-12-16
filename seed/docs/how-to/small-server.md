@@ -124,7 +124,7 @@ Template projects restore in locked mode when `ContinuousIntegrationBuild` is en
 The host's built-in sign-in pages and emails support English and Norwegian. Under invariant globalization, .NET cannot construct the Norwegian culture, so leave `InvariantGlobalization` disabled if anyone uses the host in Norwegian. Razor pages also render in the host's culture under invariant globalization, since no locale's culture can be found.
 :::
 
-Native AOT is not supported by the host today and would save little memory beyond ReadyToRun.
+If your front end runs outside the host, you can go further and [publish a native AOT host](aronia:$native-aot), which has no JIT compiler at all. It replaces ReadyToRun and doesn't support Razor sites.
 
 ## Optional runtime knobs
 
