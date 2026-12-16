@@ -1,0 +1,41 @@
+# Writing the docs
+
+The docs follow [Diátaxis](https://diataxis.fr/): every page is exactly one of four kinds, and the kind is its folder and its
+first-level parent in `seed/plan.yaml`.
+
+| The reader is… | Kind | Folder | Title |
+|---|---|---|---|
+| learning, by doing | Tutorial | `tutorial/` | the step: "Model a content type" |
+| working, and needs to get something done | How-to guide | `how-to/` | the goal, as an imperative: "Put a CDN in front" |
+| working, and needs a fact | Reference | `ref/` | the thing described: "Query API" |
+| studying, and wants to understand | Explanation, called **Topic guide** here | `topics/` | the subject, so that "About …" fits: "Drafts and changesets" |
+
+## Pick the kind first
+
+Ask what the reader is doing, not what the feature is: a feature usually needs a piece in several kinds. Semantic search is
+explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its settings are listed in
+`ref/configuration.md`. Extend the page that already covers the subject in that kind before adding one.
+
+## Write to the kind
+
+- **Tutorial.** One path that works for everyone, on the sample project, with a visible result at each step. Explain in a
+  sentence and link to the topic guide for the rest. There is one tutorial; a new task is nearly always a how-to guide.
+- **How-to guide.** Starts from a real goal and a reader who knows the basics. What they need, then the steps, then how to check
+  that it worked. Branch where real situations differ. Give the options this goal needs and link to the reference for all of them.
+- **Reference.** Complete, neutral and consistent: every option, default, limit and error, in the order of the thing described,
+  with short examples of use.
+- **Topic guide.** How it works and why: the design, the trade-offs, when to choose what, how it relates to the rest. Code
+  illustrates an idea; a procedure belongs in a how-to guide.
+
+When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
+(topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
+
+## Add a page
+
+1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.
+2. Add its `docPage` to `seed/plan.yaml` with the kind as `parent`: the key
+   `tutorial`, `how-to`, `topics` or `reference` (its folder is `ref/`). The summary says what the reader gets from the page.
+3. Link it from the kind's `index.md`, and from a group of the `docsIndex` in the plan, so it shows on /docs. The
+   first group is the tutorial and its parts only: anything else there turns off its numbered layout.
+4. Link it with the pages of the other kinds on the same subject, in both directions, by plan key: `[Search](aronia:$search)`.
+5. Seed the running site and run `scripts/check-links.py`: 0 broken.

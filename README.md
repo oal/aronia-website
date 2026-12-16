@@ -25,9 +25,9 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `aronia.schema.json` and `aronia.graphql`: commit them with a model change.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
   Aspire, if you prefer `aspire run`.
-- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds groups of links picked by hand;
-  `docPage`s nest under it (first level: the kind of page, Tutorial, Topic guides or Reference; then the guides; then
-  their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
+- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds topics
+  (groups of links picked by hand), shown one at a time; `docPage`s nest under it (first level: the kind of page, Tutorial,
+  Topic guides, How-to guides or Reference; then the guides; then their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
   are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); "Try it live" opens the demo there in a dialog.
@@ -37,7 +37,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   changes, Also new, Fixed) the template sets beside their sections; `seed/changelog/0.1.0-preview.8.md` shows the form.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
   texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
-  seed/plan.yaml` writes edits made in the CMS back into them. `seed/docs/ref/cli.md` is generated:
+  seed/plan.yaml` writes edits made in the CMS back into them. The docs follow [Diátaxis](https://diataxis.fr/):
+  `seed/docs/AGENTS.md` says how. `seed/docs/ref/cli.md` is generated:
   `scripts/import-cli-reference.sh [path to the Aronia repo]` copies the CLI reference from there.
 - `AroniaSite.Cms` renders the site with Razor components. `App.razor` is the document, `Layouts/MainLayout.razor` the
   shell (header, footer, scripts); `Templates/` has one template per page type (`SitePageTemplate`, the docs, the

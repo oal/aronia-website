@@ -1,47 +1,142 @@
-@* The docs' front page: the introduction, then the groups of links an editor picked, each guide with its summary. *@
+@* The docs' front page: the introduction, then the topics an editor picked, one open at a time, each with its guides and
+   their summaries. It has no docs navigation beside it: the topics are the navigation here. On a narrow screen they are an
+   accordion. Without JavaScript every topic is open, and in preview too: there a click edits the group, so it can't also
+   open a topic. *@
+@using Aronia.Content
 @inherits PageTemplate<DocsIndex>
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
-<DocsShell Tree="_tree" Current="Page!.Page.Id">
+<div class="docs-index">
     <h1 @attributes="Edit(d => d.Heading)">@Entry.Heading</h1>
     @if (Entry.Intro is not null)
     {
         <p class="lede" @attributes="Edit(d => d.Intro)">@Entry.Intro</p>
     }
-    <div class="doc-groups" @attributes="Edit(d => d.Groups)">
-        @foreach (var group in Entry.Groups)
-        {
-            <section class="doc-group">
-                <h2>@group.Title</h2>
-                @if (group.Text is not null)
-                {
-                    <p class="doc-group-text">@group.Text</p>
-                }
-                <ul class="doc-list">
-                    @foreach (var link in group.Links.Where(link => link.Url is not null))
+    @if (_topics.Count > 0)
+    {
+        <div class="topics @(Request.Preview is null ? "topics-one" : null)" @attributes="Edit(d => d.Groups)">
+            @foreach (var (index, topic) in _topics.Index())
+            {
+                @* The heading holds the button; with room beside the list, the open topic's title is also drawn large above its
+                   guides, for the eye only. *@
+                <h2 id="@topic.Id" style="--row: @(index + 1)"><button type="button" aria-expanded="true" aria-controls="guides-@topic.Id">@topic.Title</button></h2>
+                <section class="topic" id="guides-@topic.Id" aria-labelledby="@topic.Id" data-on="@(index == 0)">
+                    @if (topic.Course is { } course)
                     {
-                        <li>
-                            <a href="@(UrlOf(link) ?? "#")">@link.Title</a>
-                            @if (_summaries.GetValueOrDefault(link.Id) is { Length: > 0 } summary)
-                            {
-                                <p>@summary</p>
-                            }
-                        </li>
+                        <div class="topic-course">
+                            <div>
+                                <p class="topic-title" aria-hidden="true">@topic.Title</p>
+                                @if (topic.Text is not null)
+                                {
+                                    <p class="topic-text">@topic.Text</p>
+                                }
+                                <a class="pill" href="@course.Url">Start the tutorial</a>
+                            </div>
+                            <ol>
+                                @foreach (var part in topic.Guides)
+                                {
+                                    <li><a href="@part.Url">@part.Title</a>@if (part.Summary is { Length: > 0 }) {<p>@part.Summary</p>}</li>
+                                }
+                            </ol>
+                        </div>
                     }
-                </ul>
-            </section>
+                    else
+                    {
+                        <p class="topic-title" aria-hidden="true">@topic.Title</p>
+                        @if (topic.Text is not null)
+                        {
+                            <p class="topic-text">@topic.Text</p>
+                        }
+                        <ul>
+                            @foreach (var guide in topic.Guides)
+                            {
+                                <li><a href="@guide.Url">@guide.Title</a>@if (guide.Summary is { Length: > 0 }) {<p>@guide.Summary</p>}</li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+        </div>
+        @if (Request.Preview is null)
+        {
+            @((MarkupString)TopicsScript)
         }
-    </div>
-</DocsShell>
+    }
+    @if (_kinds.Count > 0)
+    {
+        <nav class="docs-kinds" aria-label="All pages by kind">
+            <span>Or see all pages:</span>
+            @foreach (var kind in _kinds)
+            {
+                <a href="@kind.Url">@kind.Title</a>
+            }
+        </nav>
+    }
+</div>
 
 @code {
-    private DocsNode? _tree;
-    private Dictionary<Guid, string?> _summaries = [];
+    private sealed record Guide(string? Title, string Url, string? Summary);
+
+    /// <summary>A topic; with a <paramref name="Course"/>, its guides are that page's parts, to read in order.</summary>
+    private sealed record Topic(string Id, string Title, string? Text, Guide? Course, IReadOnlyList<Guide> Guides);
+
+    private List<Topic> _topics = [];
+
+    /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
+    private IReadOnlyList<DocsNode> _kinds = [];
 
     protected override async Task OnInitializedAsync()
     {
-        _tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
-        // The groups' links are references (title and URL); the summaries come from the docs tree, which has every guide.
-        _summaries = _tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);
+        // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
+        var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
+        _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
+        var nodes = tree.ReadingOrder().ToDictionary(node => node.Id);
+        foreach (var group in Entry.Groups)
+        {
+            var links = group.Links.Where(link => link.Url is not null).ToList();
+            var guides = links.Select(link => new Guide(link.Title, UrlOf(link) ?? "#", nodes.GetValueOrDefault(link.Id)?.Summary)).ToList();
+            // The first topic is a course when it is a page followed by parts of that page, as the tutorial is.
+            var course = _topics.Count == 0 && links.Count > 1 && nodes.GetValueOrDefault(links[0].Id) is { } first
+                && links.Skip(1).All(link => first.Children.Any(part => part.Id == link.Id));
+            var id = DocsReading.Slugify(Stega.Clean(group.Title));
+            _topics.Add(new Topic(_topics.Any(topic => topic.Id == id) ? $"{id}-{_topics.Count + 1}" : id, group.Title, group.Text,
+                course ? guides[0] : null, course ? guides[1..] : guides));
+        }
     }
+
+    /// <summary>
+    /// Opens the topic that is pressed, and the one the address names (/docs#agents), before the page paints. The browser
+    /// scrolls to it: in the accordion to its heading, beside the list to the top (scroll-margin-top in docs.css).
+    /// </summary>
+    private const string TopicsScript = """
+        <script>
+          (function () {
+            var buttons = Array.from(document.querySelectorAll('.topics button'));
+            function open(button) {
+              buttons.forEach(function (other) {
+                other.setAttribute('aria-expanded', String(other === button));
+                document.getElementById(other.getAttribute('aria-controls')).toggleAttribute('data-on', other === button);
+              });
+            }
+            function named() {
+              return buttons.find(function (button) { return '#' + button.parentElement.id === location.hash; });
+            }
+            buttons.forEach(function (button) {
+              button.addEventListener('click', function () {
+                // In the accordion, the topic closing above moves the button: keep it under the finger.
+                var top = button.getBoundingClientRect().top;
+                open(button);
+                scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
+                // In the address, so Back from a guide returns to its topic, and a topic can be linked to.
+                history.replaceState(history.state, '', '#' + button.parentElement.id);
+              });
+            });
+            addEventListener('hashchange', function () {
+              var button = named() || (location.hash ? null : buttons[0]);
+              if (button) open(button);
+            });
+            open(named() || buttons[0]);
+          })();
+        </script>
+        """;
 }
