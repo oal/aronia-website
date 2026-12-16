@@ -174,7 +174,7 @@ public sealed partial record Variant : IDocEmbed
 }
 
 /// <summary>
-/// A screenshot of the admin with numbered pins, which turns into the live admin demo at the same place when clicked. The
+/// A screenshot of the admin with numbered pins, which expands over the page when clicked. The
 /// screenshots and their pins come from the Aronia.Admin.Demo package (admin-demo/shots/shots.json), captured from the
 /// admin at Aronia's version, so they never go stale here. The text is a numbered list: item n says what pin n shows.
 /// </summary>

@@ -4,49 +4,83 @@
   const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: 'aronia-berry' });
   if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
 
-  // The docs' admin screenshots (Components/Docs/AdminShotView.razor): "Try it live" opens the admin demo at the same
-  // place in a dialog over the page, as large as the screen allows (the whole screen on a phone), at its real size rather
-  // than scaled down, so the admin lays itself out for it. Each opening starts the demo afresh; closing it (the button,
-  // Esc or a click outside) unloads it.
-  const shots = document.querySelectorAll('.admin-shot[data-scene]');
+  // The docs' admin screenshots (Components/Docs/AdminShotView.razor): the pointer on a pin, its area or its line in the
+  // list lights all three up and dims the rest of the picture. "Expand", or a click on the picture, opens it larger in a
+  // dialog with the list beside it, where a click (or the arrow keys) keeps a pin lit. The button, Esc and a click outside
+  // close it. In the admin's preview a click on the picture edits, so there only the button expands it.
+  const shots = document.querySelectorAll('.admin-shot');
   if (shots.length) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'admin-demo-dialog';
-    dialog.innerHTML = '<div class="admin-shot-window"><div class="admin-shot-bar"><span class="admin-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      '<span class="admin-shot-url" aria-hidden="true">example.com/admin</span><button type="button" class="admin-demo-close" aria-label="Close the demo">×</button></div>' +
-      '<div class="admin-demo-frame"></div></div>';
-    document.body.append(dialog);
-    const holder = dialog.querySelector('.admin-demo-frame');
-    dialog.querySelector('.admin-demo-close').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => holder.replaceChildren());
-    const open = (figure, href) => {
-      const iframe = document.createElement('iframe');
-      const what = figure.querySelector('img').alt || figure.dataset.scene;
-      iframe.title = 'Aronia admin, demonstration: ' + what;
-      iframe.referrerPolicy = 'no-referrer';
-      iframe.src = href;
-      // Esc in the demo is the demo's (its dialogs and menus close on it and say so); one it leaves alone closes this.
-      // The demo is on this site's origin, so its keys can be heard.
-      iframe.addEventListener('load', () => {
-        try {
-          iframe.contentWindow.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) dialog.close(); });
-        } catch { /* another origin: the close button and a click outside still work */ }
-      });
-      dialog.setAttribute('aria-label', 'Aronia admin demo: ' + what);
-      holder.replaceChildren(iframe);
-      dialog.showModal();
-      iframe.focus();
+    const light = (root, pin) => {
+      root.querySelector('.admin-shot-stage').classList.toggle('lit', pin !== null);
+      root.querySelectorAll('[data-pin]').forEach((el) => el.classList.toggle('on', el.dataset.pin === pin));
     };
+    const pinAt = (e) => e.target.closest('[data-pin]')?.dataset.pin ?? null;
+    // What's lit while the pointer is on nothing: none on the page, the one kept in the dialog.
+    const follow = (root, kept) => {
+      root.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') light(root, pinAt(e) ?? kept()); });
+      root.addEventListener('pointerleave', () => light(root, kept()));
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-shot-dialog';
+    dialog.innerHTML = '<div class="admin-shot-window"><div class="admin-shot-bar"><span class="admin-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="admin-shot-url" aria-hidden="true">example.com/admin</span><button type="button" class="admin-shot-button">Close</button></div>' +
+      '<div class="admin-shot-body"><div class="admin-shot-scroll"></div><div class="admin-shot-side prose"></div></div></div>';
+    document.body.append(dialog);
+    const body = dialog.querySelector('.admin-shot-body'), scroll = dialog.querySelector('.admin-shot-scroll'), side = dialog.querySelector('.admin-shot-side');
+    let kept = null;
+    const keep = (pin) => {
+      kept = pin;
+      light(body, pin);
+      // On a phone the picture is wider than the screen: bring the pin's area into it.
+      const area = pin && scroll.querySelector(`.admin-shot-areas [data-pin="${pin}"]`);
+      if (area && scroll.scrollWidth > scroll.clientWidth) {
+        const left = area.offsetLeft + Math.min(area.offsetWidth, scroll.clientWidth) / 2 - scroll.clientWidth / 2;
+        scroll.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    };
+    follow(body, () => kept);
+    body.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      const pin = pinAt(e);
+      keep(pin === kept ? null : pin);
+    });
+    dialog.querySelector('.admin-shot-button').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      const pins = [...scroll.querySelectorAll('.admin-shot-pin')].map((el) => el.dataset.pin);
+      if (!step || !pins.length) return;
+      e.preventDefault();
+      const at = pins.indexOf(kept);
+      keep(pins[at < 0 ? (step > 0 ? 0 : pins.length - 1) : (at + step + pins.length) % pins.length]);
+    });
+
     shots.forEach((figure) => {
-      const stage = figure.querySelector('.admin-shot-stage'), link = figure.querySelector('.admin-shot-live');
-      const play = document.createElement('button');
-      play.type = 'button'; play.className = 'admin-shot-play'; play.textContent = 'Try it live';
-      // A Ctrl-, Cmd-, Shift- or middle-click on the link still opens a tab, as a link's would.
-      const go = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return; e.preventDefault(); open(figure, link.getAttribute('href')); };
-      play.addEventListener('click', go);
-      link.addEventListener('click', go);
-      stage.append(play);
+      const stage = figure.querySelector('.admin-shot-stage'), list = figure.querySelector('.admin-shot-list');
+      // Item n of the list is pin n's; an item whose pin the package doesn't have lights nothing.
+      list?.querySelectorAll(':scope > ol > li').forEach((li, i) => { if (stage.querySelector(`[data-pin="${i + 1}"]`)) li.dataset.pin = i + 1; });
+      const open = (pin) => {
+        light(figure, null);
+        scroll.replaceChildren(stage.cloneNode(true));
+        side.replaceChildren(...(list ? [list.cloneNode(true)] : []));
+        dialog.setAttribute('aria-label', stage.querySelector('img').alt || 'Screenshot of the admin');
+        dialog.showModal();
+        scroll.scrollLeft = 0;
+        keep(pin);
+      };
+      const expand = document.createElement('button');
+      expand.type = 'button'; expand.className = 'admin-shot-button';
+      expand.innerHTML = '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1 8.5 5.5M5.5 13H1V8.5M1 13l4.5-4.5"/></svg>Expand';
+      expand.setAttribute('aria-label', 'Expand the screenshot');
+      expand.addEventListener('click', () => open(null));
+      figure.querySelector('.admin-shot-bar').append(expand);
+      follow(figure, () => null);
+      if (!figure.hasAttribute('data-preview')) {
+        stage.classList.add('expands');
+        // A number opens with its area lit; anywhere else on the picture just opens it.
+        stage.addEventListener('click', (e) => open(e.target.closest('.admin-shot-pin')?.dataset.pin ?? null));
+      }
     });
   }
 

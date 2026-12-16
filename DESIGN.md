@@ -12,6 +12,7 @@ colors:
   peri: "#c3c9f2"
   wine: "#8a1a4e"
   wine-hi: "#e0679f"
+  pin: "#c92c74"
   paper: "#f7f7fc"
   paper-ink: "#1b1838"
   code-bg: "#120f29"
@@ -185,6 +186,7 @@ A near-black violet ground, three steps of cool lilac-white ink, one periwinkle 
 ### Secondary
 - **Berry Wine** (`wine`): the `::selection` background under white text (8.98:1) and the text of the "In review" state on the changeset card. Never a surface or a large fill.
 - **Wine Light** (`wine-hi`): the left rule of a warning callout in the docs. 6.15:1 on `night`.
+- **Pin Wine** (`pin`): the numbered pins on the docs' admin screenshots and the ring round their areas. White on it is 5.13:1; it is 4.61:1 on the admin's light ground and 3.81:1 on `night`.
 
 ### Neutral
 - **Midnight** (`night`): the page ground and the pill's text colour.
@@ -313,7 +315,7 @@ Three columns: a 700 16px `peri` `h3` over a `rule` line, then rows separated by
 Two columns: the heading, an `ink-2` paragraph (max 32em), the big pill pair and a 15px `ink-3` status line, beside the command block (`night-2`, inset edge, 12px radius, 24px 28px padding, mono 15px, one command per line, scrolls sideways rather than wrapping, a `peri` `$` that is not selectable).
 
 ### Docs
-Three columns (240px nav, a 46rem text column, 200px contents), collapsing to a disclosure at 860px. Nav links carry a 1px `line` left rule that turns `peri` on the current page. Prose is `ink-2` with `ink` headings and links underlined in `peri`; code blocks are 12px, inset edge, mono 14.5px in the code scheme; callouts have a 2px `rule` left border (`wine-hi` for warnings). Admin screenshots (`adminShot`, pictures from the `Aronia.Admin.Demo` package) sit in a browser window a step lighter than `night` (`#2a2650`, a 34px bar with three dots and an `example.com/admin` address, a 6px edge, 14px radius), so the admin's dark sidebar doesn't run into the page; the picture inside rounds to 8px. "Try it live" opens the demo in the same window as a dialog over a dimmed page, up to 1440 × 900 (the whole screen on a phone), with the admin at its real size; their pins are 24px `wine-hi` discs with `night` numerals (6.15:1), ringed in white on the picture, and the list under them is numbered with the same discs; their "Try it live" pill is `night` with `ink` text. The pins are wine rather than `peri` because they must stand out both on the admin's light lavender and on the site's night violet, where periwinkle and night discs disappeared. Lists, tables and the changelog are hairline rows.
+Three columns (240px nav, a 46rem text column, 200px contents), collapsing to a disclosure at 860px. Nav links carry a 1px `line` left rule that turns `peri` on the current page. Prose is `ink-2` with `ink` headings and links underlined in `peri`; code blocks are 12px, inset edge, mono 14.5px in the code scheme; callouts have a 2px `rule` left border (`wine-hi` for warnings). Admin screenshots (`adminShot`, pictures from the `Aronia.Admin.Demo` package) sit in a browser window a step lighter than `night` (`#2a2650`, a 34px bar with three dots and an `example.com/admin` address, a 6px edge, 14px radius), so the admin's dark sidebar doesn't run into the page; the picture inside rounds to 8px. Their pins are 24px `pin` discs with white numerals (5.13:1), ringed in white on the picture, and the list under them is numbered with the same discs. Pointing at a pin, its area or its line lights up all three: the area gets a 2px `pin` ring and the rest of the picture dims under `night` at 66%. "Expand" in the window's bar, or a click on the picture, opens it in the same window as a dialog over a dimmed page, up to 1280px wide, with the list beside it; there a click keeps a pin lit. On a phone the dialog is the whole screen, the picture scrolls sideways, and a tap on a line scrolls to its area. The pins are wine rather than `peri` because they must stand out both on the admin's light lavender and on the site's night violet, where periwinkle and night discs disappeared. Lists, tables and the changelog are hairline rows.
 
 The docs' front page has no navigation column: its topics are the navigation. They are a 240px list (600 at 19px, `ink-2`, `ink` when open, with the nav's left rule turning `peri`) beside the open topic's guides, two columns of hairline rows with summaries. All topics' guides share one grid cell, so opening another never moves the page. The first topic, the tutorial, is its text and a pill beside its numbered parts. At 860px the topics become an accordion, one open at a time. The open topic is in the URL hash. In preview every topic is open, because a click there edits. Below the topics a 15px row links each kind's own page.
 

@@ -30,7 +30,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   Topic guides, How-to guides or Reference; then the guides; then their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
-  are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); "Try it live" opens the demo there in a dialog.
+  are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); pointing at a pin or its line lights up
+  its element, and "Expand" opens the picture in a dialog.
   Releases (`release`) are mounted under the release notes page
   (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, up to three
   highlights (copy beside a code window with a tab per file) and its notes, whose top-level headings (Upgrade, Breaking
