@@ -180,7 +180,7 @@ steps:
           fields:
             title: Running Aronia
             text: Deploy to production, store files, cache at the edge, scale out the site, back up, upgrade, and run lean.
-            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server } ]
+            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: native-aot } ]
 
   - create: docPage
     key: tutorial
@@ -313,6 +313,17 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: native-aot
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: native-aot
+      heading: Publish a native AOT host
+      summary: "Compile a headless host to a native binary that starts faster, uses less memory, and needs no .NET runtime."
+      body: { $markdown: "@docs/how-to/native-aot.md" }
 
   - create: docPage
     key: sso

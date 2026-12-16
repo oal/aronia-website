@@ -260,3 +260,7 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 - `@aronia-cms/react` provides the React components for any React framework.
 
 Wire them as the adapters do: run `handlePreviewRequest` and the revalidation handler first, read through a client bound to the request's preview token and a tag collector, and copy the tags to the response's `Cache-Tag` header. The [JavaScript packages reference](aronia:$js-client) lists every export.
+
+## The host on its own
+
+With the pages rendered elsewhere, the host serves only the APIs, the admin, and sign-in. That makes it possible to compile it to a native binary, which a host with a Razor site can't be: see [Publish a native AOT host](aronia:$native-aot).

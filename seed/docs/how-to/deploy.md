@@ -1,6 +1,6 @@
 An Aronia deployment needs two things in production: PostgreSQL 18 and somewhere to store blobs (S3-compatible storage, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is required.
 
-This guide covers the configuration every production deployment needs. If you are deploying to a memory-constrained VPS or container, follow up with [Run Aronia on a small server](aronia:$small-server). To move to a new version later, see [Upgrade Aronia](aronia:$upgrading).
+This guide covers the configuration every production deployment needs. If you are deploying to a memory-constrained VPS or container, follow up with [Run Aronia on a small server](aronia:$small-server). A headless host can also be [published with native AOT](aronia:$native-aot), for a faster start and a smaller image. To move to a new version later, see [Upgrade Aronia](aronia:$upgrading).
 
 ## 1. Set the environment and public issuer
 
