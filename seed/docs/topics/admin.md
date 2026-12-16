@@ -1,6 +1,6 @@
 Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It is a first-party surface—never a second system with its own rules: every click calls the same [Authoring API](aronia:$apis) operations as the [CLI](aronia:$cli) and [MCP](aronia:$agents), enforcing identical permissions, validation, and approval checks.
 
-The pictures in these pages come from the admin itself, running on demonstration content, and are captured again with every Aronia release. Click one to try that part of the admin live.
+The pictures in these pages come from the admin itself, running on demonstration content, and are captured again with every Aronia release. Point at a number to see what it refers to, or expand a picture for a closer look.
 
 ## Finding your way around
 

@@ -1,41 +1,46 @@
 @* A screenshot of the admin in a guide (AdminShot), in a browser window: the picture from the Aronia.Admin.Demo package with its pins
-   numbered at their elements' top left corners, the text under it saying what each is, and a link that opens the live
-   demo at the same place. With JavaScript, site.js opens it in a dialog over the page instead.
-   Without the package's screenshots, only the text and the link. *@
+   numbered at their elements' top left corners, and the text under it saying what each is. site.js lights a pin's element up when the
+   pointer is on it, its number or its line, and expands the picture over the page.
+   Without the package's screenshots, only the text. *@
 @inherits ComponentView<AdminShot>
 @inject AdminShots Shots
 @inject ILogger<AdminShotView> Logger
 
 @if (_shot is { } shot)
 {
-    <figure class="admin-shot" data-scene="@shot.Scene">
+    <figure class="admin-shot" data-preview="@(Request.Preview is not null)">
         <div class="admin-shot-window">
-            <div class="admin-shot-bar" aria-hidden="true"><span class="admin-shot-dots"><i></i><i></i><i></i></span><span class="admin-shot-url">example.com/admin</span></div>
+            <div class="admin-shot-bar"><span class="admin-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="admin-shot-url" aria-hidden="true">example.com/admin</span></div>
             <div class="admin-shot-stage">
                 <img src="@Assets[AdminShots.Root + shot.Src]" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
-                @foreach (var (pin, number) in _pins)
+                <div class="admin-shot-areas" aria-hidden="true">
+                    @* The largest first, so a small one inside it is on top for the pointer. *@
+                    @foreach (var pin in _pins.OrderByDescending(p => p.Width * p.Height))
+                    {
+                        <span data-pin="@pin.Number" style="@pin.Area"></span>
+                    }
+                </div>
+                @foreach (var pin in _pins)
                 {
-                    <span class="admin-shot-pin" style="@Place(pin)" aria-hidden="true">@number</span>
+                    <span class="admin-shot-pin" data-pin="@pin.Number" style="@pin.Corner" aria-hidden="true">@pin.Number</span>
                 }
             </div>
         </div>
         <figcaption>
             <RichTextView Value="Value.Text" Class="admin-shot-list" />
-            <a class="admin-shot-live" href="@AdminShots.SceneUrl(shot.Scene)" target="_blank" rel="noopener">Try it in the live demo</a>
         </figcaption>
     </figure>
 }
 else
 {
-    <div class="admin-shot admin-shot-text">
+    <div class="admin-shot-text">
         <RichTextView Value="Value.Text" />
-        <a class="admin-shot-live" href="@AdminShots.SceneUrl(Value.Shot)" target="_blank" rel="noopener">See it in the live demo</a>
     </div>
 }
 
 @code {
     private AdminShotInfo? _shot;
-    private IReadOnlyList<(AdminShotPin Pin, int Number)> _pins = [];
+    private IReadOnlyList<PlacedPin> _pins = [];
 
     protected override void OnParametersSet()
     {
@@ -47,12 +52,12 @@ else
         // Numbered in the order the text names them; a name the package doesn't have keeps its number, so the list
         // under the picture still matches the pins it does have.
         var names = (Value.Pins ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var pins = new List<(AdminShotPin, int)>();
+        var pins = new List<PlacedPin>();
         for (var i = 0; i < names.Length; i++)
         {
             if (_shot.Pins.TryGetValue(names[i], out var pin))
             {
-                pins.Add((pin, i + 1));
+                pins.Add(PlacedPin.Place(pin, i + 1));
             }
             else
             {
@@ -62,6 +67,21 @@ else
         _pins = pins;
     }
 
-    private static string Place(AdminShotPin pin) =>
-        FormattableString.Invariant($"left: {pin.X * 100:0.##}%; top: {pin.Y * 100:0.##}%");
+    /// <summary>A pin on the picture: its element's box with a little air around it, kept inside the picture, as fractions of it.</summary>
+    private sealed record PlacedPin(int Number, double Left, double Top, double Width, double Height)
+    {
+        private const double AirX = .005, AirY = .008, Edge = .003;
+
+        public static PlacedPin Place(AdminShotPin pin, int number)
+        {
+            double left = Math.Max(Edge, pin.X - AirX), top = Math.Max(Edge, pin.Y - AirY);
+            double right = Math.Min(1 - Edge, pin.X + pin.Width + AirX), bottom = Math.Min(1 - Edge, pin.Y + pin.Height + AirY);
+            return new(number, left, top, right - left, bottom - top);
+        }
+
+        public string Area => FormattableString.Invariant($"left: {Left * 100:0.##}%; top: {Top * 100:0.##}%; width: {Width * 100:0.##}%; height: {Height * 100:0.##}%");
+
+        // Its disc sits on the corner, but never so far out that the window's edge would cover it.
+        public string Corner => FormattableString.Invariant($"left: {Math.Max(Left, .016) * 100:0.##}%; top: {Math.Max(Top, .012) * 100:0.##}%");
+    }
 }
