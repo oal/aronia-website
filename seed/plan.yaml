@@ -134,7 +134,7 @@ steps:
     fields:
       slug: docs
       heading: Documentation
-      intro: "Aronia is an agent-first CMS for .NET and PostgreSQL, supporting both in-process Razor sites and headless front ends. Start with the tutorial to build a site end to end, read topic guides to understand the design, and use the reference to look up commands and endpoints."
+      intro: "Aronia is an agent-first CMS for .NET and PostgreSQL, supporting both in-process Razor sites and headless front ends."
       groups:
         - key: first-steps
           fields:

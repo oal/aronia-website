@@ -25,7 +25,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `aronia.schema.json` and `aronia.graphql`: commit them with a model change.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
   Aspire, if you prefer `aspire run`.
-- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds groups of links picked by hand;
+- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds topics
+  (groups of links picked by hand), shown one at a time;
   `docPage`s nest under it (first level: the kind of page, Tutorial, Topic guides or Reference; then the guides; then
   their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
