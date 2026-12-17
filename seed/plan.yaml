@@ -20,7 +20,7 @@ steps:
           fields:
             headline: Content management built for people and agents
             text: Aronia is an open-source CMS for .NET, on PostgreSQL or SQLite. Render pages in Razor or go headless with any front end, while AI agents model content, build pages, write, and translate under your team's rules. You decide what goes live.
-            primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+            primaryAction: { label: Get started, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: Explore by role, target: { kind: internal, ref: { $key: home }, anchor: product } }
             note: Works with Claude Code, Codex, Cursor, Gemini CLI, and any MCP client.
             demo: agentRequest
@@ -116,11 +116,11 @@ steps:
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
               - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.9" } }
-              - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
+              - { key: new, fields: { text: "dotnet new aronia -n MySite" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
             status: Preview release. Open source under MPL-2.0.
-            primaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
+            primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
 
   # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
@@ -1989,7 +1989,7 @@ steps:
     site: main
     locale: en
     fields:
-      headerAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+      headerAction: { label: Get started, target: { kind: internal, ref: { $key: tutorial } } }
       footerNote:
         $markdown: Open source under MPL-2.0. Starter code under MIT-0.
       changelog: { $key: changelog }
