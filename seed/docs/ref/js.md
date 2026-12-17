@@ -345,7 +345,7 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 ### Editable attributes
 
-Structural elements (an image, a list) carry no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field by its key (`sections[k:7Hq2].headline`), or a shared component's field on its own entry. The React and Astro adapters bind these to the request's preview session.
+Structural elements (an image, a list) carry no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared. The React and Astro adapters bind these to the request's preview session.
 
 ### Preview routes
 
