@@ -3,14 +3,14 @@ An Aronia host whose front end runs elsewhere (Astro, TanStack Start, or anythin
 It is optional: an ordinary publish is the default, and the better choice when none of that matters to you. The native build is slower, needs a C toolchain, and asks more of the code you add.
 
 :::callout{tone=note title="Version"}
-Native AOT needs a version of Aronia after 0.1.0-preview.8.
+Native AOT needs Aronia 0.1.0-preview.9 or later.
 :::
 
 ## Check that your host can use it
 
 | | |
 |---|---|
-| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
+| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
 | Doesn't work | A site rendered in the host with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core), `Aronia.EntityFrameworkCore`. Both depend on reflection |
 
 Your own code and the other packages you reference have to work under native AOT too:

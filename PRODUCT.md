@@ -50,7 +50,7 @@ OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changese
 
 ## Capabilities and Constraints
 
-- Stack: ASP.NET Core (.NET 10) + Postgres 18, or (after preview.8, for small sites in one process) a SQLite file; in-process Razor (`Aronia.Razor`) or headless with any JS framework; GraphQL read-only and REST Query API.
+- Stack: ASP.NET Core (.NET 10) + Postgres 18, or (for small sites in one process) a SQLite file; in-process Razor (`Aronia.Razor`) or headless with any JS framework; GraphQL read-only and REST Query API.
 - Licence: MPL-2.0 (template content MIT-0). Repository: github.com/oal/aronia.
 - Packages: npm `@aronia-cms/*` and `aronia-cms`, NuGet `Aronia.*` (names decided; publication status: preview).
 - Localisation (e.g. en + nb), approvals, passkeys, OIDC providers, webhooks, S3/Azure blobs, vector search.

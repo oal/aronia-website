@@ -17,19 +17,19 @@ A project made with `dotnet new aronia` names the version in three places. Chang
 **The NuGet packages.** In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.8</AroniaVersion>
+<AroniaVersion>0.1.0-preview.9</AroniaVersion>
 ```
 
 **The CLI.** It's a local tool, pinned in `.config/dotnet-tools.json`. Update it there with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.8
+dotnet tool update --local aronia.cli --version 0.1.0-preview.9
 ```
 
 **The npm packages**, if you have a JavaScript front end. Install every `@aronia-cms/*` package your `package.json` lists at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.8 @aronia-cms/preview@0.1.0-preview.8 @aronia-cms/react@0.1.0-preview.8 @aronia-cms/richtext@0.1.0-preview.8 @aronia-cms/tanstack-start@0.1.0-preview.8
+npm install --save-exact @aronia-cms/client@0.1.0-preview.9 @aronia-cms/preview@0.1.0-preview.9 @aronia-cms/react@0.1.0-preview.9 @aronia-cms/richtext@0.1.0-preview.9 @aronia-cms/tanstack-start@0.1.0-preview.9
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
@@ -48,7 +48,7 @@ The template restores NuGet packages with lock files, and in CI (`ContinuousInte
 1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if it did.
 2. **Fix what the build reports.** Breaking changes to the C# API, and new analyzer rules, show up here. The release notes' breaking changes say what to change.
 3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` (and, if you use GraphQL, the introspection and trusted documents) for the new version. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
-4. **Refresh the agent skill**, if you installed one. The skill is written from the host's operation catalog, which can change between versions. Reinstall it the way you installed it, with `dotnet aronia skill install` or `dotnet aronia skill install --repo`. An installed copy with local edits is kept unless you pass `--force`.
+4. **Refresh the agent skill**, if you installed one. The skill is written from the host's operation catalog, which can change between versions. Reinstall it the way you installed it: `dotnet aronia skill install` for the project's, or with `--user` for the one in your home folder. An installed copy with local edits is kept unless you pass `--force`.
 5. **Run your tests.** `dotnet test` runs against the new packages and a real PostgreSQL 18, as production will.
 
 Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks that the manifest, `aronia.gen.ts`, and the skill are current, and warns when the CLI's and the host's major and minor versions differ, with the fix for each finding.
@@ -78,4 +78,6 @@ Finally, run `dotnet aronia doctor --env production` from your workstation.
 
 Because migrations are forward-only, the backup is the way back: restore the database and blob store you backed up in step 2, then deploy the previous build against them. Content written on the new version since the backup is lost, so decide quickly.
 
-An older build doesn't refuse a database that has migrations it doesn't know: it checks only that its own are applied. Nothing tests older code against newer tables, though, so don't rely on that.
+A host refuses to start on a database that a newer version has migrated, and names the migrations it doesn't know. If you know that those leave alone what the older version uses (they only add a table, say), set `Aronia:Storage:AllowNewerDatabase` to `true` to start it anyway. Nothing tests older code against newer tables, so remove the setting once the newer version runs again; until then `dotnet aronia doctor` warns. Versions before 0.1.0-preview.9 don't check, and start without a word.
+
+In a rolling deploy, replicas of the older version that are already running go on until they are replaced. One that restarts in the middle of the deploy is refused.

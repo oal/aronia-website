@@ -25,9 +25,15 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 | `Schema` | `"aronia"` | The PostgreSQL schema Aronia's tables live in, so the host app can keep its own tables beside them. |
 | `MaxConnections` | The connection string's `Maximum Pool Size` if it sets one, else `65` | Pooled connections this process opens in total, split between Query API reads (most) and operations (about a quarter, at least 2). The default leaves room under PostgreSQL's default `max_connections` of 100. |
 
+### Storage (`Aronia:Storage`)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:Storage:AllowNewerDatabase` | `false` | Starts the host on a database that a newer version of Aronia has migrated, with a warning each time, instead of refusing to. See [Upgrade Aronia](aronia:$upgrading). |
+
 ### SQLite storage options (`Aronia:Storage:Sqlite`)
 
-For a host that calls `UseSqlite(path)` ([Keep a small site in SQLite](aronia:$sqlite)), in a version after 0.1.0-preview.8. What you set in code, with `UseSqlite(path, options => …)`, wins over configuration:
+For a host that calls `UseSqlite(path)` ([Keep a small site in SQLite](aronia:$sqlite)). What you set in code, with `UseSqlite(path, options => …)`, wins over configuration:
 
 | Key | Default | Purpose |
 |---|---|---|

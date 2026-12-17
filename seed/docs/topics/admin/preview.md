@@ -1,4 +1,4 @@
-The **full-screen preview** shows your site at the size of the window, with only a small bar from the admin. Use it to read a page the way a visitor sees it, to walk through the site with a changeset applied, and to correct text on the page itself.
+The **full-screen preview** shows your site at the size of the window, with only a small bar from the admin. Use it to read a page the way a visitor sees it, to walk through the site with a changeset applied, and to edit on the page itself.
 
 ## Open it
 
@@ -24,7 +24,16 @@ Fold the bar to a small handle when it is in the way. Follow links on the site a
 
 ## Edit on the page
 
-Click into a heading or another plain text field and type, as in the preview beside the editor. Your change is saved as a draft, in the changeset or shared draft the bar shows, and the bar names the field you are editing. Rich text, images, and lists are edited in the form: click one, then **Edit** in the bar.
+Click into a heading or another plain text field and type, as in the preview beside the editor. Your change is saved as a draft, in the changeset or shared draft the bar shows, and the bar names the field you are editing.
+
+Images, formatted text, links, and lists open over the page, with the same editor as in the form:
+
+- **On a computer**, double-click one, or select it and press Enter. Its field opens beside it. Click another region to switch to that field, or anywhere else on the page to close it.
+- **On a phone**, tap one, then **Edit** in the bar. The field opens in a drawer below the page. Drag the handle up for more room, or swipe down to close it.
+
+In a list, **All of …** shows the whole list instead of the one item. Closing a field keeps your changes; they are in the draft already. **Undo changes** takes back what you changed since you opened it, and leaves what a colleague saved meanwhile. If something you typed isn't finished, such as half a number, you're asked before the field closes.
+
+Content that belongs to another entry, such as a shared block, opens in the editor: click it, then **Edit** in the bar.
 
 While you type, colleagues see that you are editing the page, as they do when you have its form open. If someone else is already editing it, the bar says who, and the page takes no changes until they are done.
 

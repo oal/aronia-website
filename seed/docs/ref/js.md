@@ -74,6 +74,7 @@ Every method takes the query's options and, beside them, the request options: `s
 | `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }` or `{ kind: "redirect", location, status, locale }` | What is published at a path. Redirects are returned, not followed. Nothing there throws an `AroniaError` with code `not_found`. `locale` is required on a site with a host per locale. |
 | `resolveUrl(url, { select })` | The same | Resolves a full URL; the host picks the site by its host names. An unknown host throws `not_found` with reason `host`. |
 | `entries(type, { site, locale, where, sort, limit, cursor, select, count })` | `{ items, next, total? }` | A listing of one type, or of several in one sort and one cursor (`["article", "news"]`). `where` and `sort` take `[Filterable]` and `[Sortable]` fields and the system fields; `sort` takes up to four keys, `-` first for descending. `limit` is 1 to 500 (default 50). `count: "exact"` adds `total`. |
+| `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
 | `entry(id, { site, type, locale, select })` | The entry | `type`, when known, types the result and the selection. |
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
 | `tree({ site, root, depth, locale, select, maxNodes })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren` and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. If the tree changes while it pages, it starts over once. |
@@ -167,7 +168,7 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 
 | Function | What it returns |
 |---|---|
-| `canonicalUrl(page, { baseUrl, site })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. |
+| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own: a query alone (`?after=…`, for an older page of a paged list) goes after the page's path, and a path or a whole URL works too. |
 | `alternateLinks(entry, { baseUrl, site, xDefault })` | The `hreflang` links: the entry's own locale and every locale it has a path in, plus `x-default` when `xDefault` names one. |
 | `sitemap(routes, { baseUrl, site, locale })` | A sitemaps.org XML sitemap with `xhtml:link` alternates. It needs absolute URLs: without an origin it throws a `TypeError`. With a host per locale, `locale` keeps one origin's routes. |
 | `routesByLocale(routes)` | The routes grouped by locale. |
@@ -347,7 +348,7 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 Structural elements (an image, a list) carry no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
 
-`componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
+In versions after 0.1.0-preview.9, `componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
 
 The React and Astro adapters bind these to the request's preview session.
 
@@ -390,9 +391,9 @@ npm install @aronia-cms/react @aronia-cms/client
 
 | Export | What it is |
 |---|---|
-| `ComponentList` | Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey` and `edit`. A type without a view is a type error; `null` leaves it out on purpose. |
-| `ComponentItem` | The same for a field that holds one component (`value`). Renders nothing when it is `null`. |
-| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit` and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
+| `ComponentList` | In versions after 0.1.0-preview.9. Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey` and `edit`. A type without a view is a type error; `null` leaves it out on purpose. |
+| `ComponentItem` | In versions after 0.1.0-preview.9. The same for a field that holds one component (`value`). Renders nothing when it is `null`. |
+| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields` and `node`, and in versions after 0.1.0-preview.9 also `componentKey` and `edit`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field` (after 0.1.0-preview.9), as in `ComponentList`, let the fields of its components be edited on the page. |
 | `Image` | An image from an asset stub (`asset`): a `<picture>` from `pictureOf`, with its props (`sizes`, `preset`, `widths`, `formats`, `alt`, `priority`) and any other `<img>` attribute. |
 | `defineTemplates<Schema>()({ … })` | Declares the template registry, one component per page type; a page type without one is a type error unless the registry has a `fallback`. A template may have `head(entry)` and `jsonLd(entry, context)`. |
 | `PageTemplate` | Renders the template for `page.entry.type` from `templates`. |
@@ -482,16 +483,16 @@ It returns `{ kind: "page", page, preview, site, client }`, or a response to ret
 - `defineTemplates<Schema>()({ article: { component: ArticlePage, head, jsonLd } })` declares the registry. A page type without a template is a type error unless the registry has a `fallback`. With the page's `select` as a second type argument, each template's entry is typed as that select returns it.
 - `templateFor(templates, type)` returns a page type's template.
 - `pageHead(templates, page)` returns the template's title, description and `jsonLd`, without stega marks.
-- `seoHead(page, { title, description, baseUrl, site, xDefault, noIndex, siteName, organization, jsonLd })` returns the head for `SeoHead.astro`: the title, description, canonical URL, `hreflang` alternates and structured data. A page is `noindex` with `noIndex`, when `site` isn't indexable, or when `site` is `null`. `jsonLd: false` writes no structured data.
+- `seoHead(page, { title, description, baseUrl, site, canonical, xDefault, noIndex, siteName, organization, jsonLd })` returns the head for `SeoHead.astro`: the title, description, canonical URL, `hreflang` alternates and structured data. `canonical` replaces the page's own URL, as in `canonicalUrl`. A page is `noindex` with `noIndex`, when `site` isn't indexable, or when `site` is `null`. `jsonLd: false` writes no structured data.
 - `editableFor(preview)` returns `editable(entry, "heading")` and `editable.component(…)` bound to the request.
 
 ### Components
 
 | Component | Props |
 |---|---|
-| `ComponentList.astro` | `items`, `of`, `field`, `components`: as React's `ComponentList`, with Astro components as views. |
-| `ComponentItem.astro` | `value`, `of`, `field`, `components`: the same for a field that holds one component. |
-| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields`, `componentKey`, `edit` and `node`; a type without one is left out, with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
+| `ComponentList.astro` | In versions after 0.1.0-preview.9. `items`, `of`, `field`, `components`: as React's `ComponentList`, with Astro components as views. |
+| `ComponentItem.astro` | In versions after 0.1.0-preview.9. `value`, `of`, `field`, `components`: the same for a field that holds one component. |
+| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields` and `node`, and in versions after 0.1.0-preview.9 also `componentKey` and `edit`; a type without one is left out, after 0.1.0-preview.9 with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` (after 0.1.0-preview.9) as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `data-aronia`. |
 | `PageTemplate.astro` | `templates`, `page`. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |

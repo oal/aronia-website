@@ -2,11 +2,13 @@ Aronia is a library you host inside your own ASP.NET Core app, with Postgres as 
 
 ## Install the template
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered directly by the host, with no Node.js required), or `none`. Every project gets `.mcp.json`, which connects coding agents to the host's MCP server; add `--skill` to also add the agent skill (`.claude/skills/aronia`). This tutorial includes it:
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered directly by the host, with no Node.js required), or `none`. Every project gets `.mcp.json`, which connects coding agents to the host's MCP server; add `--skill` to also add the agent skill (`.claude/skills/aronia`). This tutorial includes it.
+
+The project starts with one page type and two pages. `--starter blog` gives you a finished blog to take apart instead, and `--storage sqlite` keeps the content in [a SQLite file](aronia:$sqlite) instead of Postgres. The tutorial uses neither:
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.8
+dotnet new install Aronia.Templates@0.1.0-preview.9
 dotnet new aronia -n Example --skill
 cd Example
 dotnet tool restore
@@ -15,7 +17,7 @@ dotnet tool restore
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.8
+dotnet new install Aronia.Templates@0.1.0-preview.9
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
@@ -24,7 +26,7 @@ dotnet tool restore
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.8
+dotnet new install Aronia.Templates@0.1.0-preview.9
 dotnet new aronia -n Example --frontend razor --skill
 cd Example
 dotnet tool restore
