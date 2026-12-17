@@ -1,0 +1,59 @@
+@* The front page's opening: the headline over the admin itself, and a list of jobs that each open a part of it. Each job has
+   the package's screenshot of its scene (Docs/AdminShots.cs); wwwroot/scripts/home.js puts the live admin
+   (/admin-demo/?scene=…) over it where there is room to use it. Without scripts every job's text shows, over the first's picture. *@
+@inherits SectionView<AdminTour>
+@inject AdminShots Shots
+
+<section class="tour" aria-labelledby="@HeadingId" data-tour>
+    <div class="tour-head">
+        @if (Index == 0)
+        {
+            <h1 id="@HeadingId" @attributes="Edit(t => t.Headline)">@Value.Headline</h1>
+        }
+        else
+        {
+            <h2 id="@HeadingId" @attributes="Edit(t => t.Headline)">@Value.Headline</h2>
+        }
+        <div class="tour-intro">
+            @if (Value.Text is not null)
+            {
+                <p @attributes="Edit(t => t.Text)">@Value.Text</p>
+            }
+            <SectionActions Primary="Value.PrimaryAction" Secondary="Value.SecondaryAction" PrimaryEdit="Edit(t => t.PrimaryAction)" SecondaryEdit="Edit(t => t.SecondaryAction)" />
+        </div>
+    </div>
+    @if (Value.Jobs.Count > 0)
+    {
+        var first = SceneOf(Value.Jobs[0]);
+        <div class="tour-body">
+            <ul class="tour-jobs" aria-label="Parts of the admin">
+                @for (var i = 0; i < Value.Jobs.Count; i++)
+                {
+                    var job = Value.Jobs[i];
+                    var scene = SceneOf(job);
+                    <li @attributes='EditItem("jobs", i)'>
+                        <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@ShotOf(scene)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
+                        <div class="tour-more" id="@($"{HeadingId}-job-{i}")"><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
+                    </li>
+                }
+            </ul>
+            <div class="tour-stage">
+                <div class="tour-frame" data-frame>
+                    @if (ShotOf(first) is { } src)
+                    {
+                        <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
+                    }
+                </div>
+                <p class="tour-caption" data-caption>@Value.Jobs[0].Text</p>
+                <p class="tour-note">@if (Value.Note is not null) {<span @attributes="Edit(t => t.Note)">@Value.Note</span>}<a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a></p>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>A scene by the name the admin demo and its screenshots have for it.</summary>
+    private static string SceneOf(TourJob job) => job.Scene.ToString().ToLowerInvariant();
+
+    private string? ShotOf(string scene) => Shots.Find(scene) is { } shot ? $"/{AdminShots.Root}{shot.Src}" : null;
+}

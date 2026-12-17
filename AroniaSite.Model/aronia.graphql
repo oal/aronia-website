@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:6caa1bfb0a0285f305c3bbec60541344fcac71a8f683ff2dc0ec056b4f83f62b). The model build writes it; don't edit it by hand.
+# manifest (sha256:3a1b7bdfb0ad1044e0706a5f18f31684b5a1736f9ade8e9901cc94582b705f20). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -229,7 +229,28 @@ type ImagePresets {
 }
 
 "Components of the interface ISection."
-union Section = FeatureGroups | Figures | GetStarted | Hero | RoleSwitcher | Steps
+union Section = AdminTour | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Steps
+
+enum AdminScene {
+  home
+  editor
+  review
+  changesets
+  tree
+  media
+  people
+  webhooks
+  jobs
+  handlers
+}
+
+input AdminSceneFilter {
+  eq: AdminScene
+  ne: AdminScene
+  in: [AdminScene!]
+  nin: [AdminScene!]
+  exists: Boolean
+}
 
 enum CalloutTone {
   note
@@ -358,6 +379,15 @@ type Highlight {
   linkLabel: String
 }
 
+"The plain object OperationRow."
+type OperationRow {
+  "In a list of objects: the item's key."
+  key: String
+  action: String
+  tool: String
+  command: String
+}
+
 "The plain object RoleCopy."
 type RoleCopy {
   "In a list of objects: the item's key."
@@ -385,12 +415,33 @@ type Step {
   text: String
 }
 
+"The plain object TourJob."
+type TourJob {
+  "In a list of objects: the item's key."
+  key: String
+  scene: AdminScene
+  name: String
+  text: String
+  target: Link
+}
+
 "AdminShot: the component type 'adminShot'."
 type AdminShot {
   key: String
   shot: String
   pins: String
   text: RichText
+}
+
+"AdminTour: the component type 'adminTour'."
+type AdminTour {
+  key: String
+  headline: String
+  text: String
+  primaryAction: CallToAction
+  secondaryAction: CallToAction
+  jobs: [TourJob!]!
+  note: String
 }
 
 "Callout: the component type 'callout'."
@@ -649,6 +700,15 @@ type MenuItem {
   items: [MenuItem!]!
 }
 
+"Operations: the component type 'operations'."
+type Operations {
+  key: String
+  heading: String
+  anchor: String
+  text: RichText
+  items: [OperationRow!]!
+}
+
 "Page: the page type 'page'."
 type Page implements Entry {
   id: ID!
@@ -694,6 +754,27 @@ type PageConnection {
   pageInfo: PageInfo!
   "With it selected, the listing counts every match."
   totalCount: Int
+}
+
+"ProjectBuilder: the component type 'projectBuilder'."
+type ProjectBuilder {
+  key: String
+  heading: String
+  anchor: String
+  text: String
+  templateVersion: String
+  status: String
+  primaryAction: CallToAction
+  secondaryAction: CallToAction
+}
+
+"RecordDemo: the component type 'recordDemo'."
+type RecordDemo {
+  key: String
+  heading: String
+  anchor: String
+  text: String
+  action: CallToAction
 }
 
 "Redirect: the entry type 'redirect'."

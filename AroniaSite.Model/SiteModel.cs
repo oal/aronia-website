@@ -262,3 +262,149 @@ public sealed record Command
     [MaxLength(120), Display("Command")]
     public required string Text { get; init; }
 }
+
+/// <summary>The opening of the front page: a headline, a line of text and buttons over the admin itself, driven by a list of jobs.</summary>
+[Component("adminTour"), Display("Admin tour", Description = "The live admin demo, with a list of jobs that each open a part of it.")]
+public sealed partial record AdminTour : ISection
+{
+    [Title, MaxLength(80), Display("Headline")]
+    public required string Headline { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Text")]
+    public string? Text { get; init; }
+
+    [Display("Main button")]
+    public CallToAction? PrimaryAction { get; init; }
+
+    [Display("Second button")]
+    public CallToAction? SecondaryAction { get; init; }
+
+    [MaxItems(8), Display("Jobs", Description = "In order. The first is open when the page loads.")]
+    public IReadOnlyList<TourJob> Jobs { get; init; } = [];
+
+    [MaxLength(120), Display("Note under the demo")]
+    public string? Note { get; init; }
+}
+
+/// <summary>One job in the admin tour: what people do there, and the part of the admin demo that shows it.</summary>
+public sealed record TourJob
+{
+    [Display("Part of the admin")]
+    public required AdminScene Scene { get; init; }
+
+    [MaxLength(40), Display("Name", Description = "What someone does there, such as \"Review a change\".")]
+    public required string Name { get; init; }
+
+    [MaxLength(200), MultiLine, Display("Text")]
+    public required string Text { get; init; }
+
+    [Display("Link to", Description = "Where to read more.")]
+    public Link? Target { get; init; }
+}
+
+/// <summary>The parts of the admin the demo can open at: the scenes of the Aronia.Admin.Demo package (<c>?scene=</c>) with a screenshot.</summary>
+public enum AdminScene
+{
+    [Display("Home")]
+    Home,
+
+    [Display("Entry editor")]
+    Editor,
+
+    [Display("Changeset in review")]
+    Review,
+
+    [Display("Changesets")]
+    Changesets,
+
+    [Display("Page tree")]
+    Tree,
+
+    [Display("Assets")]
+    Media,
+
+    [Display("People")]
+    People,
+
+    [Display("Webhooks")]
+    Webhooks,
+
+    [Display("Jobs")]
+    Jobs,
+
+    [Display("Event handlers")]
+    Handlers,
+}
+
+/// <summary>A content type in C# and what comes from each of its fields: the form, the types, the API and the agent's call. The demo is part of the front end.</summary>
+[Component("recordDemo"), Display("Content type demo")]
+public sealed partial record RecordDemo : ISection
+{
+    [Title, MaxLength(80), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"model\" for #model.")]
+    public string? Anchor { get; init; }
+
+    [MaxLength(400), MultiLine, Display("Text")]
+    public string? Text { get; init; }
+
+    [Display("Link")]
+    public CallToAction? Action { get; init; }
+}
+
+/// <summary>The same operations from the admin, an agent and the terminal, in a table beside a text.</summary>
+[Component("operations"), Display("Operations table")]
+public sealed partial record Operations : ISection
+{
+    [Title, MaxLength(80), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"agents\" for #agents.")]
+    public string? Anchor { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic), Display("Text")]
+    public RichText Text { get; init; } = RichText.Empty;
+
+    [MaxItems(10), Display("Operations")]
+    public IReadOnlyList<OperationRow> Items { get; init; } = [];
+}
+
+/// <summary>One operation, as each surface names it.</summary>
+public sealed record OperationRow
+{
+    [MaxLength(40), Display("In the admin", Description = "What a person does, such as \"Edit a field\".")]
+    public required string Action { get; init; }
+
+    [MaxLength(40), Display("MCP tool", Description = "Such as \"update_entry\".")]
+    public required string Tool { get; init; }
+
+    [MaxLength(40), Display("CLI command", Description = "Such as \"aronia set\".")]
+    public required string Command { get; init; }
+}
+
+/// <summary>A project's options and the commands that create it. The options are the template's, so they are part of the front end.</summary>
+[Component("projectBuilder"), Display("Project builder")]
+public sealed partial record ProjectBuilder : ISection
+{
+    [Title, MaxLength(80), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"start\" for #start.")]
+    public string? Anchor { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Text")]
+    public string? Text { get; init; }
+
+    [MaxLength(40), Display("Template version", Description = "The version of Aronia.Templates to install, such as \"0.1.0-preview.9\".")]
+    public required string TemplateVersion { get; init; }
+
+    [MaxLength(160), Display("Status", Description = "A line at the end, such as the release's status and licence.")]
+    public string? Status { get; init; }
+
+    [Display("Main button")]
+    public CallToAction? PrimaryAction { get; init; }
+
+    [Display("Second button")]
+    public CallToAction? SecondaryAction { get; init; }
+}

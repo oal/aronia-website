@@ -1,0 +1,128 @@
+@* A project's options, the commands that create it, and how its front end renders a post. The options are those of
+   `dotnet new aronia`; wwwroot/scripts/home.js writes the command as they change. Without scripts the form is hidden and the
+   commands are the first choices'. The code for the chosen front end is picked in CSS (:has). *@
+@inherits SectionView<ProjectBuilder>
+@inject CodeHighlighter Highlighter
+
+<section class="builder" id="@Value.Anchor" aria-labelledby="@HeadingId" data-builder>
+    <div class="builder-copy">
+        <h2 id="@HeadingId" @attributes="Edit(b => b.Heading)">@Value.Heading</h2>
+        @if (Value.Text is not null)
+        {
+            <p @attributes="Edit(b => b.Text)">@Value.Text</p>
+        }
+    </div>
+    <form class="builder-form" autocomplete="off">
+        <div class="builder-name">
+            <label for="@NameId">Project name</label>
+            <input id="@NameId" name="name" type="text" value="@DefaultName" maxlength="40" spellcheck="false" autocapitalize="off" aria-describedby="@NameId-hint" />
+            <p id="@NameId-hint" role="status" data-name-hint></p>
+        </div>
+        @foreach (var (name, legend, choices) in Options)
+        {
+            <fieldset>
+                <legend>@legend</legend>
+                @for (var i = 0; i < choices.Length; i++)
+                {
+                    <label><input type="radio" name="@name" value="@choices[i].Value" checked="@(i == 0)" /><span><b>@choices[i].Name</b>@choices[i].Text</span></label>
+                }
+            </fieldset>
+        }
+        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Add a skill that teaches coding agents your project</span></label>
+    </form>
+    <div class="builder-result">
+        <div class="builder-commands">
+            <div class="cmd" tabindex="0" role="group" aria-label="Commands" data-commands>
+                <code><span aria-hidden="true">$</span> dotnet new install Aronia.Templates@(At)@Value.TemplateVersion</code>
+                <code><span aria-hidden="true">$</span> <b data-new>dotnet new aronia -n @DefaultName <span>--frontend razor</span> <span>--starter blog</span> <span>--storage sqlite</span> <span>--skill</span></b></code>
+                <code><span aria-hidden="true">$</span> cd <b data-dir>@DefaultName</b></code>
+                <code><span aria-hidden="true">$</span> dotnet tool restore</code>
+                <code><span aria-hidden="true">$</span> dotnet aronia dev</code>
+            </div>
+            <div class="builder-foot">
+                <p role="status" data-needs>You need the .NET 10 SDK, and nothing else. The site opens at localhost:5180, and the admin at localhost:5180/admin.</p>
+                <button type="button" class="pill" data-copy hidden>Copy commands</button>
+            </div>
+        </div>
+        <div class="builder-code">
+            @foreach (var (key, label, language, code) in Templates)
+            {
+                <figure class="code-window" data-for="@key">
+                    <figcaption class="code-window-bar">@label</figcaption>
+                    @((MarkupString)Highlighter.ToHtml(code, language))
+                </figure>
+            }
+        </div>
+    </div>
+    <div class="builder-end">
+        <SectionActions Primary="Value.PrimaryAction" Secondary="Value.SecondaryAction" PrimaryEdit="Edit(b => b.PrimaryAction)" SecondaryEdit="Edit(b => b.SecondaryAction)" />
+        @if (Value.Status is not null)
+        {
+            <p class="status" @attributes="Edit(b => b.Status)">@Value.Status</p>
+        }
+    </div>
+</section>
+
+@code {
+    private const string DefaultName = "MySite";
+
+    /// <summary>The @ before a package's version, which Razor would read as code.</summary>
+    private const string At = "@";
+
+    private string NameId => $"{HeadingId}-name";
+
+    /// <summary>The template's options (`dotnet new aronia --help`), each with the first choice chosen.</summary>
+    private static readonly (string Name, string Legend, (string Value, string Name, string Text)[] Choices)[] Options =
+    [
+        ("frontend", "Front end", [("razor", "Razor", "In the same process, no Node.js"), ("astro", "Astro", "Headless, with typed content"), ("tanstack", "TanStack Start", "Headless, in React")]),
+        ("starter", "Start with", [("blog", "A blog", "Photos, tags, search, and RSS"), ("minimal", "Two pages", "Hardly any styling, to build on")]),
+        ("storage", "Content in", [("sqlite", "SQLite", "One file, for a small site"), ("postgres", "PostgreSQL", "Every feature, for most sites")]),
+    ];
+
+    /// <summary>How each front end renders a post: the shortest template with the author and editing in the preview.</summary>
+    private static readonly (string Key, string Label, string Language, string Code)[] Templates =
+    [
+        ("razor", "Render a post in Razor", "razor", """
+            @inherits PageTemplate<Post>
+            @attribute [Include(nameof(Post.Author))]
+
+            <article>
+                <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+                @if (Entry.Author?.Entry is { } author)
+                {
+                    <p>By @author.Name</p>
+                }
+                <RichTextView Value="Entry.Body" Field="@nameof(Post.Body)" />
+            </article>
+            """),
+        ("astro", "Render a post in Astro", "astro", """
+            ---
+            import { editableFor, type TemplateProps } from "@aronia-cms/astro";
+            import RichText from "@aronia-cms/astro/RichText.astro";
+            import type { Schema } from "../aronia.gen";
+
+            type Props = TemplateProps<Schema, "post">;
+            const { entry } = Astro.props;
+            const editable = editableFor(Astro.locals.aronia.preview);
+            ---
+            <article>
+              <h1 {...editable(entry, "heading")}>{entry.fields.heading}</h1>
+              <RichText value={entry.fields.body} />
+            </article>
+            """),
+        ("tanstack", "Render a post in React", "tsx", """
+            import { RichText, useEditable, type TemplateProps } from "@aronia-cms/tanstack-start";
+            import type { Schema } from "../aronia.gen";
+
+            export function PostTemplate({ entry }: TemplateProps<Schema, "post">) {
+              const editable = useEditable();
+              return (
+                <article>
+                  <h1 {...editable(entry, "heading")}>{entry.fields.heading}</h1>
+                  <RichText value={entry.fields.body} />
+                </article>
+              );
+            }
+            """),
+    ];
+}

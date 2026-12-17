@@ -18,9 +18,11 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 
 ## Layout
 
-- `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections (`hero`,
-  `roleSwitcher`, `steps`, `figures`, `featureGroups`, `getStarted`; a hero can show a demo beside it, drawn by the front
-  end like the role demos); `siteSettings` holds the header button and the
+- `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections. The
+  front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`; `hero`, `roleSwitcher`,
+  `steps`, `figures` and `getStarted` are from the earlier one, and no page uses them. What the demos draw is in the front
+  end, and their headings and texts are content: the project builder's options are those of `dotnet new aronia`, and its
+  template version is the field `templateVersion`, so change that with each release; `siteSettings` holds the header button and the
   footer note; the header and footer links are the built-in `menu` singletons `main` and `footer`. The build rewrites
   `aronia.schema.json` and `aronia.graphql`: commit them with a model change.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
@@ -45,7 +47,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   shell (header, footer, scripts); `Templates/` has one template per page type (`SitePageTemplate`, the docs, the
   release notes and releases, the 404 and the error page); `Components/Sections/` has one view per section type, found by
   type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose, callouts and code windows. `wwwroot/` holds
-  the CSS, the scripts (the berry logo in WebGL, the role demos and the picker, as classic scripts) and the brand
+  the CSS, the scripts (the berry logo in WebGL, the front page's demos in `home.js`, as classic scripts) and the brand
   assets, served fingerprinted through `MapStaticAssets`. The editor demo at `/admin-demo/` is the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), from the `Aronia.Admin.Demo` package at
   `$(AroniaVersion)`: its static web assets, so bumping `AroniaVersion` in `Directory.Packages.props` moves it with the rest and nothing built is committed.

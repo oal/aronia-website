@@ -1,0 +1,29 @@
+@* A section's pair of buttons: the main one, and an outlined second one. *@
+@if (Primary is not null || Secondary is not null)
+{
+    <div class="actions">
+        @if (Primary is not null)
+        {
+            <SiteLink class="pill big" Link="Primary.Target" @attributes="PrimaryEdit">@Primary.Label</SiteLink>
+        }
+        @if (Secondary is not null)
+        {
+            <SiteLink class="pill big ghost" Link="Secondary.Target" @attributes="SecondaryEdit">@Secondary.Label</SiteLink>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public CallToAction? Primary { get; set; }
+
+    [Parameter]
+    public CallToAction? Secondary { get; set; }
+
+    /// <summary>In a preview, the attributes that open each button's field.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, object>? PrimaryEdit { get; set; }
+
+    [Parameter]
+    public IReadOnlyDictionary<string, object>? SecondaryEdit { get; set; }
+}

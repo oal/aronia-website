@@ -1,0 +1,57 @@
+@* A content type in C#, and what comes from each of its fields: pick one and it lights up everywhere (wwwroot/scripts/home.js).
+   The record compiles as it stands, with a Person entry beside it; the TypeScript is what `aronia codegen` writes for it, without
+   its comments. Synthetic demo content, like the admin demo's. *@
+@preservewhitespace true
+@inherits SectionView<RecordDemo>
+
+<section class="record" id="@Value.Anchor" aria-labelledby="@HeadingId" data-record>
+    <div class="record-head">
+        <h2 id="@HeadingId" @attributes="Edit(r => r.Heading)">@Value.Heading</h2>
+        <div>
+            @if (Value.Text is not null)
+            {
+                <p @attributes="Edit(r => r.Text)">@Value.Text</p>
+            }
+            @if (Value.Action is { } action)
+            {
+                <p><SiteLink Link="action.Target" @attributes="Edit(r => r.Action)">@action.Label</SiteLink></p>
+            }
+        </div>
+    </div>
+    <div class="record-bench">
+        <div class="record-source">
+            <p class="record-file">Post.cs<span class="record-hint">Pick a field</span></p>
+            <div class="record-code" tabindex="-1">
+                <pre><span class="k">[</span><span class="ty">Page</span>(<span class="s">"post"</span>), <span class="ty">Localized</span><span class="k">]</span>
+<span class="k">public sealed partial record</span> <span class="ty">Post</span> : <span class="ty">IPage</span>&lt;<span class="ty">Post</span>&gt;
+{</pre>
+                <button type="button" data-field="heading" aria-pressed="true" data-why="Required, at most 120 characters, and the title the post goes by. The same rule holds in the admin, the API, the CLI, and for agents.">    [<span class="ty">Title</span>, <span class="ty">MaxLength</span>(<span class="n">120</span>)]
+    <span class="k">public required string</span> Heading { <span class="k">get</span>; <span class="k">init</span>; }</button>
+                <button type="button" data-field="body" aria-pressed="false" data-why="Formatted text, stored as structured data. It can hold components of your own, and agents and scripts can write it as Markdown.">    <span class="k">public</span> <span class="ty">RichText</span> Body { <span class="k">get</span>; <span class="k">init</span>; } = <span class="ty">RichText</span>.Empty;</button>
+                <button type="button" data-field="publishedOn" aria-pressed="false" data-why="One date for every language. Filterable and Sortable add the database indexes, and let the API filter and sort by it.">    [<span class="ty">Invariant</span>, <span class="ty">Filterable</span>, <span class="ty">Sortable</span>]
+    <span class="k">public required</span> <span class="ty">DateOnly</span> PublishedOn { <span class="k">get</span>; <span class="k">init</span>; }</button>
+                <button type="button" data-field="author" aria-pressed="false" data-why="A typed reference: only a person fits. It is optional, so the agent in this example leaves it out.">    [<span class="ty">Invariant</span>]
+    <span class="k">public</span> <span class="ty">Ref</span>&lt;<span class="ty">Person</span>&gt;? Author { <span class="k">get</span>; <span class="k">init</span>; }</button>
+                <pre>}</pre>
+            </div>
+            <p class="record-why" aria-live="polite" data-why-text>Required, at most 120 characters, and the title the post goes by. The same rule holds in the admin, the API, the CLI, and for agents.</p>
+            <div class="record-save">
+                <p><b>Save the file, and the running project catches up.</b> <code>aronia dev</code> rebuilds it, updates the database, and generates the types. A change that would delete data waits for you to confirm it.</p>
+            </div>
+        </div>
+        <div class="record-outs">
+            <div class="record-out record-form">
+                <p class="record-file">The form editors get</p>
+                <div class="record-fields">
+                    <div class="on" data-for="heading"><b>Heading <i>*</i></b><span class="in">Fish market at sunrise</span><small>At most 120 characters</small></div>
+                    <div data-for="body"><b>Body</b><span class="in rich"><strong>Come early.</strong> The boats land at six, and the best of it is gone by eight.</span></div>
+                    <div data-for="publishedOn"><b>Published on <i>*</i></b><span class="in">12 March 2027</span><small>Shared by all languages</small></div>
+                    <div data-for="author"><b>Author</b><span class="in"><em>Ingrid Berg</em></span><small>Shared by all languages</small></div>
+                </div>
+            </div>
+            <div class="record-out"><p class="record-file">The types your front end gets</p><pre tabindex="0" aria-label="TypeScript"><span><span class="k">export interface</span> <span class="ty">PostFields</span> {</span><span>  slug: <span class="ty">string</span>;</span><span class="on" data-for="heading">  heading: <span class="ty">string</span>;</span><span data-for="body">  body: <span class="ty">AroniaRichText.RichText</span>;</span><span data-for="publishedOn">  publishedOn: <span class="ty">Aronia.IsoDate</span>;</span><span data-for="author">  author: <span class="ty">Aronia.RefStub</span>&lt;<span class="s">"person"</span>&gt; | <span class="k">null</span>;</span><span>}</span></pre></div>
+            <div class="record-out"><p class="record-file">The query it answers</p><pre tabindex="0" aria-label="Query API request"><span><span class="k">GET</span> /api/query/v1/entries</span><span>  ?type=post</span><span data-for="publishedOn">  &amp;where[publishedOn][gte]=2027-01-01</span><span data-for="publishedOn">  &amp;sort=-publishedOn</span><span>  &amp;select=<span class="on" data-for="heading">heading</span>,<span data-for="body">body</span>,<span data-for="author">author{name}</span></span></pre></div>
+            <div class="record-out record-wide"><p class="record-file">What an agent sends, over MCP</p><pre tabindex="0" aria-label="MCP tool call"><span><span class="ty">create_entry</span> { <span class="s">"type"</span>: <span class="s">"post"</span>, <span class="s">"fields"</span>: {</span><span>  <span class="s">"slug"</span>: <span class="s">"fish-market"</span>,</span><span class="on" data-for="heading">  <span class="s">"heading"</span>: <span class="s">"Fish market at sunrise"</span>,</span><span data-for="body">  <span class="s">"body"</span>: { <span class="s">"$markdown"</span>: <span class="s">"**Come early.** The boats land at six…"</span> },</span><span data-for="publishedOn">  <span class="s">"publishedOn"</span>: <span class="s">"2027-03-12"</span> } }</span></pre></div>
+        </div>
+    </div>
+</section>
