@@ -145,11 +145,12 @@
 
     tabs.forEach((tab) => tab.addEventListener('click', () => {
       const frontEnd = tab.dataset.frontend;
+      // Kept even when it's already on view: the docs' front page and the guides have different defaults.
+      store(frontEnd);
       if (frontEnd === html.dataset.frontend) return;
       const members = setOf.get(tab.closest('.variant'));
       const before = tab.closest('.variant').getBoundingClientRect().top;
       showFrontEnd(frontEnd);
-      store(frontEnd);
       // The set's variant for the new front end now holds the tabs; keep them, and the focus, where the old ones were.
       const shown = members.find((member) => covers(member, frontEnd));
       if (shown) {
