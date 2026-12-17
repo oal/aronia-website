@@ -6,6 +6,39 @@ Aronia works both as an integrated .NET CMS and as a headless CMS. You can rende
 - **Astro or TanStack Start.** The adapters `@aronia-cms/astro` and `@aronia-cms/tanstack-start` give a JavaScript front end a catch-all route, a template per page type, preview, and a page cache that a publish purges by tag. See [Headless front ends](aronia:$headless).
 - **Any other framework.** The framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere, and `@aronia-cms/react` provides React components for rich text, images, templates, and preview. A framework without an adapter wires these up itself; see the end of [Headless front ends](aronia:$headless) and the [JavaScript packages reference](aronia:$js-client).
 
+With Razor, one host usually serves both the site and the admin:
+
+```mermaid
+flowchart TD
+    accTitle: A Razor site in the host
+    accDescr: Visitors and editors both reach the Aronia host. It renders the site's Razor pages and serves the admin, and both use the same database.
+    visitor([Visitor]) --> site
+    editor([Editor]) --> admin
+    subgraph host [Aronia]
+        site[Razor pages]
+        admin[Admin]
+    end
+    site --> db[(Database)]
+    admin --> db
+```
+
+With a headless front end, visitors reach a separate application, which reads content from the host over HTTP:
+
+```mermaid
+flowchart TD
+    accTitle: A headless front end beside the host
+    accDescr: Visitors reach a separate front end, which reads from the Query API of the Aronia host. Editors reach the admin in the host. The Query API and the admin use the same database, and the front end never connects to it.
+    visitor([Visitor]) --> web[Front end]
+    web --> api
+    editor([Editor]) --> admin
+    subgraph host [Aronia]
+        api[Query API]
+        admin[Admin]
+    end
+    api --> db[(Database)]
+    admin --> db
+```
+
 The project template scaffolds each of the first two: `dotnet new aronia --frontend razor`, `--frontend astro`, or `--frontend tanstack` (the default). `--frontend none` gives the host, the model, and the tests without a front end. Add `--starter blog` to start from a finished blog (posts, categories, tags, search, and an RSS feed) instead of two bare pages. It comes in all three front ends, so you can also compare them.
 
 Whichever you choose, editors get [live preview and click-to-edit](aronia:$preview): a preview link shows the site with a changeset's drafts, clicking something in the admin's preview pane opens its field, and in the [full-screen preview](aronia:$admin-preview) editors change it on the page itself.

@@ -65,6 +65,27 @@
 .code-block:has(.code-lang) pre { padding-top: 32px; }
 .prose :not(pre) > code { font-size: .86em; }
 
+/* A diagram (Components/Docs/MermaidView.razor), in the code blocks' container. Its source stays hidden for two seconds
+   while scripts/diagrams.js draws it, so it doesn't flash, and shows after that, or at once when it can't be drawn. The
+   drawing shrinks to the column, but not below 80%, where its 15px text is still 12px: then it scrolls sideways. */
+.diagram { --code-bg: #120f29; --code-bar: #1a1638; --code-line: #2a2650; margin: 0 0 24px; }
+.diagram pre { margin: 0; padding: 18px 22px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; font: 14.5px/1.6 var(--mono); }
+.diagram pre code { color: inherit; font-size: inherit; }
+html.js .diagram:not([data-failed]) pre { animation: diagram-source 0s 2s backwards; }
+@keyframes diagram-source { from { visibility: hidden; } }
+.diagram-drawing { display: flex; padding: 22px; border-radius: 12px; background: var(--code-bg); box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; }
+.diagram-drawing:focus-visible { outline-offset: -2px; border-radius: 12px; }
+.diagram-drawing svg { flex: none; display: block; width: var(--w); min-width: calc(var(--w) * .8); max-width: 100%; height: auto; margin: 0 auto; }
+/* A line stops short of the text it crosses (Mermaid's own rules for that text carry an id, hence !important). */
+.diagram-drawing .cluster-label foreignObject { overflow: visible; }
+.diagram-drawing .flowchart .cluster-label div { background: var(--code-bg); box-shadow: 0 0 0 4px var(--code-bg); }
+.diagram-drawing :is(.messageText, .loopText, .loopText > tspan) { stroke: var(--code-bg) !important; stroke-width: 6px !important; paint-order: stroke; }
+.diagram-drawing .flowchart .edgeLabel :is(span, p) { color: var(--ink-2) !important; }
+.diagram-drawing .actor-line { opacity: .6; }
+@media (max-width: 720px) { .diagram-drawing { padding: 18px 14px; } }
+/* Where a diagram is measured and drawn before it is put in the page. */
+.diagram-draft { position: fixed; left: 0; top: 0; width: 1200px; visibility: hidden; pointer-events: none; }
+
 /* A callout: a rule on the left, its title in ink; a warning's rule is wine. */
 .callout { margin: 0 0 24px; padding: 2px 0 2px 20px; border-left: 2px solid var(--rule); }
 .callout-warning { border-left-color: var(--wine-hi); }

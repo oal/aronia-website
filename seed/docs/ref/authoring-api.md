@@ -266,7 +266,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `POST /changesets/{changeset}/reject` | `changesets.reject` | `content:publish` | Send a changeset under review back to open, with a comment. |
 | `POST /changesets/{changeset}/publish` | `changesets.publish` | `content:publish` | Publish the changeset atomically. |
 | `POST /changesets/{changeset}/schedule` | `changesets.schedule` | `content:publish` | Schedule the changeset to publish at `publishAt`. |
-| `POST /changesets/{changeset}/unschedule` | `changesets.unschedule` | `content:publish` | Take a scheduled or failed changeset back to open. |
+| `POST /changesets/{changeset}/unschedule` | `changesets.unschedule` | `content:publish` | Take a scheduled or failed changeset off the schedule: back to approved if its approval still counts, otherwise to open. |
 | `POST /changesets/{changeset}/abandon` | `changesets.abandon` | `content:write` | Abandon a changeset: discard its drafts and remove the entries created in it. |
 
 ### Schema, plans, and sites
