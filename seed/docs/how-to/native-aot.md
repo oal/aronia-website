@@ -3,7 +3,7 @@ An Aronia host whose front end runs elsewhere (Astro, TanStack Start, or anythin
 It is optional: an ordinary publish is the default, and the better choice when none of that matters to you. The native build is slower, needs a C toolchain, and asks more of the code you add.
 
 :::callout{tone=note title="Version"}
-Native AOT needs a version of Aronia after 0.1.0-preview.8.
+Native AOT needs Aronia 0.1.0-preview.9 or later.
 :::
 
 ## Check that your host can use it

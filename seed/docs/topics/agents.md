@@ -34,7 +34,7 @@ When stdout is not a terminal (or with `--json`), every CLI command returns a si
 
 ## The generated skill
 
-Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `reference.md`) into your user skills directory (`~/.claude/skills/aronia`), or into the repository's `.claude/skills/aronia` when you pass `--repo`. Generated from the host's operation catalog and your project's schema, it gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes a repository skill automatically, and `dotnet aronia dev` keeps it synchronized after codegen unless you customize it manually.
+Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `reference.md`) into the project's `.claude/skills/aronia`, beside `aronia.json`. With `--user` it goes into your user skills directory (`~/.claude/skills/aronia`) instead, where every project's sessions read it, and agents prefer that copy over a project's. Generated from the host's operation catalog and your project's schema, it gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes a repository skill automatically, and `dotnet aronia dev` keeps it synchronized after codegen unless you customize it manually.
 
 ## Built-in guardrails
 

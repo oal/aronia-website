@@ -2,8 +2,8 @@ A small site can keep its content in a SQLite file inside the host's process, in
 
 PostgreSQL is still the default and the better choice for most sites. Moving later takes some work ([see below](#move-to-postgresql-or-back)), so check the limits first.
 
-:::callout{tone=warning title="New, and not in a release yet"}
-SQLite storage needs a version of Aronia after 0.1.0-preview.8. It passes the same test suites as PostgreSQL, but no production site has run on it yet.
+:::callout{tone=warning title="New"}
+SQLite storage needs Aronia 0.1.0-preview.9 or later. It passes the same test suites as PostgreSQL, but no production site has run on it yet.
 :::
 
 ## Check that it fits your site

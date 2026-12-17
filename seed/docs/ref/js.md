@@ -167,7 +167,7 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 
 | Function | What it returns |
 |---|---|
-| `canonicalUrl(page, { baseUrl, site })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. |
+| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own: a query alone (`?after=…`, for an older page of a paged list) goes after the page's path, and a path or a whole URL works too. |
 | `alternateLinks(entry, { baseUrl, site, xDefault })` | The `hreflang` links: the entry's own locale and every locale it has a path in, plus `x-default` when `xDefault` names one. |
 | `sitemap(routes, { baseUrl, site, locale })` | A sitemaps.org XML sitemap with `xhtml:link` alternates. It needs absolute URLs: without an origin it throws a `TypeError`. With a host per locale, `locale` keeps one origin's routes. |
 | `routesByLocale(routes)` | The routes grouped by locale. |
@@ -476,7 +476,7 @@ It returns `{ kind: "page", page, preview, site, client }`, or a response to ret
 - `defineTemplates<Schema>()({ article: { component: ArticlePage, head, jsonLd } })` declares the registry. A page type without a template is a type error unless the registry has a `fallback`. With the page's `select` as a second type argument, each template's entry is typed as that select returns it.
 - `templateFor(templates, type)` returns a page type's template.
 - `pageHead(templates, page)` returns the template's title, description and `jsonLd`, without stega marks.
-- `seoHead(page, { title, description, baseUrl, site, xDefault, noIndex, siteName, organization, jsonLd })` returns the head for `SeoHead.astro`: the title, description, canonical URL, `hreflang` alternates and structured data. A page is `noindex` with `noIndex`, when `site` isn't indexable, or when `site` is `null`. `jsonLd: false` writes no structured data.
+- `seoHead(page, { title, description, baseUrl, site, canonical, xDefault, noIndex, siteName, organization, jsonLd })` returns the head for `SeoHead.astro`: the title, description, canonical URL, `hreflang` alternates and structured data. `canonical` replaces the page's own URL, as in `canonicalUrl`. A page is `noindex` with `noIndex`, when `site` isn't indexable, or when `site` is `null`. `jsonLd: false` writes no structured data.
 - `editableFor(preview)` returns `editable(entry, "heading")` and `editable.component(…)` bound to the request.
 
 ### Components

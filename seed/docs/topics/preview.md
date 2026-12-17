@@ -56,7 +56,7 @@ const editable = useEditable();          // Astro: editableFor(Astro.locals.aron
 <section {...editable.component(entry, "sections", section, "headline")}>…</section>
 ```
 
-`editable(entry, "heading")` returns `{ "data-aronia": "{id}:{locale}:heading" }` in preview and nothing outside it. `editable.component(entry, field, component, path)` addresses a field of a component by its key (`sections[k:7Hq2].headline`).
+`editable(entry, "heading")` returns `{ "data-aronia": "{id}:{locale}:heading" }` in preview and nothing outside it. `editable.component(entry, field, component, path)` addresses a field of a component: in a list by the component's key (`sections[k:7Hq2].headline`), and in a field that holds only one without it (`factBox.title`).
 
 For a component list or a rich-text field, give the Razor components the field it is in (`<ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />`), so the fields of the components inside can be edited on the page; without it, embedded components are only shown.
 

@@ -35,7 +35,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   Releases (`release`) are mounted under the release notes page
   (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, up to three
   highlights (copy beside a code window with a tab per file) and its notes, whose top-level headings (Upgrade, Breaking
-  changes, Also new, Fixed) the template sets beside their sections; `seed/changelog/0.1.0-preview.8.md` shows the form.
+  changes, Also new, Fixed) the template sets beside their sections; `seed/changelog/0.1.0-preview.9.md` shows the form.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'
   texts are Markdown files beside it, in `seed/docs/` and `seed/changelog/`; `dotnet aronia export --into
   seed/plan.yaml` writes edits made in the CMS back into them. The docs follow [Diátaxis](https://diataxis.fr/):

@@ -115,7 +115,7 @@ steps:
             anchor: start
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
-              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.8" } }
+              - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.9" } }
               - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
@@ -908,6 +908,87 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia, and what to change when you upgrade, newest first. Aronia is in preview, so a release can break things, and each one says what.
+
+  - create: release
+    key: release-0-1-0-preview-9
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-9
+      version: 0.1.0-preview.9
+      releasedOn: 2026-12-17
+      headline: A blog to start from, and SQLite for small sites
+      summary: "Start with a finished blog in Razor, Astro, or TanStack Start. Keep a small site in a SQLite file, without a database server. And edit any field, not just text, over the full-screen preview."
+      highlights:
+        - key: blog
+          fields:
+            area: Template
+            title: Start from a finished blog
+            text:
+              $markdown: |
+                The template used to give you two bare pages. With `--starter blog` you get a site to take apart: posts with photos, categories, tags, search, an RSS feed, and example content, with one small stylesheet to replace.
+
+                It comes in Razor, Astro, and TanStack Start, written the way each framework does it. Pick the one you know, or make all three and compare.
+
+                Lists with cursor paging, a component inside rich text, and structured data each have a file of their own, so they are easy to copy into a site you already have.
+            samples:
+              - key: blog-new
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    dotnet new install Aronia.Templates@0.1.0-preview.9
+                    dotnet new aronia -n MyBlog --starter blog --frontend astro
+                    cd MyBlog
+                    dotnet tool restore
+                    dotnet aronia dev
+            link: { kind: internal, ref: { $key: create-a-project } }
+            linkLabel: Create a project
+        - key: sqlite
+          fields:
+            area: Storage
+            title: A small site without a database server
+            text:
+              $markdown: |
+                The new `Aronia.Sqlite` package keeps the content in a file, inside the host's process. There is one service less to run and upgrade, and the host makes a checked backup every night.
+
+                The admin, the APIs, search, approvals, and agents all work. It's for one host process, so there are no replicas, and a deploy has a short pause. Semantic search and the EF Core bridge need PostgreSQL.
+
+                It passes the same test suites as PostgreSQL, but no production site has run on it yet. PostgreSQL is still the default, and the better choice for most sites.
+            samples:
+              - key: sqlite-host
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    using Aronia.Sqlite;
+
+                    builder.AddAronia(cms => cms
+                        .UseSqlite("/data/aronia.db")
+                        .AddContentModel<SiteModel>()
+                        .AddSite<MainSite>());
+              - key: sqlite-new
+                fields:
+                  file: New project
+                  language: sh
+                  code: |
+                    dotnet new aronia -n Example --storage sqlite
+            link: { kind: internal, ref: { $key: sqlite } }
+            linkLabel: Keep a small site in SQLite
+        - key: fields
+          fields:
+            area: Preview
+            title: Edit any field over the page
+            text:
+              $markdown: |
+                In the full-screen preview, only plain text could be changed on the page. Now images, formatted text, links, and lists open there too: double-click one, and its field appears beside it with the same editor as the form.
+
+                On a phone, tap a region and then **Edit**, and the field opens in a drawer below the page.
+
+                Closing a field keeps your changes. **Undo changes** takes back only your own, so what a colleague saved meanwhile stays.
+            link: { kind: internal, ref: { $key: admin-preview }, anchor: edit-on-the-page }
+            linkLabel: Edit on the page
+      body: { $markdown: "@changelog/0.1.0-preview.9.md" }
 
   - create: release
     key: release-0-1-0-preview-8
