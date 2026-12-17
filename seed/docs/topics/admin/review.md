@@ -1,4 +1,4 @@
-**Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page is about the admin's side of them.
+**Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page covers the admin interface for them.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
 1. **Filters:** all changesets, those waiting for your review, those you own or wrote in, by state, and by kind (named, agent, migration, sync).
@@ -17,4 +17,4 @@ Agents and teammates submit changesets for review, producing a review page with 
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve with a passkey step-up right in `/admin`, cryptographically bound to the exact content hash reviewed. Any edit after the approval invalidates it, and the changeset goes back to **In review**.
+Reviewers approve with a passkey step-up right in `/admin`, cryptographically bound to the exact content hash reviewed. Any edit after the approval invalidates it, and the changeset returns to **In review**.

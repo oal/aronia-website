@@ -1,6 +1,6 @@
-Some model changes need the content to change with them: a new required field needs a value in every entry published before it, a field that splits in two needs both halves filled, a text field that becomes a list needs its values converted. A content migration is a C# class that describes that change for one entry. Aronia runs it over every published entry of the type and writes the result into a changeset of its own, which you review and publish like any other.
+Some model changes need the content to change with them: a new required field needs a value in every entry published before it, a field that splits in two needs both halves filled, a text field that becomes a list needs its values converted. A content migration is a C# class that describes that change for one entry. Aronia runs it over every published entry of the type and writes the result into a dedicated changeset that you review and publish like any other.
 
-A migration never edits published versions in place, and every change it makes is validated as an editor's would be. This guide writes one, runs it, and shows where it fits in an [expand/contract](aronia:$schema-migrations) change. If you are only renaming a field, you don't need one: see [Rename instead](#rename-instead).
+A migration never edits published versions in place, and every change it makes is validated as an editor's would be. This guide shows how to write one, run it, and fit it into an [expand/contract](aronia:$schema-migrations) change. If you are only renaming a field, you don't need one: see [Rename instead](#rename-instead).
 
 ## Write a migration
 
@@ -35,7 +35,7 @@ public sealed class BackfillSeoTitles() : ContentMigration<Page>("2027-03-backfi
 }
 ```
 
-- **The id** is the constructor's argument, and it is permanent: Aronia records which migrations have been applied by it. A date prefix keeps them in order and unique.
+- **The ID** is the constructor's argument, and it is permanent: Aronia tracks applied migrations by ID. A date prefix keeps them in order and unique.
 - **`Migrate`** is called with an entry's current values and an `EntryPlan<T>` to record changes in. Record nothing and the entry is left alone. Check first, as here, so the migration changes only the entries that need it, and its dry run lists only those.
 - **No I/O.** `Migrate` is synchronous and gets only the entry. Compute the new values from its fields.
 
@@ -70,7 +70,7 @@ builder.AddAronia(cms => cms
     .AddContentMigration<BackfillSeoTitles>());
 ```
 
-Registering it runs nothing. A migration runs only when someone asks, never at startup. Two migrations with the same id stop the host from starting.
+Registering it runs nothing. A migration runs only when someone asks, never at startup. Two migrations with the same ID stop the host from starting.
 
 ## Run it
 
@@ -86,7 +86,7 @@ The dry run runs the migration in a transaction it then rolls back, so nothing i
 dotnet aronia op migrations.run migration=2027-03-backfill-seo-titles
 ```
 
-Over HTTP it is `POST /api/authoring/v1/migrations/{migration}/run`, with `{ "publish": true }` as the body to publish in the same call, and `?dryRun=true` for a dry run. It needs a token that may write content, and to publish, the `content.publish` permission.
+Over HTTP it is `POST /api/authoring/v1/migrations/{migration}/run`, with `{ "publish": true }` as the body to publish in the same call, and `?dryRun=true` for a dry run. It requires a token that can write content, plus the `content.publish` permission to publish.
 
 The result is the same as applying a [plan](aronia:$plans):
 
@@ -111,7 +111,7 @@ A migration that changes nothing leaves no changeset behind: `changeset` is `nul
 
 ### Review and publish the changeset
 
-Without `publish`, the changes wait in a changeset of kind `migration`, titled `Content migration 2027-03-backfill-seo-titles`. Its id is derived from the migration's id, so it is the same changeset every time. Review it as any other [changeset](aronia:$changesets):
+Without `publish`, the changes wait in a changeset of kind `migration`, titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration's ID, so it is the same changeset every time. Review it as any other [changeset](aronia:$changesets):
 
 ```sh
 dotnet aronia cs diff <changeset>       # every changed field, before → after
@@ -126,11 +126,11 @@ Publishing it publishes every change at once. Where your approval policy require
 
 - **Before its changeset is published**, running the migration again writes into the same open changeset, so you can fix the migration, restart the host, and run it again. An entry the fixed migration no longer changes keeps what the earlier run wrote; abandon the changeset to start over.
 - **Once its changeset is published**, the migration counts as applied. Each run records the changeset it wrote, and a run that finds that changeset published writes nothing and returns `"alreadyApplied": true`.
-- **If its changeset was abandoned**, the migration's own changeset id is spent: every later run writes into a new changeset, including a run while an earlier new one is still open. Abandon or publish one before you run it again.
+- **If its changeset was abandoned**, the migration's own changeset ID is spent: every later run writes into a new changeset, including a run while an earlier new one is still open. Abandon or publish one before you run it again.
 
 ### Large migrations
 
-A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default; one step per entry and locale it changes) runs as a resumable run in the worker, in chunks of `Aronia:Plans:ChunkSize` (`100`), and the call answers `202 Accepted` with the run. `aronia op` follows the run to its end unless you pass `--no-wait`. A run that fails or is cancelled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise the run starts afresh.
+A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default; one step per entry and locale it changes) runs as a resumable run in the worker, in chunks of `Aronia:Plans:ChunkSize` (`100`), and the call returns `202 Accepted` with the run. `aronia op` follows the run to completion unless you pass `--no-wait`. A run that fails or is canceled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise, it starts over.
 
 A migration that large can't be dry-run. Run it without `publish`, review the changeset it wrote, and publish that.
 
@@ -138,7 +138,7 @@ A migration that large can't be dry-run. Run it without `publish`, review the ch
 
 A content migration is the middle step of a change that front ends and running replicas must survive. Here an article's `Tags`, a comma-separated text, becomes `Keywords`, a list.
 
-**1. Expand.** Add the new field beside the old one and deploy. The schema plan adds a field, a change every running front end and replica tolerates.
+**1. Expand.** Add the new field alongside the old one and deploy. The schema plan adds a field, a change every running front end and replica tolerates.
 
 ```csharp
 [Page("article"), Localized]
@@ -173,7 +173,7 @@ public sealed class SplitArticleTags() : ContentMigration<Article>("2027-04-spli
 
 Both fields are invariant, so the change is made once per article, from its first locale. Then move the front ends and anything else that reads `tags` to `keywords`.
 
-**3. Retire.** Mark the old field `[Retired]` and deploy. Its values stay and are still served, marked deprecated in GraphQL and the generated TypeScript, but no one can write to it any more, so nothing new lands in it after the migration:
+**3. Retire.** Mark the old field `[Retired]` and deploy. Its values stay and are still served, marked deprecated in GraphQL and the generated TypeScript, but no one can write to it anymore, so nothing new lands in it after the migration:
 
 ```csharp
 [Invariant, Retired]

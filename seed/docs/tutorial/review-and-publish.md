@@ -37,7 +37,7 @@ To discard the changeset instead:
 dotnet aronia cs abandon <changeset>
 ```
 
-Abandoning removes the changeset's drafts and every entry the agent created in it, and nothing can bring them back, so it asks you to confirm in the same way.
+Abandoning permanently deletes the changeset's drafts and any entries the agent created in it, so it prompts for confirmation the same way.
 
 ## Approvals in production
 

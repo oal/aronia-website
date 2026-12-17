@@ -2,7 +2,7 @@ Assets in Aronia are full content entries with binary files stored as immutable,
 
 ## Asset types
 
-Aronia ships four built-in asset types in the `Aronia.Assets` namespace (`Image`, `Video`, `Audio`, and `File`), included automatically in your schema manifest whenever a content field references one (`Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each carries an invariant `Blob` field alongside localized metadata such as `Alt`, `Title`, and `Caption`.
+Aronia ships four built-in asset types in the `Aronia.Assets` namespace (`Image`, `Video`, `Audio`, and `File`), included automatically in your schema manifest whenever a content field references one (`Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata such as `Alt`, `Title`, and `Caption`.
 
 You can also declare custom asset types by applying `[Asset("key")]` and implementing `IImage`, `IVideo`, `IAudio`, or `IFile` when you need extra metadata such as photographer credits or licensing terms:
 
@@ -35,8 +35,8 @@ public sealed partial class SiteModel : IContentModel;
 
 Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api), or pass them to Razor's `<Picture>` component (`Preset="card"`) and the JavaScript `<Image>` components.
 
-- **Unsigned transforms** allow any named `preset` (with optional width bucket and one of the preset's formats) or a configured width bucket `w` (default `[64..3840]`) with `fmt=avif`, `webp` or `jpeg` (AVIF within its CPU budget, below) and `dpr` 1–2, never enlarging past the source dimensions.
-- **Signed transforms** (`sig`) unlock arbitrary height, crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, and custom focal points (`fp=x,y`).
+- **Unsigned transforms** allow any named `preset` (with optional width bucket and one of the preset's formats) or a configured width bucket `w` (default `[64..3840]`) with `fmt=avif`, `webp`, or `jpeg` (AVIF within its CPU budget, below) and `dpr` 1–2, never enlarging past the source dimensions.
+- **Signed transforms** (`sig`) enable arbitrary height, crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, and custom focal points (`fp=x,y`).
 - **Focal points:** Editors set a focal point (`x`, `y` from `0` to `1`) on an image's `Blob` in the admin UI; `cover` crops honor it automatically so subjects stay centered across aspect ratios.
 - **AVIF CPU budget:** Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is saturated, Aronia serves WebP immediately (marked `Cache-Control: no-store` and `Aronia-Transform-Fallback: webp`) while a background job pregenerates the AVIF variant.
 

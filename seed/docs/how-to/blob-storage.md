@@ -4,14 +4,14 @@ The blob store holds only file bytes. Asset metadata, media types, and reference
 
 ## How blobs are keyed
 
-Blobs are content-addressed: the same bytes uploaded twice are one blob, identified by their SHA-256 hash. A stored file's key has that hash and an id that is new each time a file is stored, and the database row records the key:
+Blobs are content-addressed: the same bytes uploaded twice are one blob, identified by their SHA-256 hash. A stored file's key combines that hash with a unique ID generated each time a file is stored, and the database row records the key:
 
 ```text
 blobs/ab/cd/abcd1234….<id>                 the uploaded file, by its SHA-256
 transforms/ab/abcd1234…/<hash>.<id>.webp   a cached image render of that file
 ```
 
-A key is never used twice and its content never changes, so the cleanup job can't delete a file that was uploaded again in the meantime. Files stored before 0.1.0-preview.9 have keys without an id, and keep them. Cached renders are regenerated whenever one is missing, and uploading a file again puts it back if it has gone missing from the store. A store's `Prefix` goes in front of every key (`aronia/blobs/ab/cd/…`), so one bucket can hold several things.
+A key is never used twice and its content never changes, so the cleanup job can't delete a file that was uploaded again in the meantime. Files stored before 0.1.0-preview.9 have keys without an ID, and keep them. Cached renders are regenerated whenever one is missing, and uploading a file again puts it back if it has gone missing from the store. A store's `Prefix` goes in front of every key (`aronia/blobs/ab/cd/…`), so one bucket can hold several things.
 
 ## Use S3 or an S3-compatible store
 
@@ -51,7 +51,7 @@ builder.AddAronia(cms => cms
 
 ### 3. Configure it
 
-On AWS, give the bucket and region, and let the AWS SDK find credentials through its default chain: environment variables, the shared profile, or the role of the container, task, or instance.
+On AWS, set the bucket and region, and let the AWS SDK find credentials through its default chain: environment variables, the shared profile, or the role of the container, task, or instance.
 
 ```text
 Aronia__Blobs__S3__Bucket=example-cms-uploads
@@ -87,7 +87,7 @@ Aronia__Blobs__S3__CreateBucket=true
 | `Region` | the SDK's | The AWS region. With `ServiceUrl`, the region requests are signed for (default `us-east-1`). |
 | `ServiceUrl` | AWS | An S3-compatible store's endpoint. |
 | `ForcePathStyle` | `true` with `ServiceUrl`, else `false` | Path-style instead of virtual-host-style URLs. |
-| `AccessKey`, `SecretKey` | none | Static credentials. Leave them out on AWS and use a role. |
+| `AccessKey`, `SecretKey` | none | Static credentials. Omit them on AWS and use a role. |
 | `CreateBucket` | `false` | Create the bucket on first write if it doesn't exist. Meant for local stores and tests. |
 | `PartSize` | 16 MiB | Files larger than this are uploaded in parts. The minimum is 5 MiB. |
 
@@ -113,7 +113,7 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-`s3:ListBucket` matters even though the host never lists. It checks whether keys exist before each write, when the same file is uploaded again, and when it reads a file or transform. Without `s3:ListBucket`, S3 answers those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file is an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
+`s3:ListBucket` is required even though the host never lists objects. It checks whether keys exist before each write, when the same file is uploaded again, and when reading a file or transform. Without `s3:ListBucket`, S3 responds to those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file produces an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
 
 The bucket needs no public access, no CORS rules, and no website hosting. Uploads stream through the host, and the host serves every file.
 
@@ -164,7 +164,7 @@ A connection string wins when both are set. The store needs one of the two.
 
 ### 3. Grant the permissions it needs
 
-Give the host's identity the **Storage Blob Data Contributor** role on the container (or the account). It reads, writes, and deletes blobs. Create the container beforehand and leave `CreateContainer` off in production, so the identity needs no rights beyond that container. Keep the container's public access level at private.
+Give the host's identity the **Storage Blob Data Contributor** role on the container (or the account). It reads, writes, and deletes blobs. Create the container beforehand and leave `CreateContainer` off in production, so the identity needs no permissions beyond that container. Keep the container's public access level at private.
 
 ## Move existing files off the filesystem
 
@@ -194,7 +194,7 @@ What you can leave behind:
    Each command creates `blobs/` at the top of the bucket or container. Add the prefix to the target path if you use one.
 2. Deploy the host with `UseS3Blobs()` or `UseAzureBlobs()` and its configuration.
 3. Copy again. Uploads made between the first copy and the switch are only on the old disk, and a second `sync` copies just those.
-4. Open a few assets, such as images in the admin, and check that they load. A file that wasn't copied answers `404` with "file is missing from the blob store".
+4. Open a few assets, such as images in the admin, and check that they load. A file that wasn't copied returns `404` with "file is missing from the blob store".
 5. Keep the old volume until you're sure nothing is missing.
 
 Blobs that nothing references are deleted by a background job once `Aronia:Media:BlobGracePeriod` (one day by default) has passed since they were last uploaded, and cached renders after `Aronia:Media:TransformCacheRetention` (30 days). Both work the same in every store. See [Media](aronia:$media) for how assets and transforms work.

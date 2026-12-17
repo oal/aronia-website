@@ -1,4 +1,4 @@
-The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a read token (`arr_…`) unlocks restricted sites or visitor visibility groups, and passing a preview token (`arp_…`) overlays a [changeset](aronia:$changesets) or changeset stack on top of published content.
+The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a read token (`arr_…`) grants access to restricted sites or visitor visibility groups, and passing a preview token (`arp_…`) overlays a [changeset](aronia:$changesets) or changeset stack on top of published content.
 
 The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/openapi.json`.
 
@@ -10,7 +10,7 @@ The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/
 | `GET /resolve?url=…` | Resolve an absolute `http`/`https` URL by configured site origin or alias. |
 | `GET /sites` and `GET /sites/{site}` | List sites served by the host with locales, URL strategy, origins, and indexability. |
 | `GET /entries` | List and filter published entries across one or more content types. |
-| `GET /entries/counts` | How many entries have each value of one field. |
+| `GET /entries/counts` | Count how many entries have each value of a field. |
 | `GET /entries/{id}` | Fetch a single entry by UUID (using the locale's fallback chain when needed). |
 | `GET /sites/{site}/singletons/{type}` | Fetch a site singleton (pass `key` for keyed singletons such as menus). |
 | `GET /sites/{site}/tree` | Walk a site's page tree in depth-first pre-order, paged. |
@@ -32,7 +32,7 @@ Rendering a page takes a single call that resolves a URL path to either an entry
 GET /api/query/v1/sites/main/resolve?path=/blog
 ```
 
-The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }` or `{ "kind": "redirect", "location": "…", "status": 301 }`. Redirects are returned as data rather than followed via HTTP, leaving the front end in control of the response. On a site using `HostPerLocale`, pass `locale` because the path does not carry a locale prefix.
+The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }` or `{ "kind": "redirect", "location": "…", "status": 301 }`. Redirects are returned as data rather than followed via HTTP, leaving the front end in control of the response. On a site using `HostPerLocale`, pass `locale` because the path does not include a locale prefix.
 
 To resolve by hostname across multi-site or host-per-locale setups, pass the full URL to `GET /api/query/v1/resolve`:
 
@@ -56,7 +56,7 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
   ```http
   GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
   ```
-  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields. In JSON (a batch, or a webhook's `where`), a value must have the field's type: a number or a boolean for a text, slug, or time field is `badInput`, with a pointer to the value. `id` takes `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads a set of up to 100 entries by id.
+  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields. In JSON (a batch, or a webhook's `where`), a value must have the field's type: a number or a boolean for a text, slug, or time field is `badInput`, with a pointer to the value. `id` takes `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads a set of up to 100 entries by ID.
 - `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties). `publishedAt` and `firstPublishedAt` are when the entry was published, except for imported content that kept its original publish date (see [Plans](aronia:$plans)). To pick up new content, follow the change feed rather than polling `where[publishedAt][gt]=…`.
 - `limit` returns between 1 and 500 items (default 50). Cursor pagination returns `{ "items": [ … ], "next": "<cursor>" | null }`. Pass `count=exact` to include `total` (adds a count query).
 
@@ -74,7 +74,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - Request named image presets on asset fields with colons (`hero:card:wide`), adding a `presets` map to the asset stub.
 - Inside a component field or rich text, `*` keeps the component types you don't name whole: `sections{*,...hero{headline}}` returns every section, with only `headline` for heroes. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`): the document comes back whole, with each embedded component's fields as selected.
 - Select `sys` to return system metadata only.
-- Where the type is only known once the entry is read (`resolve` by path or URL, an entry by id), `select` is checked against every type the read may return: a field the found entry's type lacks is left out, and a field no such type has is `badSelect`. A catch-all route can so select `heading,author{name}` whichever page it lands on.
+- Where the type is only known once the entry is read (`resolve` by path or URL, or an entry by ID), `select` is checked against every type the read can return: fields missing from the found entry's type are omitted, and a field no candidate type has returns `badSelect`. This lets a catch-all route select `heading,author{name}` regardless of which page it resolves to.
 
 ## Trees, singletons, routes, and feed
 
@@ -106,9 +106,9 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 ```
 
 - It counts what `GET /entries` lists for the same `site`, `type` (required), `locale`, and `where`. An entry counts once for each of its values, and one without a value isn't counted.
-- `by` (required) is one `[Filterable]` reference, reference list, list, enum, or boolean, of the same kind in every queried type. Other fields answer `400` with reason `notFilterable`.
-- A reference's value is a stub of its target. A target that isn't live, or that the reader may not see, is left out.
-- The largest counts come first. `limit` returns between 1 and 500 (default 50), and `more` says whether values were left out. There are no further pages.
+- `by` (required) is one `[Filterable]` reference, reference list, list, enum, or boolean, of the same kind in every queried type. Other fields return `400` with reason `notFilterable`.
+- A reference's value is a stub of its target. A target that isn't live, or that the reader cannot read, is omitted.
+- The largest counts come first. `limit` returns between 1 and 500 (default 50), and `more` indicates whether values were omitted. There are no further pages.
 - It reads every entry the query matches. On a type with a hundred thousand entries, keep it behind a cache.
 
 ## Batching
@@ -121,15 +121,15 @@ GET /api/query/v1/batch?q={"menu":{"singleton":{"key":"main","site":"main","type
 
 Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query/v1/batch?q=…` so identical batches share CDN cache entries. For batches too large for a URL, send `POST /api/query/v1/batch` with the JSON body (not cached by shared caches). Each key in the response holds its sub-query result or its own problem object; one failing sub-query does not fail the batch.
 
-`resolveUrl` (`{"page":{"resolveUrl":{"url":"https://www.example.com/blog"}}}`, with no `site`) resolves an absolute URL as `GET /resolve?url=` does. A batch of one is also how to send any query too long for a URL: its item is exactly what the single endpoint would have answered. `@aronia-cms/client` does this on its own when a query's URL would pass `batchGetLimit` (4,000 characters by default). Since a `POST` isn't cached by shared caches, keep a query you want cached at the CDN under that limit.
+`resolveUrl` (`{"page":{"resolveUrl":{"url":"https://www.example.com/blog"}}}`, with no `site`) resolves an absolute URL as `GET /resolve?url=` does. A batch of one is also how to send any query too long for a URL: its item is identical to what the single endpoint would have returned. `@aronia-cms/client` does this automatically when a query's URL exceeds `batchGetLimit` (4,000 characters by default). Because shared caches do not cache `POST` requests, keep any query you want cached at the CDN under that limit.
 
 ## Assets and image transforms
 
 `GET /api/query/v1/assets/{id}/{name}` (and `HEAD`) streams published asset files with range requests, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: immutable` when `v` matches the current blob's SHA-256 prefix.
 
-- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp` or `jpeg`; when the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`) and `dpr` up to `2`, never enlarging the source.
-- **Signed transforms** (`sig`, created server-side) unlock arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
-- Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs carry a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
+- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp`, or `jpeg`; when the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`) and `dpr` up to `2`, never enlarging the source.
+- **Signed transforms** (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
+- Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs include a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
 
 ## Preview endpoints
 

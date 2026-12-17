@@ -1,10 +1,10 @@
-A CDN in front of your site serves most visits from the edge, so the host and its database see only the requests a cache can't answer. Aronia is built for this. Every public response carries `Cache-Control` and cache tags, and every publish names the tags it changed, so the CDN can keep pages until they change and drop only those.
+A CDN in front of your site serves most visits from the edge, so the host and its database see only the requests a cache can't serve. Aronia is built for this. Every public response includes `Cache-Control` and cache tags, and every publish names the tags it changed, so the CDN can cache pages until they change and drop only those.
 
 This guide covers what Aronia sends, which requests the CDN must pass through untouched, purging by tag when content is published, and keeping visitors' real IP addresses behind the CDN. The examples use Cloudflare, as this site does, but the same steps apply to any CDN that purges by tag.
 
 ## What Aronia sends
 
-Every response Aronia makes from published content says how long a shared cache may keep it, and which content it was made from.
+Every response Aronia builds from published content specifies how long a shared cache can keep it, and which content it was built from.
 
 **Pages of an `Aronia.Razor` site:**
 
@@ -13,8 +13,8 @@ Every response Aronia makes from published content says how long a shared cache 
 | A page, a redirect, a `404` or `410` that read content | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` |
 | A page in preview | `private, no-store` |
 | A page read for a signed-in visitor with visibility groups, or from a private site | `private, max-age=0` |
-| A members-only page the visitor may not see | `private, no-store` |
-| An error, a response that read no content, or a request to a host name that isn't the site's | `no-store` |
+| A members-only page the visitor isn't allowed to see | `private, no-store` |
+| An error, a response that read no content, or a request to a hostname that isn't the site's | `no-store` |
 | A page endpoint (`{page}/{name}`) | As its page |
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
@@ -34,11 +34,11 @@ It also sends a strong `ETag` (`If-None-Match` gets `304`) and `Vary: Authorizat
 
 **Assets** (`/api/query/v1/assets/…`): an asset URL with its version (`?v=`, which every URL Aronia writes has) is `public, max-age=31536000, immutable`, because a new file gets a new URL. Without `v`, it is `public, max-age=60, s-maxage=300`. Restricted assets are `private`. When an AVIF render isn't ready, the response is WebP with `no-store`, so no cache keeps it in place of the AVIF.
 
-**The CMS's own pages and APIs** answer with `no-store` (apart from versioned static files and blob downloads, which are immutable or private): the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`.
+**The CMS's own pages and APIs** return `no-store` (apart from versioned static files and blob downloads, which are immutable or private): the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`.
 
 ### Cache tags
 
-Responses carry their cache tags in the `Cache-Tag` header, separated by commas. A page that read an entry has its `e:{id}` tag, a listing has `l:{site}:{type}:{locale}`, and so on (the full list is in [Query API](aronia:$query-api)). A response with more than `Aronia:Cache:MaxTags` tags (200) carries only `s:{site}`, which stands for the whole site.
+Responses include their cache tags in the `Cache-Tag` header, separated by commas. A page that read an entry has its `e:{id}` tag, a listing has `l:{site}:{type}:{locale}`, and so on (the full list is in [Query API](aronia:$query-api)). A response with more than `Aronia:Cache:MaxTags` tags (200) includes only `s:{site}`, which represents the whole site.
 
 Name the header your CDN reads with `Aronia:Cache:TagHeader`:
 
@@ -74,7 +74,7 @@ A CDN that honors `Cache-Control` never stores a `private` or `no-store` respons
 
 So set the CDN to respect the origin's `Cache-Control`, and to bypass its cache entirely for:
 
-- **The CMS's own paths:** `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Give the CMS a host name of its own (`cms.example.com`) and leave that host out of the CDN, or bypass these paths.
+- **The CMS's own paths:** `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Give the CMS its own hostname (`cms.example.com`) and exclude it from the CDN, or bypass these paths.
 - **Preview:** any request with a cookie whose name starts with `aronia_preview`, or with an `aronia_slot` query parameter.
 - **Signed-in visitors:** if your site shows members-only content, any request with your own sign-in cookie.
 - **Token reads:** any Query API request with an `Authorization` header, if the CDN sits in front of the Query API.
@@ -98,7 +98,7 @@ Every publish (and a schema change or `content.reset`) sends a signed [revalidat
 }
 ```
 
-One publish is one message. A publish with more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250) arrives in several parts. A receiver verifies the signature (Standard Webhooks: `webhook-id`, `webhook-timestamp`, `webhook-signature`), purges the tags at the CDN, and answers `2xx`. Anything else is retried with backoff, so a purge that fails or hits a rate limit should answer an error and come back later.
+One publish is one message. A publish with more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250) arrives in several parts. A receiver verifies the signature (Standard Webhooks: `webhook-id`, `webhook-timestamp`, `webhook-signature`), purges the tags at the CDN, and returns `2xx`. Anything else is retried with backoff, so a purge that fails or hits a rate limit should return an error so Aronia retries it later.
 
 Where the webhook goes depends on what renders your pages. The diagram shows a Razor site. With a headless front end, the front end is the receiver, and the CDN fetches the page from it instead of from Aronia.
 
@@ -172,7 +172,7 @@ Or create it with the CLI, which prints the secret once:
 dotnet aronia webhooks create cdn --kind revalidate --url https://aronia-purge.example.workers.dev
 ```
 
-Publish something and check the delivery with `dotnet aronia webhooks deliveries <id>`. The receiver's answer (its first 2 KB) is kept on each delivery.
+Publish something and check the delivery with `dotnet aronia webhooks deliveries <id>`. The first 2 KB of the receiver's response are stored on each delivery.
 
 ### A headless front end
 
@@ -232,7 +232,7 @@ If you skip this step, the site still works, but every visitor shares the rate l
 
 ## Serve assets from their own host name (optional)
 
-Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a CDN host name of their own, point that host name at the CMS through the CDN and set `Aronia:Media:BaseUrl`. The host routes by host name, so when the site and the CMS have host names of their own, the CDN must send these requests to the origin with the CMS's `Host` header (an origin host header override); a host name the host doesn't know reaches only the site:
+Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a dedicated CDN hostname, point that hostname at the CMS through the CDN and set `Aronia:Media:BaseUrl`. Because the host routes by hostname, when the site and the CMS use separate hostnames, the CDN must send these requests to the origin with the CMS's `Host` header (an origin host header override); an unrecognized hostname reaches only the site:
 
 ```text
 Aronia__Media__BaseUrl=https://media.example.com

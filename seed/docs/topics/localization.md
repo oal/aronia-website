@@ -1,4 +1,4 @@
-A site has one or more locales. Each field of a content type is either **localized**, with one value per locale, or **invariant**, with one value shared by every locale. This guide covers how sites declare their locales, how the model decides which fields are localized, how variants are added, published and translated, and what reads return when content is missing in a locale. For the attributes themselves, see [Field types and attributes](aronia:$field-types).
+A site has one or more locales. Each field of a content type is either **localized**, with one value per locale, or **invariant**, with one value shared by every locale. This guide covers how sites declare their locales, how the model decides which fields are localized, how variants are added, published, and translated, and what reads return when content is missing in a locale. For the attributes themselves, see [Field types and attributes](aronia:$field-types).
 
 ## Sites and locales
 
@@ -22,9 +22,9 @@ A locale code is a language of two or three lowercase letters, optionally follow
 | `LocalePrefixExceptDefault` | Every path but the default locale's starts with its locale: `/news/hello`, `/nb/nyheter/hei`. |
 | `HostPerLocale` | Each locale on its own host, with no locale in the path. The hosts are each locale's origin in configuration (`Aronia:Sites:{site}:Locales:{locale}:Origin`). |
 
-On a `HostPerLocale` site a path doesn't say its locale, so reads by path name the locale, or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
+On a `HostPerLocale` site, a path doesn't indicate its locale, so reads by path must specify the locale or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
 
-Adding a locale to `[Site]` is a step of the [schema plan](aronia:$schema-migrations). Existing entries gain no variant in the new locale until one is written. Removing a locale is a step the plan can't apply: its variants and routes would have no locale, so unpublish and delete them first with a content migration.
+Adding a locale to `[Site]` is a step of the [schema plan](aronia:$schema-migrations). Existing entries gain no variant in the new locale until one is written. The schema plan can't apply a locale removal: its variants and routes would have no locale, so unpublish and delete them first with a content migration.
 
 ## Localized and invariant fields
 
@@ -65,7 +65,7 @@ public sealed partial record Product : IEntry
 
 A page's built-in `slug` follows its type: it is localized on a `[Localized]` page type and invariant otherwise. A page type without `[Localized]` has the same slug in every locale.
 
-`[Localized]` goes on entry, page and asset types and on standalone component types. The built-in asset types (`Image`, `Video`, `Audio`, `File`) are localized, with an invariant `Blob`: the file is the same in every locale while alt text and captions are translated. The built-in `Menu` is localized too, with an invariant `Key`.
+`[Localized]` goes on entry, page, and asset types and on standalone component types. The built-in asset types (`Image`, `Video`, `Audio`, `File`) are localized, with an invariant `Blob`: the file is the same in every locale while alt text and captions are translated. The built-in `Menu` is localized too, with an invariant `Key`.
 
 ### Components, objects, and lists
 
@@ -90,19 +90,19 @@ public sealed partial record Landing : IPage<Landing>
 }
 ```
 
-The same goes for a plain object (`SeoMeta`), a list of plain objects and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
+The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
 
 A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the page's locale, through its own variants and fallback chain.
 
 ### Changing a field's localization
 
-Localizing a field that was invariant is a schema plan step that applies on its own: each variant reads the invariant value until it sets its own. When a type gains its first localized field, the plan gives each of its entries a variant per locale holding the localized values, published where the entry is. Making a localized field invariant can't be planned, because one locale's value would have to win: add an invariant field, move the values with a content migration, and retire the old field. See [Schema and content migrations](aronia:$schema-migrations).
+Localizing a field that was invariant is a schema plan step that applies automatically: each variant reads the invariant value until it sets its own. When a type gains its first localized field, the plan gives each of its entries a variant per locale holding the localized values, published where the entry is. Making a localized field invariant can't be planned, because one locale's value would have to win: add an invariant field, move the values with a content migration, and retire the old field. See [Schema and content migrations](aronia:$schema-migrations).
 
 ## Variants
 
 An entry has one **invariant part**, holding its invariant fields, and one **variant** for each locale it has been written in. A type with no localized fields has only the invariant part, which is served in every locale.
 
-Each part has its own published version, its own [shared draft](aronia:$changesets) and its own changeset drafts. Publishing the `nb` variant never touches the `en` one, and a translator's unfinished `nb` draft never goes live with an `en` edit.
+Each part has its own published version, its own [shared draft](aronia:$changesets), and its own changeset drafts. Publishing the `nb` variant never touches the `en` one, and a translator's unfinished `nb` draft never goes live with an `en` edit.
 
 An entry is **live** in a locale when its invariant part is published and, if its type has localized fields, its variant in that locale is published. A variant can't go live while the invariant part has never been published: validation reports `invariantNotPublished`, with a fix that adds the invariant draft. This is checked when a publish is validated, so a scheduled changeset with the problem fails when it is scheduled rather than when it comes due.
 
@@ -116,23 +116,23 @@ dotnet aronia set /about heading="Om oss" --locale nb
 dotnet aronia publish /about --locale nb
 ```
 
-The same operation is `add_locale` over [MCP](aronia:$mcp-tools) and `POST /api/authoring/v1/entries/{entry}/locales` over the [Authoring API](aronia:$authoring-api). The locale must be one of the entry's site's locales. It is refused for a type without localized fields (`notSupported`) and for a locale the entry already has (`variantExists`), and its `fields` may hold localized fields only.
+The same operation is `add_locale` over [MCP](aronia:$mcp-tools) and `POST /api/authoring/v1/entries/{entry}/locales` over the [Authoring API](aronia:$authoring-api). The locale must be one of the entry's site's locales. It is refused for a type without localized fields (`notSupported`) and for a locale the entry already has (`variantExists`), and its `fields` can contain only localized fields.
 
 Reads and writes work in one locale at a time: `--locale` in the CLI, `locale` in an operation's input, the site's default locale when none is given. A read combines the invariant part with the locale's variant, and `sys.locales` lists the variants the entry has. A write routes each field to the part that holds it, so one patch can change both.
 
 ### Publishing variants
 
-`entries.publish` publishes the invariant part and every variant with unpublished changes. `locales` picks variants (`[]` publishes the invariant part alone), and `invariant: false` leaves the invariant draft out. `entries.unpublish` takes `locales` too, to take some variants offline. Unpublishing a part keeps its values as a draft, so publishing it again brings it back.
+`entries.publish` publishes the invariant part and every variant with unpublished changes. `locales` picks variants (`[]` publishes the invariant part alone), and `invariant: false` excludes the invariant draft. `entries.unpublish` takes `locales` too, to take some variants offline. Unpublishing a part keeps its values as a draft, so publishing it again brings it back.
 
-A [changeset](aronia:$changesets) holds drafts per part. `changesets.addEntry` forks the parts named in `parts` (`invariant` and locale codes), so a translation can go into a changeset of its own and be reviewed and published together, while other work on the entry stays in the shared draft or another changeset. `entries.addLocale` takes `changeset` to start the variant there.
+A [changeset](aronia:$changesets) holds drafts per part. `changesets.addEntry` forks the parts named in `parts` (`invariant` and locale codes), so a translation can go into its own changeset and be reviewed and published together, while other work on the entry stays in the shared draft or another changeset. `entries.addLocale` takes `changeset` to start the variant there.
 
 A tree page can be published in a locale only where its parent is live in that locale. Publishing a page's `nb` variant under a parent that is live only in `en` fails with `parentNotLive`: publish the parent's `nb` variant first, or in the same changeset.
 
 ### Translating in the admin
 
-The [admin](aronia:$admin)'s editor has a locale switcher beside the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for a locale the entry has no variant in: the new variant starts as a copy of an existing locale or with empty fields (fields shared by every locale keep their values), as a draft in the shared draft or in the changeset you are working in.
+The [admin](aronia:$admin)'s editor has a locale switcher next to the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for a locale the entry has no variant in: the new variant starts as a copy of an existing locale or with empty fields (fields shared by every locale keep their values), as a draft in the shared draft or in the changeset you are working in.
 
-**Translation mode**, a toggle in the editor's header, shows another locale's value read-only beside each localized field, by default the site's default locale. Each value has a **Copy** button that sets it in the field being edited, "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects and lists are matched item by item. Invariant fields aren't repeated.
+**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field, by default the site's default locale. Each value has a **Copy** button that sets it in the field being edited, "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. Invariant fields aren't repeated.
 
 To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.
 
@@ -149,15 +149,15 @@ Fallback happens when content is read. Nothing is copied, so publishing the `nb`
 
 ### What reads return
 
-- **Entries by id, references, listings, and singletons** fall back: an author, a teaser, the site settings or an item of a listing is served from the first locale in the chain where it is live. The entry's `locale` says which locale was served, and `sys.requestedLocale` the one asked for. In C#, `EntryRead<T>.Locale` and `RequestedLocale` say the same.
+- **Entries by ID, references, listings, and singletons** fall back: an author, a teaser, the site settings, or an item in a listing is served from the first locale in the chain where it is live. The entry's `locale` indicates which locale was served, and `sys.requestedLocale` indicates the requested one. In C#, `EntryRead<T>.Locale` and `RequestedLocale` say the same.
 - **Listings** therefore include entries that exist only in a later locale of the chain, served in that locale. To keep only entries with content in the requested locale, filter on it: `where[locale]=nb` in the [Query API](aronia:$query-api), or `.Where("locale", "nb")` in a C# query.
 - **Pages by path** don't fall back by default: a page has a URL in a locale only when it is live there. `FallbackRouting` on `[Site]` changes that, below.
 - **Search** reads one locale, with no fallback.
-- **Required references** are satisfied when their target is live somewhere in the referring locale's chain, so an `nb` page may require an author who is live only in `en`.
+- **Required references** are satisfied when their target is live somewhere in the referring locale's chain, so an `nb` page can require an author who is live only in `en`.
 
 ### Fallback routing
 
-`FallbackRouting` on `[Site]` decides what a path in a locale where a page isn't live does when the page is live in a locale of the chain:
+`FallbackRouting` on `[Site]` controls what happens for a path in a locale where a page isn't live, when it is live in its fallback chain:
 
 | Value | `/nb/x` when only `en` is live |
 |---|---|

@@ -49,14 +49,14 @@ With `Aronia.Razor`, your templates reference your C# content model directly wit
 
 For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
 
-`cms.entries(["article", "news"], { … })` lists several types under one sort and one cursor, typed as a union of their entries: `select` takes a fragment per type (`"...article": { … }`), and `where` and `sort` offer only the fields every listed type filters or sorts the same way. A query whose URL would be too long (over the client's `batchGetLimit`, 4,000 characters by default) is sent as a `POST` [batch](aronia:$query-api) of one instead, which answers the same but isn't cached by shared caches or retried.
+`cms.entries(["article", "news"], { … })` lists several types under one sort and one cursor, typed as a union of their entries: `select` takes a fragment per type (`"...article": { … }`), and `where` and `sort` offer only the fields every listed type filters or sorts the same way. A query whose URL would be too long (over the client's `batchGetLimit`, 4,000 characters by default) is sent as a `POST` [batch](aronia:$query-api) of one instead, which returns the same response but isn't cached by shared caches or retried.
 
 ## Tag-based revalidation
 
-Every read carries the cache tags of the entries it read, and a rendered page carries the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched:
+Every read returns the cache tags of the entries it read, and a rendered page includes the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched:
 
 - **Headless front ends** get a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags at `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN, with its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. [Headless front ends](aronia:$headless) covers the page cache and the endpoint.
-- **Razor sites** render each request from the database, so the host itself never serves a stale page. Pages anyone may see are sent with a long `s-maxage` for a CDN, which should be purged by tag on publish; where nothing purges the CDN, shorten it with `RazorSiteOptions.CacheControl`.
+- **Razor sites** render each request from the database, so the host itself never serves a stale page. Pages anyone can view are sent with a long `s-maxage` for a CDN, which should be purged by tag on publish; where nothing purges the CDN, shorten it with `RazorSiteOptions.CacheControl`.
 
 ## Testing and EF Core
 

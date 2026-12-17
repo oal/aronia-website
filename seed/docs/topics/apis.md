@@ -18,17 +18,17 @@ dotnet aronia ops entries.update          # inspect one operation's input schema
 dotnet aronia op entries.update --input '{…}'
 ```
 
-Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API never accepts the Query API's read or preview tokens, and what a token may do is the user's grants narrowed by the token's scopes (see [Security](aronia:$security)).
+Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API never accepts the Query API's read or preview tokens, and a token's permissions are the user's grants narrowed by the token's scopes (see [Security](aronia:$security)).
 
 The API is built for clients that retry and for agents that should look before they act:
 
 - **Field patches** change single fields, components by key, and list items, and merge with concurrent edits to other fields.
 - **Idempotency keys** make a retried write return the first result instead of running twice.
 - **Dry runs** execute the real operation inside a rolled-back database transaction, so you see exact results without side effects. Publishing, destructive, and external operations return a single-use **confirm token** bound to what the dry run showed, so what runs is what you inspected.
-- **Runs** carry large [plans](aronia:$plans) and content migrations: they return `202 Accepted` and apply in resumable transactional chunks.
+- **Runs** execute large [plans](aronia:$plans) and content migrations: they return `202 Accepted` and apply in resumable transactional chunks.
 
 The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
 
 ## Structured errors
 
-Both APIs return RFC 9457 `application/problem+json` responses extended with a stable `code` (`validation`, `conflict`, `refused`, …), a typed `reason` (`invariantNotPublished`, `fieldConflict`, …), a human-readable `hint`, field-level `errors` with JSON Pointers, and often a machine-executable `fix`: an operation and the input that resolves the problem. The CLI's exit codes and MCP tool errors carry the same codes and reasons, so a client switches on them rather than on message text. The [Authoring API reference](aronia:$authoring-api) lists every code and reason.
+Both APIs return RFC 9457 `application/problem+json` responses extended with a stable `code` (`validation`, `conflict`, `refused`, …), a typed `reason` (`invariantNotPublished`, `fieldConflict`, …), a human-readable `hint`, field-level `errors` with JSON Pointers, and often a machine-executable `fix`: an operation and the input that resolves the problem. The CLI's exit codes and MCP tool errors return the same codes and reasons, so a client can switch on them rather than on message text. The [Authoring API reference](aronia:$authoring-api) lists every code and reason.

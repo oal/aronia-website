@@ -29,7 +29,7 @@ dotnet aronia webhooks create search-sync \
   --select 'heading,summary,publishedOn,author{name}'
 ```
 
-- `--include document` attaches the published or draft document matching the event, read at delivery time using the permissions of the user who last created or updated the webhook (restricted fields are omitted automatically). A webhook declared in configuration has no such user: it reads documents as the system, so set its `Visibility` to `public` to deliver only what the public may read.
+- `--include document` attaches the published or draft document matching the event, read at delivery time using the permissions of the user who last created or updated the webhook (restricted fields are omitted automatically). A webhook declared in configuration has no such user: it reads documents as the system, so set its `Visibility` to `public` to deliver only what the public can read.
 - `--where` applies [Query API](aronia:$query-api) filter predicates so only matching documents trigger a delivery.
 - `--select` shapes the embedded document payload.
 
@@ -37,7 +37,7 @@ The [events reference](aronia:$events) describes the delivery's `document` and `
 
 ## Signatures and verification
 
-Aronia signs every delivery following the [Standard Webhooks](https://www.standardwebhooks.com) specification, so existing Standard Webhooks libraries verify deliveries out of the box. Every request carries three headers:
+Aronia signs every delivery following the [Standard Webhooks](https://www.standardwebhooks.com) specification, so existing Standard Webhooks libraries verify deliveries out of the box. Every request includes three headers:
 
 - `webhook-id` — Unique message ID (unchanged across retries, for receiver idempotency).
 - `webhook-timestamp` — Unix timestamp in seconds.

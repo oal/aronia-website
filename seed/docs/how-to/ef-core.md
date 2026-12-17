@@ -1,6 +1,6 @@
-Your application often keeps tables of its own beside Aronia's in the same PostgreSQL database: orders, reviews, bookings. `Aronia.EntityFrameworkCore` lets an EF Core `DbContext` in the host refer to entries from those tables and read published content in the same SQL statement, so you can join, filter, and sort across both without a second round trip.
+Your application often keeps its own tables alongside Aronia's in the same PostgreSQL database: orders, reviews, and bookings. `Aronia.EntityFrameworkCore` lets an EF Core `DbContext` in the host refer to entries from those tables and read published content in the same SQL statement, so you can join, filter, and sort across both without a second round trip.
 
-The bridge only reads. Entries change through operations (the [Authoring API](aronia:$apis), the admin, plans), never through EF Core, and nothing of Aronia's appears in your migrations. It suits your application's own screens, reports, and APIs. Pages your front end renders should keep reading through the [Query API](aronia:$query-api) or a Razor `SiteReader`, which give previews, URLs, and cache tags (see [What the bridge leaves out](#what-the-bridge-leaves-out)).
+The bridge is read-only. Entries change through operations (the [Authoring API](aronia:$apis), the admin, or plans), never through EF Core, and nothing from Aronia appears in your migrations. It suits your application's own screens, reports, and APIs. Pages your front end renders should continue reading through the [Query API](aronia:$query-api) or a Razor `SiteReader`, which provide previews, URLs, and cache tags (see [What the bridge leaves out](#what-the-bridge-leaves-out)).
 
 The bridge needs PostgreSQL. It refuses a host on [SQLite storage](aronia:$sqlite).
 
@@ -52,7 +52,7 @@ It brings in `Npgsql.EntityFrameworkCore.PostgreSQL`. Add `Microsoft.EntityFrame
 
 ## Add Aronia to your DbContext
 
-Your context stays an ordinary EF Core context. Keeping your tables in a schema of their own keeps them apart from Aronia's, which live in the `aronia` schema:
+Your context remains an ordinary EF Core context. Put your tables in a separate schema to keep them apart from Aronia's `aronia` schema:
 
 ```csharp
 using Aronia;
@@ -95,7 +95,7 @@ builder.Services.AddDbContext<ShopDb>((sp, o) => o.UseNpgsql(connectionString).U
 - **The context runs in the Aronia host.** A separate application without `AddAronia` can't use the bridge; read the Query API there instead.
 - **Npgsql only.** `UseAronia` refuses a context on any other provider when it is validated.
 - **The same database.** The context's connection string must point at the database the host uses, so that a statement can join your tables with Aronia's read model.
-- **Read access to Aronia's read model.** The bridge reads `published_documents` in Aronia's schema (`aronia` unless you configured another) and calls its `visibility_admits` function. Connecting as the user the host connects as covers that. If the context connects as a user of its own, that user needs read access, granted by the user that owns Aronia's tables:
+- **Read access to Aronia's read model.** The bridge reads `published_documents` in Aronia's schema (`aronia` unless you configured another) and calls its `visibility_admits` function. Connecting as the user the host connects as covers that. If the context connects as a separate user, that user needs read access, granted by the user that owns Aronia's tables:
 
 ```sql
 GRANT USAGE ON SCHEMA aronia TO shop_app;
@@ -125,7 +125,7 @@ var articles = await db.Published<Article>(MainSite.Definition, "en")
     .ToListAsync();
 ```
 
-Name the site by its class's generated definition (`MainSite.Definition`), so the compiler and find-references follow it. When the site is known only at runtime, such as from the request, pass its id instead: `db.Published<Article>("main", "en")`. Both throw an `ArgumentException` for a site the host doesn't serve, a locale the site doesn't have, or a type that isn't allowed in the site (`[AllowedIn]`).
+Name the site by its class's generated definition (`MainSite.Definition`), so the compiler and find-references follow it. When the site is known only at runtime, such as from the request, pass its ID instead: `db.Published<Article>("main", "en")`. Both throw an `ArgumentException` for a site the host doesn't serve, a locale the site doesn't have, or a type that isn't allowed in the site (`[AllowedIn]`).
 
 Each row is a `PublishedDocument<T>`, keyless and never tracked:
 
@@ -134,7 +134,7 @@ Each row is a `PublishedDocument<T>`, keyless and never tracked:
 | `Id` | The entry, as a `Ref<T>`: join on it from your own `Ref<T>` columns. |
 | `SiteId` | The site, or `null` for a shared type (one document per locale serves every site). |
 | `Locale` | The locale the document is in: the requested one, or the first locale of its fallback chain the entry is live in. |
-| `Visibility` | Who may see it: `public`, `signedIn`, or a group. |
+| `Visibility` | Who can see it: `public`, `signedIn`, or a group. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
 | `Document` | The stored JSON (`sys` and `fields`). Prefer `Field` or `Entry`. |
 | `Entry` | The entry as its C# type, read in memory. |
@@ -210,7 +210,7 @@ var article = document?.Entry;
 var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGroups(["members"]));
 ```
 
-The reader filters entries, not fields. A document carries every field, including fields with a `[Visibility]` attribute that the Query API leaves out for readers it doesn't admit, and fields kept for authoring only. If your code shows such a field to a visitor, it must check the visitor itself.
+The reader filters entries, not fields. A document contains every field, including fields with a `[Visibility]` attribute that the Query API omits for readers it doesn't admit, and fields kept for authoring only. If your code shows such a field to a visitor, it must check the visitor itself.
 
 ## What the bridge leaves out
 

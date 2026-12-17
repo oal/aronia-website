@@ -1,4 +1,4 @@
-Reference pages document Aronia's technical surface directly. Pages generated directly from source code note their origin at the top.
+Reference pages document Aronia's technical surface. Pages generated from source code note their origin at the top.
 
 - **Tools:** the [CLI](aronia:$cli) and the [MCP tools](aronia:$mcp-tools) agents call.
 - **APIs:** the [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), the [Authoring API](aronia:$authoring-api), and the [JavaScript packages](aronia:$js-client) that wrap them.

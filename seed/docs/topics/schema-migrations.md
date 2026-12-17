@@ -2,7 +2,7 @@ In Aronia, your C# [content model](aronia:$content-model) is the single source o
 
 ## From C# build to schema plan
 
-Building your model project runs Aronia's source generator and writes `aronia.schema.json` (and `aronia.graphql`) beside your model project. Commit both files to git so schema changes are reviewed in pull requests alongside the C# types.
+Building your model project runs Aronia's source generator and writes `aronia.schema.json` (and `aronia.graphql`) next to your model project. Commit both files to git so schema changes are reviewed in pull requests alongside the C# types.
 
 When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Every step in the plan is classified along two axes:
 
@@ -47,7 +47,7 @@ During **rolling deploys**, older replicas whose manifest is an ancestor of the 
 
 ## Content migrations
 
-When a change alters data shape—such as splitting a field, normalizing values, or backfilling a newly required field—declare a typed `ContentMigration<T>`:
+When a change alters data shape, such as splitting a field, normalizing values, or backfilling a newly required field, declare a typed `ContentMigration<T>`:
 
 ```csharp
 public sealed class TrimAuthorNames() : ContentMigration<Author>("2026-12-trim-author-names")
@@ -83,4 +83,4 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 - **Query checks (`ARN0038`):** A typed read (`Site.Query<T>()`) that filters on a field without `[Filterable]`, sorts on one without `[Sortable]` (or on a decimal), counts by a field that can't be counted, or uses an operator the field's kind doesn't take (`Is.GreaterThan` on a boolean, `WhereContains` on text) fails the build instead of every read. System fields named by a constant string, as in `OrderByDescending("publishedAt")`, are checked too.
 - **Title suggestion (`ARN0037`, info):** A page or entry type that isn't a singleton, or a standalone component type, without `[Title]` gets a suggestion to add one.
 
-The analyzers check the model on its own. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.
+The analyzers check the model in isolation. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.
