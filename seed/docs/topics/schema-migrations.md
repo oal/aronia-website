@@ -36,7 +36,7 @@ Immutable published versions are never rewritten in place. Each version stores t
 ## Applying plans and rolling deploys
 
 - **Development:** A non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (its non-destructive steps wait too) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
-- **Staging and production:** A non-destructive plan applies automatically on startup under a PostgreSQL advisory lock. A plan with a destructive step (`prune`) is never applied automatically, and none of its steps apply until it is:
+- **Staging and production:** A non-destructive plan applies automatically on startup, under a lock so that only one replica applies it. A plan with a destructive step (`prune`) is never applied automatically, and none of its steps apply until it is:
   1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`): the Query API continues serving the previous applied schema cleanly, while authoring writes pause (`503 schemaPending`).
   2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
   3. Approve the plan hash in the browser with a passkey step-up (`dotnet aronia schema approve`).
@@ -80,7 +80,7 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 
 - **Model rules:** Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), a reserved field key, such as `slug` on a page or `id` on any entry type (`ARN0015`), `[Title]` on anything but a stored text field, including a `[Computed]` or get-only one (`ARN0014`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others.
 - **Razor view checks (`ARN0034`, `ARN0035`):** In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths.
-- **Query checks (`ARN0038`):** A typed read (`Site.Query<T>()`) that filters on a field without `[Filterable]`, sorts on one without `[Sortable]` (or on a decimal), or uses an operator the field's kind doesn't take (`Is.GreaterThan` on a boolean, `WhereContains` on text) fails the build instead of every read.
+- **Query checks (`ARN0038`):** A typed read (`Site.Query<T>()`) that filters on a field without `[Filterable]`, sorts on one without `[Sortable]` (or on a decimal), counts by a field that can't be counted, or uses an operator the field's kind doesn't take (`Is.GreaterThan` on a boolean, `WhereContains` on text) fails the build instead of every read. System fields named by a constant string, as in `OrderByDescending("publishedAt")`, are checked too.
 - **Title suggestion (`ARN0037`, info):** A page or entry type that isn't a singleton, or a standalone component type, without `[Title]` gets a suggestion to add one.
 
 The analyzers check the model on its own. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.

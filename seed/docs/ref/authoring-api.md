@@ -132,7 +132,7 @@ Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnava
 
 ## Dry runs and confirm tokens
 
-Every write takes `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run runs the real operation inside a PostgreSQL transaction and rolls it back, so the result is exactly what the call would do, with nothing kept. Any value but `true`, `1`, `false` or `0` is refused rather than run for real.
+Every write takes `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run runs the real operation inside a database transaction and rolls it back, so the result is exactly what the call would do, with nothing kept. Any value but `true`, `1`, `false` or `0` is refused rather than run for real.
 
 A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiry in `Aronia-Confirm-Token-Expires`) when the operation changes published content, is destructive or external, or asks for confirmation (a publishing operation recorded in a changeset changes nothing published, so it gets none). Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
 
@@ -357,7 +357,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. |
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
-| `GET /status` | `system.status` | `content:read` | The host's health, as `aronia doctor` reads it. |
+| `GET /status` | `system.status` | `content:read` | The host's health, as `aronia doctor` reads it, with the storage's own findings in `storage` (on SQLite: the backups, the size of the file, and the disk it is on). |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users and tokens. |
 

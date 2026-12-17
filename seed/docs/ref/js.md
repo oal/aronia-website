@@ -548,6 +548,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` and `Cache-Control`. Several server functions in one page load share the request's tags.
+- **Failed reads:** TanStack Start writes an error thrown in a loader into the page's HTML. In production, both therefore log the original on the server and throw an `AroniaError` with the same `status`, `code`, and `reason`, a general message, and no `detail`, `hint`, `fix`, `fieldErrors`, or `extensions`. A `RestrictedError` passes unchanged, and development shows everything. Await reads inside the function, since one returned as an unawaited promise is thrown as it is.
 - `pathInput(path)` validates a path sent to a server function.
 
 ```ts

@@ -33,7 +33,7 @@ In preview, the page shows a badge with an Exit link, and a bridge listens to th
 
 ## Click to edit
 
-In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, and so does pointing at something for the [assistant](aronia:$admin-assistant). Two mechanisms address the fields:
+In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, but lets you change them on the page. Pointing at something for the [assistant](aronia:$admin-assistant) uses the same addresses. Two mechanisms address the fields:
 
 - **Stega marks, for text.** The host appends invisible characters to the text of every field a preview read returns, encoding the field's address. Clicking text finds its mark. No template code is needed.
 - **Editable attributes, for structure.** An image, a list, or a section carries no text to mark, so give its element a `data-aronia` attribute with `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.

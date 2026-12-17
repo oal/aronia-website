@@ -67,7 +67,7 @@ public sealed partial record Person : IEntry
 
 ## Restoring production databases safely
 
-On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production PostgreSQL backup into staging or local development, the host detects the mismatch and enters **restored mode**:
+On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**:
 
 - Event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, email (recovery requests are held, then dropped when the copy is adopted; emailed invitations are refused), the embedding provider (and with it the vector indexer), and sync's blob fall-through are all held back so a staging restore never emails live users or triggers production webhooks.
 - A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.

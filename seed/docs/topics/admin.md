@@ -12,7 +12,7 @@ The pictures in these pages come from the admin itself, running on demonstration
 
 **Home** shows what needs you today: changesets waiting for your review, your own changesets, scheduled publishes, what you edited recently, and the changesets agents have open.
 
-The pages listed at the end of this one cover each part of the admin in turn. Two of them go beyond the sections above: the [full-screen preview](aronia:$admin-preview) shows the site at the size of the window, and [the assistant](aronia:$admin-assistant), if your host has it, makes changes you ask for in words.
+The pages listed at the end of this one cover each part of the admin in turn. Two of them go beyond the sections above: the [full-screen preview](aronia:$admin-preview) shows the site at the size of the window and lets you edit on the page, and [the assistant](aronia:$admin-assistant), if your host has it, makes changes you ask for in words.
 
 ## Languages and accessibility
 
