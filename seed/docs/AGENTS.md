@@ -30,6 +30,12 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
 
+## The quickstart
+
+`quickstart.md` is not a page: it is the first topic on /docs, above the tutorial, and the one exception to the four kinds. It gets a
+reader to a running blog in about a minute and teaches nothing. Keep it to one set of commands per front end and how to open and
+edit the result; explanations belong in the tutorial. Run the commands when you change them. Its screenshots are in `seed/files/`.
+
 ## Add a page
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.

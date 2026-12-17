@@ -159,6 +159,21 @@
     }));
   }
 
+  // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows it.
+  if (navigator.clipboard) {
+    document.querySelectorAll('.quickstart .code-block').forEach((block) => {
+      const copy = document.createElement('button');
+      copy.type = 'button'; copy.className = 'code-copy'; copy.textContent = 'Copy';
+      copy.setAttribute('aria-live', 'polite');
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(block.querySelector('pre').textContent.trim()); copy.textContent = 'Copied'; }
+        catch (e) { copy.textContent = 'Not copied'; }
+        setTimeout(() => { copy.textContent = 'Copy'; }, 1600);
+      });
+      block.append(copy);
+    });
+  }
+
   // A release highlight's code window (Components/Docs/CodeWindow.razor): its file names are tabs, with the arrow keys,
   // Home and End moving between them as in any tab list.
   document.querySelectorAll('[data-code-window] [role="tablist"]').forEach((list) => {

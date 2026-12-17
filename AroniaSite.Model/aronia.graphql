@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:1262d4f6c82e67aa375a8e389cc1e171724edc74cee85c09ab0a29c5b66241b2). The model build writes it; don't edit it by hand.
+# manifest (sha256:6caa1bfb0a0285f305c3bbec60541344fcac71a8f683ff2dc0ec056b4f83f62b). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -223,6 +223,11 @@ input StringsFilter {
   exists: Boolean
 }
 
+"An image's URL in each image preset asked for."
+type ImagePresets {
+  shot: String
+}
+
 "Components of the interface ISection."
 union Section = FeatureGroups | Figures | GetStarted | Hero | RoleSwitcher | Steps
 
@@ -363,6 +368,15 @@ type RoleCopy {
   text: String
 }
 
+"The plain object SiteShot."
+type SiteShot {
+  "In a list of objects: the item's key."
+  key: String
+  picture: Image
+  address: String
+  caption: String
+}
+
 "The plain object Step."
 type Step {
   "In a list of objects: the item's key."
@@ -486,6 +500,8 @@ type DocsIndex implements Entry {
   slug: String
   heading: String
   intro: String
+  quickstart: RichText
+  quickstartShots: [SiteShot!]!
   groups: [DocGroup!]!
 }
 
@@ -562,6 +578,58 @@ type Hero {
   secondaryAction: CallToAction
   note: String
   demo: HeroDemo
+}
+
+"Image: the asset type 'image'."
+type Image implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  "The file's URL."
+  url: String
+  mediaType: String
+  width: Int
+  height: Int
+  focalPoint: JSON
+  "The image presets' URLs, by preset (each one asked for is returned)."
+  presets: ImagePresets
+  alt: String
+  caption: String
+}
+
+input ImageWhere {
+  and: [ImageWhere!]
+  or: [ImageWhere!]
+  not: ImageWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum ImageSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'image' entries."
+type ImageConnection {
+  nodes: [Image!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
 }
 
 "Menu: the entry type 'menu' (a singleton)."
@@ -767,6 +835,7 @@ enum EntryType {
   changelogPage
   docPage
   docsIndex
+  image
   menu
   page
   redirect
@@ -876,6 +945,8 @@ type Query {
   docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String): DocPageConnection
   "A listing of 'docsIndex' entries, filtered, sorted and paged."
   docsIndexes(site: String, locale: String, where: DocsIndexWhere, sort: [DocsIndexSort!], first: Int, after: String): DocsIndexConnection
+  "A listing of 'image' entries, filtered, sorted and paged."
+  images(site: String, locale: String, where: ImageWhere, sort: [ImageSort!], first: Int, after: String): ImageConnection
   "The site's 'menu'."
   menu(site: String, key: String!, locale: String): Menu
   "A listing of 'page' entries, filtered, sorted and paged."
