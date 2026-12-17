@@ -1,8 +1,8 @@
-@* A page in the site's tree: its sections, after the heading and text unless the page opens with a hero. *@
+@* A page in the site's tree: its sections, after the heading and text unless the page opens with a hero or the admin tour, which have the headline. *@
 @inherits PageTemplate<Page>
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
-@if (Entry.Sections.Count == 0 || Entry.Sections[0].Value is not Hero)
+@if (Entry.Sections.Count == 0 || Entry.Sections[0].Value is not (Hero or AdminTour))
 {
     <article class="prose-page">
         <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>

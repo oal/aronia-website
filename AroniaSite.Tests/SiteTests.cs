@@ -28,22 +28,29 @@ public sealed class SiteTests
             Heading = "Home",
             Sections =
             [
-                new(new Hero { Headline = "Agents draft.", HeadlineAccent = "People publish." }, "hero"),
-                new(new RoleSwitcher
+                new(new AdminTour
                 {
-                    Heading = "Aronia for your role",
-                    Roles = [new RoleCopy { Role = Role.Editor, Label = "an editor", Lead = "Edit without worrying.", Text = "…" }],
-                }, "roles"),
+                    Headline = "A CMS for people and agents",
+                    Jobs = [new TourJob { Scene = AdminScene.Review, Name = "Review a change", Text = "See every field before and after." }],
+                }, "tour"),
+                new(new RecordDemo { Heading = "Write a C# record", Anchor = "model" }, "record"),
+                new(new Operations
+                {
+                    Heading = "Open to agents too",
+                    Items = [new OperationRow { Action = "Edit a field", Tool = "update_entry", Command = "aronia set" }],
+                }, "operations"),
+                new(new ProjectBuilder { Heading = "Start a project", Anchor = "start", TemplateVersion = "0.1.0-preview.9" }, "start"),
             ],
         }, slug: "home", site: "main");
         await host.PublishAsync(home.Entry.Id);
 
         var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/", UriKind.Relative), Ct))!;
         var sections = resolved["entry"]!["fields"]!["sections"]!.AsArray();
-        Assert.Equal(["hero", "roleSwitcher"], sections.Select(s => (string?)s!["type"]));
-        Assert.Equal("People publish.", (string?)sections[0]!["fields"]!["headlineAccent"]);
-        Assert.Equal("editor", (string?)sections[1]!["fields"]!["roles"]![0]!["fields"]!["role"]);
-        Assert.Equal("I am", (string?)sections[1]!["fields"]!["lead"]);
+        Assert.Equal(["adminTour", "recordDemo", "operations", "projectBuilder"], sections.Select(s => (string?)s!["type"]));
+        Assert.Equal("review", (string?)sections[0]!["fields"]!["jobs"]![0]!["fields"]!["scene"]);
+        Assert.Equal("model", (string?)sections[1]!["fields"]!["anchor"]);
+        Assert.Equal("update_entry", (string?)sections[2]!["fields"]!["items"]![0]!["fields"]!["tool"]);
+        Assert.Equal("0.1.0-preview.9", (string?)sections[3]!["fields"]!["templateVersion"]);
     }
 
     [Fact]
