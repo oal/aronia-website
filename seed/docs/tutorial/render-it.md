@@ -32,7 +32,7 @@ if (result.kind !== "page") return result.response;   // a redirect or a 404
 :::
 
 :::variant{for=razor}
-A Razor site has no routes to write. For every request, the host looks up what lives at the URL and renders the component that inherits `PageTemplate<T>` for that entry's type, inside `App.razor` and the layout in `Example.Cms/Layouts/`.
+With Razor, you don't write any routes. For every request, the host resolves the URL and renders the matching `PageTemplate<T>` component inside `App.razor` and the layout in `Example.Cms/Layouts/`.
 :::
 
 ## Register a template per page type
@@ -76,7 +76,7 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=razor}
-You already did: the stub you added in the previous part inherits `PageTemplate<BlogPost>`, and that is the registration. The build's check (`ARN0034`) is what told you it was missing, the same way a TypeScript front end's typecheck does.
+You already have: the stub from the previous part inherits `PageTemplate<BlogPost>`, which registers it automatically. The `ARN0034` build check catches missing templates, just like TypeScript's typecheck does for headless front ends.
 :::
 
 ## Write the template
@@ -150,7 +150,7 @@ Rendered pages are cached using cache tags for every entry they read. When conte
 :::
 
 :::variant{for=razor}
-The host renders each page from the published content when it is requested, so a publish shows on the site at once. There is no separate front end to notify.
+The host renders each page directly from published content on request, so published changes appear immediately with no separate front end to notify.
 :::
 
 Next, you will [have a coding agent revise the post](aronia:$let-an-agent-draft).

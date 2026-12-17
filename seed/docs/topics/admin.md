@@ -1,6 +1,6 @@
-Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It is a first-party surface—never a second system with its own rules: every click calls the same [Authoring API](aronia:$apis) operations as the [CLI](aronia:$cli) and [MCP](aronia:$agents), enforcing identical permissions, validation, and approval checks.
+Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), enforcing identical permissions, validation, and approval checks on every click.
 
-The pictures in these pages come from the admin itself, running on demonstration content, and are captured again with every Aronia release. Point at a number to see what it refers to, or expand a picture for a closer look.
+The screenshots in these pages come from the admin running on demonstration content and are recaptured with every Aronia release. Hover over a number to see what it refers to, or expand a screenshot for a closer look.
 
 ## Finding your way around
 
@@ -10,9 +10,9 @@ The pictures in these pages come from the admin itself, running on demonstration
 3. **Search:** jump to any entry (`Ctrl K`).
 :::
 
-**Home** shows what needs you today: changesets waiting for your review, your own changesets, scheduled publishes, what you edited recently, and the changesets agents have open.
+**Home** shows what needs your attention: changesets waiting for your review, your own changesets, scheduled publishes, recent edits, and open agent changesets.
 
-The pages listed at the end of this one cover each part of the admin in turn. Two of them go beyond the sections above: the [full-screen preview](aronia:$admin-preview) shows the site at the size of the window and lets you edit on the page, and [the assistant](aronia:$admin-assistant), if your host has it, makes changes you ask for in words.
+The pages listed at the end of this one cover each part of the admin in turn. Two go beyond the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host, makes changes you describe in plain language.
 
 ## Languages and accessibility
 

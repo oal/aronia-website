@@ -1,4 +1,4 @@
-This quickstart gets you a finished blog in about a minute: posts with photos, categories, tags, search and a feed, and the admin to edit them in. To learn how a site like it is built, follow [the tutorial](aronia:$tutorial) instead.
+This quickstart gives you a working blog in about a minute: posts with photos, categories, tags, search, an RSS feed, and the admin UI to edit them. To learn how a site like it is built, follow [the tutorial](aronia:$tutorial) instead.
 
 :::variant{for=razor}
 ```sh
@@ -9,7 +9,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You only need the .NET 10 SDK: no Docker, Node.js or database server. When the terminal says `Running`, the blog is at `http://localhost:5180`.
+You only need the .NET 10 SDK—no Docker, Node.js, or database server. When the terminal prints `Running`, open the blog at `http://localhost:5180`.
 :::
 
 :::variant{for=astro}
@@ -21,7 +21,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You need the .NET 10 SDK and a current Node.js (22 or later), but no Docker or database server. When the terminal says `Running`, the blog is at `http://localhost:5181`.
+You need the .NET 10 SDK and Node.js 22 or later, with no Docker or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
 :::
 
 :::variant{for=tanstack}
@@ -33,7 +33,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You need the .NET 10 SDK and a current Node.js (22 or later), but no Docker or database server. When the terminal says `Running`, the blog is at `http://localhost:5181`.
+You need the .NET 10 SDK and Node.js 22 or later, with no Docker or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
 :::
 
-The content is in [a SQLite file](aronia:$sqlite). For most production sites, use PostgreSQL: leave out `--storage sqlite`, and have Docker or Podman running.
+Content is stored in [a SQLite file](aronia:$sqlite). For most production sites, use PostgreSQL instead by omitting `--storage sqlite` with Docker or Podman running.

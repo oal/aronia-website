@@ -1,4 +1,4 @@
-Preview shows the real site with drafts that aren't published yet: a changeset's, several changesets stacked, or the shared draft. In the admin's preview pane it goes further, and clicking content on the page jumps straight to its field in the editor. It works the same on a [Razor site](aronia:$razor-sites) and on a [headless front end](aronia:$headless); only who answers the preview routes differs.
+Preview shows the real site with drafts that aren't published yet: a changeset's, several changesets stacked, or the shared draft. In the admin's preview pane it goes further, and clicking content on the page jumps straight to its field in the editor. It works the same on a [Razor site](aronia:$razor-sites) and on a [headless front end](aronia:$headless); only which layer serves the preview routes differs.
 
 ## Preview links and tokens
 
@@ -8,7 +8,7 @@ A preview link opens the site's preview route with a preview token in the URL's 
 https://www.example.com/__aronia/preview?path=/#token=arp_…
 ```
 
-Servers never see a fragment. The route answers with a small bootstrap page whose script posts the token back; the route checks it with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so no shared cache keeps a draft.
+Servers never see a fragment. The route responds with a small bootstrap page whose script posts the token back; the route checks it with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so no shared cache keeps a draft.
 
 The token's draft target says what is overlaid on published content: a single [changeset](aronia:$changesets), a stack of up to 10 changesets (the lowest layer first), the shared draft, or changesets on top of the shared draft. Every query made on the request reads through that overlay, so listings and menus show the drafts too, not only the page. A token is for one site, lasts an hour by default and at most 24 hours, and never outlives the token that created it. It can only name changesets that are still open, in review, approved, or scheduled.
 
@@ -24,7 +24,7 @@ Without `--no-shared`, the changesets are previewed over the shared drafts. The 
 
 ## The preview badge and the bridge
 
-In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. Inside the admin, in the preview pane and the [full-screen preview](aronia:$admin-preview), the badge is left out: the admin shows the draft and its own way out.
+In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. Inside the admin, in the preview pane and the [full-screen preview](aronia:$admin-preview), the badge is omitted: the admin shows the draft and its own way to exit.
 
 - **Razor:** `<PageView>` adds the badge, the bridge, and the editing overlay to every page in preview. There is nothing to wire.
 - **Astro:** put `<AroniaPreview session={preview} />` in the layout. It renders nothing outside preview.
@@ -36,7 +36,7 @@ In preview, the page shows a badge with an Exit link, and a bridge listens to th
 In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, but lets you change them on the page. Pointing at something for the [assistant](aronia:$admin-assistant) uses the same addresses. Two mechanisms address the fields:
 
 - **Stega marks, for text.** The host appends invisible characters to the text of every field a preview read returns, encoding the field's address. Clicking text finds its mark. No template code is needed.
-- **Editable attributes, for structure.** An image, a list, or a section carries no text to mark, so give its element a `data-aronia` attribute with `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.
+- **Editable attributes, for structure.** An image, a list, or a section has no text to mark, so give its element a `data-aronia` attribute with `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.
 
 ```razor
 <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
@@ -59,7 +59,7 @@ const editable = useEditable();          // Astro: editableFor(Astro.locals.aron
 
 ### Fields inside components
 
-A component's field is addressed at the component's place in the page: by the component's key in a list (`sections[k:7Hq2].headline`), and without one when the field holds a single component (`factBox.title`). The component list works that out for you, as long as it knows which field it renders. In Razor, that is `Field`:
+A component's field is addressed at the component's place in the page: by the component's key in a list (`sections[k:7Hq2].headline`), and without one when the field holds a single component (`factBox.title`). The component list computes that automatically, as long as it knows which field it renders. In Razor, that is `Field`:
 
 ```razor
 <ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />
@@ -75,15 +75,15 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 }
 ```
 
-Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are only shown. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, or use 0.1.0-preview.9, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: in React and Astro, their components can be edited on the page only in versions after 0.1.0-preview.9.
+Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are displayed without click-to-edit. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, or use 0.1.0-preview.9, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: in React and Astro, their components can be edited on the page only in versions after 0.1.0-preview.9.
 
 ### Shared components
 
-A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks carry the shared entry's address, `{id}:{locale}:{path}`, with the path from that entry's root and the locale its document was read in. Components in the Query API carry that locale as `sys.locale`, beside `sys.ref`. A view's `edit(...)` and `editable.component(...)` in JS and `Edit(...)` in a Razor component view address a shared component that way on their own, wherever it is placed.
+A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks contain the shared entry's address, `{id}:{locale}:{path}`, with the path relative to that entry's root and the locale its document was read in. Components in the Query API include that locale as `sys.locale`, alongside `sys.ref`. A view's `edit(...)` and `editable.component(...)` in JavaScript and `Edit(...)` in a Razor component view address a shared component that way automatically, wherever it is placed.
 
 ## Stega marks
 
-A front end asks for marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read; a marked response says `Aronia-Stega: on` and varies by the header. Marks are for the admin's pane, which reads them: a preview opened in a tab of its own has plain text. Set `Aronia:Preview:Stega` to `false` to have the host ignore the header (the default is `true`), or pass `stega: false` to an adapter whose front end can't take marked strings.
+A front end asks for marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read; a marked response says `Aronia-Stega: on` and varies by the header. Marks are for the admin's pane, which reads them: a preview opened in its own tab has plain text. Set `Aronia:Preview:Stega` to `false` to have the host ignore the header (the default is `true`), or pass `stega: false` to an adapter whose front end can't take marked strings.
 
 A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters):
 
@@ -98,18 +98,18 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 ### Where marks are kept
 
-Razor pages, and Astro pages read whole (without `stream`), keep marks only in their text and in `alt`, `title`, and `aria-label`, so a marked value in a class name, a URL, or the head breaks nothing. TanStack Start streams the page, so clean any value you write into an attribute or the head yourself with `stegaClean` from `@aronia-cms/preview`. Stega marks are off in Razor [page endpoints](aronia:$razor-sites), as a mark in a feed or JSON would be junk.
+Razor pages, and Astro pages buffered in full (without `stream`), keep marks only in their text and in `alt`, `title`, and `aria-label`, so a marked value in a class name, a URL, or the head breaks nothing. TanStack Start streams the page, so clean any value you write into an attribute or the head yourself with `stegaClean` from `@aronia-cms/preview`. Stega marks are off in Razor [page endpoints](aronia:$razor-sites), as a mark in a feed or JSON would be junk.
 
 ## Slots
 
-Two admin tabs can preview different stacks of the same site. Each preview pane names a slot, and every request its frame makes names it (fetches with the `aronia-preview-slot` header, full-page loads with the `aronia_slot` query parameter), so each tab reads with its own token. A browser keeps at most eight slots' cookies. The badge and the overlay install this themselves; the [JavaScript packages reference](aronia:$js-client) lists the helpers for code of your own.
+Two admin tabs can preview different stacks of the same site. Each preview pane names a slot, and every request its frame makes names it (fetches with the `aronia-preview-slot` header, full-page loads with the `aronia_slot` query parameter), so each tab reads with its own token. A browser keeps at most eight slots' cookies. The badge and the overlay install this themselves; the [JavaScript packages reference](aronia:$js-client) lists the helpers for your own code.
 
 ## Preview in Razor and headless front ends
 
 | | Razor | Headless (Astro, TanStack Start) |
 |---|---|---|
 | Preview routes | Served by the host, at the site's `/__aronia/preview` | Served by the adapter's middleware or handler |
-| Preview URL | The admin finds the site's route by itself | Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to the front end's route |
+| Preview URL | The admin finds the site's route automatically | Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to the front end's route |
 | Token check | In process | The adapter checks it with the host at `ARONIA_URL` |
 | Badge, bridge, overlay | Added by `<PageView>` | `<AroniaPreview>` in the layout or route |
 | Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |

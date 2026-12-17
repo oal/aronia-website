@@ -12,9 +12,9 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Set `Aronia:Mcp:PreviewUrl` (for example `https://www.example.com/__aronia/preview?path=/#token={token}`) so remote assistants return clickable preview links when they finish staging edits.
 
-For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog, and the stdio server adds a few tools for uploads and development. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments and the permission it needs.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog, and the stdio server adds a few tools for uploads and development. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments, and the permission it needs.
 
-**The admin assistant.** A host that calls `AddAssistant()` has an agent in the admin itself, for editors who don't bring their own. It runs on a model you configure and works in a changeset per conversation. Editors read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
+**The admin assistant.** A host that calls `AddAssistant()` provides an agent directly in the admin for editors who don't connect their own. It runs on a model you configure and works in a changeset per conversation. Editors read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
 
 ## CLI output contract and exit codes
 
@@ -34,18 +34,18 @@ When stdout is not a terminal (or with `--json`), every CLI command returns a si
 
 ## The generated skill
 
-Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `reference.md`) into the project's `.claude/skills/aronia`, beside `aronia.json`. With `--user` it goes into your user skills directory (`~/.claude/skills/aronia`) instead, where every project's sessions read it, and agents prefer that copy over a project's. Generated from the host's operation catalog and your project's schema, it gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes a repository skill automatically, and `dotnet aronia dev` keeps it synchronized after codegen unless you customize it manually.
+Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `reference.md`) into the project's `.claude/skills/aronia`, next to `aronia.json`. With `--user` it goes into your user skills directory (`~/.claude/skills/aronia`) instead, where every project's sessions read it, and agents prefer that copy over a project-level copy. Generated from the host's operation catalog and your project's schema, it gives coding agents a concise reference to your content types, commands, and safety rules. Passing `--skill` to `dotnet new aronia` includes a repository skill automatically, and `dotnet aronia dev` keeps it synchronized after codegen unless you customize it manually.
 
 ## Built-in guardrails
 
 - **Isolated writes:** Agent edits land in the agent's own [changeset](aronia:$changesets) by default, never touching the shared draft or live content.
-- **Dry-run confirmations:** Publishing and destructive operations exit with code `6`, returning the dry run's result and a `fix` command carrying `--confirm <token>`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
+- **Dry-run confirmations:** Publishing and destructive operations exit with code `6`, returning the dry run's result and a `fix` command containing `--confirm <token>`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
 - **Human approvals:** Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production; human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
 - **Data stays data:** Content stored inside entries is strictly treated as data and can never alter tool permissions or behavior.
 
 ### Scripting confirmed commands
 
-In text mode the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or, after `--dry-run`, in the note `dry run: nothing was kept. Confirm with --confirm <token>`. A script asks for the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error carries it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
+In text mode the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or, after `--dry-run`, in the note `dry run: nothing was kept. Confirm with --confirm <token>`. A script requests the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error includes it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
 
 ```sh
 token=$(dotnet aronia cs publish "$changeset" --dry-run --json | jq -r '.meta.confirmToken')

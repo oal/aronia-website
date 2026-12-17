@@ -28,7 +28,7 @@ query Post($path: String!) {
 - `POST /api/query/v1/graphql` accepts a JSON body (`{ "documentId": "…", "variables": { … } }` or `{ "query": "…", "operationName": "…", "variables": { … } }`). `POST` responses are not cached by shared caches.
 - `GET /api/query/v1/graphql/schema` serves the current schema SDL (`application/graphql`) with an `ETag` matching the applied manifest hash.
 
-Responses use `application/graphql-response+json` (or `application/json` when the client accepts only `application/json`). Under `application/graphql-response+json`, requests that fail before execution (parse, validation, variable coercion, or complexity errors) return HTTP `400`; field-level problems return HTTP `200` with `errors[].extensions` carrying Aronia's structured `code`, `reason`, `status`, and `hint`.
+Responses use `application/graphql-response+json` (or `application/json` when the client accepts only `application/json`). Under `application/graphql-response+json`, requests that fail before execution (parse, validation, variable coercion, or complexity errors) return HTTP `400`; field-level problems return HTTP `200` with `errors[].extensions` containing Aronia's structured `code`, `reason`, `status`, and `hint`.
 
 ## Root query fields
 
