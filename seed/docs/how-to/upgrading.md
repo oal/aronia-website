@@ -49,7 +49,7 @@ The template restores NuGet packages with lock files, and in CI (`ContinuousInte
 2. **Fix what the build reports.** Breaking changes to the C# API, and new analyzer rules, show up here. The release notes' breaking changes say what to change.
 3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` (and, if you use GraphQL, the introspection and trusted documents) for the new version. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
 4. **Refresh the agent skill**, if you installed one. The skill is written from the host's operation catalog, which can change between versions. Reinstall it the way you installed it: `dotnet aronia skill install` for the project's, or with `--user` for the one in your home folder. An installed copy with local edits is kept unless you pass `--force`.
-5. **Run your tests.** `dotnet test` runs against the new packages and a real PostgreSQL 18, as production will.
+5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
 Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks that the manifest, `aronia.gen.ts`, and the skill are current, and warns when the CLI's and the host's major and minor versions differ, with the fix for each finding.
 

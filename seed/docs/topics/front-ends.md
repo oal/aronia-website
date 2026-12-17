@@ -6,9 +6,9 @@ Aronia works both as an integrated .NET CMS and as a headless CMS. You can rende
 - **Astro or TanStack Start.** The adapters `@aronia-cms/astro` and `@aronia-cms/tanstack-start` give a JavaScript front end a catch-all route, a template per page type, preview, and a page cache that a publish purges by tag. See [Headless front ends](aronia:$headless).
 - **Any other framework.** The framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere, and `@aronia-cms/react` provides React components for rich text, images, templates, and preview. A framework without an adapter wires these up itself; see the end of [Headless front ends](aronia:$headless) and the [JavaScript packages reference](aronia:$js-client).
 
-The project template scaffolds each of the first two: `dotnet new aronia --frontend razor`, `--frontend astro`, or `--frontend tanstack` (the default). `--frontend none` gives the host, the model, and the tests without a front end.
+The project template scaffolds each of the first two: `dotnet new aronia --frontend razor`, `--frontend astro`, or `--frontend tanstack` (the default). `--frontend none` gives the host, the model, and the tests without a front end. Add `--starter blog` to start from a finished blog (posts, categories, tags, search, and an RSS feed) instead of two bare pages. It comes in all three front ends, so you can also compare them.
 
-Whichever you choose, editors get [live preview and click-to-edit](aronia:$preview): a preview link shows the site with a changeset's drafts, and clicking text in the admin's preview pane opens its field.
+Whichever you choose, editors get [live preview and click-to-edit](aronia:$preview): a preview link shows the site with a changeset's drafts, clicking something in the admin's preview pane opens its field, and in the [full-screen preview](aronia:$admin-preview) editors change it on the page itself.
 
 ## Typed end to end
 

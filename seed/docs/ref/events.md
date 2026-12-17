@@ -222,6 +222,8 @@ A webhook with `include: document` gets one delivery per event and locale, with 
 
 The document is read when the event is dispatched, with the rights of the person who last created or updated the webhook, so fields they may not see are left out. A webhook declared in configuration reads as the system. With `where`, an event whose document doesn't match isn't delivered; an event without a document to check (an unpublish, a delete) is delivered with ids only, so the receiver can remove what it holds.
 
+A `where` the Query API would refuse, such as a number compared with a text field, is refused when you create or update a webhook, and stops the host from starting when it is in configuration. A webhook stored earlier with a `where` that is refused now sends its events with ids only, with a warning.
+
 With `visibility: public`, a delivery carries only what an anonymous reader may read: drafts are never included, fields with a visibility are left out of `body`, and an event about an entry the public can't read goes out with `payload: null`, empty `cacheTags`, no document and `documentReason: documentWithheld`.
 
 ### Revalidate webhooks

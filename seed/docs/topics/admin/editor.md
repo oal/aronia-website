@@ -16,7 +16,7 @@ Forms are generated from your C# [content model](aronia:$content-model) using `[
 
 Open the live site beside the editor to preview the shared draft or any changeset stack. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`.
 
-For the whole site at the size of the window, open the [full-screen preview](aronia:$admin-preview).
+For the whole site at the size of the window, open the [full-screen preview](aronia:$admin-preview). There you can also change images, formatted text, links, and lists over the page, without going back to the form.
 
 ## Autosave and history
 

@@ -13,14 +13,14 @@ steps:
     fields:
       slug: home
       heading: Aronia — Content management built for people and agents
-      summary: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages directly in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
+      summary: Aronia is an open-source CMS for .NET, on PostgreSQL or SQLite. Render pages directly in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
       sections:
         - type: hero
           key: hero
           fields:
             headline: Content management built for people and agents
-            text: Aronia is an open-source CMS for .NET and PostgreSQL. Render pages in Razor or go headless with any front end, while AI agents model content, build pages, write, and translate under your team's rules. You decide what goes live.
-            primaryAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+            text: Aronia is an open-source CMS for .NET, on PostgreSQL or SQLite. Render pages in Razor or go headless with any front end, while AI agents model content, build pages, write, and translate under your team's rules. You decide what goes live.
+            primaryAction: { label: Get started, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: Explore by role, target: { kind: internal, ref: { $key: home }, anchor: product } }
             note: Works with Claude Code, Codex, Cursor, Gemini CLI, and any MCP client.
             demo: agentRequest
@@ -116,11 +116,11 @@ steps:
             text: "The template sets up a content model, CMS host, starter content, and your choice of front end: Razor (no Node.js needed), Astro, or TanStack Start. Requires the .NET 10 SDK, Podman or Docker, and Node.js for JavaScript front ends."
             commands:
               - { key: install, fields: { text: "dotnet new install Aronia.Templates@0.1.0-preview.9" } }
-              - { key: new, fields: { text: "dotnet new aronia -n MySite --frontend astro" } }
+              - { key: new, fields: { text: "dotnet new aronia -n MySite" } }
               - { key: tools, fields: { text: "cd MySite && dotnet tool restore" } }
               - { key: dev, fields: { text: "dotnet aronia dev" } }
             status: Preview release. Open source under MPL-2.0.
-            primaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
+            primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
 
   # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
@@ -134,7 +134,7 @@ steps:
     fields:
       slug: docs
       heading: Documentation
-      intro: "Aronia is an agent-first CMS for .NET and PostgreSQL, supporting both in-process Razor sites and headless front ends."
+      intro: "Aronia is an agent-first CMS for .NET. It keeps content in PostgreSQL, or in a SQLite file for a small site, and supports both in-process Razor sites and headless front ends."
       quickstart: { $markdown: "@docs/quickstart.md" }
       quickstartShots:
         - key: blog
@@ -411,7 +411,7 @@ steps:
     fields:
       slug: aspire
       heading: Run with Aspire
-      summary: "Start the host, PostgreSQL, the seed, codegen, and the front end from an Aspire AppHost, and wire your own services to them."
+      summary: "Start the host, its database, the seed, codegen, and the front end from an Aspire AppHost, and wire your own services to them."
       body: { $markdown: "@docs/how-to/aspire.md" }
 
   - create: docPage
@@ -686,7 +686,7 @@ steps:
     fields:
       slug: preview
       heading: The full-screen preview
-      summary: "The site at the size of the window: walk through a changeset, and correct text on the page itself."
+      summary: "The site at the size of the window: walk through a changeset, and edit text, images, links, and lists on the page itself."
       body: { $markdown: "@docs/topics/admin/preview.md" }
 
   - create: docPage
@@ -774,7 +774,7 @@ steps:
     fields:
       slug: search
       heading: Search
-      summary: "Built-in PostgreSQL full-text search with snippets, plus optional pgvector semantic and hybrid search."
+      summary: "Built-in full-text search with snippets, plus optional semantic and hybrid search with pgvector."
       body: { $markdown: "@docs/topics/search.md" }
 
   - create: docPage
@@ -829,7 +829,7 @@ steps:
     fields:
       slug: query-api
       heading: Query API
-      summary: "Path resolution, filtered listings, field selection, page trees, and batched queries."
+      summary: "Path resolution, filtered listings, field selection, page trees, search, counts by a field, and batched queries."
       body: { $markdown: "@docs/ref/query-api.md" }
 
   - create: docPage
@@ -2001,7 +2001,7 @@ steps:
     site: main
     locale: en
     fields:
-      headerAction: { label: Get started, target: { kind: internal, ref: { $key: home }, anchor: start } }
+      headerAction: { label: Get started, target: { kind: internal, ref: { $key: tutorial } } }
       footerNote:
         $markdown: Open source under MPL-2.0. Starter code under MIT-0.
       changelog: { $key: changelog }

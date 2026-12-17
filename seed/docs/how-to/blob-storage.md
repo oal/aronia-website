@@ -1,17 +1,17 @@
 By default, a new Aronia project keeps uploads on the local disk (`UseFileSystemBlobs`). That works on a single server with a persistent volume. With more than one replica, or containers that lose their disk on redeploy, keep blobs in Amazon S3 (or an S3-compatible store such as Cloudflare R2 or MinIO) or in Azure Blob Storage instead.
 
-The blob store holds only file bytes. Asset metadata, media types, and references live in PostgreSQL, and the host serves every file itself through the Query API's asset URLs. The bucket or container stays private: visitors never read from it directly.
+The blob store holds only file bytes. Asset metadata, media types, and references live in the database, and the host serves every file itself through the Query API's asset URLs. The bucket or container stays private: visitors never read from it directly.
 
 ## How blobs are keyed
 
-Blobs are content-addressed. An upload is stored under its SHA-256 hash, and the database row records that key:
+Blobs are content-addressed: the same bytes uploaded twice are one blob, identified by their SHA-256 hash. A stored file's key has that hash and an id that is new each time a file is stored, and the database row records the key:
 
 ```text
-blobs/ab/cd/abcd1234…            the uploaded file, by its SHA-256
-transforms/ab/abcd1234…/<hash>.webp   a cached image render of that file
+blobs/ab/cd/abcd1234….<id>                 the uploaded file, by its SHA-256
+transforms/ab/abcd1234…/<hash>.<id>.webp   a cached image render of that file
 ```
 
-A key's content never changes, so the stores skip a write when the key already exists. Cached renders are regenerated whenever one is missing. A store's `Prefix` goes in front of every key (`aronia/blobs/ab/cd/…`), so one bucket can hold several things.
+A key is never used twice and its content never changes, so the cleanup job can't delete a file that was uploaded again in the meantime. Files stored before 0.1.0-preview.9 have keys without an id, and keep them. Cached renders are regenerated whenever one is missing, and uploading a file again puts it back if it has gone missing from the store. A store's `Prefix` goes in front of every key (`aronia/blobs/ab/cd/…`), so one bucket can hold several things.
 
 ## Use S3 or an S3-compatible store
 
@@ -113,7 +113,7 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-`s3:ListBucket` matters even though the host never lists. It checks whether keys exist, before each write and when a file or transform is missing. Without `s3:ListBucket`, S3 answers those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file is an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
+`s3:ListBucket` matters even though the host never lists. It checks whether keys exist before each write, when the same file is uploaded again, and when it reads a file or transform. Without `s3:ListBucket`, S3 answers those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file is an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
 
 The bucket needs no public access, no CORS rules, and no website hosting. Uploads stream through the host, and the host serves every file.
 
@@ -172,7 +172,7 @@ Aronia has no built-in command that copies blobs from one store to another. Beca
 
 What the copy must preserve:
 
-- **The relative paths, exactly.** `blobs/ab/cd/<sha256>` in the root becomes `blobs/ab/cd/<sha256>` in the bucket (or `<prefix>/blobs/…`). Don't rename or flatten anything: the database records each key.
+- **The relative paths, exactly.** `blobs/ab/cd/<sha256>.<id>` in the root becomes `blobs/ab/cd/<sha256>.<id>` in the bucket (or `<prefix>/blobs/…`). Don't rename or flatten anything: the database records each key.
 - **The bytes, unchanged.** Content type and other object metadata don't matter, because the host serves files with the media type it recorded at upload.
 
 What you can leave behind:
@@ -197,4 +197,4 @@ What you can leave behind:
 4. Open a few assets, such as images in the admin, and check that they load. A file that wasn't copied answers `404` with "file is missing from the blob store".
 5. Keep the old volume until you're sure nothing is missing.
 
-Blobs that nothing references are deleted after `Aronia:Media:BlobGracePeriod` (one day by default) by a background job, and cached renders after `Aronia:Media:TransformCacheRetention` (30 days). Both work the same in every store. See [Media](aronia:$media) for how assets and transforms work.
+Blobs that nothing references are deleted by a background job once `Aronia:Media:BlobGracePeriod` (one day by default) has passed since they were last uploaded, and cached renders after `Aronia:Media:TransformCacheRetention` (30 days). Both work the same in every store. See [Media](aronia:$media) for how assets and transforms work.

@@ -172,7 +172,7 @@ So a job may run more than once for one run: make its side effects safe to repea
 
 ## Where jobs run
 
-Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on (the default). A host with both roles, the default, runs them itself; a deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)). Any number of workers can run: each run is claimed by one. A run queued on one replica wakes the others through PostgreSQL notifications; otherwise each looks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
+Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on (the default). A host with both roles, the default, runs them itself; a deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything. Any number of workers can run: each run is claimed by one. A run queued on one replica wakes the others through PostgreSQL notifications; otherwise each looks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
 
 A web-only host still accepts `jobs.run` and queues from code; a worker runs what they queue.
 
@@ -209,6 +209,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` besid
 | `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default). Destructive. |
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references any more, after a day's grace. Destructive. |
 | `transforms.cleanup` | `15 4 * * *` | Removes cached image transforms unused for 30 days. |
+| `storage.backup` | `45 2 * * *` | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |
 | `transforms.avif` | `*/15 * * * *` | Generates AVIF renders in the background. |
 | `users.recovery` | `5m` | Sends the recovery links people asked for (with `Aronia.Identity`). |
 | `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused (with `Aronia.Identity`). |
