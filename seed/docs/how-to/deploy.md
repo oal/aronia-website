@@ -1,4 +1,4 @@
-An Aronia deployment needs two things in production: PostgreSQL 18 and somewhere to store blobs (S3-compatible storage, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is required.
+An Aronia deployment needs two things in production: PostgreSQL 18 and somewhere to store blobs (S3-compatible storage, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is required. A small site in one process can [use a SQLite file](aronia:$sqlite) instead of PostgreSQL.
 
 This guide covers the configuration every production deployment needs. If you are deploying to a memory-constrained VPS or container, follow up with [Run Aronia on a small server](aronia:$small-server). A headless host can also be [published with native AOT](aronia:$native-aot), for a faster start and a smaller image. To move to a new version later, see [Upgrade Aronia](aronia:$upgrading).
 
@@ -94,7 +94,7 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 7. Split roles when scaling (optional)
 
-By default a single container runs both `web` and `worker` (`Aronia:Roles=web,worker`). You can split responsibilities across deployments using the same image:
+By default a single container runs both `web` and `worker` (`Aronia:Roles=web,worker`). You can split responsibilities across deployments using the same image (not with [SQLite storage](aronia:$sqlite), where one process has every role):
 
 - `Aronia__Roles=web` — Horizontally scaled API, admin, and Razor rendering pods without background worker loops.
 - `Aronia__Roles=worker` — Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing.

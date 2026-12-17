@@ -2,6 +2,8 @@ Your application often keeps tables of its own beside Aronia's in the same Postg
 
 The bridge only reads. Entries change through operations (the [Authoring API](aronia:$apis), the admin, plans), never through EF Core, and nothing of Aronia's appears in your migrations. It suits your application's own screens, reports, and APIs. Pages your front end renders should keep reading through the [Query API](aronia:$query-api) or a Razor `SiteReader`, which give previews, URLs, and cache tags (see [What the bridge leaves out](#what-the-bridge-leaves-out)).
 
+The bridge needs PostgreSQL. It refuses a host on [SQLite storage](aronia:$sqlite).
+
 The examples use this model: localized articles with an optional reference to a shared author.
 
 ```csharp

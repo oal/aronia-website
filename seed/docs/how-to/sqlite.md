@@ -1,0 +1,129 @@
+A small site can keep its content in a SQLite file inside the host's process, instead of in PostgreSQL. There is no database server to run, back up, or upgrade, and the machine needs the memory of one service less.
+
+PostgreSQL is still the default and the better choice for most sites. Moving later takes some work ([see below](#move-to-postgresql-or-back)), so check the limits first.
+
+:::callout{tone=warning title="New, and not in a release yet"}
+SQLite storage needs a version of Aronia after 0.1.0-preview.8. It passes the same test suites as PostgreSQL, but no production site has run on it yet.
+:::
+
+## Check that it fits your site
+
+The content model, both APIs, GraphQL, the admin and its assistant, sign-in, remote MCP, approvals, search, media, jobs, webhooks, and event handlers all work. A site on SQLite gives up:
+
+| | |
+|---|---|
+| More than one process | One host does everything. There are no replicas, no separate worker, and no [site-only hosts](aronia:$site-only-hosts). |
+| Deploys without a pause | The old host has to stop before the new one starts. |
+| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait for it. Readers don't wait. |
+| [Semantic search](aronia:$semantic-search) | It needs pgvector. Full-text [search](aronia:$search) works. |
+| [The EF Core bridge](aronia:$ef-core) | It is written for PostgreSQL. Keep your app's own tables in a database of their own. |
+| Language-aware sorting | Titles sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
+| Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
+
+Choose PostgreSQL if you need any of these, or if many people edit at once.
+
+## Create a project with it
+
+Add `--storage sqlite` to the template, with any `--frontend`:
+
+```sh
+dotnet new aronia -n Example --storage sqlite
+cd Example
+dotnet tool restore
+dotnet aronia dev
+```
+
+Nothing starts in a container. The content is in `Example.Cms/data/aronia.db` with the uploads beside it, both ignored by Git, and the project's tests run on SQLite too.
+
+## Switch an existing host
+
+Reference `Aronia.Sqlite` in the host project, and call `UseSqlite` instead of `UsePostgres`:
+
+```csharp
+using Aronia.Sqlite;
+
+builder.AddAronia(cms => cms
+    .UseSqlite("/data/aronia.db")
+    .AddContentModel<SiteModel>()
+    .AddSite<MainSite>());
+```
+
+A host has one storage, and refuses to start with both. In `aronia.json`, add `storage` to `dev`, so that `aronia dev` and the Aspire AppHost don't start PostgreSQL:
+
+```json
+{
+  "dev": { "host": "Example.Cms", "web": "web", "webPort": 5181, "storage": "sqlite" }
+}
+```
+
+The new database is empty. Apply your seed, or [move the content](#move-to-postgresql-or-back) from the old one. For the tests, see [Test your site](aronia:$testing).
+
+## Deploy it
+
+Give the database a folder of its own on a local disk, outside the web root. SQLite keeps its log and lock files beside it, and the backups go there too. Network file systems (NFS, SMB) aren't supported, because their locks don't hold.
+
+In a container, mount the folder, not the file, and run one container that stops before its replacement starts:
+
+```yaml
+services:
+  cms:
+    image: registry.example.com/site
+    volumes: ["data:/data"]   # /data/aronia.db, /data/blobs, /data/backups
+    stop_grace_period: 40s    # the host takes up to 30 s to finish, then lets go of the file
+    deploy:
+      replicas: 1
+      update_config: { order: stop-first }
+
+volumes:
+  data:
+```
+
+A rolling deploy, which waits for the new host to be healthy before it stops the old one, can't work: the new host waits 45 seconds for the file (`LockTimeout`), then gives up.
+
+A project from the template keeps the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before you run a command that opens the database itself, such as `recovery-link`, and run it with the same working directory and environment as the host. Otherwise it opens another file.
+
+Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. A container's memory limit is enough: .NET reads it and needs no further settings.
+
+## Back it up
+
+The `storage.backup` job copies the database every night at 02:45 UTC while the site runs, checks the copy, and keeps the newest seven in `backups/`. It is off in development. To make a copy now:
+
+```sh
+dotnet aronia jobs run storage.backup --env production
+```
+
+Those copies are on the same disk as the database, so copy the backup folder and the uploads to another machine as well. Don't copy `aronia.db` itself while the host runs: the newest commits are in the log beside it.
+
+To restore:
+
+1. Stop the host.
+2. Remove `aronia.db-wal`, `aronia.db-shm`, and `aronia.db-journal` if they exist. They belong to the database you are replacing.
+3. Copy the backup to `aronia.db`, and start the host.
+
+As with PostgreSQL, a copy that starts in another environment is in [restored mode](aronia:$backups) until you adopt it.
+
+## Upgrade it
+
+When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` beside it. To go back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days.
+
+## Check the result
+
+`dotnet aronia doctor --env production` reports the newest backup, the size of the database and its log, the free disk space, and whether the file is on a network file system.
+
+## Move to PostgreSQL, or back
+
+[Environment sync](aronia:$sync) moves what is published. Start a second host with the same model and an empty database on the other storage, then pull from the old one.
+
+1. On the old host, define a role with `sync.readPersonalData` and grant it to the person whose token the new host will use. Set `Aronia:Sync:RequireScrub` to `false`. Otherwise personal data arrives scrubbed.
+2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. Add `AllowPrivateNetworks` set to `true` if the old host is on the same machine or a private network.
+3. Give the person who pulls the `content.backdate` permission. Without it, every page counts as first published today.
+4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull.
+5. Copy the uploads folder. The new host otherwise fetches each file from the old one, which will be gone.
+
+These stay behind, so deal with them before you switch:
+
+- Drafts and open changesets with their schedules: publish or discard them first.
+- Earlier versions and the event log.
+- Users, passkeys, grants, tokens, and OAuth connections: invite people again.
+- Webhooks made through the API or CLI. Those in configuration need nothing.
+- Redirects from pages' old addresses: create the ones you need as redirects in the content.

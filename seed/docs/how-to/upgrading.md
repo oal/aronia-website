@@ -59,6 +59,7 @@ When the host starts on the new version, it runs the system migrations before it
 
 - Migrations are numbered SQL files shipped in `Aronia.Postgres`. The host applies those the database doesn't have yet, each in its own transaction, and records them in `system_migrations`.
 - They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
+- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them.
 - They are forward-only: there are no down migrations.
 - A migration that builds an index on a large table holds writes to it while it runs, so a large site's first start on the new version can take longer. Check the release's upgrade steps for what its migrations do.
 

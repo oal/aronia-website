@@ -1,5 +1,7 @@
 An Aronia deployment keeps its state in two places: the PostgreSQL database and the blob store. This guide covers what to back up, how to restore it, and how to make a copy of production for staging, either from a backup or with environment sync.
 
+A site on SQLite makes its own copies of the database: see [Keep a small site in SQLite](aronia:$sqlite).
+
 ## What to back up
 
 | What | Where it lives | Why |
