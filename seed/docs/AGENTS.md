@@ -41,6 +41,12 @@ When a passage serves another kind's reader, move it to a page of that kind and 
   source: the site adds them.
 - The text must stand without the picture: everything a reader needs is in the prose too. Check each arrow in Aronia's source.
 
+## The quickstart
+
+`quickstart.md` is not a page: it is the first topic on /docs, above the tutorial, and the one exception to the four kinds. It gets a
+reader to a running blog in about a minute and teaches nothing. Keep it to one set of commands per front end and how to open and
+edit the result; explanations belong in the tutorial. Run the commands when you change them. Its screenshots are in `seed/files/`.
+
 ## Add a page
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.

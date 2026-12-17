@@ -1,7 +1,7 @@
 @* The docs' front page: the introduction, then the topics an editor picked, one open at a time, each with its guides and
    their summaries. It has no docs navigation beside it: the topics are the navigation here. On a narrow screen they are an
    accordion. Without JavaScript every topic is open, and in preview too: there a click edits the group, so it can't also
-   open a topic. *@
+   open a topic. The quickstart, when there is one, is the first topic: text with a tab per front end, then screenshots. *@
 @using Aronia.Content
 @inherits PageTemplate<DocsIndex>
 
@@ -12,15 +12,32 @@
     {
         <p class="lede" @attributes="Edit(d => d.Intro)">@Entry.Intro</p>
     }
-    @if (_topics.Count > 0)
+    @if (_topics.Count > 0 || _quickstart)
     {
         <div class="topics @(Request.Preview is null ? "topics-one" : null)" @attributes="Edit(d => d.Groups)">
+            @if (_quickstart)
+            {
+                <h2 id="quickstart" style="--row: 1"><button type="button" aria-expanded="true" aria-controls="guides-quickstart">Quickstart</button></h2>
+                <section class="topic quickstart" id="guides-quickstart" aria-labelledby="quickstart" data-on>
+                    <p class="topic-title" aria-hidden="true">Quickstart</p>
+                    <Prose Value="Entry.Quickstart" Field="quickstart" Headings="[]" />
+                    @if (Entry.QuickstartShots.Count > 0)
+                    {
+                        <div class="site-shots" @attributes="Edit(d => d.QuickstartShots)">
+                            @foreach (var shot in Entry.QuickstartShots)
+                            {
+                                <SiteShotView Shot="shot" />
+                            }
+                        </div>
+                    }
+                </section>
+            }
             @foreach (var (index, topic) in _topics.Index())
             {
                 @* The heading holds the button; with room beside the list, the open topic's title is also drawn large above its
                    guides, for the eye only. *@
-                <h2 id="@topic.Id" style="--row: @(index + 1)"><button type="button" aria-expanded="true" aria-controls="guides-@topic.Id">@topic.Title</button></h2>
-                <section class="topic" id="guides-@topic.Id" aria-labelledby="@topic.Id" data-on="@(index == 0)">
+                <h2 id="@topic.Id" style="--row: @(index + (_quickstart ? 2 : 1))"><button type="button" aria-expanded="true" aria-controls="guides-@topic.Id">@topic.Title</button></h2>
+                <section class="topic" id="guides-@topic.Id" aria-labelledby="@topic.Id" data-on="@(index == 0 && !_quickstart)">
                     @if (topic.Course is { } course)
                     {
                         <div class="topic-course">
@@ -82,11 +99,14 @@
 
     private List<Topic> _topics = [];
 
+    private bool _quickstart;
+
     /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
     private IReadOnlyList<DocsNode> _kinds = [];
 
     protected override async Task OnInitializedAsync()
     {
+        _quickstart = !Entry.Quickstart.IsEmpty;
         // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
         _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
@@ -111,7 +131,7 @@
     private const string TopicsScript = """
         <script>
           (function () {
-            var buttons = Array.from(document.querySelectorAll('.topics button'));
+            var buttons = Array.from(document.querySelectorAll('.topics > h2 button'));
             function open(button) {
               buttons.forEach(function (other) {
                 other.setAttribute('aria-expanded', String(other === button));

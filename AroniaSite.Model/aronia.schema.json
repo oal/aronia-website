@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:1262d4f6c82e67aa375a8e389cc1e171724edc74cee85c09ab0a29c5b66241b2",
+  "hash": "sha256:6caa1bfb0a0285f305c3bbec60541344fcac71a8f683ff2dc0ec056b4f83f62b",
   "sites": [
     {
       "id": "main",
@@ -328,6 +328,43 @@
           "label": "Introduction",
           "description": "Under the heading, and for search engines and link previews.",
           "multiLine": true
+        },
+        {
+          "key": "quickstart",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["adminShot", "callout", "variant"],
+          "searchable": "C",
+          "label": "Quickstart",
+          "description": "The shortest way to a running site. When filled in, it is the first topic, open when the page is."
+        },
+        {
+          "key": "quickstartShots",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 2
+          },
+          "builtIn": false,
+          "object": "SiteShot",
+          "label": "Quickstart screenshots",
+          "description": "What the reader gets, under the quickstart, side by side."
         },
         {
           "key": "groups",
@@ -688,6 +725,51 @@
           "enum": "HeroDemo",
           "label": "Demo",
           "description": "A product demo beside the text. The demo is part of the front end."
+        }
+      ]
+    },
+    {
+      "key": "image",
+      "name": "Image",
+      "kind": "asset",
+      "localized": true,
+      "titleField": "alt",
+      "route": null,
+      "assetKind": "image",
+      "fields": [
+        {
+          "key": "blob",
+          "kind": "blob",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        },
+        {
+          "key": "alt",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Alt text"
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
         }
       ]
     },
@@ -1790,6 +1872,54 @@
       ]
     },
     {
+      "name": "SiteShot",
+      "fields": [
+        {
+          "key": "picture",
+          "kind": "asset",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture",
+          "description": "16:10, such as a 1200 x 750 window at 1.5 times the size."
+        },
+        {
+          "key": "address",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Address",
+          "description": "In the window's address bar, such as localhost:5180/admin."
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Caption"
+        }
+      ]
+    },
+    {
       "name": "Step",
       "fields": [
         {
@@ -1859,6 +1989,14 @@
         "developer": "Developer",
         "agent": "Agent"
       }
+    }
+  ],
+  "presets": [
+    {
+      "name": "shot",
+      "width": 1200,
+      "fit": "inside",
+      "formats": ["webp", "jpeg"]
     }
   ],
   "interfaces": [

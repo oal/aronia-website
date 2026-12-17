@@ -21,8 +21,27 @@ public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
     [MaxLength(300), MultiLine, Searchable(SearchWeight.C), Display("Introduction", Description = "Under the heading, and for search engines and link previews.")]
     public string? Intro { get; init; }
 
+    [Searchable(SearchWeight.C), Display("Quickstart", Description = "The shortest way to a running site. When filled in, it is the first topic, open when the page is.")]
+    public RichText<IDocEmbed> Quickstart { get; init; } = RichText<IDocEmbed>.Empty;
+
+    [MaxItems(2), Display("Quickstart screenshots", Description = "What the reader gets, under the quickstart, side by side.")]
+    public IReadOnlyList<SiteShot> QuickstartShots { get; init; } = [];
+
     [MaxItems(12), Display("Groups", Description = "Links to guides, grouped by topic, in order.")]
     public IReadOnlyList<DocGroup> Groups { get; init; } = [];
+}
+
+/// <summary>A screenshot of a site made with Aronia, shown in a browser window.</summary>
+public sealed record SiteShot
+{
+    [Display("Picture", Description = "16:10, such as a 1200 x 750 window at 1.5 times the size.")]
+    public required Asset<Aronia.Assets.Image> Picture { get; init; }
+
+    [MaxLength(60), Display("Address", Description = "In the window's address bar, such as localhost:5180/admin.")]
+    public string? Address { get; init; }
+
+    [MaxLength(120), Display("Caption")]
+    public string? Caption { get; init; }
 }
 
 /// <summary>A group of links on the docs index, such as "The content model".</summary>
