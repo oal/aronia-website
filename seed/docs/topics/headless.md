@@ -110,9 +110,9 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 ### Components
 
-Components (`RichText`, `Image`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
+Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
-`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with an Astro component of yours from `components`, which gets `fields` and `node`. `components` is a plain record, and a component type without an entry in it renders nothing. To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
+`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with an Astro component of yours from `components`, which gets `fields`, `componentKey`, `edit` and `node` (see [Component views](#component-views)). `components` is a plain record, and a component type without an entry in it is left out of the page, with a warning in the log. To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
 
 ```astro
 ---
@@ -126,7 +126,7 @@ import QuoteView from "../components/QuoteView.astro";
 const components: RichTextComponents<Quote | FactBox> = { quote: QuoteView, factBox: FactBoxView };
 const { entry } = Astro.props;
 ---
-<RichText value={entry.fields.body} components={components} />
+<RichText value={entry.fields.body} of={entry} field="body" components={components} />
 ```
 
 Its `nodes` option lets you override top-level blocks such as headings or code blocks: each override gets the `node` and `html`, the markup it would have had (in `Aronia.Razor`, `<RichTextView>` provides the same hook via its `<Node>` template, which is how these docs highlight code blocks).
@@ -148,7 +148,7 @@ The loader reads as a visitor who isn't signed in. The preview routes and the re
 
 ## TanStack Start
 
-`@aronia-cms/react` provides React components and hooks (`RichText`, `Image`, `PageTemplate`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, and `usePreview`). `@aronia-cms/tanstack-start` re-exports those (all but `PreviewBridge`, which its `AroniaPreview` mounts for you) alongside `AroniaPreview` and `seoHead`, and its `/server` entry adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
+`@aronia-cms/react` provides React components and hooks (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, and `usePreview`). `@aronia-cms/tanstack-start` re-exports those (all but `PreviewBridge`, which its `AroniaPreview` mounts for you) alongside `AroniaPreview` and `seoHead`, and its `/server` entry adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
 ### The handler
 
@@ -235,6 +235,41 @@ export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
 React's `RichText` requires its `components` exactly when the field allows components, with one per type. For reads beyond the page (a menu, a listing), wrap them in `withRequest(cms, (client, preview) => …)` inside a server function, so their tags join the page's.
+
+## Component views
+
+A component field holds components of several types, and each type has a view. `ComponentList` picks the view for each component, and `ComponentItem` does the same for a field that holds only one:
+
+```tsx
+import { ComponentItem, ComponentList, type ComponentViewProps } from "@aronia-cms/tanstack-start";
+import type { Article, FactBox, Hero, Quote } from "../aronia.gen";
+
+export function ArticleBody({ entry }: { entry: Article }) {
+  return (
+    <>
+      <ComponentItem value={entry.fields.factBox} of={entry} field="factBox" components={{ factBox: FactBoxView }} />
+      <ComponentList items={entry.fields.sections} of={entry} field="sections" components={{ hero: HeroView, quote: QuoteView }} />
+    </>
+  );
+}
+
+function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
+  return (
+    <section>
+      <h2 {...edit("headline")}>{fields.headline}</h2>
+      {fields.text !== null && <p {...edit("text")}>{fields.text}</p>}
+    </section>
+  );
+}
+```
+
+In Astro, import them from `@aronia-cms/astro/ComponentList.astro` and `@aronia-cms/astro/ComponentItem.astro`, with the same props. A view is an `.astro` file that declares `type Props = ComponentViewProps<Hero>`, with the type from `@aronia-cms/astro`.
+
+A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in a field of its own, in rich text, and as a shared component. For a component that holds components of its own, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+
+A missing view is a type error. Content can still be newer than the deployed site, so at run time a component without a view is left out of the page and a warning is logged; the page doesn't fail. To leave a type out on purpose, give it `null`.
+
+`edit` is a function, and Astro can't pass functions to a component that hydrates in the browser (`client:load`). Pass that component the result instead, such as `edit("image")`.
 
 ## Caching and revalidation
 
