@@ -9,8 +9,8 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/client` | The Query API client, typed by the generated schema, and helpers for SEO, images, navigation, search, revalidation and a page cache. The Authoring API client. | `@aronia-cms/client`, `@aronia-cms/client/authoring` | `@aronia-cms/richtext` (optional peer, for rich-text types) |
 | `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, and Markdown in both directions. | `@aronia-cms/richtext` | Nothing |
 | `@aronia-cms/preview` | Preview without a framework: the preview routes, stega marks, editable attributes, the bridge and the overlay. | `@aronia-cms/preview` | `@aronia-cms/client` |
-| `@aronia-cms/react` | React components and hooks for rich text, images, templates and preview. | `@aronia-cms/react` | `react` 19 or later |
-| `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/RichText.astro`, `Image.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `SeoHead.astro`) | `astro` 7 or later |
+| `@aronia-cms/react` | React components and hooks for components, rich text, images, templates and preview. | `@aronia-cms/react` | `react` 19 or later |
+| `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `SeoHead.astro`) | `astro` 7 or later |
 | `@aronia-cms/tanstack-start` | The TanStack Start adapter: the client-safe half re-exports `@aronia-cms/react`; the server half mounts preview, revalidation and the page cache. | `@aronia-cms/tanstack-start`, `@aronia-cms/tanstack-start/server` | `react` 19, `@tanstack/react-router` and `@tanstack/react-start` 1.160 or later |
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
 | `aronia-cms` | The `aronia` CLI for JavaScript projects (`npx aronia-cms`). | The `aronia` binary | Node 18 or later |
@@ -345,7 +345,11 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 ### Editable attributes
 
-Structural elements (an image, a list) carry no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared. The React and Astro adapters bind these to the request's preview session.
+Structural elements (an image, a list) carry no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
+
+`componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
+
+The React and Astro adapters bind these to the request's preview session.
 
 ### Preview routes
 
@@ -386,7 +390,9 @@ npm install @aronia-cms/react @aronia-cms/client
 
 | Export | What it is |
 |---|---|
-| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields` and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. |
+| `ComponentList` | Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey` and `edit`. A type without a view is a type error; `null` leaves it out on purpose. |
+| `ComponentItem` | The same for a field that holds one component (`value`). Renders nothing when it is `null`. |
+| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit` and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
 | `Image` | An image from an asset stub (`asset`): a `<picture>` from `pictureOf`, with its props (`sizes`, `preset`, `widths`, `formats`, `alt`, `priority`) and any other `<img>` attribute. |
 | `defineTemplates<Schema>()({ … })` | Declares the template registry, one component per page type; a page type without one is a type error unless the registry has a `fallback`. A template may have `head(entry)` and `jsonLd(entry, context)`. |
 | `PageTemplate` | Renders the template for `page.entry.type` from `templates`. |
@@ -483,7 +489,9 @@ It returns `{ kind: "page", page, preview, site, client }`, or a response to ret
 
 | Component | Props |
 |---|---|
-| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields` and `node`; a type without one renders nothing), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`. Type `components` with `RichTextComponents<C>` to require one per type. |
+| `ComponentList.astro` | `items`, `of`, `field`, `components`: as React's `ComponentList`, with Astro components as views. |
+| `ComponentItem.astro` | `value`, `of`, `field`, `components`: the same for a field that holds one component. |
+| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields`, `componentKey`, `edit` and `node`; a type without one is left out, with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `data-aronia`. |
 | `PageTemplate.astro` | `templates`, `page`. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |
