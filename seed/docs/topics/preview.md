@@ -75,7 +75,7 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 }
 ```
 
-Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are only shown. [Headless front ends](aronia:$headless) has more on views. If you render a component without a list, `editable.component(entry, field, component, path)` gives the same addresses.
+Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are only shown. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: their components need `of` and `field` on `RichText`.
 
 ### Shared components
 

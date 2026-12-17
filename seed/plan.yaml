@@ -930,7 +930,7 @@ steps:
 
                 Each view gets an `edit` that already knows where the component is. The same view works in a list, inside another component, in rich text, and as a shared component.
 
-                `ComponentItem` does the same for a field with a single component, and `RichText` takes `of` and `field` too. The box in the posts of the TanStack Start and Astro blog starters is made this way.
+                `ComponentItem` does the same for a field with a single component, and `RichText` takes `of` and `field` too, so components inside rich text can now be edited on the page in React and Astro. The box in the posts of the TanStack Start and Astro blog starters is made this way.
             samples:
               - key: list-react
                 fields:
@@ -985,7 +985,7 @@ steps:
 
                 It comes in Razor, Astro, and TanStack Start, written the way each framework does it. Pick the one you know, or make all three and compare.
 
-                Lists with cursor paging, a component inside rich text, and structured data each have a file of their own, so they are easy to copy into a site you already have.
+                Lists with cursor paging and a component inside rich text each have a file of their own, and a post's structured data is one short function, so they are easy to copy into a site you already have.
             samples:
               - key: blog-new
                 fields:
@@ -1005,7 +1005,7 @@ steps:
             title: A small site without a database server
             text:
               $markdown: |
-                The new `Aronia.Sqlite` package keeps the content in a file, inside the host's process. There is one service less to run and upgrade, and the host makes a checked backup every night.
+                The new `Aronia.Sqlite` package keeps the content in a file, inside the host's process. There is one service less to run and upgrade, and in production the host makes a checked backup every night. Copy the backups to another machine too.
 
                 The admin, the APIs, search, approvals, and agents all work. It's for one host process, so there are no replicas, and a deploy has a short pause. Semantic search and the EF Core bridge need PostgreSQL.
 
@@ -1036,7 +1036,7 @@ steps:
             title: Edit any field over the page
             text:
               $markdown: |
-                In the full-screen preview, only plain text could be changed on the page. Now images, formatted text, links, and lists open there too: double-click one, and its field appears beside it with the same editor as the form.
+                In the full-screen preview, only plain text could be changed on the page. Now images, formatted text, links, and lists open there too: double-click one, and its field appears beside it with the same editor as the form. A region opens if your templates mark it as editable.
 
                 On a phone, tap a region and then **Edit**, and the field opens in a drawer below the page.
 
