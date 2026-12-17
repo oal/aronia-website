@@ -173,4 +173,4 @@ Three more come with the packages that read the model rather than with the model
 |---|---|---|---|
 | `ARN0034` | Warning | `Aronia.Razor` | No `PageTemplate<T>` renders a page type, or no `ComponentView<T>` a component type. `[assembly: WithoutView(typeof(T))]` silences one. |
 | `ARN0035` | Error | `Aronia.Razor` | A path in an `[Include]` on a template or component view names no reference of the type, or goes more than three references deep. |
-| `ARN0038` | Error | `Aronia.Abstractions` (`Aronia.Reading`) | A `Site.Query<T>()` filters on a field that isn't `[Filterable]`, sorts on one that isn't `[Sortable]` or is a decimal, or uses an operator the field's kind doesn't take. |
+| `ARN0038` | Error | `Aronia.Abstractions` (`Aronia.Reading`) | A `Site.Query<T>()` filters on a field that isn't `[Filterable]`, sorts on one that isn't `[Sortable]` or is a decimal, counts by one that isn't `[Filterable]` or isn't a reference, list, enum, or boolean (`CountByAsync`), or uses an operator the field's kind doesn't take. A system field named by a constant (`OrderBy("publishedAt")`) is checked too. |

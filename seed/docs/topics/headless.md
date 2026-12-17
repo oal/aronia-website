@@ -16,7 +16,9 @@ dotnet new aronia -n Example --frontend tanstack   # the default
 dotnet new aronia -n Example --frontend astro
 ```
 
-The front end is in `web/`. `dotnet aronia dev` (or `aspire run`) starts it with Postgres, the host, and the seed, on `aronia.json`'s `dev.webPort` (`--web-port`, default 5181); the host is on `--cms-port` (default 5180). The front end reads from the host at `ARONIA_URL`, with a read token in `ARONIA_READ_TOKEN` when it has one, and `npm run codegen` regenerates `src/aronia.gen.ts` after a model change.
+Add `--starter blog` to either for a finished blog, with cursor paging, search, a feed, and a component inside rich text to copy from.
+
+The front end is in `web/`. `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed, on `aronia.json`'s `dev.webPort` (`--web-port`, default 5181); the host is on `--cms-port` (default 5180). The front end reads from the host at `ARONIA_URL`, with a read token in `ARONIA_READ_TOKEN` when it has one, and `npm run codegen` regenerates `src/aronia.gen.ts` after a model change.
 
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 

@@ -1,4 +1,4 @@
-Aronia sites are tested against a real host and a real PostgreSQL database, not mocks. For .NET, `Aronia.Testing` starts an in-process host per test, each over a database of its own, with a fake clock and HTTP clients for both APIs. For a JavaScript front end, `@aronia-cms/testing` provides Playwright fixtures that give each worker its own changeset on a running host.
+Aronia sites are tested against a real host and a real database, not mocks: PostgreSQL by default, or [SQLite](#test-on-sqlite) if that is what your site uses. For .NET, `Aronia.Testing` starts an in-process host per test, each over a database of its own, with a fake clock and HTTP clients for both APIs. For a JavaScript front end, `@aronia-cms/testing` provides Playwright fixtures that give each worker its own changeset on a running host.
 
 This guide uses the project from [Create a project](aronia:$create-a-project), named `Example`, and the starter's model (`StarterModel`, `MainSite`, and its `Page` type). Use your own names and types in their place.
 
@@ -6,7 +6,7 @@ This guide uses the project from [Create a project](aronia:$create-a-project), n
 
 `dotnet new aronia` creates a test project beside the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, and the test SDK. Its `SiteTests.cs` has three working tests to copy from: a published page resolving on the Query API, a page rendered by its Razor template (Razor projects only), and an event handler queuing a job.
 
-Run them like any .NET tests. You need Podman or Docker, as `dotnet aronia dev` does:
+Run them like any .NET tests. Unless the project uses SQLite, you need Podman or Docker, as `dotnet aronia dev` does:
 
 ```sh
 dotnet test
@@ -51,7 +51,7 @@ The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the conte
 | `start` | `2027-03-01T09:00:00Z` (`AroniaTestHost.DefaultStart`) | Where the fake clock starts. |
 | `configuration` | none | Extra configuration keys, such as `["Aronia:Roles"] = "web,worker"`. |
 | `listen` | `false` | Listen on a real loopback port (`host.Address`) instead of serving in memory, for clients in other processes such as the CLI. |
-| `server` | the shared server | The PostgreSQL server to create the database on; `await AroniaPostgres.GetVectorAsync()` for vector search. |
+| `server` | the shared server | The PostgreSQL server to create the database on; `await AroniaPostgres.GetVectorAsync()` for vector search. A test that names a server runs on PostgreSQL, also after `AroniaSqlite.UseInTests()`. |
 
 The host runs with `Aronia:Environment` set to `development` and gives you:
 

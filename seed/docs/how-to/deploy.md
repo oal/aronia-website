@@ -60,7 +60,7 @@ Configure `Aronia:Blobs:S3` (at minimum `Bucket`, using IAM roles or `ServiceUrl
 
 For the package setup, the permissions the bucket needs, and moving existing files off the disk, see [Store uploads in S3 or Azure Blob Storage](aronia:$blob-storage).
 
-ASP.NET Core Data Protection keys and cursor signing keys are automatically persisted in PostgreSQL, so sessions and preview grants survive restarts and work across replicas with no extra setup.
+ASP.NET Core Data Protection keys and cursor signing keys are automatically persisted in the database, so sessions and preview grants survive restarts and work across replicas with no extra setup.
 
 ## 5. Bootstrap the first administrator
 
@@ -77,7 +77,7 @@ Next, set up the administrator's first passkey:
   ```sh
   docker exec <cms container> dotnet MySite.Cms.dll recovery-link admin@example.com
   ```
-  Open the printed URL in your browser to register a passkey. You can invite teammates later from `/admin` → People or with `dotnet aronia users invite teammate@example.com --role editor --link`.
+  Open the printed URL in your browser to register a passkey. On [SQLite storage](aronia:$sqlite), stop the host before you run the command, since only one process can open the database. You can invite teammates later from `/admin` → People or with `dotnet aronia users invite teammate@example.com --role editor --link`.
 - **With SMTP:** Configure `Aronia:Email:From` and `Aronia:Email:Smtp:*` (`Host`, `Port`, `UserName`, `Password`). Visit `/admin`, request a recovery link for `admin@example.com`, and follow the emailed link.
 - **For CI or scripts:** Once signed in, create a personal access token with `dotnet aronia token create ci`, or an OAuth service client with `dotnet aronia clients create ci --role editor`. To print a token on the server before anyone has signed in, add a command of your own to `Program.cs`, like `recovery-link`, that calls `app.Services.IssueUserTokenAsync(userId, name, scopes)`.
 
@@ -104,7 +104,7 @@ By default a single container runs both `web` and `worker` (`Aronia:Roles=web,wo
 
 1. Check readiness via the built-in health probes:
    - `GET /health/live` — Process is alive.
-   - `GET /health/ready` — Startup completed, PostgreSQL is reachable, the schema is applied, and no event consumer lags behind. It returns `503` while any of these fails, including when a consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A consumer that waits on an outside service, such as a vector indexer calling its embedding provider, only reports degraded and stays ready.
+   - `GET /health/ready` — Startup completed, the database is reachable, the schema is applied, and no event consumer lags behind. It returns `503` while any of these fails, including when a consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A consumer that waits on an outside service, such as a vector indexer calling its embedding provider, only reports degraded and stays ready.
 2. Run the diagnostic check from your workstation against the deployed environment:
    ```sh
    dotnet aronia login --env production

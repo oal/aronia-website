@@ -1,6 +1,6 @@
-An Aronia deployment keeps its state in two places: the PostgreSQL database and the blob store. This guide covers what to back up, how to restore it, and how to make a copy of production for staging, either from a backup or with environment sync.
+An Aronia deployment keeps its state in two places: the database and the blob store. This guide covers what to back up, how to restore it, and how to make a copy of production for staging, either from a backup or with environment sync.
 
-A site on SQLite makes its own copies of the database: see [Keep a small site in SQLite](aronia:$sqlite).
+The commands here are for PostgreSQL. A site on SQLite makes its own copies of the database, and restores them another way: see [Keep a small site in SQLite](aronia:$sqlite). The blob store, restored mode, and staging copies work the same for both.
 
 ## What to back up
 
@@ -40,7 +40,7 @@ Use the `pg_dump` of the server's major version (18) or newer. A managed databas
 
 Copy the blob store after the database dump, not before. A file uploaded between the two is then in the copy even if the dump doesn't need it, while the other order can leave the dump referring to a file the copy lacks.
 
-Keep blob backups at least as long as database backups. The `blobs.collect` job deletes files nothing references any more (once they're older than `Aronia:Media:BlobGracePeriod`, a day by default, counted from the upload), so an older database backup may refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
+Keep blob backups at least as long as database backups. The `blobs.collect` job deletes files nothing references any more (once they're older than `Aronia:Media:BlobGracePeriod`, a day by default, counted from the last time the file was uploaded), so an older database backup may refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
 
 For files on disk, back up the folder you passed to `UseFileSystemBlobs` (with Docker, the volume mounted there).
 

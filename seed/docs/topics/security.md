@@ -37,7 +37,7 @@ Aronia embeds its own OAuth 2.1 authorization server for first-party and agent c
 | CI and backend services | OAuth client credentials (`dotnet aronia clients create`, secret `arcs_…` → hour-long `aro_…` tokens), or service tokens (`ars_…`) |
 | Personal scripts | Personal access tokens (`aru_…`) with explicit scopes and expiry |
 
-Every token carries a typed prefix (`aru_` user, `ars_` service, `arr_` read, `arp_` preview, `aro_` OAuth access, `aror_` OAuth refresh, `arcs_` service client secret) so secret scanners can identify leaks. Tokens are stored hashed in PostgreSQL and validated with a short in-process cache, so revoking a token or OAuth connection takes effect within seconds.
+Every token carries a typed prefix (`aru_` user, `ars_` service, `arr_` read, `arp_` preview, `aro_` OAuth access, `aror_` OAuth refresh, `arcs_` service client secret) so secret scanners can identify leaks. Tokens are stored hashed in the database and validated with a short in-process cache, so revoking a token or OAuth connection takes effect within seconds.
 
 :::callout{tone=note title="Local developer isolation"}
 In `development`, loopback requests can sign in as the local developer without setting up passkeys or OIDC. Every token, role grant, invitation, or scheduled changeset created by the local developer is stamped and unconditionally refused outside `development`, so restoring a local database into staging or production never grants access.
@@ -141,11 +141,11 @@ Give the CMS a host name of its own, beside the site's origin:
 - The admin, the Authoring and Query APIs, sign-in, MCP and `/.well-known` answer on the CMS's name, and its cookies belong to that name alone.
 - The site's pages answer on the site's name, so their scripts never run on the admin's origin, and `/admin` or `/api` on the site's name are free for pages.
 - Any other name, such as the IP address a load balancer probes, gets the site's pages and `/health`.
-- The app's own endpoints and static files answer on every name.
+- The app's own endpoints and static files answer on every name, except that a page your app renders as the site's from an endpoint (a search page, for example) is a `404` on the CMS's name.
 
 Two names under one domain (`www.example.com` and `cms.example.com`) are enough: they are two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's host name as a note (`sharedHostName`), not as a warning. If you keep one name, load no third-party script on the site's pages and send a strict Content Security Policy there.
 
 ## Audit trail and visitor visibility
 
-- **Audit log:** Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same PostgreSQL transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
+- **Audit log:** Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 - **Private sites and visitor visibility:** By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To keep some pages for signed-in visitors or groups of them, give entries a visibility: see [Members-only content](aronia:$visibility).

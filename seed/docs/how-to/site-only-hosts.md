@@ -6,6 +6,8 @@ A site rendered with `Aronia.Razor` usually runs in the same host as the CMS. Yo
 
 A site-only host is for Razor sites. A headless front end (Astro, TanStack Start) is already a separate process that reads the Query API, so it needs nothing here.
 
+Site-only hosts need PostgreSQL: on [SQLite storage](aronia:$sqlite), one process does everything.
+
 This guide assumes the CMS host is set up as in [Deploy Aronia to production](aronia:$deploy).
 
 ## What a site-only host serves

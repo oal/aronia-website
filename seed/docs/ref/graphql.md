@@ -44,7 +44,7 @@ The generated `Query` type mirrors the REST Query API:
 | `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). |
 | `search(site, locale, q!, types, mode, first, after)` | `SearchConnection` | Search `[Searchable]` fields (`FTS`, `SEMANTIC`, `HYBRID`); select `hits { node snippet { text matches { start end } } }` for excerpts. |
 
-Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount` (selecting `totalCount` runs an extra count query). `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`; neither has `totalCount`.
+Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount` (selecting `totalCount` runs an extra count query). `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`; neither has `totalCount`. [Counts by a field](aronia:$query-api) are in the REST API only.
 
 ## Schema generation
 

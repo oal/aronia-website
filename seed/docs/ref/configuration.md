@@ -9,7 +9,7 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 | `Aronia:EnvironmentName` | Same as `Environment` | Distinct environment identifier (lowercase letters, digits, hyphens) stamped into the database to detect restored copies. |
 | `Aronia:Roles` | `"web,worker"` | Comma-separated process roles: `web` (HTTP surfaces) and `worker` (background loops), or `site` alone for a read-only `Aronia.Razor` front-end host. |
 | `Aronia:Authoring:DevelopmentToken` | `null` | Loopback-only bearer token (min 16 chars) signing in as the local developer. Rejected at startup outside `development`. |
-| `Aronia:Worker:ScheduledPublishingInterval` | `00:00:05` | Polling interval for due scheduled changesets when no `NOTIFY` wake-up arrives. |
+| `Aronia:Worker:ScheduledPublishingInterval` | `00:00:05` | Polling interval for due scheduled changesets when nothing wakes the worker sooner. |
 | `Aronia:Worker:RunInterval` | `00:00:02` | Polling interval for chunked plan and migration runs. |
 | `Aronia:Worker:SearchIndexInterval` | `00:00:02` | Polling interval for the full-text search indexer. |
 | `Aronia:Plans:DryRunStepLimit` | `500` | Maximum steps applied in a single transaction (and eligible for dry run); larger [plans](aronia:$plans) run in chunks. |
@@ -149,7 +149,7 @@ Every limit that is set applies, and a limited grant gives only content permissi
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
-| `Aronia:Query:StatementTimeout` | `00:00:05` | PostgreSQL `statement_timeout` for Query API reads (`0` disables). |
+| `Aronia:Query:StatementTimeout` | `00:00:05` | How long a Query API read may take in the database (`0` disables). PostgreSQL enforces it as `statement_timeout`. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` / GraphQL). |
 | `Aronia:Query:CursorKey` | `null` | Key that signs pagination cursors (any string, hashed with SHA-256). Unset, a random key is created once and kept in the database (`system_keys`), so every replica shares it. If you set it, set the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
@@ -195,7 +195,7 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:Media:MaxQueuedTransforms` | `10000` | AVIF renders waiting to be generated in the background; past it, fallbacks queue nothing. |
 | `Aronia:Media:PresetSweepImages` | `2000` | Published images one run of the `transforms.avif` job checks for missing AVIF preset renders, continuing where the last run stopped. |
 | `Aronia:Media:StagingDirectory` | `aronia-uploads` in the system temp folder | Where uploads are staged while they stream in. |
-| `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | Retention before unreferenced blobs and cached transforms are collected. |
+| `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | How long after its last upload an unreferenced blob is collected, and after its last use a cached transform. |
 | `Aronia:Blobs:S3:*` | — | `Aronia.Blobs.S3`: `Bucket` (required), `Prefix`, `Region`, `ServiceUrl`, `ForcePathStyle`, `AccessKey`, `SecretKey`, `CreateBucket`, `PartSize` (16 MiB). |
 | `Aronia:Blobs:Azure:*` | — | `Aronia.Blobs.Azure`: `Container` (required), `ConnectionString` or `ServiceUri` (`DefaultAzureCredential`), `Prefix`, `CreateContainer`, `BlockSize` (8 MiB). |
 
@@ -225,7 +225,7 @@ The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `
 | `Aronia:Webhooks:FailureThreshold`, `FailurePeriod` | `20`, `1.00:00:00` | A webhook is disabled after this many failed attempts in a row that also span this period. |
 | `Aronia:Webhooks:Timeout` | `00:00:10` | How long one attempt may take. |
 | `Aronia:Webhooks:MaxTagsPerDelivery` | `250` | Cache tags per revalidation delivery; a publish with more is sent in several. |
-| `Aronia:Webhooks:Interval` | `00:00:02` | How often the delivery loop looks for work when no `NOTIFY` wakes it. |
+| `Aronia:Webhooks:Interval` | `00:00:02` | How often the delivery loop looks for work when nothing wakes it sooner. |
 
 `Aronia:Webhooks:Endpoints:{name}` declares a webhook in configuration. It is kept in step with the database at startup and is read-only through the API (see [Webhooks](aronia:$webhooks)):
 
@@ -315,6 +315,15 @@ Each model sits under a name of 1 to 40 letters, digits, dashes, or underscores.
   }
 }
 ```
+
+`dev` sets up `dotnet aronia dev`. The Aspire AppHost reads `webPort` and `storage` from it too:
+
+| Key | Default | Purpose |
+|---|---|---|
+| `host` | *(required by `aronia dev`)* | The host project's folder. |
+| `web` | none | The front end's folder, if it has one of its own. |
+| `webPort` | `5181` | The front end's port. |
+| `storage` | `postgres` | `postgres` starts a database container. `sqlite` starts none, because the host opens [its own file](aronia:$sqlite). |
 
 The [CLI](aronia:$cli) also reads these environment variables:
 

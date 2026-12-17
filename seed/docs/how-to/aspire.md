@@ -4,7 +4,7 @@ This guide uses the project from [Create a project](aronia:$create-a-project), n
 
 ## Start it
 
-You need Podman or Docker, as for `dotnet aronia dev`. Start the AppHost with the Aspire CLI, or with `dotnet run` if you don't have the CLI (the AppHost gets the dashboard from NuGet, so the CLI is optional):
+You need Podman or Docker, as for `dotnet aronia dev`, unless the project uses [SQLite storage](aronia:$sqlite). Start the AppHost with the Aspire CLI, or with `dotnet run` if you don't have the CLI (the AppHost gets the dashboard from NuGet, so the CLI is optional):
 
 ```sh
 aspire run
@@ -52,6 +52,8 @@ builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOptions { Codeg
 | `cms-seed` | `aronia seed` once the host is ready. |
 | `cms-codegen` | `aronia codegen --watch`, which rewrites the front end's `aronia.gen.ts` when the model changes. |
 
+On [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` in `aronia.json`), `cms-postgres` and `cms-db` are left out, and no container starts: the host opens its database file itself.
+
 The host gets two settings of its own:
 
 - `Aronia:Authoring:DevelopmentToken`: a development token, `aru_dev_` followed by a value generated on every run. The seed uses it, and the CLI on loopback signs in as the local developer without it.
@@ -86,7 +88,7 @@ var aronia = builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOp
 | Member | What it is |
 |---|---|
 | `Host` | The host's resource builder: add environment variables or references to it. |
-| `Database` | The database resource, for other services that need the connection string. |
+| `Database` | The database resource, for other services that need the connection string. Reading it throws on SQLite storage, which has none. |
 | `Endpoint` | The host's `http` endpoint. |
 | `WebPort` | The front end's port from `aronia.json` (see [Ports](#ports)). |
 | `DevelopmentToken`, `DevelopmentTokenValue` | The token's generated value as a parameter, and the whole token (`aru_dev_…`) as the host and the CLI's `ARONIA_TOKEN` take it. |
@@ -186,6 +188,6 @@ Both read the same `aronia.json` and start the same pieces, so either works for 
 | Agent skill | Not touched | Keeps `.claude/skills/aronia` in step with the host when it is there and unedited |
 | Output | The dashboard: logs, traces, and metrics per resource | One terminal, each process's lines prefixed (`[host]`, `[web]`) |
 
-The two keep their data in different volumes, so entries you create under one aren't in the other. The seed content appears in both. Ctrl+C stops either one and keeps its volume.
+The two keep their PostgreSQL data in different volumes, so entries you create under one aren't in the other. The seed content appears in both. With SQLite storage there is no container in either, and both use the host's own database file, so run only one at a time. Ctrl+C stops either one and keeps its volume.
 
 Choose Aspire when you want the dashboard, or when your application has other services (a queue, a second API) that should start beside Aronia: add them to the same AppHost. Choose `dotnet aronia dev` when you'd rather not have an AppHost, or want code changes applied as you save.

@@ -1,8 +1,8 @@
-Aronia intentionally splits reading published content from authoring it across two distinct APIs, with separate endpoints, authentication, caching contracts, and PostgreSQL connection pools.
+Aronia intentionally splits reading published content from authoring it across two distinct APIs, with separate endpoints, authentication, caching contracts, and database connections.
 
 ## The Query API
 
-The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients (in-process Razor sites read the same typed model directly). It exposes both REST and read-only [GraphQL](aronia:$graphql) backed by a single query engine, with strong `ETag`s, cache headers, and tag-based invalidation.
+The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients (in-process Razor sites read the same typed model directly). It resolves paths, lists and counts entries, and searches them. It exposes both REST and read-only [GraphQL](aronia:$graphql) backed by a single query engine, with strong `ETag`s, cache headers, and tag-based invalidation.
 
 Published reads require no authentication token unless a site is listed in `Aronia:Query:PrivateSites` (which requires a read token `arr_…`). Passing a preview token (`arp_…`) overlays drafts for preview sessions and disables public caching. See the [Query API reference](aronia:$query-api).
 
@@ -24,7 +24,7 @@ The API is built for clients that retry and for agents that should look before t
 
 - **Field patches** change single fields, components by key, and list items, and merge with concurrent edits to other fields.
 - **Idempotency keys** make a retried write return the first result instead of running twice.
-- **Dry runs** execute the real operation inside a rolled-back PostgreSQL transaction, so you see exact results without side effects. Publishing, destructive, and external operations return a single-use **confirm token** bound to what the dry run showed, so what runs is what you inspected.
+- **Dry runs** execute the real operation inside a rolled-back database transaction, so you see exact results without side effects. Publishing, destructive, and external operations return a single-use **confirm token** bound to what the dry run showed, so what runs is what you inspected.
 - **Runs** carry large [plans](aronia:$plans) and content migrations: they return `202 Accepted` and apply in resumable transactional chunks.
 
 The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
