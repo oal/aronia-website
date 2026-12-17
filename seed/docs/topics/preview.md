@@ -53,16 +53,33 @@ In a template, `Edit(p => …)` addresses the page's entry; in a component view,
 ```tsx
 const editable = useEditable();          // Astro: editableFor(Astro.locals.aronia.preview)
 <h1 {...editable(entry, "heading")}>{entry.fields.heading}</h1>
-<section {...editable.component(entry, "sections", section, "headline")}>…</section>
 ```
 
-`editable(entry, "heading")` returns `{ "data-aronia": "{id}:{locale}:heading" }` in preview and nothing outside it. `editable.component(entry, field, component, path)` addresses a field of a component: in a list by the component's key (`sections[k:7Hq2].headline`), and in a field that holds only one without it (`factBox.title`).
+`editable(entry, "heading")` returns `{ "data-aronia": "{id}:{locale}:heading" }` in preview and nothing outside it.
 
-For a component list or a rich-text field, give the Razor components the field it is in (`<ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />`), so the fields of the components inside can be edited on the page; without it, embedded components are only shown.
+### Fields inside components
+
+A component's field is addressed at the component's place in the page: by the component's key in a list (`sections[k:7Hq2].headline`), and without one when the field holds a single component (`factBox.title`). The component list works that out for you, as long as it knows which field it renders. In Razor, that is `Field`:
+
+```razor
+<ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />
+```
+
+In React and Astro, in versions after 0.1.0-preview.9, it is `field`, with `of` for the entry the field is in. Each component's view then gets an `edit` that already knows the address:
+
+```tsx
+<ComponentList items={entry.fields.sections} of={entry} field="sections" components={{ hero: HeroView }} />
+
+function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
+  return <h2 {...edit("headline")}>{fields.headline}</h2>;
+}
+```
+
+Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are only shown. [Headless front ends](aronia:$headless) has more on views. If you render a component without a list, or use 0.1.0-preview.9 or earlier, `editable.component(entry, field, component, path)` gives the same addresses.
 
 ### Shared components
 
-A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks carry the shared entry's address, `{id}:{locale}:{path}`, with the path from that entry's root and the locale its document was read in. Components in the Query API carry that locale as `sys.locale`, beside `sys.ref`. `editable.component(...)` in JS and `Edit(...)` in a Razor component view address a shared component that way on their own, wherever it is placed.
+A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks carry the shared entry's address, `{id}:{locale}:{path}`, with the path from that entry's root and the locale its document was read in. Components in the Query API carry that locale as `sys.locale`, beside `sys.ref`. A view's `edit(...)` and `editable.component(...)` in JS and `Edit(...)` in a Razor component view address a shared component that way on their own, wherever it is placed.
 
 ## Stega marks
 
@@ -95,7 +112,7 @@ Two admin tabs can preview different stacks of the same site. Each preview pane 
 | Preview URL | The admin finds the site's route by itself | Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to the front end's route |
 | Token check | In process | The adapter checks it with the host at `ARONIA_URL` |
 | Badge, bridge, overlay | Added by `<PageView>` | `<AroniaPreview>` in the layout or route |
-| Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`) |
+| Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |
 | Cookies | `Secure` unless `RazorSiteOptions.SecurePreviewCookies` is `false` | `Secure` unless the adapter's `secureCookie` is `false` |
 
 The preview cookie is `Secure`, `SameSite=None`, and `Partitioned`, which the admin's pane needs when it frames the site from another origin; turned off, it is `SameSite=Lax`. Browsers treat `http://localhost` as secure, so turn it off only for a development host on plain HTTP under another name. A site that sends its own `frame-ancestors` header must allow the admin's origin, which a Razor page finds in `Request.Preview.AdminOrigin`.
