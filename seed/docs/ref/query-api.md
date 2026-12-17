@@ -10,6 +10,7 @@ The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/
 | `GET /resolve?url=…` | Resolve an absolute `http`/`https` URL by configured site origin or alias. |
 | `GET /sites` and `GET /sites/{site}` | List sites served by the host with locales, URL strategy, origins, and indexability. |
 | `GET /entries` | List and filter published entries across one or more content types. |
+| `GET /entries/counts` | How many entries have each value of one field. |
 | `GET /entries/{id}` | Fetch a single entry by UUID (using the locale's fallback chain when needed). |
 | `GET /sites/{site}/singletons/{type}` | Fetch a site singleton (pass `key` for keyed singletons such as menus). |
 | `GET /sites/{site}/tree` | Walk a site's page tree in depth-first pre-order, paged. |
@@ -91,9 +92,28 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
 - `snippet=true` attaches `meta.snippet` (`{ "text", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
 
+## Counts by a field
+
+`GET /api/query/v1/entries/counts?site=main&type=post&by=tags` says how many entries have each value of one field, for a tag cloud or a category menu with numbers:
+
+```json
+{
+  "items": [
+    { "value": { "id": "0195…", "type": "tag", "sys": { "title": "Hiking", "url": "/tags/hiking", "locale": "en" } }, "count": 12 }
+  ],
+  "more": false
+}
+```
+
+- It counts what `GET /entries` lists for the same `site`, `type` (required), `locale`, and `where`. An entry counts once for each of its values, and one without a value isn't counted.
+- `by` (required) is one `[Filterable]` reference, reference list, list, enum, or boolean, of the same kind in every queried type. Other fields answer `400` with reason `notFilterable`.
+- A reference's value is a stub of its target. A target that isn't live, or that the reader may not see, is left out.
+- The largest counts come first. `limit` returns between 1 and 500 (default 50), and `more` says whether values were left out. There are no further pages.
+- It reads every entry the query matches. On a type with a hundred thousand entries, keep it behind a cache.
+
 ## Batching
 
-`batch` executes up to 10 named sub-queries (`resolve`, `resolveUrl`, `entries`, `entry`, `tree`, `singleton`, `routes`, or `search`) in a single round trip with shared reference expansion:
+`batch` executes up to 10 named sub-queries (`resolve`, `resolveUrl`, `entries`, `counts`, `entry`, `tree`, `singleton`, `routes`, or `search`) in a single round trip with shared reference expansion:
 
 ```http
 GET /api/query/v1/batch?q={"menu":{"singleton":{"key":"main","site":"main","type":"menu"}},"page":{"resolve":{"path":"/","site":"main"}}}
