@@ -31,9 +31,10 @@
                 {
                     var job = Value.Jobs[i];
                     var scene = SceneOf(job);
-                    <li @attributes='EditItem("jobs", i)'>
+                    <li>
                         <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@ShotOf(scene)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
-                        <div class="tour-more" id="@($"{HeadingId}-job-{i}")"><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
+                        @* Not on the li: in the preview a click inside what can be edited edits it, and the button has to open the job. *@
+                        <div class="tour-more" id="@($"{HeadingId}-job-{i}")" @attributes='EditItem("jobs", i)'><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
                     </li>
                 }
             </ul>
@@ -44,7 +45,7 @@
                         <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
                     }
                 </div>
-                <p class="tour-caption" data-caption>@Value.Jobs[0].Text</p>
+                <p class="tour-caption" id="@($"{HeadingId}-caption")" role="status" data-caption>@Value.Jobs[0].Text@(" ")@if (Value.Jobs[0].Target is { } target) {<SiteLink Link="target">Read more<span class="vh">: @Value.Jobs[0].Name</span></SiteLink>}</p>
                 <p class="tour-note">@if (Value.Note is not null) {<span @attributes="Edit(t => t.Note)">@Value.Note</span>}<a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a></p>
             </div>
         </div>

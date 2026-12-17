@@ -76,11 +76,11 @@ steps:
         - type: operations
           key: operations
           fields:
-            heading: Everything in the admin is open to agents too
+            heading: Agents use the same operations as your team
             anchor: agents
             text:
               $markdown: |
-                Each action is defined once, and the admin, the CLI, the MCP tools, and the HTTP API all run it. An agent gets the same checks as your editors, and never more than its permissions allow.
+                Each action here is defined once, and the admin, the CLI, the MCP tools, and the HTTP API all run it. An agent gets the same checks as your editors, and never more than its permissions allow.
 
                 Agents work in [changesets](aronia:$changesets) of their own, and in production they need a person's approval to publish.
 
@@ -113,7 +113,7 @@ steps:
                     - { key: frontends, fields: { name: Front ends, text: "Razor in the same process, or headless with Astro, TanStack Start, or your own", target: { kind: internal, ref: { $key: front-ends } } } }
                     - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
                     - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply at startup. Changes that delete data wait for approval", target: { kind: internal, ref: { $key: schema-migrations } } } }
-                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries", target: { kind: internal, ref: { $key: ef-core } } } }
+                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries, on PostgreSQL", target: { kind: internal, ref: { $key: ef-core } } } }
                     - { key: tests, fields: { name: Tests, text: "Test your site against a real host and database", target: { kind: internal, ref: { $key: testing } } } }
               - key: running
                 fields:

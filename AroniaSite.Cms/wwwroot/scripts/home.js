@@ -36,12 +36,16 @@
       buttons.forEach((b) => b.setAttribute('aria-expanded', String(b === button)));
       open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
       if (poster && button.dataset.shot) { poster.src = button.dataset.shot; poster.alt = button.dataset.alt || ''; }
-      caption.textContent = button.closest('li').querySelector('.tour-more p').firstChild.textContent.trim();
+      caption.replaceChildren(...$('.tour-more p', button.closest('li')).cloneNode(true).childNodes);
       live(button);
     };
     const chosen = () => buttons.find((b) => b.getAttribute('aria-expanded') === 'true') || buttons[0];
     buttons.forEach((b) => b.addEventListener('click', () => { if (b !== chosen()) choose(b); }));
     wide.addEventListener('change', () => live(chosen()));
+    // Where the jobs are a row (home.css), their text is in the caption under the admin, not under each button.
+    const row = matchMedia('(max-width: 1000px)'), panels = buttons.map((b) => b.getAttribute('aria-controls'));
+    const control = () => buttons.forEach((b, i) => b.setAttribute('aria-controls', row.matches ? caption.id : panels[i]));
+    control(); row.addEventListener('change', control);
 
     // The first one loads after the page has, so it never holds up the headline and the picture.
     const start = () => (window.requestIdleCallback || setTimeout)(() => { if (!$('iframe', frame)) live(chosen()); });
@@ -62,11 +66,17 @@
   document.querySelectorAll('[data-builder]').forEach((builder) => {
     const form = $('form', builder), copy = $('[data-copy]', builder), hint = $('[data-name-hint]', builder);
     // What works as a folder, a project and a C# namespace: letters, digits, _ and . between parts, not starting with a digit.
-    const nameOf = (typed) => typed.trim().replace(/[^A-Za-z0-9_.]+/g, '').replace(/^[^A-Za-z]+/, '').replace(/\.(?=\.|$|\d)/g, '');
+    // C#'s own words get a capital, because the name is a namespace too.
+    const words = new Set(('abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else ' +
+      'enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null ' +
+      'object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct ' +
+      'switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while').split(' '));
+    const nameOf = (typed) => typed.trim().replace(/[^A-Za-z0-9_.]+/g, '').replace(/^[^A-Za-z]+/, '').replace(/\.(?=\.|$|\d)/g, '')
+      .split('.').map((part) => words.has(part) ? part[0].toUpperCase() + part.slice(1) : part).join('.');
     const list = (items) => new Intl.ListFormat('en', { type: 'conjunction' }).format(items);
     const update = () => {
       const chosen = Object.fromEntries(new FormData(form)), typed = (chosen.name || '').trim(), name = nameOf(typed) || 'MySite';
-      hint.textContent = typed && name !== typed ? 'Project names have letters, digits, dots, and underscores. Using ' + name + '.' : '';
+      hint.textContent = typed && name !== typed ? (typed.split('.').some((part) => words.has(part)) ? 'C# keywords can’t be names.' : 'Project names have letters, digits, dots, and underscores.') + ' Using ' + name + '.' : '';
       // Each option is a span, which the line doesn't break inside.
       const options = ['--frontend ' + chosen.frontend, '--starter ' + chosen.starter, '--storage ' + chosen.storage, ...(chosen.skill ? ['--skill'] : [])];
       $('[data-new]', builder).replaceChildren('dotnet new aronia -n ' + name, ...options.flatMap((option) => {
@@ -78,8 +88,9 @@
       const needs = ['the .NET 10 SDK'], razor = chosen.frontend === 'razor';
       if (!razor) needs.push('Node.js 22 or later');
       if (chosen.storage === 'postgres') needs.push('Podman or Docker for PostgreSQL');
-      $('[data-needs]', builder).textContent = 'You need ' + (needs.length === 1 ? needs[0] + ', and nothing else' : list(needs)) +
+      const needed = $('[data-needs]', builder), text = 'You need ' + (needs.length === 1 ? needs[0] + ', and nothing else' : list(needs)) +
         '. The site opens at localhost:' + (razor ? '5180' : '5181') + ', and the admin at localhost:5180/admin.';
+      if (needed.textContent !== text) needed.textContent = text; // A screen reader reads it out when it is written.
     };
     form.addEventListener('input', update);
     form.addEventListener('submit', (e) => e.preventDefault());
