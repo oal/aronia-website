@@ -23,12 +23,37 @@ Every command is listed in the [CLI reference](aronia:$cli). You can also schedu
 
 A changeset moves through explicit states:
 
+```mermaid
+stateDiagram-v2
+    accTitle: The states of a changeset
+    accDescr: A changeset is open, in review or approved while it takes edits. From any of these it can be published, scheduled or abandoned. A scheduled changeset is published when due, or fails. Unscheduling it, before or after it fails, lets it take edits again. A failed one can also be abandoned.
+    state "Takes edits" as editable {
+        [*] --> open
+        open --> in_review: request review
+        in_review --> approved: approve
+        in_review --> open: reject
+        approved --> in_review: edit
+        approved --> open: reject
+    }
+    editable --> published: publish
+    editable --> abandoned: abandon
+    editable --> scheduled: schedule
+    scheduled --> published: when due
+    scheduled --> failed: can't publish
+    scheduled --> editable: unschedule
+    failed --> editable: unschedule
+    failed --> abandoned: abandon
+```
+
 - `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too.
-- `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced.
-- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`).
-- `scheduled` — Queued for automatic atomic publication at `publishAt`.
-- `publishing` → `published` (or `failed` if a scheduled publish could not run, preserving its drafts; unschedule it with `dotnet aronia cs unschedule` to reopen it, then fix and reschedule).
-- `abandoned` — Discarded via `dotnet aronia cs abandon`: its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning is always confirmed, by people and scripts alike (see [Abandoning a changeset](#abandoning-a-changeset)).
+- `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`.
+- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too.
+- `scheduled` — Queued for automatic atomic publication at `publishAt`; it takes no edits. `dotnet aronia cs unschedule` takes it back to `approved` if it has an approval that still counts, otherwise to `open`.
+- `published` — Live. A changeset is published from `open`, `in_review` or `approved` (where [approval is required](#isolated-changesets-for-agents), only with one), or when its scheduled time comes.
+- `failed` — A scheduled publish could not run. Its drafts are kept: unschedule it to reopen it, then fix and reschedule, or abandon it.
+- `abandoned` — Discarded via `dotnet aronia cs abandon`, from any state but `scheduled` and `published`: its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning is always confirmed, by people and scripts alike (see [Abandoning a changeset](#abandoning-a-changeset)).
+
+The API also lists a `publishing` state, but no changeset is ever in it: a publish is one transaction, so a changeset goes straight to `published`.
 
 ### Abandoning a changeset
 

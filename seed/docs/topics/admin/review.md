@@ -13,8 +13,8 @@ Agents and teammates submit changesets for review, producing a review page with 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
 2. **What publishing it changes:** every changed field, before and after, in each language.
-3. **Your decision:** approve or reject, with an optional comment.
+3. **Your decision:** approve, with an optional comment, or reject and say what to change.
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve with a passkey step-up right in `/admin`, cryptographically bound to the exact content hash reviewed. Any edit after the approval invalidates it, and the changeset goes back to open.
+Reviewers approve with a passkey step-up right in `/admin`, cryptographically bound to the exact content hash reviewed. Any edit after the approval invalidates it, and the changeset goes back to **In review**.

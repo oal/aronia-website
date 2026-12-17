@@ -100,7 +100,28 @@ Every publish (and a schema change or `content.reset`) sends a signed [revalidat
 
 One publish is one message. A publish with more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250) arrives in several parts. A receiver verifies the signature (Standard Webhooks: `webhook-id`, `webhook-timestamp`, `webhook-signature`), purges the tags at the CDN, and answers `2xx`. Anything else is retried with backoff, so a purge that fails or hits a rate limit should answer an error and come back later.
 
-Where the webhook goes depends on what renders your pages.
+Where the webhook goes depends on what renders your pages. The diagram shows a Razor site. With a headless front end, the front end is the receiver, and the CDN fetches the page from it instead of from Aronia.
+
+```mermaid
+sequenceDiagram
+    accTitle: A publish purges the CDN
+    accDescr: After a publish, Aronia sends a signed webhook with the changed tags to the receiver, which verifies it and purges the tags at the CDN. If the purge works, the receiver answers 2xx, and the next visit makes the CDN fetch the new page from Aronia. If it fails, the receiver answers an error, Aronia sends the webhook again later, and the CDN keeps the old page until then.
+    participant A as Aronia
+    participant R as Receiver
+    participant C as CDN
+    Note over A: Publish
+    A->>R: Signed webhook
+    R->>R: Verify signature
+    R->>C: Purge tags
+    alt Purged
+        R-->>A: 2xx
+        Note over C: Next visit
+        C->>A: Fetch the page
+        A-->>C: New page
+    else Failed
+        R-->>A: Error, retried later
+    end
+```
 
 ### A Razor site
 

@@ -57,6 +57,11 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
+- A ```` ```mermaid ```` fence in the docs, on its own or in a variant, is a diagram: the page holds its source
+  (`Components/Docs/MermaidView.razor`), and `wwwroot/scripts/diagrams.js` replaces it with the drawing, in the site's
+  colours. Without JavaScript, or when it can't be drawn, the source stays. Mermaid itself is committed in
+  `wwwroot/scripts/mermaid/` (where `LICENSE.txt` says how to update it), and only pages with a diagram load it. The
+  Markdown views keep the fence.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as

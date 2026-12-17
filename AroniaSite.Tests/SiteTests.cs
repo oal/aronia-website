@@ -119,6 +119,42 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public async Task Diagrams_are_mermaid_code_blocks_and_stay_fences_in_Markdown()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        const string fence = """
+            ```mermaid
+            flowchart TD
+                accTitle: Who reaches the host
+                editor([Editor]) -->|"drafts & edits"| host[Aronia<br/>host]
+
+                host --> db[(Postgres)]
+            ```
+            """;
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "diagram", ["heading"] = "Diagram", ["body"] = new JsonObject { ["$markdown"] = fence } },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/diagram", UriKind.Relative), Ct))!;
+        var body = resolved["entry"]!["fields"]!["body"]!.AsObject();
+        // The language that CodeBlockView draws as a diagram.
+        Assert.Equal("mermaid", (string?)body["content"]![0]!["attrs"]!["language"]);
+        // What the Markdown views write it with: the source comes back as it was.
+        Assert.Equal(fence.ReplaceLineEndings("\n"), MarkdownWriter.Write(body).Trim());
+    }
+
+    [Fact]
     public async Task Admin_screenshots_written_as_Markdown_directives_are_adminShot_components()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());

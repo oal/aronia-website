@@ -82,6 +82,22 @@ Audit-class events are kept for good, but draft-class events (`entry.draftSaved`
 
 ## Why separate handlers from jobs?
 
+Queuing a job and moving past the event are one database transaction. The job runs after it, on its own:
+
+```mermaid
+flowchart TD
+    accTitle: From an event to an outside system
+    accDescr: A handler reads an event from the event log. In one transaction it queues a job and its cursor moves past the event. The job runs afterwards and calls the outside system.
+    log[(Event log)] --> handler
+    subgraph tx [One transaction]
+        handler[Handler]
+        handler --> queued[Job queued]
+        handler --> cursor[Cursor moved]
+    end
+    queued --> job[Job runs]
+    job -->|HTTP, email| outside[Outside system]
+```
+
 When a handler queues a job, the job insert commits in the same database transaction that advances the handler's event-log cursor. If the process crashes mid-flight, both roll back and the event is handled again, so the job is queued **exactly once**. A handler itself runs **at least once** per event: side effects performed directly inside it have no transactional guarantee, and an HTTP call could fire twice.
 
 Keep handlers fast. A handler running longer than 5 seconds logs a warning, and one that reaches its timeout fails with a message telling you to move the work into a job.
