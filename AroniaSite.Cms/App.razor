@@ -12,9 +12,9 @@
         <link rel="alternate" type="text/markdown" href="@MarkdownViews.PathOf(Request.HttpContext.Request.Path)" />
     }
     @* Before the page paints: marks it as scripted, so the hero demo can hide what it animates in without a flash, and names
-       the reader's front end (?frontend=, else the one they picked before, else the default), so the docs show only its
+       the reader's front end (?frontend=, else the one they picked before, else the page's default), so the docs show only its
        variants (VariantView) without a flash either. *@
-    @((MarkupString)FirstPaint)
+    @((MarkupString)FirstPaint(Request.Page?.Page.Type == "docsIndex" ? FrontEnds.Quickstart : FrontEnds.Default))
     <link rel="icon" href="/brand/aronia-berry-icon.webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,7 +37,7 @@
 </html>
 
 @code {
-    private static readonly string FirstPaint = $$"""
+    private static string FirstPaint(string frontEnd) => $$"""
         <script>(function () {
           var d = document.documentElement, known = /^({{string.Join('|', FrontEnds.All.Select(frontEnd => frontEnd.Key))}})$/, f = null;
           d.classList.add('js');
@@ -45,7 +45,7 @@
             f = (new URLSearchParams(location.search).get('frontend') || '').trim().toLowerCase();
             if (!known.test(f)) f = localStorage.getItem('aronia-frontend');
           } catch (e) {}
-          d.dataset.frontend = known.test(f) ? f : '{{FrontEnds.Default}}';
+          d.dataset.frontend = known.test(f) ? f : '{{frontEnd}}';
         })()</script>
         """;
 

@@ -1,0 +1,18 @@
+@* A screenshot on the docs' front page, in the same browser window as the admin's (AdminShotView), with a caption. *@
+
+<figure class="site-shot">
+    <div class="admin-shot-window">
+        <div class="admin-shot-bar" aria-hidden="true"><span class="admin-shot-dots"><i></i><i></i><i></i></span>@if (Shot.Address is not null) {<span class="admin-shot-url">@Shot.Address</span>}</div>
+        <Picture Source="Shot.Picture" Preset="shot" Sizes="(min-width: 1320px) 480px, (min-width: 861px) 36vw, (min-width: 561px) 46vw, 92vw" />
+    </div>
+    @if (Shot.Caption is not null)
+    {
+        <figcaption>@Shot.Caption</figcaption>
+    }
+</figure>
+
+@code {
+    /// <summary>The screenshot, its address and its caption.</summary>
+    [Parameter, EditorRequired]
+    public SiteShot Shot { get; set; } = null!;
+}

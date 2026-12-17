@@ -84,47 +84,60 @@
    JavaScript, and in preview, every topic shows under its heading. */
 .docs-index { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(32px, 5svh, 56px) var(--gutter) clamp(72px, 9vw, 130px); }
 .docs-index .lede { max-width: 38em; margin-bottom: clamp(32px, 4vw, 56px); }
-.topics h2 { margin: 0 0 8px; font: 600 19px/1.3 var(--display); letter-spacing: -0.01em; }
-.topics button { appearance: none; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; transition: color .2s var(--ease), border-color .2s var(--ease); }
+.topics > h2 { margin: 0 0 8px; font: 600 19px/1.3 var(--display); letter-spacing: -0.01em; }
+.topics > h2 button { appearance: none; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; transition: color .2s var(--ease), border-color .2s var(--ease); }
 .topic { margin-bottom: 48px; }
-html.js .topics-one h2, html.js .topics-one .topic { margin: 0; }
-html.js .topics-one button { cursor: pointer; }
-html.js .topics-one button:not(:hover, [aria-expanded="true"]) { color: var(--ink-2); }
+html.js .topics-one > h2, html.js .topics-one .topic { margin: 0; }
+html.js .topics-one > h2 button { cursor: pointer; }
+html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var(--ink-2); }
 .topic-title { display: none; }
 .topic-text { margin: 0 0 24px; max-width: 38em; color: var(--ink-2); text-wrap: pretty; }
-.topic :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
-.topic li { padding: 16px 0; border-top: 1px solid var(--line); }
-.topic li a { font: 650 18px/1.35 var(--display); text-decoration: none; }
-.topic li a:hover { color: var(--peri); }
-.topic li p { margin: 4px 0 0; color: var(--ink-2); font-size: 15.5px; text-wrap: pretty; }
-.topic ol { counter-reset: part; }
-.topic ol li { position: relative; padding-left: 32px; counter-increment: part; }
-.topic ol li::before { content: counter(part); position: absolute; left: 0; color: var(--ink-3); font: 400 18px/1.35 var(--display); font-variant-numeric: tabular-nums; }
+.topic:not(.quickstart) :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+.topic:not(.quickstart) li { padding: 16px 0; border-top: 1px solid var(--line); }
+.topic:not(.quickstart) li a { font: 650 18px/1.35 var(--display); text-decoration: none; }
+.topic:not(.quickstart) li a:hover { color: var(--peri); }
+.topic:not(.quickstart) li p { margin: 4px 0 0; color: var(--ink-2); font-size: 15.5px; text-wrap: pretty; }
+.topic:not(.quickstart) ol { counter-reset: part; }
+.topic:not(.quickstart) ol li { position: relative; padding-left: 32px; counter-increment: part; }
+.topic:not(.quickstart) ol li::before { content: counter(part); position: absolute; left: 0; color: var(--ink-3); font: 400 18px/1.35 var(--display); font-variant-numeric: tabular-nums; }
 .docs-kinds { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: clamp(32px, 4vw, 56px); padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 15px; }
 .docs-kinds a { padding-block: 6px; margin-block: -6px; color: var(--ink-2); text-decoration: none; }
 .docs-kinds a:hover { color: var(--ink); }
 @media (min-width: 861px) {
   /* Every topic's guides share one cell, so opening another never moves the page. Up to 12 topics (the model's limit). */
   html.js .topics-one { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: repeat(12, auto) 1fr; column-gap: clamp(32px, 6vw, 96px); }
-  html.js .topics-one h2 { grid-column: 1; grid-row: var(--row); scroll-margin-top: 100rem; }
-  html.js .topics-one button { padding: 11px 0 11px 18px; border-left: 1px solid var(--line); }
-  html.js .topics-one button[aria-expanded="true"] { border-left-color: var(--peri); }
+  html.js .topics-one > h2 { grid-column: 1; grid-row: var(--row); scroll-margin-top: 100rem; }
+  html.js .topics-one > h2 button { padding: 11px 0 11px 18px; border-left: 1px solid var(--line); }
+  html.js .topics-one > h2 button[aria-expanded="true"] { border-left-color: var(--peri); }
   html.js .topics-one .topic { grid-column: 2; grid-row: 1 / -1; }
   html.js .topics-one .topic:not([data-on]) { visibility: hidden; }
   html.js .topics-one .topic-title { display: block; margin: 6px 0 8px; font: 700 clamp(26px, 2.4vw, 32px)/1.15 var(--display); letter-spacing: -0.025em; }
-  .topic ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
+  .topic:not(.quickstart) ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
   .topic-course { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 56px); align-items: start; }
   .topic-course li:first-child { border-top: 0; padding-top: 10px; }
 }
 @media (max-width: 860px) {
-  html.js .topics-one button { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-top: 1px solid var(--rule); }
-  html.js .topics-one button::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); }
-  html.js .topics-one button[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-3px); }
+  html.js .topics-one > h2 button { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-top: 1px solid var(--rule); }
+  html.js .topics-one > h2 button::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); }
+  html.js .topics-one > h2 button[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-3px); }
   html.js .topics-one .topic { padding-bottom: 20px; }
   html.js .topics-one .topic:not([data-on]) { display: none; }
   .topic-course .pill { margin-bottom: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .topics button, html.js .topics-one button::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .topics > h2 button, html.js .topics-one > h2 button::after { transition: none; } }
+
+/* The quickstart, the first topic: its text at the reading measure, a button to copy the commands (site.js), then what you get
+   (Components/Docs/SiteShotView.razor) in the admin screenshots' window, without pins. */
+.quickstart .prose { max-width: 46rem; }
+.code-copy { position: absolute; top: 6px; right: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--peri); font: 600 14px var(--text); cursor: pointer; transition: background .2s var(--ease); }
+.code-copy:hover { background: rgb(195 201 242 / .1); }
+.code-block:has(.code-copy) .code-lang { display: none; }
+.code-block:has(.code-copy) pre { padding-top: 46px; }
+.site-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(16px, 2.4vw, 32px); margin-top: 28px; }
+.site-shot { margin: 0; }
+.site-shot img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.site-shot figcaption { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 560px) { .site-shots { grid-template-columns: minmax(0, 1fr); } }
 
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
 .pager a { display: grid; gap: 4px; color: var(--ink); text-decoration: none; font: 650 17px var(--display); padding-block: 6px; }
