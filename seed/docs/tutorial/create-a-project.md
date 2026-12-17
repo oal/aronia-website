@@ -1,4 +1,4 @@
-Aronia is a library you host inside your own ASP.NET Core app, with Postgres as its only external dependency. The project template wires up everything else: a content model, a host, a front end, and starter content.
+Aronia is a library you host inside your own ASP.NET Core app, with Postgres as its only external dependency (a small site can use [a SQLite file](aronia:$sqlite) instead). The project template wires up everything else: a content model, a host, a front end, and starter content.
 
 ## Install the template
 

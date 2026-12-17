@@ -101,6 +101,8 @@ public async Task HandleAsync(EventHandlerContext context, LoggedEvent e, Cancel
 }
 ```
 
+On [SQLite storage](aronia:$sqlite), which has one writer at a time, an operation that runs after the handler has queued a job (or written in its session) joins the handler's transaction instead. It is then undone if the handler fails. Later operations see what it wrote, but the site's reads (`SiteReader`, the Query API) don't until the handler is done.
+
 A handler doesn't get the events its own writes cause, nor those of the jobs it queued: a handler that edits entries on `entry.draftSaved` would otherwise feed itself. Set `IncludeOwnEvents = true` if it should get them, and make sure it stops.
 
 ## Failure handling and parked events

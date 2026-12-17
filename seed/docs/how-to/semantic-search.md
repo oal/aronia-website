@@ -4,7 +4,7 @@ The embeddings come from a model you choose: OpenAI's, a model served by Ollama 
 
 ## What it needs
 
-- **PostgreSQL with pgvector.** The host creates the `vector` extension at startup (`CREATE EXTENSION IF NOT EXISTS vector`, in Aronia's schema). pgvector isn't a trusted extension, so the user the host connects as must be a superuser, or someone who is must create the extension in the database first; the host then finds it in whatever schema it is in. Locally, use the `pgvector/pgvector:pg18` image instead of `postgres:18`. Managed PostgreSQL services usually offer pgvector as an extension you enable.
+- **PostgreSQL with pgvector**, not [SQLite storage](aronia:$sqlite). The host creates the `vector` extension at startup (`CREATE EXTENSION IF NOT EXISTS vector`, in Aronia's schema). pgvector isn't a trusted extension, so the user the host connects as must be a superuser, or someone who is must create the extension in the database first; the host then finds it in whatever schema it is in. Locally, use the `pgvector/pgvector:pg18` image instead of `postgres:18`. Managed PostgreSQL services usually offer pgvector as an extension you enable.
 - **An embedding model.** Every published document is embedded once and again when it changes, and every new search text once. With a hosted model that costs money per call; the budgets below bound it.
 - **The worker role.** The indexer that keeps the embeddings runs in hosts with the `worker` role, as the full-text indexer does. A site-only host reads the index the host with the CMS made.
 

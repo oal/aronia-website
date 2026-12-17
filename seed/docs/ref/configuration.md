@@ -4,7 +4,7 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `ConnectionStrings:aronia` | *(required)* | PostgreSQL connection string passed to `UsePostgres(...)`. |
+| `ConnectionStrings:aronia` | *(required with PostgreSQL)* | PostgreSQL connection string passed to `UsePostgres(...)`. |
 | `Aronia:Environment` | From ASP.NET Core environment | One of `development`, `test`, `staging`, or `production`; any other value stops the host from starting. Unset, it follows the ASP.NET Core environment: `Development`, `Staging`, `Test` or `Testing` map to their kind, and any other name to `production`. |
 | `Aronia:EnvironmentName` | Same as `Environment` | Distinct environment identifier (lowercase letters, digits, hyphens) stamped into the database to detect restored copies. |
 | `Aronia:Roles` | `"web,worker"` | Comma-separated process roles: `web` (HTTP surfaces) and `worker` (background loops), or `site` alone for a read-only `Aronia.Razor` front-end host. |
@@ -24,6 +24,19 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 |---|---|---|
 | `Schema` | `"aronia"` | The PostgreSQL schema Aronia's tables live in, so the host app can keep its own tables beside them. |
 | `MaxConnections` | The connection string's `Maximum Pool Size` if it sets one, else `65` | Pooled connections this process opens in total, split between Query API reads (most) and operations (about a quarter, at least 2). The default leaves room under PostgreSQL's default `max_connections` of 100. |
+
+### SQLite storage options (`Aronia:Storage:Sqlite`)
+
+For a host that calls `UseSqlite(path)` ([Keep a small site in SQLite](aronia:$sqlite)), in a version after 0.1.0-preview.8. What you set in code, with `UseSqlite(path, options => …)`, wins over configuration:
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:Storage:Sqlite:Durability` | `Full` | `Full`: a confirmed write survives a power cut. `Normal`: a power cut can undo the last seconds of writes, and the file stays sound. For disks where each commit is slow. |
+| `Aronia:Storage:Sqlite:MaxConnections` | `16` | Sessions open at once, and as many reads beside them. At least 2. |
+| `Aronia:Storage:Sqlite:LockTimeout` | `00:00:45` | How long startup waits for the old host to let go of the file. |
+| `Aronia:Storage:Sqlite:Backup:Schedule` | `45 2 * * *` (UTC); off in `development` | When `storage.backup` runs: a cron expression, an interval such as `12h`, or `off`. |
+| `Aronia:Storage:Sqlite:Backup:Folder` | `backups` beside the database | Where the copies go. Give each site its own folder. |
+| `Aronia:Storage:Sqlite:Backup:Keep` | `7` | How many copies are kept. |
 
 ## Sites (`Aronia:Sites:{site}`)
 

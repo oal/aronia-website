@@ -2,6 +2,8 @@ An Aronia host and its Postgres database can run comfortably in a few hundred me
 
 Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
 
+If one process serves your site, a SQLite file can replace Postgres altogether: see [Keep a small site in SQLite](aronia:$sqlite).
+
 ## What to expect
 
 We benchmarked this site (running Aronia 0.1.0-preview.3 with around 20 pages) inside memory-limited containers. Your numbers will vary with your content, traffic, and image sizes, so treat these as a rough baseline:

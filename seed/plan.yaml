@@ -180,7 +180,7 @@ steps:
           fields:
             title: Running Aronia
             text: Deploy to production, store files, cache at the edge, scale out the site, back up, upgrade, and run lean.
-            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: native-aot } ]
+            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
 
   - create: docPage
     key: tutorial
@@ -313,6 +313,17 @@ steps:
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
       body: { $markdown: "@docs/how-to/small-server.md" }
+
+  - create: docPage
+    key: sqlite
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: sqlite
+      heading: Keep a small site in SQLite
+      summary: "Store a small site's content in a SQLite file instead of PostgreSQL: what it gives up, and how to deploy it, back it up, and move later."
+      body: { $markdown: "@docs/how-to/sqlite.md" }
 
   - create: docPage
     key: native-aot

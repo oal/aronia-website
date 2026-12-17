@@ -64,6 +64,23 @@ The host runs with `Aronia:Environment` set to `development` and gives you:
 - `CreateHandler()`: an `HttpMessageHandler` for your own `HttpClient`, such as a visitor's.
 - `RemoteAddress`: the address requests appear to come from (loopback by default).
 
+## Test on SQLite
+
+If your site uses [SQLite storage](aronia:$sqlite), run its tests on SQLite too. Call `AroniaSqlite.UseInTests()` once, before the first host starts:
+
+```csharp
+using System.Runtime.CompilerServices;
+using Aronia.Testing;
+
+internal static class Storage
+{
+    [ModuleInitializer]
+    internal static void Use() => AroniaSqlite.UseInTests();
+}
+```
+
+Each test host then gets a SQLite file of its own, and no container starts. Projects made with `--storage sqlite` already have this.
+
 ## How PostgreSQL is provided
 
 You don't run a database for the tests. `Aronia.Testing` does this:
