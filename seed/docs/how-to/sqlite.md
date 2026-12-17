@@ -14,7 +14,7 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 |---|---|
 | More than one process | One host does everything. There are no replicas, no separate worker, and no [site-only hosts](aronia:$site-only-hosts). |
 | Deploys without a pause | The old host has to stop before the new one starts. |
-| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait for it. Readers don't wait. |
+| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait for it. Reads of published content don't wait. |
 | [Semantic search](aronia:$semantic-search) | It needs pgvector. Full-text [search](aronia:$search) works. |
 | [The EF Core bridge](aronia:$ef-core) | It is written for PostgreSQL. Keep your app's own tables in a database of their own. |
 | Language-aware sorting | Titles sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
