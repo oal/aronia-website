@@ -238,10 +238,6 @@ React's `RichText` requires its `components` exactly when the field allows compo
 
 ## Component views
 
-:::callout{tone=note title="Version"}
-Component views in React and Astro (`ComponentList`, `ComponentItem`, `edit`, and the `of` and `field` of `RichText`) need a version of Aronia after 0.1.0-preview.9. Until then, pick each component's view yourself, and address its fields with `editable.component(…)`.
-:::
-
 A component field holds components of several types, and each type has a view. `ComponentList` picks the view for each component, and `ComponentItem` does the same for a field that holds only one:
 
 ```tsx
