@@ -259,7 +259,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
-| `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset. |
+| `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's whole future published state. |
 | `POST /changesets/{changeset}/request-review` | `changesets.requestReview` | `content:write` | Ask for a review. |
 | `POST /changesets/{changeset}/approve` | `changesets.approve` | `content:publish` | Approve the changeset as it is; only a person in a session on the host's pages. |
@@ -500,6 +500,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `requiredRefNotLive` | A required reference points to an entry that won't be live. | Publish the referenced entry first, or with it. |
 | `referenced` | Published content requires the entry, so it can't be unpublished or deleted. | Remove the references first (`entries.whereUsed` lists them). |
 | `liveChildren` | A page with live children can't stop being live in their locale. | Unpublish or move the children first. |
+| `draftedChildren` | Pages created in the changeset are drafted under the page being removed from it. | Remove those pages from the changeset first, or move them elsewhere. |
 | `notUnique` | Another live entry of the type has the value (`[Unique]`). | Choose another value. |
 | `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. |
 | `entryDeleted` | The entry is deleted, so its drafts can't be published. | Restore it first. |
