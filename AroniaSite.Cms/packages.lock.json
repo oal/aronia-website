@@ -4,43 +4,43 @@
     "net10.0": {
       "Aronia": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.9, )",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "JSsScGg2BnPWTU1j/kJhoY8lg04cpMCqPchLCGwX3oVFoVEESttGdI0teMPrsuXQk+XIgSWZQRBwENuzn5Q34Q==",
+        "requested": "[0.1.0-preview.10, )",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "vcih0PbUgFaQxTlE3gXY/Q3ukwsyPutwQV6bFnvSWVBctPxMOCSsx9p1khe6MfyuUQlCqxGlQA462S5rz3+7ug==",
         "dependencies": {
-          "Aronia.Admin": "0.1.0-preview.9",
-          "Aronia.AspNetCore": "0.1.0-preview.9",
-          "Aronia.Core": "0.1.0-preview.9",
-          "Aronia.GraphQL": "0.1.0-preview.9",
-          "Aronia.Identity": "0.1.0-preview.9",
-          "Aronia.Mcp": "0.1.0-preview.9",
-          "Aronia.Postgres": "0.1.0-preview.9"
+          "Aronia.Admin": "0.1.0-preview.10",
+          "Aronia.AspNetCore": "0.1.0-preview.10",
+          "Aronia.Core": "0.1.0-preview.10",
+          "Aronia.GraphQL": "0.1.0-preview.10",
+          "Aronia.Identity": "0.1.0-preview.10",
+          "Aronia.Mcp": "0.1.0-preview.10",
+          "Aronia.Postgres": "0.1.0-preview.10"
         }
       },
       "Aronia.Admin.Demo": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.9, )",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "lvmkV9YOrr9RGKP0VKnx8qr/Wt2kS0I5Ib8rES5hBvjjTz/RyaxPEyTtfzhJ5AshyWgmWzRftpdZIyCnbxX2kA=="
+        "requested": "[0.1.0-preview.10, )",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "wvFlh0sI9V1A8m0WtapEbN/Je1pechQplTtzNQVFTiIaOFtd8XzzWeOtkoNaLkPU3ARAciqG3gWgO86/4qHUCw=="
       },
       "Aronia.Media.NetVips": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.9, )",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "i6ggvyLr9Hlj0wvf/4ZwVivr1jxNeESKP5d9l8ZjqoJRM1jojNlK6IAmYI3r8fGEljvqNBvjNDITt1rp7K5tvw==",
+        "requested": "[0.1.0-preview.10, )",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "gMPzTwCSaDEZP9dZqKiPIL/GTKWtH+SyZ1u5rY3o+QeO+3P5t6kMAiBI4+QhgHlCcShRd1dhF+clnfTH28N70Q==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.9",
+          "Aronia.Core": "0.1.0-preview.10",
           "NetVips": "3.1.0",
           "NetVips.Native": "8.17.1"
         }
       },
       "Aronia.Razor": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.9, )",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "Sg9/aMlunuMZSXE36gRUeRg+gnKJeiiddsB4Syf+txe3mE3wQXOkjl3wzGy3zEYbyisRk2zYvTU9rgNsftvEcA==",
+        "requested": "[0.1.0-preview.10, )",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "zyGbuqez/kEc8CeOsjC0bRVQKKatPMpFTzKi4zzsEcsc/39D7jpmU+2/Rj1vKNn9EKGJOp3kfZUWqY+veKyM2Q==",
         "dependencies": {
-          "Aronia.AspNetCore": "0.1.0-preview.9"
+          "Aronia.AspNetCore": "0.1.0-preview.10"
         }
       },
       "TextMateSharp": {
@@ -54,35 +54,35 @@
       },
       "Aronia.Admin": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "WaTHBuL5JGY1RbZvif8mmSb+gRz4p9ZlKPfSYOJRgz1sKBjIv7eak/OzfJajtcGRId785/xtnNV//5tch+4oyA==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "PJx+zU053mzY15p+EdT05a6KHR6PYRO8NJe/MHdFR2UJrcYQExRHuXzXUF8am8bry9wbfOJQET7p7IC3sXpWiw==",
         "dependencies": {
-          "Aronia.Identity": "0.1.0-preview.9"
+          "Aronia.Identity": "0.1.0-preview.10"
         }
       },
       "Aronia.AspNetCore": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "7Z0HKQIe0rcPGfa31y7bnEMvp1IWJXqu1yQq+w5wue3TGhRF6tOwJu0gAAT8lDMB1AFwZ2l8orgWf5GO/0OksA==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "vvoCnfA6Dq/DLoggpYlpoHGguwmF/VQFzI3/pluuI/yFWKOkv3DLRRv84vXt1vTbjuP+dK8wsLmnK3DVWLkcrA==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.9",
-          "Aronia.GraphQL": "0.1.0-preview.9"
+          "Aronia.Core": "0.1.0-preview.10",
+          "Aronia.GraphQL": "0.1.0-preview.10"
         }
       },
       "Aronia.Core": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "+O+KtruRq3KWRqcQN+mbvBT/UpM3FAav6FlfbACEvzBdm4ZDaQrAMIjvdyx2EO0NujDGA9LI9BsiAFW0FyARAg==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "OI7wjg66Ae6nfIw0l6MAXKhm1OL0clQpCNfq2/ZBLZFA0EW0oSrxfgZyErSlsPv+KZD7X3CN/gAZW4VebhkZQA==",
         "dependencies": {
-          "Aronia.Abstractions": "0.1.0-preview.9"
+          "Aronia.Abstractions": "0.1.0-preview.10"
         }
       },
       "Aronia.GraphQL": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "Ql5Mg0AuKc4sbYI/zrPfLalkMygXU6AutV8/c53BB8JXOjWGSGRXG3y/+eqH4shFyQYwswHGE0TSVSIzmDCrkQ==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "Jr/PVQ6av9MbsNiHJdPwLCkjtIf0+bnCtX+vHe7UqNTmrZShJj7cqnWUlPX/AU6zDzfoBZZ8w4Un3Q09gWHv2w==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.9",
+          "Aronia.Core": "0.1.0-preview.10",
           "HotChocolate.Language": "16.7.8",
           "HotChocolate.Types.Mutable": "16.7.8",
           "HotChocolate.Validation": "16.7.8"
@@ -90,10 +90,10 @@
       },
       "Aronia.Identity": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "Vh8YyElYKw6PFKGRqeVNZukK/1SfZ4fzULVFKQiwEPp2+6WCxJDHd6D+0YM65a0SwFn9tDBNisz9toJgGI5IVA==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "voFk3fQZjYJ1sdH4EMuSIeIT0zjGxsIcjXShsYK8n4XKbRymSQo77M0h89LClEsT2K+KX9EHTGJt473HMLlpbg==",
         "dependencies": {
-          "Aronia.AspNetCore": "0.1.0-preview.9",
+          "Aronia.AspNetCore": "0.1.0-preview.10",
           "MailKit": "4.18.2",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "10.0.14",
           "Microsoft.Bcl.Cryptography": "10.0.16"
@@ -101,19 +101,19 @@
       },
       "Aronia.Mcp": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "hjixz4yFOOiV84zUnkHIv5zDspRnIFx5Kb+4ZqWo98Z7BPJT25YNlw4FnMi2EPPOPexKo6M5hH2nMnW43+nxfA==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "GSApQTRIv1ky0G3/wPhT4s/T9YC9GZOSEPQrFaDzx5pdNehrvxHIk6RunENbGc7K299oIx1BAtpSjeDhLm/55Q==",
         "dependencies": {
-          "Aronia.Identity": "0.1.0-preview.9",
+          "Aronia.Identity": "0.1.0-preview.10",
           "ModelContextProtocol.AspNetCore": "2.4.0"
         }
       },
       "Aronia.Postgres": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "LDloT3nUJT3KElxurpdoaobGqilCFiLmPKoftchEyjUPv2X+qXH6iv4aLk01DykCasojG73IAfDKKgUanvXbmA==",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "Gz207TW7wteHXQ+MZiLzoJg6t/3Y2xWZh6C1YYYj5v8GKCi2w4PJBddlUmyX1kl2P+1YH1wi+Bt5i8D90LbnsQ==",
         "dependencies": {
-          "Aronia.Core": "0.1.0-preview.9",
+          "Aronia.Core": "0.1.0-preview.10",
           "Npgsql": "10.0.4"
         }
       },
@@ -453,14 +453,14 @@
       "aroniasite.model": {
         "type": "Project",
         "dependencies": {
-          "Aronia.Abstractions": "[0.1.0-preview.9, )"
+          "Aronia.Abstractions": "[0.1.0-preview.10, )"
         }
       },
       "Aronia.Abstractions": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-preview.9, )",
-        "resolved": "0.1.0-preview.9",
-        "contentHash": "onDwlAXw8avhSHKySwHVKiVIpr26Mvx/3VXQ2RCHEsUDxqptc0x+NgbYKSansnGGP64tn5WkyXyFowDb4N8d7g=="
+        "requested": "[0.1.0-preview.10, )",
+        "resolved": "0.1.0-preview.10",
+        "contentHash": "AjGlP8hB1KAky4AeTZWJiA8SRDTYwguPaCvugwTyltUONEaVyJESMnflR1wag9huzCKo7fXst6LNJYFXgrskrw=="
       }
     }
   }

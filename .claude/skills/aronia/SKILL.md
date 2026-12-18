@@ -1,8 +1,8 @@
 ---
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
-aronia-skill-version: 0.1.0-preview.9
-aronia-skill-hash: sha256:81b1dbdabf5adacda34871db944b75fa
+aronia-skill-version: 0.1.0-preview.10
+aronia-skill-hash: sha256:2776bfc94865f20fff168b781946f17f
 ---
 # Aronia
 
@@ -106,6 +106,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia set`: Change an entry's fields (entries.update) in the current write target.
 - `aronia skill install`: Write the agent skill (SKILL.md and reference.md, from the host's catalog and this project's schema) into the project's .claude/skills/aronia, beside aronia.json (without one, into your user skills).
 - `aronia skill print`: Print the agent skill (SKILL.md, then reference.md), for agents without skill support.
+- `aronia sync files`: Fetch every file that still falls through to a sync source into this environment's (--env) blob store now, with sync.fetchFiles, page by page: what a site moved by sync does before its old host stops.
 - `aronia sync pull`: Pull content from a source environment into this one (--env) with sync.pull, step by step: the source's change feed from the cursor this environment keeps, into a sync changeset, published at the end (or waiting for approval where publishing needs one).
 - `aronia sync push`: Push this environment's (--env) changes to another (--to) as a sync changeset there (sync.changes here, sync.push there): applied directly in a development target, waiting for a person's approval everywhere else.
 - `aronia token create`: Create a personal access token (tokens.create).
