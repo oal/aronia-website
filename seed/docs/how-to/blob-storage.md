@@ -113,7 +113,7 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-`s3:ListBucket` is required even though the host never lists objects. It checks whether keys exist before each write, when the same file is uploaded again, and when reading a file or transform. Without `s3:ListBucket`, S3 responds to those checks with `403 Forbidden` instead of `404 Not Found`, so uploads fail, and a missing transform or file produces an error instead of a re-render or a 404. Add `s3:CreateBucket` only if you turn on `CreateBucket`.
+The host checks whether keys exist with HEAD requests (`s3:GetObject`) before writes, on re-uploads, and when reading a file or transform. On AWS S3, without `s3:ListBucket` on the bucket, a HEAD request for a *missing* key returns `403 Forbidden` instead of `404 Not Found`, so uploads fail and missing transforms or files error instead of re-rendering or returning 404. Add `s3:CreateBucket` only if you enable `CreateBucket`.
 
 The bucket needs no public access, no CORS rules, and no website hosting. Uploads stream through the host, and the host serves every file.
 
@@ -168,7 +168,7 @@ Give the host's identity the **Storage Blob Data Contributor** role on the conta
 
 ## Move existing files off the filesystem
 
-Aronia has no built-in command that copies blobs from one store to another. Because keys are the same in every store, a plain copy of the files works. The filesystem store keeps a key at the same path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root's contents to the bucket or container, under the `Prefix` if you set one.
+Aronia has no generic command to copy blobs between arbitrary stores (though if the old host is configured as a [sync source](aronia:$sync), `dotnet aronia sync files` — added in 0.1.0-preview.10 — fetches every missing file into the new store). Because keys are identical in every store, copying the files directly works. The filesystem store keeps each key at the same path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root's contents to the bucket or container, under `Prefix` if you set one.
 
 What the copy must preserve:
 

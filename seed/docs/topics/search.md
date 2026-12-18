@@ -31,7 +31,8 @@ GET /api/query/v1/search?site=main&locale=en&q="field-level"+merge+-draft&type=a
 
 - `q` supports web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms (1–256 characters).
 - Results come best match first (PostgreSQL ranks them with `ts_rank_cd`), honor visitor visibility rules, and support `select` projection and cursor pagination. Search reads a single locale with no cross-locale fallback.
-- Passing `snippet=true` (or selecting `hits { node snippet { text matches { start end } } }` in GraphQL) returns plain-text excerpts with UTF-16 `start`/`end` match offsets rather than raw HTML, keeping rendering safe against XSS.
+- Passing `prefix=true` (or `prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
+- Passing `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets rather than raw HTML, keeping rendering safe against XSS.
 - For editors and agents searching unpublished work, `dotnet aronia search <words>` (Authoring API `entries.search`) searches across drafts and unpublished entries in the active changeset or shared draft, filtered by the caller's permissions.
 - On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules. Word forms work in 28 languages, stop words only in English.
 

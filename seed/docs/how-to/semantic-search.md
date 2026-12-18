@@ -255,7 +255,6 @@ using System.Text.Json.Nodes;
 using Aronia.Search;
 using Aronia.Search.Vector;
 using Aronia.Testing;
-using Example.Model;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 

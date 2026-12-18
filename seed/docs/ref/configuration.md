@@ -29,7 +29,8 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Aronia:Storage:AllowNewerDatabase` | `false` | Starts the host on a database that a newer version of Aronia has migrated, with a warning each time, instead of refusing to. See [Upgrade Aronia](aronia:$upgrading). |
+| `Aronia:Storage:AllowNewerDatabase` | `false` | Starts the host on a database that a newer version of Aronia has migrated, logging a warning once per host, instead of refusing to. See [Upgrade Aronia](aronia:$upgrading). |
+| `Aronia:Storage:EntriesWait` | `00:00:30` | How long a write waits for the entries lock before returning `entriesBusy` with `Retry-After: 5`. Added in 0.1.0-preview.10. |
 
 ### SQLite storage options (`Aronia:Storage:Sqlite`)
 

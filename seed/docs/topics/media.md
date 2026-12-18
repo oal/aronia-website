@@ -48,6 +48,6 @@ Configure blob storage in `Program.cs`:
 
 - **Local filesystem:** `cms.UseFileSystemBlobs(path)` — simplest for local development and single-node deployments.
 - **S3 / S3-compatible (R2, MinIO, Spaces):** Install `Aronia.Blobs.S3`, call `cms.UseS3Blobs()`, and configure `Aronia:Blobs:S3`.
-- **Azure Blob Storage:** Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` (supports Managed Identity via `ServiceUri` or `ConnectionString`).
+- **Azure Blob Storage:** Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` (Managed Identity via `ServiceUri` with `DefaultAzureCredential`, or a `ConnectionString`).
 
 Built-in background jobs automatically garbage-collect unreferenced blobs once `Aronia:Media:BlobGracePeriod` (default 1 day) has passed since they were last uploaded, and prune unused cached image transforms after `Aronia:Media:TransformCacheRetention` (default 30 days).

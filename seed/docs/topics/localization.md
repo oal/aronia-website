@@ -102,7 +102,7 @@ Localizing a field that was invariant is a schema plan step that applies automat
 
 An entry has one **invariant part**, holding its invariant fields, and one **variant** for each locale it has been written in. A type with no localized fields has only the invariant part, which is served in every locale.
 
-Each part has its own published version, its own [shared draft](aronia:$changesets), and its own changeset drafts. Publishing the `nb` variant never touches the `en` one, and a translator's unfinished `nb` draft never goes live with an `en` edit.
+Each part has its own published version, its own [shared draft](aronia:$changesets), and its own changeset drafts. Publishing the `nb` variant on its own never touches `en`. Note that by default `entries.publish` publishes *every* variant that has unpublished changes in the shared draft—pass `locales` or use a changeset to keep an unfinished `nb` draft from going live with an `en` edit.
 
 An entry is **live** in a locale when its invariant part is published and, if its type has localized fields, its variant in that locale is published. A variant can't go live while the invariant part has never been published: validation reports `invariantNotPublished`, with a fix that adds the invariant draft. This is checked when a publish is validated, so a scheduled changeset with the problem fails when it is scheduled rather than when it comes due.
 

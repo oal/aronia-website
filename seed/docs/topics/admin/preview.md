@@ -24,7 +24,7 @@ Collapse the bar to a small handle when it is in the way. Follow links on the si
 
 ## Edit on the page
 
-Click into a heading or another plain text field and type, as in the preview next to the editor. Your change is saved as a draft, in the changeset or shared draft the bar shows, and the bar names the field you are editing.
+Double-click a heading or another plain text field (or select it and press Enter) to edit it in place, as in the preview next to the editor. Your change is saved as a draft in the changeset or shared draft shown in the bar, and the bar names the field you are editing.
 
 Images, formatted text, links, and lists open over the page, with the same editor as in the form:
 

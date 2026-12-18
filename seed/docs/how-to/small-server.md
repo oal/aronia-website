@@ -6,20 +6,17 @@ If one process serves your site, a SQLite file can replace Postgres altogether: 
 
 ## What to expect
 
-We benchmarked this site (running Aronia 0.1.0-preview.3 with around 20 pages) inside memory-limited containers. Your numbers will vary with your content, traffic, and image sizes, so treat these as a rough baseline:
+Actual memory use depends on your content model, traffic, and image sizes, and Aronia's memory defaults have improved since early previews. Measure with your own site (see [Verify under load](#verify-under-load)) or run the repository's `perf.sh` benchmark. As a rough guide for a small site (around 20 pages, mostly reads):
 
-- **Defaults:** The host used roughly 230–260 MB.
-- **Tuned, read-only:** With every setting below applied, a read-only site ran with the host capped at 72 MB and Postgres at 48 MB (120 MB total), responding at roughly 7 ms p95.
-- **Tuned, reads + publishing:** Peaked around 94 MB for the host and 61 MB for Postgres. Budget about 160 MB.
-- **With large photo uploads:** Budget at least 256 MB, or configure swap (see [Images](#images)).
-
-Running both services under 128 MB is realistic only for mostly read-heavy sites with modest concurrency. If you run a separate Node.js front end, budget memory for that process separately (an in-process Razor front end shares the host's memory budget).
+- With the settings below applied, a read-only site fits comfortably in a small container alongside Postgres.
+- Publishing and large photo uploads set the peak—budget extra headroom or swap (see [Images](#images)).
+- If you run a separate Node.js front end, budget memory for that process separately (an in-process Razor front end shares the host's memory budget).
 
 ## Switch to the workstation garbage collector and conserve memory
 
-These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow. On this site, switching cut idle host memory from roughly 228 MB to 146 MB. A container's memory limit alone doesn't do the same: with Postgres beside it on two cores, and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
+These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow. A container's memory limit alone doesn't do the same: with Postgres beside it on two cores and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
 
-Projects made from the template set both, in releases after 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
+Projects made from the template set both starting in 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
 
 ```xml
 <PropertyGroup>
@@ -50,7 +47,7 @@ A pool of 6 allocates 2 connections for operations and 4 for reads. You can also
 cms.UsePostgres(connectionString, o => o.MaxConnections = 6)
 ```
 
-When all connections are busy, incoming requests wait for a free connection instead of failing immediately. The host also holds one dedicated `LISTEN` connection to wake background loops, and logs a startup warning if its total connection budget exceeds Postgres's `max_connections`.
+When all connections are busy, incoming requests wait for a free connection instead of failing immediately. Outside that pool budget, the host also keeps one dedicated `LISTEN` connection to wake background loops and a small claim pool (`ClaimConnections`, default `3`), and logs a startup warning if its total connection budget exceeds Postgres's `max_connections`.
 
 ## Tune Postgres for low memory
 
@@ -70,7 +67,7 @@ Postgres's defaults assume it can claim a substantial share of the machine. Thes
 | `jit` | `off` | JIT compilation adds memory overhead without helping small queries. |
 | `effective_cache_size` | `64MB` | Planner hint reflecting how much the OS caches. |
 
-Set `max_connections` higher than the host's pool plus its `LISTEN` connection, a few slots for maintenance (`psql`, backups), and Postgres's superuser reserve (3 by default). With a pool size of 6, `20` leaves comfortable headroom.
+Set `max_connections` higher than the host's pool plus its `LISTEN` connection, its `ClaimConnections` pool (3 by default), a few slots for maintenance (`psql`, backups), and Postgres's superuser reserve (3 by default). With a pool size of 6, `20` leaves comfortable headroom.
 
 ## Return memory after image transforms
 
@@ -84,7 +81,7 @@ With this set, host memory returns to its baseline once transforms finish.
 
 ## Images
 
-Image rendering consumes memory in proportion to source dimensions. On this site, transforming a 24-megapixel JPEG peaked at roughly 96 MB of host memory for a 1920 px output, 117 MB for 2560 px, and 145 MB for 3840 px. On a small server, your largest source images, not your traffic, set the memory floor.
+Image rendering consumes memory in proportion to source dimensions. On a small server, your largest source images, not your traffic, set the memory floor.
 
 Limit transforms to one image at a time on a single libvips thread:
 
@@ -208,6 +205,7 @@ services:
       Aronia__Media__LibvipsThreads: "1"
       # Refuse uploads over 30 megapixels.
       Aronia__Media__MaxPixels: "30000000"
+      Blobs__Root: /data/blobs
     volumes:
       - blobs:/data/blobs
 

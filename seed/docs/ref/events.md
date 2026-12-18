@@ -127,7 +127,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 - **`ChangesetEntryPayload`** (`Aronia.Events`): `entry`, `parts` (locales, null for the invariant part), `from` (`published` or `shared`, what the parts were forked from; null on removal).
 - **`ChangesetChangePayload`** (`Aronia.Events`): `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale`.
 - **`ChangesetPublishedPayload`** (`Aronia.Events`): `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), the locales unpublished, the entry's lifecycle (`active` or `deleted`), and where it is live now.
-- **`ChangesetFailedPayload`** (`Aronia.Events`): `title`, `code`, `reason`, `detail`, `kind`, `owner`.
+- **`ChangesetFailedPayload`** (`Aronia.Events`): `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries.
 - **`ChangesetReviewPayload`** (`Aronia.Operations.Changesets`): `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner`.
 
 ### Schema, environment and system payloads

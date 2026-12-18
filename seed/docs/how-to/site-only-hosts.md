@@ -96,7 +96,7 @@ A site-only host's readiness doesn't wait for workers or check event consumers. 
 |---|---|---|
 | Healthy | The database responds and has applied this host's content model. | `200` |
 | Degraded | The database has applied a different content model, newer or older, during a deploy. | `200` |
-| Unhealthy | The database doesn't respond, no CMS host has prepared it yet, or it lacks a system migration this build needs. | `503` |
+| Unhealthy | The database doesn't respond, no CMS host has prepared it yet, it lacks a system migration this build needs, or it has applied a content model this build can't read. | `503` |
 
 ## 5. Deploy the CMS host first
 
@@ -107,6 +107,7 @@ A site-only host checks every ten seconds which content model the database has a
 | The same as the CMS host's | Served as usual. |
 | Newer (it was deployed first) | Read as they were stored, until the CMS host has applied the new schema plan. |
 | Older (it wasn't deployed yet) | Served. A page of a type it doesn't know returns `503`, never `404`. If a field it reads was removed, its pages aren't cached. |
+| Applied a content model this build can't read | `503` with `Retry-After` until the matching host is deployed. |
 | Of a newer Aronia version with a system migration the database doesn't have | `503` with `Retry-After` until the CMS host has started on the new version and migrated the database. |
 
 So on each release:

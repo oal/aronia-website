@@ -6,7 +6,7 @@ Building your model project runs Aronia's source generator and writes `aronia.sc
 
 When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Every step in the plan is classified along two axes:
 
-- **Data safety:** non-destructive (safe to apply automatically) vs destructive (`prune` steps that delete stored field values or types).
+- **Data safety:** non-destructive (safe to apply automatically) vs destructive (`prune` steps that delete stored field values or types, plus `alterType`/`alterField` steps that widen visibility; pruning a group isn't destructive).
 - **Consumer compatibility:** `consumerSafe` vs `consumerBreaking` (whether front ends built against the previous manifest keep working).
 
 Inspect the current status and pending plan at any time:
@@ -38,14 +38,14 @@ Immutable published versions are never rewritten in place. Each version stores t
 ## Applying plans and rolling deploys
 
 - **Development:** A non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (its non-destructive steps wait too) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
-- **Staging and production:** A non-destructive plan applies automatically on startup, under a lock so that only one replica applies it. A plan with a destructive step (`prune`) is never applied automatically, and none of its steps apply until it is:
+- **Staging and production:** A non-destructive plan applies automatically on startup, under a lock so that only one replica applies it. A plan with a destructive step is never applied automatically, and none of its steps apply until it is:
   1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`): the Query API continues serving the previous applied schema cleanly, while authoring writes pause (`503 schemaPending`).
   2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
-  3. Approve the plan hash in the browser with a passkey step-up (`dotnet aronia schema approve`).
+  3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve`).
   4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
 - **Any environment:** A plan with a step Aronia can't apply stops the host from starting; revert the model change or follow expand/contract.
 
-During **rolling deploys**, older replicas whose manifest is an ancestor of the newly applied manifest continue running normally across expand-compatible steps (`addType`, `addField`, field `rename`, `retire`, `localize`, added indexes) without erasing fields introduced by the newer schema. A replica whose manifest has diverged refuses to start with a clear diagnostic naming the conflicting steps.
+During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. While a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready; a replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 
 ## Content migrations
 

@@ -98,7 +98,7 @@ public sealed partial record Hero : ISection
 
 Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
-Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, preventing conflicting overwrites when two people reorder and edit a list concurrently.
+Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, so they stay pointed at the right item even when the list is reordered. (Concurrent edits to the same list field still conflict at field level; per-component merging isn't supported yet.)
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 

@@ -55,7 +55,7 @@ pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.examp
 
 `--owner` and `--role` make the database and the restored tables belong to the user the host connects as (`aronia` here), and `--no-owner` drops the owners recorded in the dump, which matters when usernames differ between servers. If you use vector search, the target server needs the pgvector extension. If site-only hosts connect as a read-only user, run its grants again (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
-Then restore the blob store to the location the host is configured with, and start the host. At startup it runs any system migrations the backup lacks and applies the schema plan, as on any start.
+Then restore the blob store to the location the host is configured with, and start the host. At startup it runs any system migrations the backup lacks and applies the schema plan, as on any start. If the backup came from a newer version of Aronia than the host you're starting, startup refuses it unless `Aronia:Storage:AllowNewerDatabase` is set (see [Configuration](aronia:$configuration)).
 
 A restore into the same environment, such as production after a failure, is a recovery: the host carries on as before, webhooks and jobs included. Purge your CDN afterward, because the restored content might differ from what it cached.
 
