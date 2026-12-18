@@ -357,6 +357,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. |
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
+| `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source (`source`, `after`, `limit` 1–100, default 20). Each file's `outcome` is `fetched`, `present` (it was here already), `wouldFetch` (a dry run) or `failed` with a `reason` (`missing`, `mismatch`, `unreachable`, `unknownSource`); `left` counts the files that still fall through. Call it with `after` set to `next` until `more` is false. On a restored database it answers `unavailable`/`restoredDatabase`. |
 | `GET /status` | `system.status` | `content:read` | The host's health, as `aronia doctor` reads it, with the storage's own findings in `storage` (on SQLite: the backups, the size of the file, and the disk it is on). |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
