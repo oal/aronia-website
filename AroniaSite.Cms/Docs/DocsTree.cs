@@ -61,7 +61,7 @@ public static class DocsReading
     // The summaries, read once per reader (one per request), however many trees and lists the page draws.
     private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, string?>>> Summaries = new();
 
-    private static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+    internal static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
         Summaries.GetValue(site, reader => KeptSummariesAsync(reader, cancellationToken));
 
     /// <summary>What the published docs pages were when their summaries were read: how many, and the last one published.</summary>
@@ -80,9 +80,13 @@ public static class DocsReading
     /// </summary>
     private static async Task<Dictionary<Guid, string?>> KeptSummariesAsync(SiteReader site, CancellationToken cancellationToken)
     {
+        if (site.Personal)
+        {
+            return await ReadSummariesAsync(site, cancellationToken);
+        }
         var last = await site.Query<DocPage>().OrderByDescending("publishedAt").Take(1).WithTotal().ToPageAsync(cancellationToken);
         var stamp = new Stamp(last.Total, last.Items.FirstOrDefault()?.Id, last.Items.FirstOrDefault()?.PublishedAt);
-        if (site.Personal || stamp.PublishedAt is null)
+        if (stamp.PublishedAt is null)
         {
             return await ReadSummariesAsync(site, cancellationToken);
         }
@@ -93,10 +97,7 @@ public static class DocsReading
         }
         // Read after the stamp: what is kept is never older than the stamp it is kept with.
         var summaries = await ReadSummariesAsync(site, cancellationToken);
-        if (!site.Personal)
-        {
-            Kept[key] = (stamp, summaries);
-        }
+        Kept[key] = (stamp, summaries);
         return summaries;
     }
 
