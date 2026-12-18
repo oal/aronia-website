@@ -76,7 +76,7 @@
         </div>
         @if (Request.Preview is null)
         {
-            @((MarkupString)TopicsScript)
+            @((MarkupString)InlineScripts.TopicsScript)
         }
     }
     @if (_kinds.Count > 0)
@@ -123,40 +123,4 @@
                 course ? guides[0] : null, course ? guides[1..] : guides));
         }
     }
-
-    /// <summary>
-    /// Opens the topic that is pressed, and the one the address names (/docs#agents), before the page paints. The browser
-    /// scrolls to it: in the accordion to its heading, beside the list to the top (scroll-margin-top in docs.css).
-    /// </summary>
-    private const string TopicsScript = """
-        <script>
-          (function () {
-            var buttons = Array.from(document.querySelectorAll('.topics > h2 button'));
-            function open(button) {
-              buttons.forEach(function (other) {
-                other.setAttribute('aria-expanded', String(other === button));
-                document.getElementById(other.getAttribute('aria-controls')).toggleAttribute('data-on', other === button);
-              });
-            }
-            function named() {
-              return buttons.find(function (button) { return '#' + button.parentElement.id === location.hash; });
-            }
-            buttons.forEach(function (button) {
-              button.addEventListener('click', function () {
-                // In the accordion, the topic closing above moves the button: keep it under the finger.
-                var top = button.getBoundingClientRect().top;
-                open(button);
-                scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
-                // In the address, so Back from a guide returns to its topic, and a topic can be linked to.
-                history.replaceState(history.state, '', '#' + button.parentElement.id);
-              });
-            });
-            addEventListener('hashchange', function () {
-              var button = named() || (location.hash ? null : buttons[0]);
-              if (button) open(button);
-            });
-            open(named() || buttons[0]);
-          })();
-        </script>
-        """;
 }
