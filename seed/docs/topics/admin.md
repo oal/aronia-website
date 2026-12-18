@@ -12,6 +12,10 @@ The screenshots in these pages come from the admin running on demonstration cont
 
 **Home** shows what needs your attention: changesets waiting for your review, your own changesets, scheduled publishes, recent edits, and open agent changesets.
 
+### Several sites
+
+When the host serves [more than one site](aronia:$sites), the site switcher offers each site by its label, and **All sites** for someone whose access reaches several. The choice is kept per browser tab. Home, the Changesets list, and search follow it; the media library, People, System, and a changeset's own page cover every site. Content always shows one site's tree: under All sites, the one chosen last. Changesets can span sites, and the list names the sites each one touches. The editor previews an entry on its own site's preview address. A shared entry, such as an author, previews through a page that uses it, and is marked *Shared*; for someone whose grant is limited to one site it opens read-only, as **Shared across sites**.
+
 The pages listed at the end of this one cover each part of the admin in turn. Two go beyond the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host, makes changes you describe in plain language.
 
 ## Languages and accessibility

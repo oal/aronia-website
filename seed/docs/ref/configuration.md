@@ -47,15 +47,19 @@ For a host that calls `UseSqlite(path)` ([Keep a small site in SQLite](aronia:$s
 
 ## Sites (`Aronia:Sites:{site}`)
 
-Hostnames live strictly in environment configuration, never in the database or model code (see [Pages and routes](aronia:$routes)):
+Hostnames and preview addresses live strictly in environment configuration, never in the database or model code (see [Pages and routes](aronia:$routes) and [Sites](aronia:$sites)). Each site the host serves (`AddSite<T>()`) has its own keys, under its ID:
 
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Sites:{site}:Origin` | `null` | Canonical public origin (`https://www.example.com`, no path). Used for absolute URLs, sitemaps, canonicals, and `GET /api/query/v1/resolve?url=`. |
 | `Aronia:Sites:{site}:Aliases` | `[]` | Secondary hostnames (e.g. `example.com`) that `resolve?url=` redirects with `308` to `Origin`. Requires `Origin`. |
 | `Aronia:Sites:{site}:Indexable` | `true` in `production`, `false` elsewhere | Controls `robots.txt` and `<meta name="robots" content="noindex">` in front ends so staging and preview copies stay out of search engines. |
+| `Aronia:Sites:{site}:PreviewUrl` | The site's `Origin` with `/__aronia/preview?path=/#token={token}` | Where the site is [previewed](aronia:$preview): the admin's preview pane and full screen, `preview.createToken`'s `url`, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open it. Either an origin (`https://preview.example.com`), to which the standard route `/__aronia/preview?path=/#token={token}` is added, or an `http`/`https` URL with `{token}` where the preview token goes (`https://preview.example.com/preview#token={token}`). Set it only when the site is previewed somewhere other than its origin. Without it and without an `Origin`, a Razor site the host renders itself previews on the CMS's address, and any other site has no preview (the admin says so). |
 | `Aronia:Sites:{site}:Locales:{locale}:Origin` | `null` | Per-locale origin for sites using `UrlStrategy.HostPerLocale` (replaces the site-level `Origin`). |
 | `Aronia:Sites:{site}:Locales:{locale}:Aliases` | `[]` | Per-locale alias hostnames redirecting to that locale's origin. |
+| `Aronia:Sites:{site}:Locales:{locale}:PreviewUrl` | The site's `PreviewUrl`, else the locale's `Origin` with the standard route | Where the locale is previewed, on a `HostPerLocale` site only. The same forms as the site's. |
+
+The host stops at startup on a setting it can't use: an origin with a path, an alias without an origin, a host name given to two sites, a site the host doesn't serve, a key a site doesn't take (a typo), `Locales` on a site without a host per locale, a `PreviewUrl` that is neither an origin nor a URL with `{token}`, and the removed `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl`. `GET /api/authoring/v1/sites` (`sites.list`) shows what each site resolved to, its `preview` included, and the admin shows the same under **Settings → Sites**.
 
 ## Identity and OAuth (`Aronia:Identity`)
 
@@ -204,8 +208,8 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 
 | Section | Key settings & defaults |
 |---|---|
-| `Aronia:Admin` | `PreviewUrl` (template with `{token}` for the admin preview pane), `Origin` (the origin people open the admin at; defaults to the origin of `Identity:Issuer`, or the request's own when that is unset). See the preview URL fallback below. |
-| `Aronia:Mcp` | `PreviewUrl` (template with `{token}` returned by MCP preview tools), `Instructions` (extra guidance appended to MCP server instructions). |
+| `Aronia:Admin` | `Origin` (the origin people open the admin at; defaults to the origin of `Identity:Issuer`, or the request's own when that is unset). Previews go to each site's `Aronia:Sites:{site}:PreviewUrl` (under Sites, above); the old `Aronia:Admin:PreviewUrl` stops the host at startup. |
+| `Aronia:Mcp` | `Instructions` (extra guidance appended to MCP server instructions). Preview links come from each site's preview address; the old `Aronia:Mcp:PreviewUrl` stops the host at startup. |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | The admin assistant; see [below](#admin-assistant-aronia-assistant). |
@@ -214,8 +218,6 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false` — advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
-
-The admin finds its preview URL in this order: `Aronia:Admin:PreviewUrl`, then `Aronia:Mcp:PreviewUrl`, then the preview route of the Razor site the host renders (`AddRazorSite`), at `{site origin}/__aronia/preview?path=/#token={token}`. The first one set wins: if it has no `{token}`, the admin hides the preview pane rather than trying the next; the same happens when none is set.
 
 ## Webhooks (`Aronia:Webhooks`)
 
@@ -308,7 +310,6 @@ Each model sits under a name of 1 to 40 letters, digits, dashes, or underscores.
   },
   "model": "MySite.Model",
   "seed": "seed/plan.yaml",
-  "preview": { "url": "http://localhost:5280/__aronia/preview?path=/#token={token}" },
   "dev": { "host": "MySite.Cms", "web": "web", "webPort": 5181 },
   "codegen": {
     "output": "web/src/aronia.gen.ts",
@@ -316,6 +317,8 @@ Each model sits under a name of 1 to 40 letters, digits, dashes, or underscores.
   }
 }
 ```
+
+`aronia.json` has no preview setting: the CLI and the stdio MCP server print the link the host builds from the site's `Aronia:Sites:{site}:PreviewUrl` (or its origin). An older file's `preview` member is ignored.
 
 `dev` sets up `dotnet aronia dev`. The Aspire AppHost reads `webPort` and `storage` from it too:
 

@@ -85,9 +85,11 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 6. Wire up preview and front-end revalidation
 
-- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work automatically on the host. Both the admin's preview pane and preview links returned by remote MCP assistants point to the site's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`) by default. Set `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl` (which the admin also falls back to) only to override that target.
+Each site is previewed at its **preview address**: by default its origin (`Aronia:Sites:{site}:Origin`) with the standard route, `https://www.example.com/__aronia/preview?path=/#token={token}`. The admin's preview pane, MCP's preview links, `dotnet aronia cs preview`, and the assistant all open it. Set `Aronia:Sites:{site}:PreviewUrl` only when previews run somewhere other than the site's origin (see [Live preview](aronia:$preview)).
+
+- **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work on the host with nothing to set: the site's origin is where it is previewed.
 - **Headless front end (Astro, TanStack Start, React):**
-  1. Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to your front end's preview route (`https://www.example.com/__aronia/preview?path=/#token={token}`).
+  1. Make sure the site's `Origin` is the front end's address, so previews open there. If the front end that serves previews has another address, set `Aronia:Sites:{site}:PreviewUrl` to it (`https://preview.example.com`).
   2. Register a revalidation webhook pointing at `https://www.example.com/__aronia/revalidate` (`dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate`) and pass the printed signing secret to the front end as `ARONIA_REVALIDATE_SECRET`.
   3. If your front end makes server-side calls to the Query API from a fixed IP range, add that range to `Aronia:RateLimits:ExemptNetworks` or authenticate those reads with a read token (`arr_…`).
   4. If you use GraphQL, run `dotnet aronia graphql register` in your deployment pipeline before rolling out the new front end.

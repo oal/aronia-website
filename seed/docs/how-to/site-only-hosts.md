@@ -70,7 +70,7 @@ Aronia__Admin__Origin=https://cms.example.com
 
 `Program.cs` stays the same: the role decides what `MapAronia()` maps. The host must render a site, though. With `Aronia:Roles=site` and no `AddRazorSite<App>()`, it stops at startup.
 
-Then route `www.example.com` to the site-only hosts and `cms.example.com` to the CMS host. You can run as many site-only hosts side by side as you need. The admin's preview pane and the links that MCP's `preview_link` returns go to the site's origin automatically; set `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl` on the CMS host only to override that.
+Then route `www.example.com` to the site-only hosts and `cms.example.com` to the CMS host. You can run as many site-only hosts side by side as you need. The admin's preview pane and the links that MCP's `preview_link` returns go to the site's origin automatically; set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only to send them elsewhere.
 
 ## 3. Share the keys
 

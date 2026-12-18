@@ -50,7 +50,7 @@ function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaC
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | (required) | The host's base URL, such as `https://cms.example.com`. Without one, `createClient` throws a `TypeError`. |
-| `site` | The schema's only site, when `schema` is given | The site queries read unless they name one. Without it (and without a one-site `schema`), a query that names no site throws a `TypeError`. |
+| `site` | The schema's only site, when `schema` is given | The site queries read unless they name one (`cms.siteId`). Without it (and without a one-site `schema`), a query that names no site throws a `TypeError` that points at `forSite`. Leave it out in an app that serves [several sites](aronia:$sites): the adapters then pick each request's site. |
 | `token` | none | A read token (`arr_…`). Optional for a public site. |
 | `visitor` | none | The visitor reads are for: `{ groups: [...] }` for a signed-in visitor, `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only with a token. Without it, the token reads with all its groups. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
@@ -126,7 +126,7 @@ graphql<TResult, TVariables>(
 ): Promise<GraphQLResult<TResult>>;
 ```
 
-`document` is a typed document from gql.tada or GraphQL Codegen, a parsed document, or its text. `variables` is required when the document declares a required variable. With `trustedDocuments` on, the client sends the document's ID, found in `documents` by operation name; an ID the host doesn't know is sent again once as text, which a development host runs and a production host refuses. A root field's problem is in `errors` with that field `null` in `data`. A request that runs nothing (an invalid document, a refused token, an ad-hoc document refused) throws an `AroniaError`, and a restricted read throws a `RestrictedError`, as REST does. When the documents module is stale (its text for an operation differs from the document's), a trusted call throws a `TypeError`; sent as text, it warns once.
+`document` is a typed document from gql.tada or GraphQL Codegen, a parsed document, or its text. `variables` is required when the document declares a required variable. With `trustedDocuments` on, the client sends the document's ID, found in `documents` by operation name; an ID the host doesn't know is sent again once as text, which a development host runs and a production host refuses. A root field's problem is in `errors` with that field `null` in `data`. A client bound to a site (`forSite`, or `createClient`'s `site`) fills in a `$site` variable that the document's operation declares and the call doesn't give (an explicit value, `null` included, stays); declare `$site` and pass it to the root fields (`entry(id: $id, site: $site)`) so a document follows the request's site. A request that runs nothing (an invalid document, a refused token, an ad-hoc document refused) throws an `AroniaError`, and a restricted read throws a `RestrictedError`, as REST does. When the documents module is stale (its text for an operation differs from the document's), a trusted call throws a `TypeError`; sent as text, it warns once.
 
 See [Trusted documents](aronia:$graphql) for registering them with the host.
 
@@ -140,6 +140,9 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withToken(token)` | Sends `token` instead of the configured one: the request's preview token (`arp_…`), say. |
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
+| `forSite(site)` | Reads `site` in every query that names none, and gives it to a GraphQL document's `$site`. Keeps the token, visitor, stega, and tag collector. A site the schema doesn't have throws a `TypeError`. The adapters bind each request's client this way. |
+
+`siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
 
 ### Errors
 
@@ -367,6 +370,19 @@ The React and Astro adapters bind these to the request's preview session.
 
 To read a request in preview, `previewTokenOfRequest(request)` returns its token unchecked, and `previewSessionOfRequest(request, { baseUrl })` checks it with the host and returns `{ token, session }` or `null`. The session names its site, its stack (`changesets`, `shared`), `expiresAt`, and `adminOrigin` when the page runs in the admin's pane.
 
+### Which site a request is for
+
+`siteOfRequest(cms, request, { site, preview })` returns `{ site, perRequest }`, the site a request is for, by the rule `Aronia.Razor` uses too:
+
+1. `site` (the adapter's option), else the client's own (`cms.siteId`);
+2. the host's only served site;
+3. in preview, the preview token's site;
+4. the site one of whose origins (any locale's) is the request's host;
+5. the site the host is an alias of, by what `resolve?url=` answers for the host's root (kept a minute per host);
+6. on a probe host (`localhost`, an IP address), or where the first site isn't indexable, the first site.
+
+A host that is no site's otherwise throws `not_found` with the reason `host`, so a proxy that rewrites `Host` shows up. `perRequest` is true when the site came from steps 3 to 6: pages then vary on `Host`. The served sites are read through `cms.sites()`, which the client keeps a minute.
+
 ### Bridge and overlay
 
 These run in the browser:
@@ -428,6 +444,7 @@ The middleware handles the preview routes and the revalidate endpoint. For every
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` | The host's base URL, for the preview check and stream. |
+| `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). A prerendered page reads this site, else the client's own. |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret (`whsec_…`). Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off, for a CDN to cache instead; a cache you pass is used in development too. |
 | `purge` | none | Purges elsewhere too, after the page cache: a CDN's purge-by-tag API. |
@@ -453,7 +470,7 @@ declare namespace App {
 }
 ```
 
-`AroniaLocals` holds `client`, `preview` (the session, or `null`), and `tags`. `aroniaOf(Astro.locals)` returns them, or throws a `TypeError` naming the missing middleware.
+`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session, or `null`), and `tags`. When the app serves several sites and the site was picked by the request, the response gets `Vary: Host`. A request on a host that is no site's leaves `client` unbound and sets `unknownHost`; `resolvePage` then answers `404` with `no-store`. `aroniaOf(Astro.locals)` returns them, or throws a `TypeError` naming the missing middleware.
 
 ### Pages and templates
 
@@ -550,6 +567,8 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` and `Cache-Control`. Several server functions in one page load share the request's tags.
 - **Failed reads:** TanStack Start writes an error thrown in a loader into the page's HTML. In production, both log the original error on the server and throw an `AroniaError` with the same `status`, `code`, and `reason`, a general message, and no `detail`, `hint`, `fix`, `fieldErrors`, or `extensions`. A `RestrictedError` passes unchanged, and development shows everything. Await reads inside the function, since one returned as an unawaited promise is thrown as it is.
 - `pathInput(path)` validates a path sent to a server function.
+- `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page's server function, by the same rule without preview: for server routes such as `/sitemap.xml` and `/robots.txt` in an app that serves several sites.
+- A request on a host that is no site's (in an app serving several, on an indexable site) is a not-found in `loadPage`.
 
 ```ts
 // src/server/page.ts
@@ -567,6 +586,7 @@ Both take these options:
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` | The host's base URL, for the preview check. |
+| `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). The client the function gets is bound to it, and a page whose site the request picked varies on `Host`. |
 | `tagHeader` | `Cache-Tag` | The response header the cache tags go in. |
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages. A failed read gets `no-store`, preview `private, no-store`, a signed-in visitor `private, max-age=0`. A `private` or `no-store` set earlier wins. |
 | `stega` | `true` | Asks for stega marks in the admin's preview pane. |

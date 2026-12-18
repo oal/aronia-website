@@ -69,6 +69,8 @@ dotnet aronia users set-roles ola@example.com --grant "editor,site=main,locales=
 
 `--grant` takes the role, then `site=`, `subtree=` (a page ID), `types=`, and `locales=` (lists separated by `|`), and `own`. You can repeat it. `set-roles` replaces the user's assigned grants with the roles and grants you give it. A locale limit never covers what is shared by every locale (invariant fields, the page's place, deleting or moving it), and entries without a route, such as authors and tags, are never under a page: give a `types=` grant for those.
 
+Shared entries (those that belong to no site, such as authors used by [several sites](aronia:$sites)) are their own place. A grant limited to a site never changes them, whichever site uses them, because a change would show on every other site too: only a grant without a site limit does, such as `editor,types=author`. Everyone who can read a site can still read and pick them, and the admin opens them read-only for someone limited to a site, saying why.
+
 The same limits work in configuration, alongside `Roles`:
 
 ```json

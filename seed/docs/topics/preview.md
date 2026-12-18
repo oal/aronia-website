@@ -20,7 +20,13 @@ dotnet aronia cs preview <changeset>…     # a stack of changesets, lowest laye
 dotnet aronia cs preview <changeset> --no-shared   # over published content only
 ```
 
-Without `--no-shared`, the changesets are previewed over the shared drafts. The command prints the link when `aronia.json` names the front end's preview URL (`"preview": { "url": "https://www.example.com/__aronia/preview?path=/#token={token}" }`), and only the token otherwise. The host's own links come from `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl`; a host that renders a Razor site falls back to that site's preview route (see [Configuration](aronia:$configuration)).
+Without `--no-shared`, the changesets are previewed over the shared drafts.
+
+## Where each site is previewed
+
+Every site has a **preview address** in each environment: by default its origin with the standard route, `{origin}/__aronia/preview?path=/#token={token}`, and `Aronia:Sites:{site}:PreviewUrl` when the preview runs somewhere else (a front end deployed for previews, say). With a host per locale, a locale can have its own (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`). A Razor site the host renders itself, with no origin set, previews on the CMS's own address. A site with neither a preview address nor an origin has no preview, and the admin says so where it would offer one.
+
+The host builds every link from that address: `preview.createToken` returns the ready `url`, and the admin, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open what it returns. Nothing else holds a copy, so a site's preview moves with one setting, and a host with [several sites](aronia:$sites) previews each one on its own front end. The admin's Content Security Policy frames every site's preview origin and nothing else. See [Configuration](aronia:$configuration) for the forms the value takes.
 
 ## The preview badge and the bridge
 
@@ -109,7 +115,7 @@ Two admin tabs can preview different stacks of the same site. Each preview pane 
 | | Razor | Headless (Astro, TanStack Start) |
 |---|---|---|
 | Preview routes | Served by the host, at the site's `/__aronia/preview` | Served by the adapter's middleware or handler |
-| Preview URL | The admin finds the site's route automatically | Set `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl` to the front end's route |
+| Preview address | The site's origin, else the CMS's address | The site's origin (the front end's address); `Aronia:Sites:{site}:PreviewUrl` when previews run elsewhere |
 | Token check | In process | The adapter checks it with the host at `ARONIA_URL` |
 | Badge, bridge, overlay | Added by `<PageView>` | `<AroniaPreview>` in the layout or route |
 | Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |

@@ -68,4 +68,6 @@ Hostnames never live in code or the database. Configure each site's public origi
 }
 ```
 
-For `UrlStrategy.HostPerLocale`, declare origins per locale instead (`Aronia:Sites:main:Locales:en:Origin` and `…:nb:Origin`). Requests to `GET /api/query/v1/resolve?url=` match the site (and locale) from the hostname, returning a `308` redirect for aliases. `Indexable` defaults to `true` only in `production`, keeping staging and preview deployments out of search indexes automatically.
+For `UrlStrategy.HostPerLocale`, declare origins per locale instead (`Aronia:Sites:main:Locales:en:Origin` and `…:nb:Origin`). Requests to `GET /api/query/v1/resolve?url=` match the site (and locale) from the hostname, returning a `308` redirect for aliases. `Indexable` defaults to `true` only in `production`, keeping staging and preview deployments out of search indexes automatically. A site is previewed at its origin unless `PreviewUrl` says otherwise (see [Live preview](aronia:$preview)).
+
+Each site has its own tree, routes, and redirects, so two sites can both have a page at `/about`. A host serving [several sites](aronia:$sites) tells them apart by host name.

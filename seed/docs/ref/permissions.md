@@ -121,7 +121,7 @@ A grant can be limited to part of the content. Every limit that is set applies (
 
 | Limit | Configuration key | `--grant` | What it narrows |
 |---|---|---|---|
-| Site | `Aronia:Access:Grants:{name}:Site` | `site=main` | Everything the grant gives, reading included. Entries of another site are `not_found`. |
+| Site | `Aronia:Access:Grants:{name}:Site` | `site=main` | Everything the grant gives, reading included. Entries of another site are `not_found`. Shared entries (of no site) stay readable but are never changed through a site-limited grant: see below. |
 | Subtree | `Aronia:Access:Grants:{name}:Subtree` | `subtree=<page id>` | Changes to the page, its descendants, and the entries whose routes are anchored under them (a collection mounted there, or a reference anchor in the subtree). The page is referenced by ID, so the limit stays attached when the page is moved or renamed. |
 | Types | `Aronia:Access:Grants:{name}:Types` | `types=article\|tag` | Changes to entries of these content types. Entries without a route (authors, tags, settings) are never in a subtree, so a types limit is how you cover them. It covers asset types too. |
 | Locales | `Aronia:Access:Grants:{name}:Locales` | `locales=en\|nb` | Changes to these locales' variants. A locale limit never covers the invariant part: shared fields, the entry's place, deleting, or moving it. |
@@ -159,6 +159,7 @@ The roles named as arguments hold everywhere, each `--grant` only within its lim
 
 The checks that apply to limited grants:
 
+- **Shared entries are their own place.** An entry of no site (an author, a tag, a shared component that several sites use) is outside every site limit's reach for changes, whichever site refers to it. Only a grant without a site limit changes it, such as `editor,types=author|tag`. `entries.get`'s `sys.rights` says so for a site-limited actor, and the admin opens the entry read-only.
 - **Content permissions only.** A limited grant gives only permissions about content: `content.*`, `changesets.approve`, `assets.upload`, `assistant.use`, and field permissions. It never gives `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `tokens.manage`, `audit.read`, `graphql.register`, or `sync.readPersonalData`, even when its role is `admin`.
 - **Where a page is** depends on the layer written: a write to the shared draft takes the page's drafted place, a write to a changeset its place in that changeset, and a publish each entry's place after the publish. `aronia tree` shows the place for a layer.
 - **Moves are checked at both ends.** Moving a page, creating one under a parent, or changing a reference that anchors a route requires permission both where the entry is and where it goes.
