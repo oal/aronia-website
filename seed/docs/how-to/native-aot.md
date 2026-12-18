@@ -101,4 +101,4 @@ docker exec <cms container> ./Example.Cms recovery-link admin@example.com
 2. Sign in at `/admin`, open an entry that has an image, and publish a change.
 3. Run every custom job and event handler once. They are the code most likely to behave differently.
 
-In general, a native host starts substantially faster, uses less idle memory, and ships in a smaller container image because no .NET runtime is included. Exact figures depend on your content model, GC settings, and traffic—measure on your own workload after publishing. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.
+In general, a native host starts substantially faster, uses less idle memory, and ships in a smaller container image because no .NET runtime is included. Exact figures depend on your content model, GC settings, and traffic, so measure on your own workload after publishing. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.

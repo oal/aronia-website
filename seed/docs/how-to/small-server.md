@@ -9,7 +9,7 @@ If one process serves your site, a SQLite file can replace Postgres altogether: 
 Actual memory use depends on your content model, traffic, and image sizes, and Aronia's memory defaults have improved since early previews. Measure with your own site (see [Verify under load](#verify-under-load)) or run the repository's `perf.sh` benchmark. As a rough guide for a small site (around 20 pages, mostly reads):
 
 - With the settings below applied, a read-only site fits comfortably in a small container alongside Postgres.
-- Publishing and large photo uploads set the peak—budget extra headroom or swap (see [Images](#images)).
+- Publishing and large photo uploads set the peak, so budget extra headroom or swap (see [Images](#images)).
 - If you run a separate Node.js front end, budget memory for that process separately (an in-process Razor front end shares the host's memory budget).
 
 ## Switch to the workstation garbage collector and conserve memory
