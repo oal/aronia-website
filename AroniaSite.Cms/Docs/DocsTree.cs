@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -60,8 +61,45 @@ public static class DocsReading
     // The summaries, read once per reader (one per request), however many trees and lists the page draws.
     private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, string?>>> Summaries = new();
 
-    private static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
-        Summaries.GetValue(site, reader => ReadSummariesAsync(reader, cancellationToken));
+    internal static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+        Summaries.GetValue(site, reader => KeptSummariesAsync(reader, cancellationToken));
+
+    /// <summary>What the published docs pages were when their summaries were read: how many, and the last one published.</summary>
+    private sealed record Stamp(int? Count, Guid? Newest, DateTimeOffset? PublishedAt);
+
+    // The summaries of what everyone reads, by site and locale, with the stamp they were read at. Reading them means reading every
+    // docs page whole (typed reads read every field), its text too: about a megabyte each.
+    private static readonly ConcurrentDictionary<(string Site, string? Locale), (Stamp Stamp, Dictionary<Guid, string?> Summaries)> Kept = new();
+
+    /// <summary>
+    /// The summaries, read again only when a docs page was published, unpublished or removed since they were last read. That
+    /// changes the stamp, which each request reads (one page, the one published last, and the count) before it uses them, so a
+    /// page made after a publish never shows a summary from before it: Cloudflare would keep that page until the next purge.
+    /// The stamp's read is a list of docs pages as before, so a page keeps the list's cache tag; the tree's reads tag every page
+    /// whose summary it shows. A preview, a visitor with groups or anything not public reads them as it always did.
+    /// </summary>
+    private static async Task<Dictionary<Guid, string?>> KeptSummariesAsync(SiteReader site, CancellationToken cancellationToken)
+    {
+        if (site.Personal)
+        {
+            return await ReadSummariesAsync(site, cancellationToken);
+        }
+        var last = await site.Query<DocPage>().OrderByDescending("publishedAt").Take(1).WithTotal().ToPageAsync(cancellationToken);
+        var stamp = new Stamp(last.Total, last.Items.FirstOrDefault()?.Id, last.Items.FirstOrDefault()?.PublishedAt);
+        if (stamp.PublishedAt is null)
+        {
+            return await ReadSummariesAsync(site, cancellationToken);
+        }
+        var key = (site.Scope.Site.Id, site.Locale);
+        if (Kept.TryGetValue(key, out var kept) && kept.Stamp == stamp)
+        {
+            return kept.Summaries;
+        }
+        // Read after the stamp: what is kept is never older than the stamp it is kept with.
+        var summaries = await ReadSummariesAsync(site, cancellationToken);
+        Kept[key] = (stamp, summaries);
+        return summaries;
+    }
 
     private static async Task<Dictionary<Guid, string?>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
         (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(page => page.Id, page => page.Entry.Summary);
