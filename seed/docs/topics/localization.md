@@ -24,7 +24,7 @@ A locale code is a language of two or three lowercase letters, optionally follow
 
 On a `HostPerLocale` site, a path doesn't indicate its locale, so reads by path must specify the locale or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
 
-Adding a locale to `[Site]` is a step of the [schema plan](aronia:$schema-migrations). Existing entries gain no variant in the new locale until one is written. The schema plan can't apply a locale removal: its variants and routes would have no locale, so unpublish and delete them first with a content migration.
+Adding a locale to `[Site]` is a step of the [schema plan](aronia:$schema-migrations). Existing entries gain no variant in the new locale until one is written; entries of types without localized fields (a site's settings, say) are live in it at once. Changing which locale comes first changes the default locale, and with `LocalePrefixExceptDefault` the URLs of both locales: the plan moves every page to its new URL and redirects the old one, so `/news/hello` becomes `/en/news/hello` when `nb` becomes the default. The schema plan can't apply a locale removal: its variants and routes would have no locale, so unpublish and delete them first with a content migration.
 
 ## Localized and invariant fields
 

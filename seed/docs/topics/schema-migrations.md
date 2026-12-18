@@ -30,6 +30,8 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
 | Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. The plan is refused when a page would collide with another (`routeTaken`) or land at a reserved address (`addressReserved`), and with `breaksScheduled` when a scheduled changeset's page would: collide, land at a reserved address, or lack a value the new pattern needs. |
+| Change a site's URL strategy or default locale | `alterSite` | Recomputes every route of the site, drafts' routes included, and records automatic redirects from the old URLs. Breaking for front ends that build URLs themselves. |
+| Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes, and entries of types without variants (such as settings) are live in the new locale at once. Removing a locale can't be applied (see [Localization](aronia:$localization)). |
 
 Immutable published versions are never rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
 
