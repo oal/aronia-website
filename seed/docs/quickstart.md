@@ -2,7 +2,7 @@ This quickstart gives you a working blog in about a minute: posts with photos, c
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.10
+dotnet new install Aronia.Templates@0.1.0-preview.11
 dotnet new aronia -n MyBlog --starter blog --storage sqlite --frontend razor
 cd MyBlog
 dotnet tool restore
@@ -14,7 +14,7 @@ You only need the .NET 10 SDK—no Docker, Node.js, or database server. When the
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.10
+dotnet new install Aronia.Templates@0.1.0-preview.11
 dotnet new aronia -n MyBlog --starter blog --storage sqlite --frontend astro
 cd MyBlog
 dotnet tool restore
@@ -26,7 +26,7 @@ You need the .NET 10 SDK and Node.js 22 or later, with no Docker or database ser
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.10
+dotnet new install Aronia.Templates@0.1.0-preview.11
 dotnet new aronia -n MyBlog --starter blog --storage sqlite --frontend tanstack
 cd MyBlog
 dotnet tool restore
