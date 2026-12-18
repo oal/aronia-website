@@ -806,8 +806,9 @@
       return { gl, draw };
     }
 
-  let sharedMeshes = null;
-  function meshes() {
+  let sharedMeshes = null, sharedLowMeshes = null;
+  function meshes(low) {
+    if (low) return sharedLowMeshes || (sharedLowMeshes = { hi: buildStarConformingSphere(48, 80), wire: buildStarConformingSphere(20, 32) });
     if (!sharedMeshes) sharedMeshes = { hi: buildStarConformingSphere(96, 160), wire: buildStarConformingSphere(30, 50) };
     return sharedMeshes;
   }
@@ -825,17 +826,19 @@
     const home = { yaw: opts.yaw ?? DEFAULT_POSE.yaw, pitch: opts.pitch ?? DEFAULT_POSE.pitch };
     state.yaw = state.targetYaw = home.yaw; state.pitch = state.targetPitch = home.pitch;
 
-    const m = meshes();
+    const m = meshes(opts.detail === 'low');
     const renderer = createRenderer(canvas, m.hi, m.wire, state);
     if (!renderer) { canvas.dataset.webgl = 'unavailable'; return null; }
 
-    let dragging = false, lastX = 0, lastY = 0, cursorNX = 0, cursorNY = 0, visible = true, raf = 0;
+    const minFrame = opts.fps ? 1000 / opts.fps : 0;
+    let dragging = false, lastX = 0, lastY = 0, cursorNX = 0, cursorNY = 0, visible = true, raf = 0, lastDraw = 0;
     if (opts.drag !== false) {
       canvas.style.touchAction = 'pan-y';
       canvas.style.cursor = 'grab';
       canvas.addEventListener('pointerdown', (e) => {
         dragging = true; lastX = e.clientX; lastY = e.clientY; state.velYaw = 0; state.velPitch = 0;
         canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
+        wake();
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!dragging) return;
@@ -844,6 +847,7 @@
         state.targetYaw += dx * sens;
         state.targetPitch = Math.max(-1.45, Math.min(1.45, state.targetPitch + dy * sens));
         state.velYaw = dx * sens * 0.45; state.velPitch = dy * sens * 0.45;
+        wake();
       });
       const up = () => { if (!dragging) return; dragging = false; canvas.style.cursor = 'grab'; opts.onRelease && opts.onRelease(state); };
       canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -859,9 +863,11 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((en) => {
         visible = en[0].isIntersecting;
-        if (visible && !raf) { lastTime = performance.now(); raf = requestAnimationFrame(tick); }
+        if (visible) wake();
+        else if (raf) { cancelAnimationFrame(raf); raf = 0; }
       }).observe(canvas);
     }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
     // opts.persist: a sessionStorage key. The pose and the pointer carry over to the next page, so a navigation
     // (with a cross-document view transition, or a prerendered page) doesn't restart the berry.
@@ -889,8 +895,20 @@
       window.addEventListener('pagereveal', () => { restore(); renderer.draw(false); });
     }
     let lastTime = performance.now();
+    function active() {
+      return visible && !document.hidden &&
+        (dragging || state.ease || state.motion !== 'still' || Math.abs(state.velYaw) > 0.001 || Math.abs(state.velPitch) > 0.001);
+    }
+    function wake() {
+      if (raf || !active()) return;
+      lastTime = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
     function tick(now) {
       raf = 0;
+      if (!active()) return;
+      if (minFrame && now - lastDraw < minFrame - 4) { raf = requestAnimationFrame(tick); return; }
+      lastDraw = now;
       const dt = Math.min(0.05, (now - lastTime) * 0.001); lastTime = now;
       if (!dragging) {
         if (state.motion === 'orbit' || state.motion === 'still') {
@@ -917,11 +935,12 @@
       state.yaw += (state.targetYaw - state.yaw) * lerp;
       state.pitch += (state.targetPitch - state.pitch) * lerp;
       renderer.draw(false);
-      if (visible) raf = requestAnimationFrame(tick);
+      if (active()) raf = requestAnimationFrame(tick);
     }
-    // Draw the first frame now, so the canvas is never blank on the page's first paint.
+    // Draw the first frame now, so the canvas is never blank on the page's first paint, and animate only when needed.
     renderer.draw(false);
-    raf = requestAnimationFrame(tick);
+    lastDraw = performance.now();
+    if (active()) raf = requestAnimationFrame(tick);
 
     return {
       state,
@@ -932,11 +951,13 @@
         if (spin !== 'exact') { while (y - state.targetYaw > Math.PI) y -= twoPi; while (y - state.targetYaw < -Math.PI) y += twoPi; }
         if (typeof spin === 'number') y += spin * twoPi;
         home.yaw = y; home.pitch = pitch; state.targetYaw = y; state.targetPitch = pitch; state.velYaw = 0; state.velPitch = 0;
-        if (ease) state.ease = ease;
+        if (ease) { state.ease = ease; wake(); }
+        else if (state.motion === 'still') { state.yaw = y; state.pitch = pitch; renderer.draw(false); }
+        else { wake(); }
       },
-      nudge(dy, dp) { state.velYaw += dy; state.velPitch += (dp || 0); },
-      setMotion(m) { state.motion = reduce ? 'still' : m; },
-      set(patch) { Object.assign(state, patch); },
+      nudge(dy, dp) { state.velYaw += dy; state.velPitch += (dp || 0); wake(); },
+      setMotion(m) { state.motion = reduce ? 'still' : m; wake(); },
+      set(patch) { Object.assign(state, patch); renderer.draw(false); wake(); },
       home
     };
   }

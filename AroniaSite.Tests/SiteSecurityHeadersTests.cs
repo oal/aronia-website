@@ -56,8 +56,8 @@ public sealed class SiteSecurityHeadersTests
     {
         var policy = SiteSecurityHeaders.ContentSecurityPolicy;
         Assert.Contains("default-src 'self'", policy);
-        Assert.Contains("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", policy);
-        Assert.Contains("font-src 'self' https://fonts.gstatic.com", policy);
+        Assert.Contains("style-src 'self' 'unsafe-inline'", policy);
+        Assert.Contains("font-src 'self'", policy);
         Assert.Contains("frame-ancestors 'self'", policy);
         Assert.Contains("object-src 'none'", policy);
         Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);

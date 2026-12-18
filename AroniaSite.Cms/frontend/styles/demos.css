@@ -6,8 +6,8 @@
  */
 .demo-root {
   --a-bg: #f4f3f7;
-  --a-font: "Figtree", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --a-font: "Figtree", "Figtree Fallback", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, "SF Mono", Menlo, monospace;
   --code-bg: #120f29; --code-bar: #1a1638; --code-line: #2a2650; --code-ink: #eceefa; --code-dim: #8f93bb;
   --c-k: #ff8fc8; --c-t: #b9a5ff; --c-s: #9fe0b5; --c-n: #ffc98a;
   container-type: inline-size;

@@ -1,8 +1,53 @@
 (function () {
-  // The logo in the header is the live 3D berry; it drifts and leans toward the pointer.
+  // The logo in the header is the live 3D berry. The static picture shows first; berry.js is fetched after the page has
+  // loaded and mounted only when it can animate (not with reduced motion or data saver). It drifts toward the pointer.
   const canvas = document.getElementById('berry');
-  const berry = canvas && window.AroniaBerry && AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: 'aronia-berry' });
-  if (canvas && !berry) { canvas.hidden = true; document.querySelector('.berry-fallback').hidden = false; }
+  const fallback = canvas?.parentElement?.querySelector('.berry-fallback');
+  const BERRY_KEY = 'aronia-berry';
+  let berry = null;
+  function sawBerry() {
+    try { return !!sessionStorage.getItem(BERRY_KEY); } catch { return false; }
+  }
+  function mountBerry() {
+    if (!canvas || !canvas.dataset.src || window.AroniaBerry) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+    const script = document.createElement('script');
+    script.src = canvas.dataset.src;
+    script.async = true;
+    script.onload = () => {
+      if (!window.AroniaBerry) return;
+      berry = AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: BERRY_KEY, detail: 'low', fps: 30 });
+      if (berry) {
+        canvas.hidden = false;
+        if (fallback) fallback.hidden = true;
+      }
+    };
+    document.head.append(script);
+  }
+  function whenBerryWanted() {
+    // A desktop pointer moving, a touch or a key asks for the live logo; someone just reading gets it after a rest.
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      mountBerry();
+    };
+    for (const type of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'scroll']) {
+      window.addEventListener(type, start, { once: true, passive: true });
+    }
+    setTimeout(start, 6000);
+  }
+  function scheduleBerry() {
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', scheduleBerry, { once: true });
+      return;
+    }
+    // A visitor who has already seen the live berry (its pose is in sessionStorage) gets it straight away on the next
+    // page, so it carries through navigations; berry.js is cached by then.
+    if (sawBerry()) { mountBerry(); return; }
+    if (document.readyState === 'complete') whenBerryWanted(); else window.addEventListener('load', whenBerryWanted, { once: true });
+  }
+  scheduleBerry();
 
   // The docs' admin screenshots (Components/Docs/AdminShotView.razor): the pointer on a pin, its area or its line in the
   // list lights all three up and dims the rest of the picture. "Expand", or a click on the picture, opens it larger in a

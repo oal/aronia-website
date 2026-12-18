@@ -5,7 +5,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="head">
     <a class="brand" href="/" aria-label="Aronia, home">
-        <span class="logo-berry"><canvas id="berry" aria-hidden="true"></canvas><img class="berry-fallback" src="/brand/aronia-berry-icon.webp" alt="" hidden /></span>
+        <span class="logo-berry">
+            <canvas id="berry" aria-hidden="true" hidden data-src="@Assets["scripts/berry.js"]"></canvas>
+            <img class="berry-fallback" src="@Assets["brand/aronia-berry-icon-96.webp"]" width="48" height="48" alt="" />
+        </span>
         <Wordmark />
     </a>
     <nav aria-label="Main">
@@ -52,11 +55,11 @@
         }
     </nav>
 </footer>
-@* Classic scripts that run in order at the end of the body, by their fingerprinted URLs (served as immutable). *@
+@* Classic scripts that run in order, deferred and by their fingerprinted URLs (served as immutable), only the page's own. *@
 @((MarkupString)Scripts)
 
 @code {
-    private string Scripts => string.Concat(new[] { "berry", "devdemo", "demos", "switcher", "site", "home", "diagrams", "search" }.Select(name => $"<script src=\"{Assets[$"scripts/{name}.js"]}\"></script>"));
+    private string Scripts => string.Concat(PageAssets.Scripts(Request).Select(path => $"<script src=\"{Assets[path]}\" defer></script>"));
 
     private SiteSettings? _settings;
     private IReadOnlyList<(MenuItem Item, string? Class)> _main = [];

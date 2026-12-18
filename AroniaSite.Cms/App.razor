@@ -15,15 +15,14 @@
        the reader's front end (?frontend=, else the one they picked before, else the page's default), so the docs show only its
        variants (VariantView) without a flash either. *@
     @((MarkupString)InlineScripts.FirstPaintScript(Request.Page?.Page.Type == "docsIndex" ? FrontEnds.Quickstart : FrontEnds.Default))
-    <link rel="icon" href="/brand/aronia-berry-icon.webp" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="@Assets["styles/demos.css"]" />
-    <link rel="stylesheet" href="@Assets["styles/site.css"]" />
-    <link rel="stylesheet" href="@Assets["styles/docs.css"]" />
-    <link rel="stylesheet" href="@Assets["styles/home.css"]" />
-    <link rel="stylesheet" href="@Assets["styles/search.css"]" />
+    <link rel="icon" href="@Assets["brand/aronia-berry-icon-48.webp"]" type="image/webp" sizes="48x48" />
+    <link rel="preload" href="@Figtree" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="@JetBrainsMono" as="font" type="font/woff2" crossorigin />
+    <style>@((MarkupString)FontFaces)</style>
+    @foreach (var sheet in PageAssets.Stylesheets(Request))
+    {
+        <link rel="stylesheet" href="@Assets[sheet]" />
+    }
     @if (Request.Preview is null)
     {
         @* Prerender a page when the pointer rests on a link to it (or it's pressed on touch), so the navigation shows it at once
@@ -36,3 +35,45 @@
     <PageView DefaultLayout="typeof(MainLayout)" />
 </body>
 </html>
+
+@code {
+    private string Figtree => Assets["fonts/figtree-latin-var.woff2"];
+    private string JetBrainsMono => Assets["fonts/jetbrains-mono-latin-400.woff2"];
+
+    /// <summary>
+    /// The two web fonts from the site itself, with metric-compatible fallbacks so a swap doesn't move the page.
+    /// The files are preloaded above with the same fingerprinted URLs the faces use.
+    /// </summary>
+    private string FontFaces => $$"""
+        @font-face {
+          font-family: "Figtree";
+          font-style: normal;
+          font-weight: 400 800;
+          font-display: swap;
+          src: url("{{Figtree}}") format("woff2");
+        }
+        @font-face {
+          font-family: "Figtree Fallback";
+          src: local("Arial");
+          ascent-override: 103.9%;
+          descent-override: 27.34%;
+          line-gap-override: 0%;
+          size-adjust: 91.44%;
+        }
+        @font-face {
+          font-family: "JetBrains Mono";
+          font-style: normal;
+          font-weight: 400;
+          font-display: swap;
+          src: url("{{JetBrainsMono}}") format("woff2");
+        }
+        @font-face {
+          font-family: "JetBrains Mono Fallback";
+          src: local("Courier New");
+          ascent-override: 102%;
+          descent-override: 30%;
+          line-gap-override: 0%;
+          size-adjust: 100%;
+        }
+        """;
+}

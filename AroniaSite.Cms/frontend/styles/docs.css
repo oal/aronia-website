@@ -200,22 +200,6 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .highlight-result { margin: 14px 2px 0; color: var(--ink-3); font-size: 15px; }
 .highlight-result p { margin: 0; }
 
-/* A code window (Components/Docs/CodeWindow.razor): the demos' code colours, a bar with the file names as tabs. */
-.code-window { margin: 0; border-radius: 12px; background: #120f29; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-.code-window-bar, .code-window-file { display: flex; align-items: center; min-height: 38px; margin: 0; background: #1a1638; border-bottom: 1px solid #2a2650; font: 13px var(--mono); color: var(--ink-3); }
-.code-window-file { padding: 0 16px; }
-.code-window-bar { gap: 2px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
-.code-window-bar button { appearance: none; flex: none; margin: 0 0 -1px; padding: 10px 10px 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font: inherit; cursor: pointer; transition: color .2s var(--ease), border-color .2s var(--ease); }
-.code-window-bar button:hover { color: var(--ink); }
-.code-window-bar button[aria-selected="true"] { color: #eceefa; border-bottom-color: var(--peri); }
-.code-window-bar button:focus-visible { outline-offset: -3px; }
-.code-window pre { margin: 0; padding: 16px 18px; font: 13.5px/1.6 var(--mono); }
-.code-window pre code { color: inherit; font-size: inherit; }
-/* With the tabs working, only the chosen sample shows, and the tab names it; without them, every sample under its name. */
-html:not(.js) .code-window-bar { display: none; }
-html.js .code-window:has(.code-window-bar) .code-window-file, html.js .code-window-panel:not([data-on]) { display: none; }
-html:not(.js) .code-window-panel + .code-window-panel { border-top: 1px solid #2a2650; }
-
 /* The notes: each top-level heading in the left column, beside its section (everything up to the next one) on the right.
    A heading and the block after it start their row together; text before the first heading spans both. */
 .release-notes .prose { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); column-gap: clamp(28px, 5vw, 80px); }

@@ -9,3 +9,6 @@ data/
 # Local leftovers: the old Astro front end's build output and dependencies, and agent worktrees.
 web/
 .claude/worktrees/
+# Built from AroniaSite.Cms/frontend/ by esbuild during build (see AroniaSite.Cms.csproj).
+AroniaSite.Cms/wwwroot/scripts/*.js
+AroniaSite.Cms/wwwroot/styles/*.css
