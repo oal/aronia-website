@@ -21,10 +21,11 @@
 .js .tour-more p::after { content: ""; display: block; height: 16px; }
 .js .tour-jobs button[aria-expanded="true"] + .tour-more { grid-template-rows: 1fr; visibility: visible; }
 .tour-stage { min-width: 0; }
-.tour-frame { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 12px; background: #f4f3f7; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .9); }
-.tour-frame img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; transition: opacity .25s, visibility .25s; }
+.tour-frame { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 12px; background: #f3f3f9; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .9); }
+.tour-frame img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
 .tour-frame.live img { opacity: 0; visibility: hidden; }
-.tour-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #f4f3f7; transform: scale(var(--s, 1)); transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) { .tour-frame.live img { transition: opacity .25s var(--ease), visibility .25s; } }
+.tour-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #f3f3f9; transform: scale(var(--s, 1)); transform-origin: 0 0; }
 .tour-frame:not(.live) iframe { visibility: hidden; }
 .tour-caption { display: none; margin: 14px 0 0; color: var(--ink-2); font-size: 16px; }
 .tour-caption a { color: var(--ink); white-space: nowrap; }
@@ -152,4 +153,4 @@
   .builder .cmd { padding: 20px 18px; font-size: 14px; }
   .builder-foot { flex-direction: column; align-items: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { .js .tour-more, .tour-frame img, .record-out pre [data-for], .record-fields > div { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .js .tour-more, .record-out pre [data-for], .record-fields > div { transition: none; } }
