@@ -1,6 +1,6 @@
-@* A fenced code block in a guide: its language in the corner and its code highlighted (Highlighting/CodeHighlighter.cs),
+@* A fenced code block in a guide: its language in the corner and its code highlighted (Highlighting/HighlightedCode.cs),
    or, when the language is mermaid, the diagram it describes (MermaidView). *@
-@inject CodeHighlighter Highlighter
+@inject HighlightedCode Highlighter
 
 @if (string.Equals(Language, "mermaid", StringComparison.OrdinalIgnoreCase))
 {

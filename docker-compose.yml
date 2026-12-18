@@ -63,6 +63,8 @@ services:
       #   Aronia__Email__Smtp__Host / __Port / __UserName / __Password
     volumes:
       - blobs:/data/blobs
+      # Code blocks highlighted by the host's child process, kept across deploys (they are made again when missing).
+      - highlight:/data/highlight
     networks:
       - default
       - dokploy-network
@@ -76,6 +78,7 @@ services:
 volumes:
   pgdata:
   blobs:
+  highlight:
 
 networks:
   dokploy-network:

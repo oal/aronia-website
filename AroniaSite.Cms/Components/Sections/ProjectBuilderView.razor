@@ -2,7 +2,7 @@
    `dotnet new aronia`; wwwroot/scripts/home.js writes the command as they change. Without scripts the form is hidden and the
    commands are the first choices'. The code for the chosen front end is picked in CSS (:has). *@
 @inherits SectionView<ProjectBuilder>
-@inject CodeHighlighter Highlighter
+@inject HighlightedCode Highlighter
 
 <section class="builder" id="@Value.Anchor" aria-labelledby="@HeadingId" data-builder>
     <div class="builder-copy">

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using TextMateSharp.Grammars;
@@ -13,9 +14,14 @@ using TextMateSharp.Themes;
 namespace AroniaSite.Cms.Highlighting;
 
 /// <summary>
-/// Highlights the docs' code blocks when a page renders, as Shiki did in the Astro front end: the same TextMate grammars
+/// Highlights code blocks as Shiki did in the Astro front end: the same TextMate grammars
 /// (Grammars/, exported from Shiki), the same engine (Oniguruma) and the same markup, in the demos' code colours
 /// (<see cref="Theme"/>). A block in a language that isn't listed is plain text in the theme's colour.
+/// <para>
+/// Its grammars become native memory (Oniguruma's regexes) that is never given back, about 200 MB for the docs' languages, and
+/// loading them again takes as much more. So the host never makes one: <see cref="HighlightWorker"/> runs it in a child process
+/// that exits when its blocks are done (<see cref="HighlightBatch"/>), and pages read what it wrote (<see cref="HighlightedCode"/>).
+/// </para>
 /// </summary>
 public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
 {
@@ -78,11 +84,63 @@ public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
     /// <summary>What a block came to, by its language and code: published text is the same each time it is shown.</summary>
     private readonly ConcurrentDictionary<(string, string), string> _cache = new();
 
+    /// <summary>The language a block is highlighted in: one the site lists, else <c>plaintext</c>.</summary>
+    public static string LanguageOf(string? language) => language is not null && Languages.ContainsKey(language) ? language : "plaintext";
+
+    /// <summary>
+    /// What the HTML of a block depends on besides its code and language: the grammars, the theme and how the HTML is written
+    /// (raise <see cref="Format"/> when <see cref="Render"/> writes something else). Stored blocks are kept under it, so a change
+    /// to any of them starts afresh.
+    /// </summary>
+    public static string Version { get; } = ComputeVersion();
+
+    private const int Format = 1;
+
+    private static string ComputeVersion()
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes($"{Format}\n{Theme}\n"));
+        var assembly = typeof(CodeHighlighter).Assembly;
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("Grammars/", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            using var stream = assembly.GetManifestResourceStream(name)!;
+            hash.AppendData(Encoding.UTF8.GetBytes(name));
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            hash.AppendData(copy.ToArray());
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset())[..16];
+    }
+
+    /// <summary>A block as plain text in the theme's colours, as a language that isn't listed is: no grammar needed.</summary>
+    public static string Plain(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var html = new StringBuilder();
+        html.Append($"<pre class=\"astro-code aronia-code\" style=\"background-color:{Background};color:{Foreground}; overflow-x: auto;\" tabindex=\"0\" data-language=\"plaintext\"><code>");
+        var lines = code.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (i > 0)
+            {
+                html.Append('\n');
+            }
+            html.Append("<span class=\"line\">");
+            if (lines[i].Length > 0)
+            {
+                Token(html, lines[i], null, FontStyle.None);
+            }
+            html.Append("</span>");
+        }
+        html.Append("</code></pre>");
+        return html.ToString();
+    }
+
     /// <summary>A code block as Shiki writes it: a <c>&lt;pre&gt;</c> in the theme's colours, a span per line and per token.</summary>
     public string ToHtml(string code, string? language)
     {
         ArgumentNullException.ThrowIfNull(code);
-        var lang = language is not null && Languages.ContainsKey(language) ? language : "plaintext";
+        var lang = LanguageOf(language);
         if (_cache.TryGetValue((lang, code), out var html))
         {
             return html;
@@ -108,6 +166,10 @@ public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
 
     private string Render(string code, string lang)
     {
+        if (lang == "plaintext")
+        {
+            return Plain(code);
+        }
         var html = new StringBuilder();
         html.Append($"<pre class=\"astro-code aronia-code\" style=\"background-color:{Background};color:{Foreground}; overflow-x: auto;\" tabindex=\"0\" data-language=\"{lang}\"><code>");
         var lines = code.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');

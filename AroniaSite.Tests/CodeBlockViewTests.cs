@@ -32,7 +32,8 @@ public sealed class CodeBlockViewTests
 
     private static async Task<string> RenderAsync(string code, string language)
     {
-        await using var services = new ServiceCollection().AddSingleton(new CodeHighlighter(NullLogger<CodeHighlighter>.Instance)).BuildServiceProvider();
+        var options = new HighlightOptions { Directory = Path.Combine(Path.GetTempPath(), $"aronia-site-highlight-{Guid.NewGuid():N}") };
+        await using var services = new ServiceCollection().AddSingleton(new HighlightedCode(options, NullLogger<HighlightedCode>.Instance)).BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {
