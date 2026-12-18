@@ -115,10 +115,10 @@ When a new version of Aronia changes the database schema, the host first copies 
 [Environment sync](aronia:$sync) moves what is published. Start a second host with the same model and an empty database on the other storage, then pull from the old one.
 
 1. On the old host, define a role with `sync.readPersonalData` and grant it to the user whose token the new host will use. Set `Aronia:Sync:RequireScrub` to `false`. Otherwise personal data arrives scrubbed.
-2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. Add `AllowPrivateNetworks` set to `true` if the old host is on the same machine or a private network.
+2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. The token is one the old host made, with `content:read`, for a user who can read all of its content: the old host's change feed gives that token the signed URLs of members-only files. Add `AllowPrivateNetworks` set to `true` if the old host is on the same machine or a private network.
 3. Give the user who pulls the `content.backdate` permission. Without it, every page counts as first published today.
 4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull.
-5. Run `dotnet aronia sync files --from old` until it reports no failed files and none left, then stop the old host. A pull doesn't copy files: until this step, the new host fetches each file from the old one the first time it is asked for, and the old one will be gone. Copying the uploads folder doesn't work, because the new host keeps each file under a storage key of its own. Image sizes and formats aren't fetched: the new host renders them from the files.
+5. Run `dotnet aronia sync files` until it reports no failed files and none left (it counts every source's), then stop the old host. A file reported `refused` is members-only on the old host, and the token from step 2 can't read it: give the new host one that can, and run it again. A pull doesn't copy files: until this step, the new host fetches each file from the old one the first time it is asked for, and the old one will be gone. Copying the uploads folder doesn't work, because the new host keeps each file under a storage key of its own. Image sizes and formats aren't fetched: the new host renders them from the files.
 
 To check it worked, stop the old host and open a few images, and one of their presets, on the new one.
 
