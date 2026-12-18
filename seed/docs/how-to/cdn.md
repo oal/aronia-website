@@ -197,7 +197,7 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-`aroniaHandler` from `@aronia-cms/tanstack-start/server` takes the same `cache`, `purge`, `tagHeader`, and `cacheControl` options. See [JavaScript packages](aronia:$js-client).
+`aroniaHandler` from `@aronia-cms/tanstack-start/server` takes the same `cache` and `purge` options (`tagHeader` and `cacheControl` are passed to `loadPage` / `renderPage`). See [JavaScript packages](aronia:$js-client).
 
 ## 4. Keep the visitor's real IP address
 

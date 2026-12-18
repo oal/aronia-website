@@ -10,7 +10,7 @@ Native AOT needs Aronia 0.1.0-preview.9 or later.
 
 | | |
 |---|---|
-| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
+| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Postgres`, `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
 | Doesn't work | A site rendered in the host with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core), `Aronia.EntityFrameworkCore`. Both depend on reflection |
 
 Your own code and the other packages you reference have to work under native AOT too:
@@ -27,7 +27,7 @@ For a host that can't use it, [ReadyToRun](aronia:$small-server) gives some of t
 Set `PublishAot` in the host's project file, with the platform you deploy to:
 
 ```xml
-<!-- Example.Cms/Example.Cms.csproj -->
+<!-- Your CMS host .csproj (e.g. MySite.Cms/MySite.Cms.csproj) -->
 <PropertyGroup>
   <PublishAot>true</PublishAot>
   <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
@@ -36,7 +36,7 @@ Set `PublishAot` in the host's project file, with the platform you deploy to:
 </PropertyGroup>
 ```
 
-`dotnet run` and `dotnet aronia dev` still run the host on the ordinary .NET runtime, but with reflection-based JSON already off, so a missing JSON context shows up while you develop. Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off, and edits can go unnoticed until you restart.
+`dotnet run` and `dotnet aronia dev` still run the host on the ordinary .NET runtime, with reflection-based JSON already off so a missing JSON context surfaces during development. (The repository's own sample gates AOT behind a conditional `$(ExampleAot)` property rather than hard-coding it.) Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off.
 
 ### Update the lock file
 
@@ -101,4 +101,4 @@ docker exec <cms container> ./Example.Cms recovery-link admin@example.com
 2. Sign in at `/admin`, open an entry that has an image, and publish a change.
 3. Run every custom job and event handler once. They are the code most likely to behave differently.
 
-As a rough guide, we ran a newly created project in a container both ways, each published for `linux-x64`. The native host was ready in under 0.2 seconds after a restart instead of about 0.7, used about a quarter less memory when idle, and its image was 205 MB instead of 335 MB. Measure with your own content and traffic. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.
+In general, a native host starts substantially faster, uses less idle memory, and ships in a smaller container image because no .NET runtime is included. Exact figures depend on your content model, GC settings, and traffic, so measure on your own workload after publishing. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.

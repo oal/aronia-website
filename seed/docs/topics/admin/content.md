@@ -19,4 +19,4 @@ A page can't go under itself or one of the pages below it. In a changeset, that 
 
 ## Entry lists
 
-Every other entry type gets its own list. Filter it by status, locale, or editor, and check where an entry is referenced before you unpublish or delete it.
+Every other entry type gets its own list. Filter it by status, locale, or **Edited by me**. For assets, the **Where used** panel shows references; unpublishing or deleting an entry that published content still requires is refused.

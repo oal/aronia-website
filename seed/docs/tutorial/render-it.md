@@ -25,7 +25,7 @@ The Astro front end uses a single catch-all route at `web/src/pages/[...path].as
 ---
 import { resolvePage } from "@aronia-cms/astro";
 const result = await resolvePage(Astro);
-if (result.kind !== "page") return result.response;   // a redirect or a 404
+if (result.kind !== "page") return result.response;   // redirect, 404, or members-only refusal (401/403)
 ---
 <PageTemplate templates={templates} page={result.page} />
 ```
@@ -105,25 +105,26 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 :::
 
 :::variant{for=astro}
-Inside a template, `entry.fields` is fully typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Save the template at `web/src/templates/PostTemplate.astro`:
+Inside a template, `entry.fields` is typed from your C# model: a `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Pass `Astro.locals.aronia.preview` to `editableFor` so clicking fields in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.astro`:
 
 ```astro
 ---
+import { editableFor, type TemplateProps } from "@aronia-cms/astro";
 import RichText from "@aronia-cms/astro/RichText.astro";
-import type { TemplateProps } from "@aronia-cms/astro";
 import type { Schema } from "../aronia.gen";
 
 type Props = TemplateProps<Schema, "post">;
 const { entry } = Astro.props;
+const editable = editableFor(Astro.locals.aronia.preview);
 ---
 <article>
-  <h1>{entry.fields.heading}</h1>
+  <h1 {...editable(entry, "heading")}>{entry.fields.heading}</h1>
   <time datetime={entry.fields.publishedOn}>{entry.fields.publishedOn}</time>
   <RichText value={entry.fields.body} />
 </article>
 ```
 
-Open `http://localhost:5181/hello` to see your post rendered, then run `npm run typecheck` again. It passes cleanly.
+Open `http://localhost:5181/hello` to see your post rendered, then run `npm run typecheck` again.
 :::
 
 :::variant{for=razor}

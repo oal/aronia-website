@@ -88,9 +88,10 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 `GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale (no fallback), returning `{ "items": [ … ], "next": … }` ranked best match first:
 
 - `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields.
+- `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
-- `snippet=true` attaches `meta.snippet` (`{ "text", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
+- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
 
 ## Counts by a field
 
@@ -129,6 +130,7 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 - **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp`, or `jpeg`; when the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`) and `dpr` up to `2`, never enlarging the source.
 - **Signed transforms** (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
+- **Restricted assets** (`access` signature parameter) are served with a short-lived signed grant when the asset belongs to a members-only entry; responses are `private, no-store`.
 - Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs include a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
 
 ## Preview endpoints
@@ -147,3 +149,5 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
   - `a:{anchorId}` for pages mounted under a route anchor
   - `s:{site}` for singletons, or as a fallback when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200)
 - Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
+- **Visibility:** To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted, and restricted responses are sent `private` rather than publicly cached. See [Members-only content](aronia:$visibility).
+- **Rate limits** (per minute by default, `Aronia:RateLimits`): Query API 6,000 per actor / 3,000 per network; GraphQL 3,000 per actor / 1,200 per network; Search 300 per actor / 30 per network. Exceeded limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.

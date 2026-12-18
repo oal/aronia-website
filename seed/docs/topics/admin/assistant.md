@@ -24,7 +24,7 @@ You publish the changeset from [Changesets](aronia:$changesets), under the same 
 
 ## When it asks you first
 
-Deleting an entry or moving a published page requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**. The confirmation prompt expires after 10 minutes; after that, ask again.
+Deleting an entry, or a move that widens who can read a page, requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**. The confirmation prompt expires after 10 minutes; after that, ask again.
 
 ## What it can and can't do
 

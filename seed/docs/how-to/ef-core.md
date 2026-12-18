@@ -134,7 +134,7 @@ Each row is a `PublishedDocument<T>`, keyless and never tracked:
 | `Id` | The entry, as a `Ref<T>`: join on it from your own `Ref<T>` columns. |
 | `SiteId` | The site, or `null` for a shared type (one document per locale serves every site). |
 | `Locale` | The locale the document is in: the requested one, or the first locale of its fallback chain the entry is live in. |
-| `Visibility` | Who can see it: `public`, `signedIn`, or a group. |
+| `Visibility` | Who can see it: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any, `"a&b"` for all) on tree pages. Use `visibility_admits` rather than comparing the string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
 | `Document` | The stored JSON (`sys` and `fields`). Prefer `Field` or `Entry`. |
 | `Entry` | The entry as its C# type, read in memory. |
@@ -189,7 +189,7 @@ A refused use throws a `NotSupportedException` naming the field when EF Core com
 
 ## Read the whole entry
 
-`d.Entry` is the entry as its C# type. The stored fields are brought to your code's current shape (renamed fields, new defaults), then read with the model's generated reader, as the Query API does:
+`d.Entry` is the entry as its C# type. The stored fields are brought to your code's current shape (renamed fields, new defaults), then read with the model's generated reader, as the Query API does. During a rolling deploy with a pending schema plan, the bridge reads the applied model while `Entry` follows the code shape:
 
 ```csharp
 var id = new Ref<Article>(articleId);

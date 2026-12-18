@@ -207,6 +207,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 | `retention.expired` | `5m` | Removes expired idempotency keys, confirm tokens, sign-in leftovers, and lapsed edit leases. |
 | `retention.prune` | `30 3 * * *` | Applies the retention table: draft-class events, webhook deliveries, job runs, and expired redirects. |
 | `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default). Destructive. |
+| `assistant.usage.prune` | `45 3 * * *` | Removes admin assistant token usage rows older than 90 days (when `Aronia.Assistant` is registered). Destructive. |
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references anymore, after a day's grace. Destructive. |
 | `transforms.cleanup` | `15 4 * * *` | Removes cached image transforms unused for 30 days. |
 | `storage.backup` | `45 2 * * *` | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |

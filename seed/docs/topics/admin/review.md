@@ -17,4 +17,4 @@ Agents and teammates submit changesets for review, producing a review page with 
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve with a passkey step-up right in `/admin`, cryptographically bound to the exact content hash reviewed. Any edit after the approval invalidates it, and the changeset returns to **In review**.
+Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Approval is bound to the exact content hash reviewed; any edit after approval invalidates it and returns the changeset to **In review**.

@@ -189,7 +189,7 @@ The [Query API](aronia:$query-api), the CLI's exit codes, and MCP tool errors us
 | `unavailable` | 503 | The host can't serve this now: schema pending, maintenance, the database out of reach. |
 | `internal` | 500 | An unexpected error, logged with the trace ID. |
 
-Reasons any operation can return: `usage`/`badInput` and `badConfirmToken`; `unauthenticated`/`missingToken`, `invalidToken`, `tokenExpired`, and `tokenRevoked`; `refused`/`missingScope`, `missingPermission`, and `environmentPolicy`; `conflict`/`idempotencyKeyReused`, `approvalStale`, and `concurrentChange`; `needs_confirmation`/`confirmTokenRequired`; `unavailable`/`schemaPending`, `maintenance`, and `databaseUnavailable`. Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
+Reasons any operation can return: `usage`/`badInput` and `badConfirmToken`; `unauthenticated`/`missingToken`, `invalidToken`, `tokenExpired`, and `tokenRevoked`; `refused`/`missingScope`, `missingPermission`, and `environmentPolicy`; `conflict`/`idempotencyKeyReused`, `approvalStale`, and `concurrentChange`; `needs_confirmation`/`confirmTokenRequired`; `unavailable`/`schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, and `entriesBusy`. Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
 
 An unknown path returns `404` `not_found`/`endpoint`, and a path that only supports other methods returns `405` `usage`/`methodNotAllowed`, with an `Allow` header.
 
@@ -393,6 +393,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `unsafeUrl` | A webhook URL isn't an absolute http(s) URL, or points to a private, loopback, or link-local address outside development. | Use a public https URL, or allow private targets in development (`Aronia:Webhooks:AllowPrivateTargets`). |
 | `methodNotAllowed` | The API has the path, but not for the request's method (HTTP 405). | Use a method the Allow header lists. |
 | `badConfirmToken` | The confirm token is unknown, expired, or was issued for another actor, operation, or input. | Run the operation with dryRun=true again and confirm with the token it returns. |
+| `modelChanged` | An admin assistant turn names another model than the conversation's earlier messages were made with: a conversation keeps its model. | Send the model the conversation started with, or start a new conversation with the other model. |
+| `conversationTooLong` | The admin assistant's conversation is longer than `Aronia:Assistant:MaxConversationTokens` allows. | Start a new conversation. |
 
 ### `unauthenticated`
 
@@ -429,6 +431,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `outsideChangeset` | The admin assistant writes only in its conversation's changeset, and the tool would have written elsewhere or published. | Make the change in the conversation's changeset; a person makes the others, and publishes. |
 | `restricted` | The entry is live, but its visibility doesn't admit the reader (the read token's groups, narrowed to the visitor's). | Show the visitor that the page is for others (visibility says who); a read token or visitor groups that include one of them read it. |
 | `localIdentityNotAllowed` | The local developer identity is issued only by a development environment, over loopback. | Use a personal access token, or sign in. |
+| `sessionRequired` | The admin assistant takes only a token bound to a person's session on the host's own pages (the admin's); a personal access token, an outside client's OAuth token, or a service token can't spend the host's model budget. | Use the assistant in the admin, or bring your own assistant through the MCP server. |
 
 ### `not_found`
 
@@ -487,6 +490,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `handlerDeclared` | The event handler is declared by this host, so its cursor and parked events stay. | Remove the handler from the host's code and deploy first; forget it after that. |
 | `handlerNotBlocked` | The event handler isn't waiting on a failing event, so there is nothing to skip. | See `handlers.list` for where it is; parked events are replayed with `handlers.replay`. |
 | `userExists` | The address is a user who has signed in already, or a disabled user. | Change their roles with `users.setRoles`, or enable them with `users.enable`; a user who lost their passkey recovers it by email. |
+| `turnRunning` | The admin assistant is already answering the person, in this tab or another: one turn runs at a time. | Wait until it ends or stop it, then send again. A turn whose host died stops counting after half a minute. |
 
 ### `validation`
 
@@ -535,6 +539,9 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `databaseUnavailable` | The database didn't respond: it is restarting, or the connection to it was lost. Nothing was written. | Retry in a moment (Retry-After); the host reconnects automatically. |
 | `blobStoreUnavailable` | The blob store didn't accept the file (a folder that isn't writable, a bucket or container out of reach). Nothing was uploaded. | Upload it again later; the host's log says why. |
 | `restoredDatabase` | The database belongs to another environment (a restored copy): jobs, webhooks, email, and other outbound work are off here. | Check that nothing in it points at the other environment, then run aronia env adopt (`environment.adopt`) to make it this environment's. |
+| `lockTableFull` | The database had no room for another lock, so the operation was rolled back. | Try again when less is running; if it happens again, raise `max_locks_per_transaction` on the Postgres server and restart it. |
+| `entriesBusy` | Another operation was writing very many entries at once and held every entry's lock for longer than a write waits. Nothing was changed. | Try again when it is done (`Retry-After`); raising `max_locks_per_transaction` on the Postgres server lets larger operations run beside other writes. |
+| `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
 
 ### `rate_limited`
 
@@ -543,3 +550,4 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `tooManyStreams` | Too many preview streams are open for the token or on the replica. | Close another preview stream, or wait for one to end. |
 | `tooManyEmails` | Too many emails went to the address in the last hour. | Wait an hour, or check the address. |
 | `tooManyRequests` | Too many requests from the actor, the client, or the network in the rate limit's window. | Wait for Retry-After (RateLimit says what is left), then send fewer requests. |
+| `budgetSpent` | The person has spent their admin assistant budget for the day (`Aronia:Assistant:DailyBudget`, in weighted tokens; a day in UTC). | Wait for the next day (UTC), or ask an administrator to raise the budget. |

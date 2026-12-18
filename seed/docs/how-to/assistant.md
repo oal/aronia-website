@@ -4,7 +4,7 @@ It runs in your host and calls the model provider from there, with a key only th
 
 ## Before you start
 
-**Decide what can leave the host.** The messages users write and the content the assistant reads are sent to the provider you configure. Members-only content is included when the user can read it. Fields marked `[PersonalData]` are omitted when it reads an entry, but this is best effort: titles, search snippets, validation messages, and diffs are sent as they are. Check the provider's data retention terms, or run a model on your own network.
+**Decide what can leave the host.** Messages users write and content the assistant reads are sent to the configured model provider. Members-only content is included when the user can read it. Fields marked `[PersonalData]` are withheld from entry reads, diffs, and validation messages, though this is best effort: titles, search snippets, and slugs can still leak through. Check the provider's data retention terms, or run a model on your own network.
 
 ## Install and register it
 
@@ -94,7 +94,7 @@ Any `IChatClient` from Microsoft.Extensions.AI works. Register it under a config
 builder.Services.AddKeyedSingleton<IChatClient>("default", myClient);
 ```
 
-The name must still be listed under `Models`, with a `Model` ID. Prompt caching and timeouts are then up to your client.
+The name must still be listed under `Models` (no `Model` ID is needed for a custom client). Prompt caching and timeouts are then up to your client.
 
 ## Give it your house style
 
@@ -194,10 +194,11 @@ await using var host = await AroniaTestHost.StartAsync<SiteModel>(
         cms.AddSite<MainSite>().AddIdentity().AddAssistant();
         cms.Services.AddKeyedSingleton<IChatClient>("default", model);
     },
+    listen: true,
     configuration: new Dictionary<string, string?>
     {
         ["Aronia:Assistant:Models:default:Model"] = "scripted",
     });
 ```
 
-`model.Requests` then holds every request the host sent: the messages, the tools, and your instructions. Only a user signed in to the admin can start a turn (`POST /api/authoring/v1/assistant/turns`), so sign someone in first with [`SignInBrowser`](aronia:$testing) and use the token from its `SessionTokenAsync`.
+`model.Requests` then holds every request the host sent: messages, tools, and your instructions. Only a user signed in to the admin can start a turn (`POST /api/authoring/v1/assistant/turns`), so pass `listen: true` and sign someone in with [`SignInBrowser`](aronia:$testing), then use the token from `SessionTokenAsync`.

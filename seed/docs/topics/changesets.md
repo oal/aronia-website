@@ -47,7 +47,7 @@ stateDiagram-v2
 
 - `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too.
 - `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`.
-- `approved` — Signed off by a reviewer with a passkey step-up; any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too.
+- `approved` — Signed off by a reviewer after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in); any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too.
 - `scheduled` — Queued for automatic atomic publication at `publishAt`; it takes no edits. `dotnet aronia cs unschedule` returns it to `approved` if it still has a valid approval, or to `open` otherwise.
 - `published` — Live. A changeset can be published from `open`, `in_review`, or `approved` (only when approved if [approval is required](#isolated-changesets-for-agents)), or when its scheduled time arrives.
 - `failed` — A scheduled publish could not run. Its drafts are kept: unschedule it to reopen it, then fix and reschedule, or abandon it.
@@ -77,7 +77,7 @@ When publishing requires approval, publishing (or scheduling) a changeset withou
 - `FourEyes: true` — Require a second reviewer; anyone who wrote to the changeset (directly or through an agent) cannot approve it.
 - `Required: true`, `Sites`, `Types`, and `Clients` — Enforce approval globally or for specific sites, content types, or client kinds.
 
-Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) using a passkey step-up within `Aronia:Approvals:StepUpWindow` (10 minutes by default), and each approval is cryptographically bound to the exact `contentHash` reviewed: any subsequent edit invalidates it.
+Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in) within `Aronia:Approvals:StepUpWindow` (10 minutes by default). Each approval is bound to the exact `contentHash` reviewed, so any subsequent edit invalidates it.
 
 ## Version history
 

@@ -21,7 +21,7 @@ See [Webhooks](aronia:$webhooks) for the payloads and signatures.
 :::adminShot{shot=handlers pins="tabs parked replay"}
 1. **Tabs:** webhooks, jobs, and event handlers.
 2. **Parked events:** events that failed processing and were set aside, along with the error.
-3. **Replay:** rerun the handler on a parked event, or skip it.
+3. **Replay:** rerun a parked event. (When a handler is blocked waiting on a failing event, you can skip that event to park it and unblock the handler.)
 :::
 
 Monitor each [event handler](aronia:$event-handlers)'s cursor lag, parked failures, replays, and skips.
