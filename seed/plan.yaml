@@ -934,6 +934,110 @@ steps:
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
 
   - create: release
+    key: release-0-1-0-preview-10
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-10
+      version: 0.1.0-preview.10
+      releasedOn: 2026-12-18
+      headline: Component lists, counts in GraphQL, and a site moved with its files
+      summary: "Render a page's components with one tag in React and Astro, count entries by a field in GraphQL, and bring a site's files along when you move it. Hosts also follow model changes during rolling deploys, and operations over very many entries work at any size."
+      highlights:
+        - key: component-lists
+          fields:
+            area: Front ends
+            title: Render a page's components with one tag
+            text:
+              $markdown: |
+                A page built from components needed a lookup from type to view, and an address for every field, so that editors could click it in the preview. `ComponentList` does both. Give it the field and a view for each type, and TypeScript tells you when one is missing.
+
+                Each view gets an `edit` that already knows where the component is. The same view works in a list, inside another component, in rich text, and as a shared component.
+
+                `ComponentItem` does the same for a field with a single component, and `RichText` takes `of` and `field` too, so components inside rich text can now be edited on the page in React and Astro. The box in the posts of the TanStack Start and Astro blog starters is made this way.
+            samples:
+              - key: list-react
+                fields:
+                  file: React
+                  language: tsx
+                  code: |
+                    <ComponentList
+                      items={entry.fields.sections}
+                      of={entry}
+                      field="sections"
+                      components={{ hero: HeroView, quote: QuoteView }}
+                    />
+
+                    function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
+                      return <h2 {...edit("headline")}>{fields.headline}</h2>;
+                    }
+              - key: list-astro
+                fields:
+                  file: HeroView.astro
+                  language: astro
+                  code: |
+                    ---
+                    import type { ComponentViewProps } from "@aronia-cms/astro";
+                    import type { Hero } from "../aronia.gen";
+
+                    type Props = ComponentViewProps<Hero>;
+                    const { fields, edit } = Astro.props;
+                    ---
+                    <h2 {...edit("headline")}>{fields.headline}</h2>
+            link: { kind: internal, ref: { $key: headless }, anchor: component-views }
+            linkLabel: Component views
+        - key: sync-files
+          fields:
+            area: Operations
+            title: Move a site with its files
+            text:
+              $markdown: |
+                Environment sync moves what is published to a new host, on PostgreSQL or SQLite. The files stayed behind: the new host fetched each one from the old host the first time someone asked for it, and once the old host was gone, any it hadn't fetched were lost.
+
+                `aronia sync files` fetches them all now, a page at a time, while the old host still runs. Each file is reported as present, fetched, removed, or failed, and running it again retries what failed. A dry run says how many are left. Members-only files come along too.
+
+                It works with files on disk, S3, and Azure, and over the API as `sync.fetchFiles`.
+            samples:
+              - key: sync-files-cli
+                fields:
+                  file: Terminal
+                  language: sh
+                  code: |
+                    dotnet aronia sync pull --from old     # until there is nothing more
+                    dotnet aronia sync files --from old --dry-run
+                    dotnet aronia sync files --from old    # until no file is left
+                    # then stop the old site
+            link: { kind: internal, ref: { $key: sqlite }, anchor: move-to-postgresql-or-back }
+            linkLabel: Move to PostgreSQL, or back
+        - key: graphql-counts
+          fields:
+            area: Query
+            title: Count entries by a field in GraphQL
+            text:
+              $markdown: |
+                Counts by a field came to the Query API in `0.1.0-preview.9`: a tag cloud or a category menu with its numbers in one query. GraphQL has them now too, as a root field per type with something to count by.
+
+                `by` is an enum of the fields you can count by, so a typo is caught when the document is checked. A reference comes back with its title and URL. Counts follow the same visibility, limits, and cache tags as REST, and work in trusted documents.
+            samples:
+              - key: counts-graphql
+                fields:
+                  file: TagCloud.graphql
+                  language: graphql
+                  code: |
+                    query TagCloud {
+                      postCounts(site: "main", by: tags, first: 50) {
+                        items {
+                          count
+                          value { ... on CountedEntry { title url } }
+                        }
+                        more
+                      }
+                    }
+            link: { kind: internal, ref: { $key: graphql }, anchor: root-query-fields }
+            linkLabel: GraphQL root fields
+      body: { $markdown: "@changelog/0.1.0-preview.10.md" }
+
+  - create: release
     key: release-0-1-0-preview-9
     site: main
     locale: en

@@ -65,7 +65,7 @@ A component's field is addressed at the component's place in the page: by the co
 <ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />
 ```
 
-In React and Astro, in versions after 0.1.0-preview.9, it is `field`, with `of` for the entry the field is in. Each component's view then gets an `edit` that already knows the address:
+In React and Astro it is `field`, with `of` for the entry the field is in. Each component's view then gets an `edit` that already knows the address:
 
 ```tsx
 <ComponentList items={entry.fields.sections} of={entry} field="sections" components={{ hero: HeroView }} />
@@ -75,7 +75,7 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 }
 ```
 
-Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are displayed without click-to-edit. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, or use 0.1.0-preview.9, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: in React and Astro, their components can be edited on the page only in versions after 0.1.0-preview.9.
+Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are displayed without click-to-edit. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: their components need `of` and `field` on `RichText`.
 
 ### Shared components
 

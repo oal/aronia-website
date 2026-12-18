@@ -348,7 +348,7 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 Structural elements (an image, a list) contain no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
 
-In versions after 0.1.0-preview.9, `componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
+`componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
 
 The React and Astro adapters bind these to the request's preview session.
 
@@ -391,9 +391,9 @@ npm install @aronia-cms/react @aronia-cms/client
 
 | Export | What it is |
 |---|---|
-| `ComponentList` | In versions after 0.1.0-preview.9. Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey`, and `edit`. A type without a view is a type error; `null` omits it intentionally. |
-| `ComponentItem` | In versions after 0.1.0-preview.9. The same for a field that holds one component (`value`). Renders nothing when it is `null`. |
-| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields` and `node`, and in versions after 0.1.0-preview.9 also `componentKey` and `edit`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field` (after 0.1.0-preview.9), as in `ComponentList`, let the fields of its components be edited on the page. |
+| `ComponentList` | Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey`, and `edit`. A type without a view is a type error; `null` omits it intentionally. |
+| `ComponentItem` | The same for a field that holds one component (`value`). Renders nothing when it is `null`. |
+| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit`, and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
 | `Image` | An image from an asset stub (`asset`): a `<picture>` from `pictureOf`, with its props (`sizes`, `preset`, `widths`, `formats`, `alt`, `priority`) and any other `<img>` attribute. |
 | `defineTemplates<Schema>()({ … })` | Declares the template registry, one component per page type; a page type without one is a type error unless the registry has a `fallback`. A template can have `head(entry)` and `jsonLd(entry, context)`. |
 | `PageTemplate` | Renders the template for `page.entry.type` from `templates`. |
@@ -490,9 +490,9 @@ It returns `{ kind: "page", page, preview, site, client }`, or a response to ret
 
 | Component | Props |
 |---|---|
-| `ComponentList.astro` | In versions after 0.1.0-preview.9. `items`, `of`, `field`, `components`: as React's `ComponentList`, with Astro components as views. |
-| `ComponentItem.astro` | In versions after 0.1.0-preview.9. `value`, `of`, `field`, `components`: the same for a field that holds one component. |
-| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields` and `node`, and in versions after 0.1.0-preview.9 also `componentKey` and `edit`; a type without one is omitted, after 0.1.0-preview.9 with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` (after 0.1.0-preview.9) as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
+| `ComponentList.astro` | `items`, `of`, `field`, `components`: as React's `ComponentList`, with Astro components as views. |
+| `ComponentItem.astro` | `value`, `of`, `field`, `components`: the same for a field that holds one component. |
+| `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields`, `componentKey`, `edit`, and `node`; a type without one is omitted, with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `data-aronia`. |
 | `PageTemplate.astro` | `templates`, `page`. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |

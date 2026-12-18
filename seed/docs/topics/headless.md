@@ -114,7 +114,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
-`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with your Astro component from `components`, which gets `fields` and `node` (and, in versions after 0.1.0-preview.9, `componentKey` and `edit`; see [Component views](#component-views)). `components` is a plain record, and a component type without an entry in it is omitted from the page (in versions after 0.1.0-preview.9, with a warning logged). To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
+`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with your Astro component from `components`, which gets `fields`, `componentKey`, `edit`, and `node` (see [Component views](#component-views)). `components` is a plain record, and a component type without an entry in it is omitted from the page, with a warning logged. To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
 
 ```astro
 ---
@@ -128,7 +128,7 @@ import QuoteView from "../components/QuoteView.astro";
 const components: RichTextComponents<Quote | FactBox> = { quote: QuoteView, factBox: FactBoxView };
 const { entry } = Astro.props;
 ---
-<RichText value={entry.fields.body} components={components} />
+<RichText value={entry.fields.body} of={entry} field="body" components={components} />
 ```
 
 Its `nodes` option lets you override top-level blocks such as headings or code blocks: each override gets the `node` and `html`, the markup it would have had (in `Aronia.Razor`, `<RichTextView>` provides the same hook via its `<Node>` template, which is how these docs highlight code blocks).
@@ -239,10 +239,6 @@ export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 React's `RichText` requires its `components` exactly when the field allows components, with one per type. For reads beyond the page (a menu, a listing), wrap them in `withRequest(cms, (client, preview) => …)` inside a server function, so their tags join the page's.
 
 ## Component views
-
-:::callout{tone=note title="Version"}
-Component views in React and Astro (`ComponentList`, `ComponentItem`, `edit`, and the `of` and `field` of `RichText`) need a version of Aronia after 0.1.0-preview.9. Until then, pick each component's view yourself, and address its fields with `editable.component(…)`. Components in rich text can't be edited on the page there.
-:::
 
 A component field holds components of several types, and each type has a view. `ComponentList` picks the view for each component, and `ComponentItem` does the same for a field that holds only one:
 
