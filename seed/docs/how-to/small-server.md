@@ -15,19 +15,24 @@ We benchmarked this site (running Aronia 0.1.0-preview.3 with around 20 pages) i
 
 Running both services under 128 MB is realistic only for mostly read-heavy sites with modest concurrency. If you run a separate Node.js front end, budget memory for that process separately (an in-process Razor front end shares the host's memory budget).
 
-## Switch to the workstation garbage collector
+## Switch to the workstation garbage collector and conserve memory
 
-This single setting makes the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner. On this site, switching cut idle host memory from roughly 228 MB to 146 MB.
+These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow. On this site, switching cut idle host memory from roughly 228 MB to 146 MB. A container's memory limit alone doesn't do the same: with Postgres beside it on two cores, and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
 
-Enable it in the host's `.csproj` file:
+Projects made from the template set both, in releases after 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
 
 ```xml
 <PropertyGroup>
   <ServerGarbageCollection>false</ServerGarbageCollection>
 </PropertyGroup>
+<ItemGroup>
+  <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+</ItemGroup>
 ```
 
-Alternatively, set `DOTNET_gcServer=0` in the environment to apply it without rebuilding.
+Alternatively, set `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9` in the environment to apply them without rebuilding.
+
+Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32. On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
 
 ## Cap the connection pool
 
@@ -132,7 +137,6 @@ If your front end runs outside the host, you can go further and [publish a nativ
 
 These settings squeeze out a little more headroom at the margins:
 
-- `DOTNET_GCConserveMemory=9` tells the GC to compact more aggressively to keep the heap small (scale of 0 to 9).
 - `DOTNET_TieredPGO=0` disables dynamic profile-guided optimization, avoiding the memory cost of instrumented code and profile data.
 - `DOTNET_GCHeapHardLimit` sets a hard cap on the managed heap in hexadecimal bytes (`0x2000000` = 32 MB). Without it, the GC allows the heap to grow to 75% of the container's memory limit.
 
@@ -193,7 +197,7 @@ services:
     environment:
       ConnectionStrings__aronia: Host=postgres;Database=aronia;Username=aronia;Password=${POSTGRES_PASSWORD};Maximum Pool Size=6
       Aronia__Environment: production
-      # The project file sets the workstation collector; this does the same without a rebuild.
+      # The project file sets these; this does the same without a rebuild.
       DOTNET_gcServer: "0"
       DOTNET_GCConserveMemory: "9"
       DOTNET_TieredPGO: "0"

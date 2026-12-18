@@ -5,6 +5,13 @@
     <!-- The site's pages are plain HTML, without Blazor's script. -->
     <RequiresAspNetWebAssets>false</RequiresAspNetWebAssets>
   </PropertyGroup>
+  <!-- One collector heap that gives memory back (docs: "Run on a small server"): about 100 MB less, single requests as fast. -->
+  <PropertyGroup>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../AroniaSite.Model/AroniaSite.Model.csproj" />
   </ItemGroup>
