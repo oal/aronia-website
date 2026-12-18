@@ -17,17 +17,22 @@ Running both services under 128 MB is realistic only for mostly read-heavy sites
 
 ## Switch to the workstation garbage collector
 
-This single setting makes the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner. On this site, switching cut idle host memory from roughly 228 MB to 146 MB.
+This single setting makes the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow. On this site, switching cut idle host memory from roughly 228 MB to 146 MB. A container's memory limit alone doesn't do the same: on two cores in 576 MB, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
 
-Enable it in the host's `.csproj` file:
+Projects made from the template set both, in releases after 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
 
 ```xml
 <PropertyGroup>
   <ServerGarbageCollection>false</ServerGarbageCollection>
 </PropertyGroup>
+<ItemGroup>
+  <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+</ItemGroup>
 ```
 
-Alternatively, set `DOTNET_gcServer=0` in the environment to apply it without rebuilding.
+Alternatively, set `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9` in the environment to apply them without rebuilding.
+
+Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32. On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
 
 ## Cap the connection pool
 
@@ -193,8 +198,9 @@ services:
     environment:
       ConnectionStrings__aronia: Host=postgres;Database=aronia;Username=aronia;Password=${POSTGRES_PASSWORD};Maximum Pool Size=6
       Aronia__Environment: production
-      # The project file sets the workstation collector; this does the same without a rebuild.
+      # The project file sets these; this does the same without a rebuild.
       DOTNET_gcServer: "0"
+      DOTNET_GCConserveMemory: "9"
       DOTNET_GCConserveMemory: "9"
       DOTNET_TieredPGO: "0"
       # 48 MB (hexadecimal). Leave it out, or keep it at 32 MB or more.
