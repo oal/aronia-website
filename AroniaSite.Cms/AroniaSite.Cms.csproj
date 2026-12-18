@@ -19,4 +19,7 @@
     <!-- The TextMate grammars the docs' code blocks are highlighted with (Highlighting/Grammars/README.md). -->
     <EmbeddedResource Include="Highlighting/Grammars/*.tmLanguage.json" LogicalName="Grammars/%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AroniaSite.Tests" />
+  </ItemGroup>
 </Project>
