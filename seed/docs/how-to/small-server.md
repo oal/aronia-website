@@ -216,9 +216,9 @@ volumes:
   blobs:
 ```
 
-Memory limits of 64 MB for Postgres and 128 MB for the host leave safe room for publishing and moderate image uploads. Tighten them only after observing your own peak usage. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [this site's Compose file](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
+Memory limits of 64 MB for Postgres and 128 MB for the host leave safe room for publishing and moderate image uploads. Tighten them only after observing your own peak usage. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [the example Compose file in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
 
-In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [this site's Dockerfile](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with one addition):
+In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [the Dockerfile in this site's repository](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with one addition):
 
 ```dockerfile
 RUN dotnet publish MySite.Cms/MySite.Cms.csproj -c Release -o /app --no-restore \

@@ -1,12 +1,14 @@
-# Production: Postgres and the Aronia host, on one domain behind Dokploy's Traefik. The host renders the site (Razor)
-# and serves /admin, /api, /auth, /oauth, /mcp and /.well-known beside it, so every path goes to it.
+# An example production setup: Postgres and the Aronia host on one machine, with a reverse proxy on the same machine
+# (Caddy, nginx, Traefik) terminating TLS for one domain and forwarding every path to 127.0.0.1:8080. The host renders
+# the site (Razor) and serves /admin, /api, /auth, /oauth, /mcp and /.well-known beside it. getaronia.com isn't deployed
+# from this file; it is kept working as a reference for the docs.
 #
-# Set these in Dokploy (Environment tab), or in a .env file beside this one:
-#   DOMAIN=getaronia.com
+# Set these in a .env file beside this one (or in your platform's environment settings):
+#   DOMAIN=example.com
 #   POSTGRES_PASSWORD=<random>
 #   ADMIN_EMAIL=<the first administrator's address>
-#   PURGE_WEBHOOK_URL=<the Cloudflare purge Worker's URL, e.g. https://aronia-purge.<subdomain>.workers.dev>
-#   PURGE_WEBHOOK_SECRET=<whsec_…, the same value as the Worker's WEBHOOK_SECRET>
+#
+# Then: docker compose up -d --build
 
 services:
   postgres:
@@ -33,6 +35,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Only the proxy on this machine reaches the host.
+    ports:
+      - 127.0.0.1:8080:8080
     environment:
       ConnectionStrings__aronia: Host=postgres;Database=aronia;Username=aronia;Password=${POSTGRES_PASSWORD}
       Aronia__Environment: production
@@ -44,20 +49,22 @@ services:
       Aronia__Sites__main__Indexable: "true"
       Aronia__Mcp__PreviewUrl: https://${DOMAIN}/__aronia/preview?path=/#token={token}
       # The first administrator: without SMTP, print a passkey link on the server and open it (valid 24 hours):
-      #   docker exec <cms container> dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
+      #   docker compose exec cms dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
       # With SMTP, signing in at /admin with this address emails that link instead. A token for scripts:
-      #   docker exec <cms container> dotnet AroniaSite.Cms.dll bootstrap-token $ADMIN_EMAIL "laptop"
+      #   docker compose exec cms dotnet AroniaSite.Cms.dll bootstrap-token $ADMIN_EMAIL "laptop"
       # Invite others from /admin → People, or aronia users invite <email> --link (prints the link to pass on).
       Aronia__Access__Grants__owner__User: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       Aronia__Access__Grants__owner__Roles__0: admin
-      # Traefik reaches the host over the Dokploy overlay network; only it may set X-Forwarded-For and -Proto.
-      Aronia__ForwardedHeaders__KnownNetworks__0: 172.20.0.0/14
-      # Cloudflare purges: every publish posts its cache tags to the purge Worker (deploy/cloudflare/purge-worker.js),
-      # which removes those pages from Cloudflare's cache. The secret is whsec_ and base64 of 32 random bytes, the
-      # Worker's WEBHOOK_SECRET too: echo "whsec_$(openssl rand -base64 32)"
-      Aronia__Webhooks__Endpoints__cloudflare__Url: ${PURGE_WEBHOOK_URL:?set PURGE_WEBHOOK_URL}
-      Aronia__Webhooks__Endpoints__cloudflare__Kind: revalidate
-      Aronia__Webhooks__Endpoints__cloudflare__Secret: ${PURGE_WEBHOOK_SECRET:?set PURGE_WEBHOOK_SECRET}
+      # The proxy's requests reach the container from the network's gateway (see networks below); only it may set
+      # X-Forwarded-For and -Proto. Behind a CDN, have the proxy put the visitor's address in X-Forwarded-For (Caddy:
+      # header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}) and accept connections from the CDN only.
+      Aronia__ForwardedHeaders__KnownNetworks__0: 172.31.250.0/24
+      # A CDN that caches the pages: every publish posts its cache tags to a webhook that purges them. For Cloudflare,
+      # deploy/cloudflare/purge-worker.js is that webhook; its secret is whsec_ and base64 of 32 random bytes, the
+      # Worker's WEBHOOK_SECRET too (echo "whsec_$(openssl rand -base64 32)"). Add:
+      #   Aronia__Webhooks__Endpoints__cloudflare__Url: <the Worker's URL>
+      #   Aronia__Webhooks__Endpoints__cloudflare__Kind: revalidate
+      #   Aronia__Webhooks__Endpoints__cloudflare__Secret: <whsec_…>
       # Invitation and recovery emails need SMTP; without it they're unavailable. To turn them on, add:
       #   Aronia__Email__From: Aronia <no-reply@example.com>
       #   Aronia__Email__Smtp__Host / __Port / __UserName / __Password
@@ -65,21 +72,14 @@ services:
       - blobs:/data/blobs
       # Code blocks highlighted by the host's child process, kept across deploys (they are made again when missing).
       - highlight:/data/highlight
-    networks:
-      - default
-      - dokploy-network
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.aronia-cms.entrypoints=web
-      - traefik.http.routers.aronia-cms.rule=Host(`${DOMAIN}`)
-      - traefik.http.services.aronia-cms.loadbalancer.server.port=8080
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
 
 volumes:
   pgdata:
   blobs:
   highlight:
-
-networks:
-  dokploy-network:
-    external: true
