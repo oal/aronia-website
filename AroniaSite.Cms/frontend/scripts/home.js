@@ -6,16 +6,29 @@
   // over it when that has drawn itself. Below 720px the scaled admin is too small to use, so the screenshot stays and the link
   // opens the admin at the phone's own width.
   document.querySelectorAll('[data-tour]').forEach((tour) => {
-    const frame = $('[data-frame]', tour), poster = $('[data-poster]', tour), buttons = $$('[data-scene]', tour);
+    const frame = $('[data-frame]', tour), buttons = $$('[data-scene]', tour);
+    let poster = $('[data-poster]', tour);
     const caption = $('[data-caption]', tour), open = $('[data-open]', tour);
     if (!frame || !buttons.length) return;
     const fit = () => frame.style.setProperty('--s', String(frame.clientWidth / 1280));
     fit(); new ResizeObserver(fit).observe(frame);
     const wide = matchMedia('(min-width: 720px)');
-    let timer;
+    let timer, reveal, target = 0;
 
-    const drop = () => { clearInterval(timer); frame.classList.remove('live'); $('iframe', frame)?.remove(); };
-    const live = (button) => {
+    // Each scene's screenshot, decoded before it is shown. Without that, switching scenes faded in the old frame's
+    // empty background while the new image loaded. A job's shot starts loading as soon as the pointer or focus is on it.
+    const shots = new Map();
+    const shotOf = (url) => {
+      if (!shots.has(url)) {
+        const img = new Image();
+        img.src = url;
+        shots.set(url, (img.decode ? img.decode() : Promise.resolve()).then(() => img, () => img));
+      }
+      return shots.get(url);
+    };
+
+    const drop = () => { clearInterval(timer); clearTimeout(reveal); frame.classList.remove('live'); $('iframe', frame)?.remove(); };
+    const live = (button, token) => {
       drop();
       if (!wide.matches || navigator.connection?.saveData) return;
       const admin = document.createElement('iframe');
@@ -23,32 +36,60 @@
       admin.width = '1280'; admin.height = '800'; admin.referrerPolicy = 'no-referrer';
       admin.src = open.href;
       frame.append(admin);
-      // The admin is drawn when its page has a heading (it shows "Loading…" until then).
+      // The admin is drawn when its page has loaded and has a heading (it shows "Loading…" until then).
       let tries = 0;
       timer = setInterval(() => {
         let drawn = false;
-        try { drawn = !!admin.contentDocument?.querySelector('main h1, h1'); } catch { drawn = tries > 10; }
-        if (drawn) { clearInterval(timer); setTimeout(() => { if (admin.isConnected) frame.classList.add('live'); }, 250); }
-        else if (++tries > 100) drop();
+        try {
+          const doc = admin.contentDocument;
+          drawn = doc?.readyState === 'complete' && !!doc.querySelector('main h1, h1');
+        } catch { drawn = tries > 10; }
+        if (drawn) {
+          clearInterval(timer);
+          reveal = setTimeout(() => { if (token === target && admin.isConnected) frame.classList.add('live'); }, 250);
+        } else if (++tries > 100) {
+          if (token === target) drop(); else { clearInterval(timer); admin.remove(); }
+        }
       }, 150);
     };
-    const choose = (button) => {
+    const choose = async (button) => {
+      const token = ++target;
       buttons.forEach((b) => b.setAttribute('aria-expanded', String(b === button)));
       open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
-      if (poster && button.dataset.shot) { poster.src = button.dataset.shot; poster.alt = button.dataset.alt || ''; }
       caption.replaceChildren(...$('.tour-more p', button.closest('li')).cloneNode(true).childNodes);
-      live(button);
+      const shot = button.dataset.shot;
+      if (shot) {
+        const next = await shotOf(shot);
+        if (token !== target) return;
+        if (poster !== next) {
+          next.alt = button.dataset.alt || '';
+          next.width = 1280; next.height = 800;
+          next.dataset.poster = '';
+          frame.insertBefore(next, $('iframe', frame));
+          poster?.remove();
+          poster = next;
+        }
+      }
+      // The old frame stayed up while the new screenshot decoded, so the switch is opaque either way.
+      drop();
+      live(button, token);
     };
     const chosen = () => buttons.find((b) => b.getAttribute('aria-expanded') === 'true') || buttons[0];
-    buttons.forEach((b) => b.addEventListener('click', () => { if (b !== chosen()) choose(b); }));
-    wide.addEventListener('change', () => live(chosen()));
+    buttons.forEach((b) => {
+      b.addEventListener('click', () => { if (b !== chosen()) choose(b); });
+      const warm = () => { if (b.dataset.shot) shotOf(b.dataset.shot); };
+      b.addEventListener('pointerenter', warm);
+      b.addEventListener('pointerdown', warm);
+      b.addEventListener('focus', warm);
+    });
+    wide.addEventListener('change', () => live(chosen(), target));
     // Where the jobs are a row (home.css), their text is in the caption under the admin, not under each button.
     const row = matchMedia('(max-width: 1000px)'), panels = buttons.map((b) => b.getAttribute('aria-controls'));
     const control = () => buttons.forEach((b, i) => b.setAttribute('aria-controls', row.matches ? caption.id : panels[i]));
     control(); row.addEventListener('change', control);
 
     // The first one loads after the page has, so it never holds up the headline and the picture.
-    const start = () => (window.requestIdleCallback || setTimeout)(() => { if (!$('iframe', frame)) live(chosen()); });
+    const start = () => (window.requestIdleCallback || setTimeout)(() => { if (!$('iframe', frame)) live(chosen(), target); });
     if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   });
 
