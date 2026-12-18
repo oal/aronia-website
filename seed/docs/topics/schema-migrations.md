@@ -29,7 +29,7 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` looks like this too: an `addField` for the new key and a `prune` for the old one. The plan holds it as destructive, and the step's description points to `[RenamedFrom]`. |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
-| Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. |
+| Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. The plan is refused when a page would collide with another (`routeTaken`) or land at a reserved address (`addressReserved`), and with `breaksScheduled` when a scheduled changeset's page would: collide, land at a reserved address, or lack a value the new pattern needs. |
 
 Immutable published versions are never rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
 
