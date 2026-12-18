@@ -9,7 +9,7 @@
   const input = dialog.querySelector('input[name="q"]');
   const list = dialog.querySelector('[role="listbox"]');
   const status = dialog.querySelector('[role="status"]');
-  const WAIT = 100;
+  const WAIT = 300;
   const answers = new Map();
   let timer = 0, request = null, shown = '', active = -1;
 
@@ -29,9 +29,18 @@
 
   function close() { if (dialog.open) dialog.close(); }
 
+  function setLoading(on) {
+    dialog.classList.toggle('is-loading', on);
+    if (on) {
+      status.classList.remove('is-error');
+      if (status.textContent !== 'Searching…') status.textContent = 'Searching…';
+    }
+  }
+
   function clear() {
     if (request) request.abort();
     clearTimeout(timer);
+    setLoading(false);
     shown = '';
     list.replaceChildren();
     list.classList.remove('is-stale');
@@ -47,6 +56,7 @@
     if (!q.trim()) { clear(); return; }
     if (answers.has(q)) { if (request) request.abort(); render(q, answers.get(q)); return; }
     stale();
+    setLoading(true);
     timer = setTimeout(() => fetchResults(q), now ? 0 : WAIT);
   }
 
@@ -71,6 +81,7 @@
       if (input.value === q) render(q, answer.results || []);
     } catch (error) {
       if (mine.signal.aborted || input.value !== q) return;
+      setLoading(false);
       shown = q;
       list.replaceChildren(allResultsRow(q, 0));
       list.classList.remove('is-stale');
@@ -84,6 +95,7 @@
   }
 
   function render(q, results) {
+    setLoading(false);
     shown = q;
     list.classList.remove('is-stale');
     status.classList.remove('is-error');
@@ -188,7 +200,7 @@
   // A click on the backdrop (the dialog itself, outside its box) closes it.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
   // The close event comes a moment after the box closes: if it was opened again meanwhile, the search is the new one's.
-  dialog.addEventListener('close', () => { if (dialog.open) return; if (request) request.abort(); clearTimeout(timer); });
+  dialog.addEventListener('close', () => { if (dialog.open) return; if (request) request.abort(); clearTimeout(timer); setLoading(false); });
   window.addEventListener('pagehide', close);
 
   // The header's link opens the box; a click meant for a new tab keeps going to the results page.
