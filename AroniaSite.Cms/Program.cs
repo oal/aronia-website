@@ -7,6 +7,7 @@ using Aronia.Razor;
 using AroniaSite.Cms;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
+using AroniaSite.Cms.Security;
 using AroniaSite.Model;
 
 // The Aronia host, which renders the site too (the Razor front end): App.razor is its document, Layouts/ what is around
@@ -101,6 +102,7 @@ if (recoveryLink)
     Console.WriteLine(link);
     return;
 }
+app.UseSiteSecurityHeaders();
 app.MapStaticAssets();
 // /llms.txt, /llms-full.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();

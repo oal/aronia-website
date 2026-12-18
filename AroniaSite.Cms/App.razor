@@ -14,7 +14,7 @@
     @* Before the page paints: marks it as scripted, so the hero demo can hide what it animates in without a flash, and names
        the reader's front end (?frontend=, else the one they picked before, else the page's default), so the docs show only its
        variants (VariantView) without a flash either. *@
-    @((MarkupString)FirstPaint(Request.Page?.Page.Type == "docsIndex" ? FrontEnds.Quickstart : FrontEnds.Default))
+    @((MarkupString)InlineScripts.FirstPaintScript(Request.Page?.Page.Type == "docsIndex" ? FrontEnds.Quickstart : FrontEnds.Default))
     <link rel="icon" href="/brand/aronia-berry-icon.webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,27 +29,10 @@
         @* Prerender a page when the pointer rests on a link to it (or it's pressed on touch), so the navigation shows it at once
            instead of waiting a round trip. Only the site's own pages, and not in preview, where pages are drafts. Not the
            search's either: with scripts its link opens the search box instead. *@
-        @((MarkupString)Speculation)
+        @((MarkupString)InlineScripts.SpeculationScript)
     }
 </head>
 <body>
     <PageView DefaultLayout="typeof(MainLayout)" />
 </body>
 </html>
-
-@code {
-    private static string FirstPaint(string frontEnd) => $$"""
-        <script>(function () {
-          var d = document.documentElement, known = /^({{string.Join('|', FrontEnds.All.Select(frontEnd => frontEnd.Key))}})$/, f = null;
-          d.classList.add('js');
-          try {
-            f = (new URLSearchParams(location.search).get('frontend') || '').trim().toLowerCase();
-            if (!known.test(f)) f = localStorage.getItem('aronia-frontend');
-          } catch (e) {}
-          d.dataset.frontend = known.test(f) ? f : '{{frontEnd}}';
-        })()</script>
-        """;
-
-    private const string Speculation =
-        """<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/auth/*","/oauth/*","/mcp*","/__aronia/*","/search*"]}}]},"eagerness":"moderate"}]}</script>""";
-}

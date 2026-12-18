@@ -49,7 +49,7 @@
         </nav>
     }
 </div>
-@((MarkupString)FoldScript)
+@((MarkupString)InlineScripts.FoldScript)
 
 @code {
     /// <summary>The docs tree; null for a page outside the docs.</summary>
@@ -71,15 +71,4 @@
     private string? CurrentTitle => Tree is null ? null : Tree.Id == Current ? "Overview" : Tree.ReadingOrder().FirstOrDefault(node => node.Id == Current)?.Title;
 
     private string? AriaCurrent(DocsNode node) => node.Id == Current ? "page" : null;
-
-    /// <summary>Folds the navigation away on a narrow screen.</summary>
-    private const string FoldScript = """
-        <script>
-          // The navigation starts open (so it works without JavaScript); on a narrow screen it folds away until asked for.
-          (function () {
-            var nav = document.querySelector(".docs-nav");
-            if (nav && window.matchMedia("(max-width: 860px)").matches) nav.removeAttribute("open");
-          })();
-        </script>
-        """;
 }
