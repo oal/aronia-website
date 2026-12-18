@@ -145,11 +145,12 @@
 
     tabs.forEach((tab) => tab.addEventListener('click', () => {
       const frontEnd = tab.dataset.frontend;
+      // Kept even when it's already on view: the docs' front page and the guides have different defaults.
+      store(frontEnd);
       if (frontEnd === html.dataset.frontend) return;
       const members = setOf.get(tab.closest('.variant'));
       const before = tab.closest('.variant').getBoundingClientRect().top;
       showFrontEnd(frontEnd);
-      store(frontEnd);
       // The set's variant for the new front end now holds the tabs; keep them, and the focus, where the old ones were.
       const shown = members.find((member) => covers(member, frontEnd));
       if (shown) {
@@ -157,6 +158,21 @@
         shown.querySelector(`.variant-tabs [data-frontend="${frontEnd}"]`).focus({ preventScroll: true });
       }
     }));
+  }
+
+  // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows it.
+  if (navigator.clipboard) {
+    document.querySelectorAll('.quickstart .code-block').forEach((block) => {
+      const copy = document.createElement('button');
+      copy.type = 'button'; copy.className = 'code-copy'; copy.textContent = 'Copy';
+      copy.setAttribute('aria-live', 'polite');
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(block.querySelector('pre').textContent.trim()); copy.textContent = 'Copied'; }
+        catch (e) { copy.textContent = 'Not copied'; }
+        setTimeout(() => { copy.textContent = 'Copy'; }, 1600);
+      });
+      block.append(copy);
+    });
   }
 
   // A release highlight's code window (Components/Docs/CodeWindow.razor): its file names are tabs, with the arrow keys,

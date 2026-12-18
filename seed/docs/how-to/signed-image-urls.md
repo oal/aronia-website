@@ -11,7 +11,7 @@ If the transform you want is the same each time, such as a 1200 × 630 crop for 
 public sealed partial class SiteModel : IContentModel;
 ```
 
-A preset carries its own height, fit, and formats, and anyone may ask for it by name (`?preset=social`), so it needs no key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs when the transform varies with each use and can't be named ahead: a crop whose size comes from content, a focal point chosen per page, a PNG for a tool that needs one.
+A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`), so it needs no key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs when the transform varies with each use and can't be named ahead of time: a crop whose size comes from content, a focal point chosen per page, or a PNG for a tool that needs one.
 
 ## What needs a signature
 
@@ -25,13 +25,13 @@ A preset carries its own height, fit, and formats, and anyone may ask for it by 
 | | `fp` (a focal point `x,y`, both from `0` to `1`) |
 | | `fmt=png` |
 
-Unsigned transforms are never larger than the image itself; signed ones may enlarge it. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
+Unsigned transforms are never larger than the image itself; signed ones can enlarge it. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature gets `403` with the problem `refused`, reason `signatureRequired`. A parameter that doesn't parse (a `fit` of `stretch`, an unknown parameter, a parameter given twice) gets `400` `usage`, reason `badTransform`, whether signed or not.
+A transform outside the unsigned set without a valid signature returns `403` with the problem `refused`, reason `signatureRequired`. A parameter that doesn't parse (a `fit` of `stretch`, an unknown parameter, or a parameter given twice) returns `400` `usage`, reason `badTransform`, whether signed or not.
 
 ### Read the policy
 
-`GET /api/query/v1/media/policy` answers what the host allows, without a token:
+`GET /api/query/v1/media/policy` returns what the host allows, without a token:
 
 ```json
 {
@@ -56,7 +56,7 @@ A transform outside the unsigned set without a valid signature gets `403` with t
 }
 ```
 
-The top level is what an unsigned URL may ask for; `signed` is what a signed one may add.
+The top level is what an unsigned URL can request; `signed` is what a signed one can add.
 
 ## How a signature is made
 
@@ -68,9 +68,9 @@ An image's URL, as the Query API returns it in the asset's `url`, looks like thi
 
 `v` names the file's current version (the first 12 hex digits of its SHA-256). To sign a transform of it:
 
-1. **Take the parameters.** Every query parameter of the URL with the transform's added: `v` and the transform parameters. Leave out `sig` itself, and `access` and `preview` if the URL has them (they authorize a restricted asset or a preview, and are checked apart from the signature).
+1. **Take the parameters.** Every query parameter of the URL with the transform's added: `v` and the transform parameters. Omit `sig`, as well as `access` and `preview` if present (they authorize a restricted asset or preview, and are checked separately from the signature).
 2. **Sort them by name**, comparing names as ordinal strings, and write each as `name=value`, joined with `&`. Write the values as they are, not percent-encoded: a focal point is `fp=0.5,0.3`.
-3. **Prefix the asset's id**, in lowercase with hyphens, and a `?`:
+3. **Prefix the asset's ID**, in lowercase with hyphens, followed by `?`:
    ```text
    0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f?fit=cover&fmt=webp&h=500&v=4f1c2a8e0b7d&w=500
    ```
@@ -153,7 +153,7 @@ static string Sign(byte[] key, Guid assetId, IEnumerable<KeyValuePair<string, st
 
 ## Sign in JavaScript
 
-Sign on the server only: code that runs in the browser would give the key away. In a front end's server code on Node, with the key in an environment variable of your own (here `ARONIA_MEDIA_SIGNING_KEY`, the same value as the host's `Aronia:Media:SigningKey`):
+Sign on the server only: code that runs in the browser would expose the key. In a front end's server code on Node, with the key in your own environment variable (here `ARONIA_MEDIA_SIGNING_KEY`, the same value as the host's `Aronia:Media:SigningKey`):
 
 ```ts
 import { createHmac } from "node:crypto";
@@ -192,14 +192,14 @@ const src = signedImageUrl(page.fields.hero, { w: 500, h: 500, fit: "cover", fmt
 openssl rand -base64 32
 ```
 
-When it isn't set, the host makes a 32-byte key once and keeps it in the database (`system_keys`, as `media.signing`), so every replica of the host shares it without configuration. That works as long as only the host signs, through `AssetServer`. A signer outside the host, such as a JavaScript front end, can't read that key: set `Aronia:Media:SigningKey` yourself, and give the signer the same value.
+When it isn't set, the host generates a 32-byte key once and stores it in the database (`system_keys`, as `media.signing`), so every replica of the host shares it without configuration. That works as long as only the host signs, through `AssetServer`. A signer outside the host, such as a JavaScript front end, can't read that key: set `Aronia:Media:SigningKey` yourself, and give the signer the same value.
 
 When you set it, set the same value on every replica, and keep it in a secret store, not in `appsettings.json`. Each process reads the key once, when it first needs it, so a change takes effect when the replicas restart.
 
 The key also signs other URLs the host gives out: preview asset URLs and the URLs of restricted assets. Changing it, including setting it for the first time on a host that used the stored key, has these effects:
 
-- Signed transform URLs made with the old key get `403` from then on. Copies already in a browser's or CDN's cache keep being served until they expire, which for URLs with `v` can be a year. Pages that carry signed URLs must be rendered again: revalidate them or publish them again.
+- Signed transform URLs made with the old key return `403` from then on. Copies already in a browser's or CDN's cache keep being served until they expire, which for URLs with `v` can be a year. Pages containing signed URLs must be re-rendered: revalidate or republish them.
 - Preview URLs' asset links stop working: open the preview again.
-- Restricted asset URLs already handed out stop working before their expiry; readers get new ones on their next read.
+- Restricted asset URLs already handed out stop working before their expiration; readers get new ones on their next read.
 
-There is no grace period with two keys, so change it when you can render the pages that carry signed URLs again.
+There is no grace period with two keys, so change it when you can re-render the pages containing signed URLs.

@@ -54,7 +54,7 @@ OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changese
 - Licence: MPL-2.0 (template content MIT-0). Repository: github.com/oal/aronia.
 - Packages: npm `@aronia-cms/*` and `aronia-cms`, NuGet `Aronia.*` (names decided; publication status: preview).
 - Localisation (e.g. en + nb), approvals, passkeys, OIDC providers, webhooks, S3/Azure blobs, vector search.
-- Out of scope (don't claim): commerce, GraphQL mutations, embedded AI chat, search analytics, multi-tenant isolation.
+- Out of scope (don't claim): commerce, GraphQL mutations, an AI chat for visitors (the admin's assistant is real), search analytics, multi-tenant isolation.
 
 ## Brand Commitments
 

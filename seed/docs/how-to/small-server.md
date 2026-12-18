@@ -9,7 +9,7 @@ If one process serves your site, a SQLite file can replace Postgres altogether: 
 We benchmarked this site (running Aronia 0.1.0-preview.3 with around 20 pages) inside memory-limited containers. Your numbers will vary with your content, traffic, and image sizes, so treat these as a rough baseline:
 
 - **Defaults:** The host used roughly 230–260 MB.
-- **Tuned, read-only:** With every setting below applied, a read-only site ran with the host capped at 72 MB and Postgres at 48 MB (120 MB total), answering at roughly 7 ms p95.
+- **Tuned, read-only:** With every setting below applied, a read-only site ran with the host capped at 72 MB and Postgres at 48 MB (120 MB total), responding at roughly 7 ms p95.
 - **Tuned, reads + publishing:** Peaked around 94 MB for the host and 61 MB for Postgres. Budget about 160 MB.
 - **With large photo uploads:** Budget at least 256 MB, or configure swap (see [Images](#images)).
 
@@ -120,7 +120,7 @@ Two .NET publish options trim memory usage and startup time further:
 dotnet publish -c Release -r linux-x64 --self-contained false
 ```
 
-Template projects restore in locked mode when `ContinuousIntegrationBuild` is enabled. Because adding `RuntimeIdentifiers` updates the lock file, run `dotnet restore` once locally and commit the updated `packages.lock.json`.
+Template projects restore in locked mode when `ContinuousIntegrationBuild` is enabled. Because adding `RuntimeIdentifiers` updates the lockfile, run `dotnet restore` once locally and commit the updated `packages.lock.json`.
 
 :::callout{tone=warning title="Invariant globalization and localized host pages"}
 The host's built-in sign-in pages and emails support English and Norwegian. Under invariant globalization, .NET cannot construct the Norwegian culture, so leave `InvariantGlobalization` disabled if anyone uses the host in Norwegian. Razor pages also render in the host's culture under invariant globalization, since no locale's culture can be found.
@@ -212,7 +212,7 @@ volumes:
   blobs:
 ```
 
-Memory limits of 64 MB for Postgres and 128 MB for the host leave safe room for publishing and moderate image uploads. Tighten them only after observing your own peak usage. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks—see [Deploy Aronia to production](aronia:$deploy) and [this site's Compose file](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
+Memory limits of 64 MB for Postgres and 128 MB for the host leave safe room for publishing and moderate image uploads. Tighten them only after observing your own peak usage. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [this site's Compose file](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
 
 In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [this site's Dockerfile](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with one addition):
 

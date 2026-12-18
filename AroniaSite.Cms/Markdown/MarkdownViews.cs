@@ -157,7 +157,8 @@ public static partial class MarkdownViews
                             Guid.TryParse((string?)link["id"], out var id) ? summaries.GetValueOrDefault(id) : null));
                     return Join($"## {Field(group, "title")}", Field(group, "text"), string.Join('\n', list)).TrimEnd();
                 });
-                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
+                var quickstart = RichText(doc, "quickstart", links);
+                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
             case "changelogPage":
                 var releases = (await DocsReading.ReleasesAsync(site, cancellationToken))
                     .Where(release => release.Url is not null)

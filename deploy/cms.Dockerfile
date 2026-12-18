@@ -16,9 +16,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 # Npgsql loads GSSAPI at startup and logs an error without it.
 RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
-# Uploads live in a volume mounted here; the image runs as the non-root "app" user.
-RUN mkdir -p /data/blobs && chown app:app /data/blobs
+# Uploads and highlighted code blocks live in volumes mounted here; the image runs as the non-root "app" user.
+RUN mkdir -p /data/blobs /data/highlight && chown app:app /data/blobs /data/highlight
 ENV Blobs__Root=/data/blobs \
+    Highlighting__Directory=/data/highlight \
     ASPNETCORE_HTTP_PORTS=8080
 COPY --from=build /app .
 USER app

@@ -17,7 +17,7 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. A type without one is named by its first text field that has a value and that every reader can see, and an asset without a title by its file's name.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. A type without one is named by its first text field that has a value and that every reader can see, and an asset without a title by its filename.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
@@ -31,7 +31,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 Content types are plain C# records, so three ordinary C# tools let several types share fields or be treated alike. The manifest still lists every content type with all of its fields, wherever they were declared.
 
-- **An abstract base record** shares fields. A content type takes every field property of its base records, at any depth, with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, …): the base's fields first, then its own. The base carries no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type. Declare each field once in the chain: don't declare a base's field again in a derived record.
+- **An abstract base record** shares fields. A content type takes every field property of its base records, at any depth, with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, …): the base's fields first, then its own. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type. Declare each field once in the chain: don't declare a base's field again in a derived record.
 
   ```csharp
   public abstract record Content : IEntry
@@ -62,7 +62,7 @@ Content types are plain C# records, so three ordinary C# tools let several types
 
 ## Pages
 
-A **page** is an entry with a URL route. Page types implement `IPage<T>` and carry the `[Page]` attribute:
+A **page** is an entry with a URL route. Page types implement `IPage<T>` and use the `[Page]` attribute:
 
 - Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree.
 - With a route pattern, a page belongs to a **collection**, such as blog posts mounted under a blog landing page by year. See [Pages and routes](aronia:$routes).
@@ -98,7 +98,7 @@ public sealed partial record Hero : ISection
 
 Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
-Each component instance carries a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, preventing conflicting overwrites when two people reorder and edit a list concurrently.
+Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, preventing conflicting overwrites when two people reorder and edit a list concurrently.
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
@@ -106,7 +106,7 @@ Rich text fields can embed components as well: `RichText<T>` permits components 
 Mark a component type with `[Component("banner", Standalone = true)]` to let it also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
 :::
 
-A shared component is placed through a `Component<T>` or `Components<T>` field, never a `Ref<T>`: references point to entries of entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared one (`IsShared`, `SharedEntryId`), and reading it gives the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` never returns it. Content that should have its own URL or be a reference target of its own (an author, a downloadable report) belongs in an entry or page type, referenced with `Ref<T>`.
+A shared component is placed through a `Component<T>` or `Components<T>` field, never a `Ref<T>`: references point to entries of entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared one (`IsShared`, `SharedEntryId`), and reading it gives the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` never returns it. Content that should have its own URL or be referenced directly (an author, a downloadable report) belongs in an entry or page type, referenced with `Ref<T>`.
 
 A components list holds components only. To place an entry among a page's sections, such as a featured article, give the list a component that references it: a teaser with a `Ref<Article>` and the fields that frame it (a heading, a layout).
 
@@ -121,7 +121,7 @@ public sealed partial record ArticleTeaser : ISection
 
 ## References
 
-`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` may be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, ensuring navigation menus and CTAs survive page moves and slug changes.
+`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, ensuring navigation menus and CTAs survive page moves and slug changes.
 
 **Required references stay valid in published content.** A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
@@ -129,7 +129,7 @@ Every reference across every published version and draft is tracked in a **refer
 
 ## Assets
 
-An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `File`) or of your own: a type marked `[Asset("key")]` that implements `IImage`, `IVideo`, `IAudio`, or `IFile` and has one `[Invariant] AssetBlob? Blob`. Its binary file is stored as an immutable **blob** keyed by SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
+An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `File`) or a custom type: a type marked `[Asset("key")]` that implements `IImage`, `IVideo`, `IAudio`, or `IFile` and has one `[Invariant] AssetBlob? Blob`. Its binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
 ## Validation rules come from code
 
@@ -137,7 +137,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 | In C# | Behavior |
 |---|---|
-| `required` | Required to publish; drafts may remain incomplete. |
+| `required` | Required to publish; drafts can remain incomplete. |
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
@@ -153,4 +153,4 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 [Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. A plan with a destructive step (pruning a removed field or type with stored data) is held as a whole, its additions and renames too: the host starts in `schemaPending`—reads keep working against the previous schema while writes pause—until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production). A plan with a step Aronia can't apply stops the host from starting.
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. A plan with a destructive step (pruning a removed field or type with stored data) is held as a whole, including its additions and renames. The host starts in `schemaPending` (reads keep working against the previous schema while writes pause) until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production). A plan with a step Aronia can't apply stops the host from starting.

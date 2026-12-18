@@ -4,7 +4,7 @@ Every page's URL is determined by its content type's **route pattern**, defined 
 
 Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>().Parent().Slug()` and lives in the site's **page tree**, where editors arrange pages under one another and each URL is its parent's path plus its own slug.
 
-Any other pattern defines a **collection**. Collection pages are not placed in the page tree—they compute their URLs from a pattern combining:
+Any other pattern defines a **collection**. Collection pages aren't placed in the page tree; they compute their URLs from a pattern combining:
 
 - `.MountedAt<TSettings>(s => s.Blog)` — Mount under a tree page referenced by a `[Singleton]` settings type.
 - `.Literal("products")` — Insert a fixed lowercase URL segment.
@@ -25,7 +25,7 @@ That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or
 
 Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links stay intact. Dry-running a move previews every URL that will change before anything goes live.
 
-For hand-crafted redirects (such as legacy URLs from a site migration), every model with pages automatically includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). Redirects are returned by `GET /api/query/v1/sites/{site}/resolve` as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) rather than followed over HTTP.
+For manual redirects (such as legacy URLs from a site migration), every model with pages automatically includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). Redirects are returned by `GET /api/query/v1/sites/{site}/resolve` as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) rather than followed over HTTP.
 
 ## Reserved URL prefixes
 
@@ -39,7 +39,7 @@ How locales appear in URLs is controlled by `UrlStrategy` on the site attribute:
 |---|---|
 | `SingleLocale` | Single locale with no prefix: `/news/hello`. |
 | `LocalePrefix` | Every path starts with its locale code: `/en/news/hello` and `/nb/nyheter/hei`. |
-| `LocalePrefixExceptDefault` | All locales except the default (first listed) carry a prefix: `/news/hello` and `/nb/nyheter/hei`. |
+| `LocalePrefixExceptDefault` | All locales except the default (first listed) include a prefix: `/news/hello` and `/nb/nyheter/hei`. |
 | `HostPerLocale` | Each locale is served from its own configured host origin with no path prefix. |
 | `Default` | Uses `SingleLocale` for single-locale sites and `LocalePrefix` for multi-locale sites. |
 

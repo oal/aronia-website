@@ -30,6 +30,23 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
 
+## Pictures
+
+- **A ```` ```mermaid ```` fence** for how things relate or follow each other: states, the order of messages, what runs where.
+  Few nodes and short labels, top-down, at most five participants in a sequence. Look at it 390 px wide: it should fit without
+  scrolling sideways.
+- **An `:::adminShot`** for what the admin looks like and where to click. The pictures are demonstration content: where a reader
+  could take it for their own project, say so.
+- Give every diagram an `accTitle:` and an `accDescr:` that says what it shows. No theme, colors or other styling in the
+  source: the site adds them.
+- The text must stand without the picture: everything a reader needs is in the prose too. Check each arrow in Aronia's source.
+
+## The quickstart
+
+`quickstart.md` is not a page: it is the first topic on /docs, above the tutorial, and the one exception to the four kinds. It gets a
+reader to a running blog in about a minute and teaches nothing. Keep it to one set of commands per front end and how to open and
+edit the result; explanations belong in the tutorial. Run the commands when you change them. Its screenshots are in `seed/files/`.
+
 ## Add a page
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.

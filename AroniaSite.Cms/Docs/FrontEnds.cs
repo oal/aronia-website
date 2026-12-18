@@ -12,6 +12,9 @@ public static class FrontEnds
     /// <summary>The key of the front end a reader who hasn't picked one sees: the template's default.</summary>
     public const string Default = "tanstack";
 
+    /// <summary>The one they see on the docs' front page instead: the quickstart's shortest way, which needs only the .NET SDK.</summary>
+    public const string Quickstart = "razor";
+
     /// <summary>Every front end a reader can pick, by key, in order.</summary>
     public static IReadOnlyList<(string Key, string Name)> All { get; } = [("tanstack", "TanStack Start"), ("astro", "Astro"), ("razor", "Razor")];
 

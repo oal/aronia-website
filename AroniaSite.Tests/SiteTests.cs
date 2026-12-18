@@ -28,22 +28,29 @@ public sealed class SiteTests
             Heading = "Home",
             Sections =
             [
-                new(new Hero { Headline = "Agents draft.", HeadlineAccent = "People publish." }, "hero"),
-                new(new RoleSwitcher
+                new(new AdminTour
                 {
-                    Heading = "Aronia for your role",
-                    Roles = [new RoleCopy { Role = Role.Editor, Label = "an editor", Lead = "Edit without worrying.", Text = "…" }],
-                }, "roles"),
+                    Headline = "A CMS for people and agents",
+                    Jobs = [new TourJob { Scene = AdminScene.Review, Name = "Review a change", Text = "See every field before and after." }],
+                }, "tour"),
+                new(new RecordDemo { Heading = "Write a C# record", Anchor = "model" }, "record"),
+                new(new Operations
+                {
+                    Heading = "Open to agents too",
+                    Items = [new OperationRow { Action = "Edit a field", Tool = "update_entry", Command = "aronia set" }],
+                }, "operations"),
+                new(new ProjectBuilder { Heading = "Start a project", Anchor = "start", TemplateVersion = "0.1.0-preview.9" }, "start"),
             ],
         }, slug: "home", site: "main");
         await host.PublishAsync(home.Entry.Id);
 
         var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/", UriKind.Relative), Ct))!;
         var sections = resolved["entry"]!["fields"]!["sections"]!.AsArray();
-        Assert.Equal(["hero", "roleSwitcher"], sections.Select(s => (string?)s!["type"]));
-        Assert.Equal("People publish.", (string?)sections[0]!["fields"]!["headlineAccent"]);
-        Assert.Equal("editor", (string?)sections[1]!["fields"]!["roles"]![0]!["fields"]!["role"]);
-        Assert.Equal("I am", (string?)sections[1]!["fields"]!["lead"]);
+        Assert.Equal(["adminTour", "recordDemo", "operations", "projectBuilder"], sections.Select(s => (string?)s!["type"]));
+        Assert.Equal("review", (string?)sections[0]!["fields"]!["jobs"]![0]!["fields"]!["scene"]);
+        Assert.Equal("model", (string?)sections[1]!["fields"]!["anchor"]);
+        Assert.Equal("update_entry", (string?)sections[2]!["fields"]!["items"]![0]!["fields"]!["tool"]);
+        Assert.Equal("0.1.0-preview.9", (string?)sections[3]!["fields"]!["templateVersion"]);
     }
 
     [Fact]
@@ -116,6 +123,42 @@ public sealed class SiteTests
         Assert.Equal(["headless", "razor"], variants.Select(v => (string?)v["for"]));
         // The directive's body is the variant's text, its fenced code included.
         Assert.Equal(["paragraph", "codeBlock"], variants[0]["text"]!["content"]!.AsArray().Select(n => (string?)n!["type"]));
+    }
+
+    [Fact]
+    public async Task Diagrams_are_mermaid_code_blocks_and_stay_fences_in_Markdown()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        const string fence = """
+            ```mermaid
+            flowchart TD
+                accTitle: Who reaches the host
+                editor([Editor]) -->|"drafts & edits"| host[Aronia<br/>host]
+
+                host --> db[(Postgres)]
+            ```
+            """;
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "diagram", ["heading"] = "Diagram", ["body"] = new JsonObject { ["$markdown"] = fence } },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/docs/diagram", UriKind.Relative), Ct))!;
+        var body = resolved["entry"]!["fields"]!["body"]!.AsObject();
+        // The language that CodeBlockView draws as a diagram.
+        Assert.Equal("mermaid", (string?)body["content"]![0]!["attrs"]!["language"]);
+        // What the Markdown views write it with: the source comes back as it was.
+        Assert.Equal(fence.ReplaceLineEndings("\n"), MarkdownWriter.Write(body).Trim());
     }
 
     [Fact]

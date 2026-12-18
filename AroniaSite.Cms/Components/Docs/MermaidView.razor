@@ -1,0 +1,14 @@
+@* A diagram in a guide, from a ```mermaid fence: its source as text, which scripts/diagrams.js replaces with the drawing.
+   Without JavaScript, or when it can't be drawn, the source stays. The script loads Mermaid itself (scripts/mermaid/) from
+   the address here, so only pages with a diagram download it. *@
+@inject HighlightedCode Highlighter
+
+<figure class="diagram" data-diagram data-mermaid="@Assets["scripts/mermaid/mermaid.tiny.js"]">
+    @((MarkupString)Highlighter.ToHtml(Source, null))
+</figure>
+
+@code {
+    /// <summary>The diagram's Mermaid source, as plain text.</summary>
+    [Parameter, EditorRequired]
+    public string Source { get; set; } = "";
+}

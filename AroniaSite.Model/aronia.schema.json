@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:1262d4f6c82e67aa375a8e389cc1e171724edc74cee85c09ab0a29c5b66241b2",
+  "hash": "sha256:3a1b7bdfb0ad1044e0706a5f18f31684b5a1736f9ade8e9901cc94582b705f20",
   "sites": [
     {
       "id": "main",
@@ -74,6 +74,104 @@
           },
           "label": "Text",
           "description": "Under the picture: a numbered list, item n for pin n."
+        }
+      ]
+    },
+    {
+      "key": "adminTour",
+      "name": "AdminTour",
+      "kind": "component",
+      "localized": false,
+      "titleField": "headline",
+      "route": null,
+      "standalone": false,
+      "label": "Admin tour",
+      "description": "The live admin demo, with a list of jobs that each open a part of it.",
+      "fields": [
+        {
+          "key": "headline",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Headline"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "primaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Main button"
+        },
+        {
+          "key": "secondaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Second button"
+        },
+        {
+          "key": "jobs",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 8
+          },
+          "builtIn": false,
+          "object": "TourJob",
+          "label": "Jobs",
+          "description": "In order. The first is open when the page loads."
+        },
+        {
+          "key": "note",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Note under the demo"
         }
       ]
     },
@@ -328,6 +426,43 @@
           "label": "Introduction",
           "description": "Under the heading, and for search engines and link previews.",
           "multiLine": true
+        },
+        {
+          "key": "quickstart",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["adminShot", "callout", "variant"],
+          "searchable": "C",
+          "label": "Quickstart",
+          "description": "The shortest way to a running site. When filled in, it is the first topic, open when the page is."
+        },
+        {
+          "key": "quickstartShots",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 2
+          },
+          "builtIn": false,
+          "object": "SiteShot",
+          "label": "Quickstart screenshots",
+          "description": "What the reader gets, under the quickstart, side by side."
         },
         {
           "key": "groups",
@@ -692,6 +827,51 @@
       ]
     },
     {
+      "key": "image",
+      "name": "Image",
+      "kind": "asset",
+      "localized": true,
+      "titleField": "alt",
+      "route": null,
+      "assetKind": "image",
+      "fields": [
+        {
+          "key": "blob",
+          "kind": "blob",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        },
+        {
+          "key": "alt",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Alt text"
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        }
+      ]
+    },
+    {
       "key": "menu",
       "name": "Menu",
       "kind": "entry",
@@ -770,6 +950,84 @@
           "constraints": {},
           "builtIn": false,
           "components": ["menuItem"]
+        }
+      ]
+    },
+    {
+      "key": "operations",
+      "name": "Operations",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Operations table",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"agents\" for #agents."
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "link"]
+          },
+          "label": "Text"
+        },
+        {
+          "key": "items",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 10
+          },
+          "builtIn": false,
+          "object": "OperationRow",
+          "label": "Operations"
         }
       ]
     },
@@ -857,10 +1115,191 @@
           "default": [],
           "constraints": {},
           "builtIn": false,
-          "components": ["featureGroups", "figures", "getStarted", "hero", "roleSwitcher", "steps"],
+          "components": ["adminTour", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
           "interface": "ISection",
           "label": "Sections",
           "description": "The page's sections, in order."
+        }
+      ]
+    },
+    {
+      "key": "projectBuilder",
+      "name": "ProjectBuilder",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Project builder",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"start\" for #start."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "templateVersion",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Template version",
+          "description": "The version of Aronia.Templates to install, such as \"0.1.0-preview.9\"."
+        },
+        {
+          "key": "status",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Status",
+          "description": "A line at the end, such as the release's status and licence."
+        },
+        {
+          "key": "primaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Main button"
+        },
+        {
+          "key": "secondaryAction",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Second button"
+        }
+      ]
+    },
+    {
+      "key": "recordDemo",
+      "name": "RecordDemo",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Content type demo",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"model\" for #model."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 400
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "action",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Link"
         }
       ]
     },
@@ -1727,6 +2166,56 @@
       ]
     },
     {
+      "name": "OperationRow",
+      "fields": [
+        {
+          "key": "action",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "In the admin",
+          "description": "What a person does, such as \"Edit a field\"."
+        },
+        {
+          "key": "tool",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "MCP tool",
+          "description": "Such as \"update_entry\"."
+        },
+        {
+          "key": "command",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "CLI command",
+          "description": "Such as \"aronia set\"."
+        }
+      ]
+    },
+    {
       "name": "RoleCopy",
       "fields": [
         {
@@ -1790,6 +2279,54 @@
       ]
     },
     {
+      "name": "SiteShot",
+      "fields": [
+        {
+          "key": "picture",
+          "kind": "asset",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture",
+          "description": "16:10, such as a 1200 x 750 window at 1.5 times the size."
+        },
+        {
+          "key": "address",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Address",
+          "description": "In the window's address bar, such as localhost:5180/admin."
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Caption"
+        }
+      ]
+    },
+    {
       "name": "Step",
       "fields": [
         {
@@ -1822,9 +2359,86 @@
           "multiLine": true
         }
       ]
+    },
+    {
+      "name": "TourJob",
+      "fields": [
+        {
+          "key": "scene",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "AdminScene",
+          "label": "Part of the admin"
+        },
+        {
+          "key": "name",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Name",
+          "description": "What someone does there, such as \"Review a change\"."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "target",
+          "kind": "link",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Link to",
+          "description": "Where to read more."
+        }
+      ]
     }
   ],
   "enums": [
+    {
+      "name": "AdminScene",
+      "values": ["home", "editor", "review", "changesets", "tree", "media", "people", "webhooks", "jobs", "handlers"],
+      "labels": {
+        "home": "Home",
+        "editor": "Entry editor",
+        "review": "Changeset in review",
+        "changesets": "Changesets",
+        "tree": "Page tree",
+        "media": "Assets",
+        "people": "People",
+        "webhooks": "Webhooks",
+        "jobs": "Jobs",
+        "handlers": "Event handlers"
+      }
+    },
     {
       "name": "CalloutTone",
       "values": ["note", "tip", "warning"],
@@ -1861,11 +2475,19 @@
       }
     }
   ],
+  "presets": [
+    {
+      "name": "shot",
+      "width": 1200,
+      "fit": "inside",
+      "formats": ["webp", "jpeg"]
+    }
+  ],
   "interfaces": [
     {
       "name": "ISection",
       "kind": "component",
-      "types": ["featureGroups", "figures", "getStarted", "hero", "roleSwitcher", "steps"],
+      "types": ["adminTour", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
       "fields": []
     }
   ]

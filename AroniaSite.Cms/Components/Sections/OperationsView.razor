@@ -1,0 +1,21 @@
+@* The same operations from the admin, an agent and the terminal. *@
+@inherits SectionView<Operations>
+
+<section class="ops" id="@Value.Anchor" aria-labelledby="@HeadingId">
+    <div class="ops-copy">
+        <h2 id="@HeadingId" @attributes="Edit(o => o.Heading)">@Value.Heading</h2>
+        <div @attributes="Edit(o => o.Text)"><RichTextView Value="Value.Text" /></div>
+    </div>
+    <div class="ops-table" tabindex="0" role="region" aria-label="Operations and their names">
+        <table>
+            <thead><tr><th scope="col">In the admin</th><th scope="col">From an agent (MCP)</th><th scope="col">In the terminal</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Value.Items.Count; i++)
+                {
+                    var row = Value.Items[i];
+                    <tr @attributes='EditItem("items", i)'><th scope="row">@row.Action</th><td><code>@row.Tool</code></td><td><code>@row.Command</code></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -4,7 +4,7 @@ Aronia is a library you host inside your own ASP.NET Core app, with Postgres as 
 
 Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered directly by the host, with no Node.js required), or `none`. Every project gets `.mcp.json`, which connects coding agents to the host's MCP server; add `--skill` to also add the agent skill (`.claude/skills/aronia`). This tutorial includes it.
 
-The project starts with one page type and two pages. `--starter blog` gives you a finished blog to take apart instead, and `--storage sqlite` keeps the content in [a SQLite file](aronia:$sqlite) instead of Postgres. The tutorial uses neither:
+The project starts with one page type and two pages. Pass `--starter blog` for a full starter blog to explore instead, or `--storage sqlite` to store content in [a SQLite file](aronia:$sqlite) instead of Postgres. This tutorial uses neither:
 
 :::variant{for=tanstack}
 ```sh
@@ -131,6 +131,6 @@ The template does not initialize a Git repository, so run `git init` first. Comm
 
 - **The CLI reports that it signed in again.** A stored token from an earlier project on the same port was detected. On a local development host, the CLI replaces it automatically, so no action is needed.
 - **A port is already in use.** Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
-- **Running two projects at once.** Each project's `dotnet aronia dev` names its Postgres container after the project's folder. Give the second project another `--pg-port`, and create it with other ports (`--cms-port`, and `--web-port` for a headless front end): the CMS port is not only in `aronia.json` but also in `.mcp.json`, the host's launch profile, its `appsettings.Development.json`, and the front end's default `ARONIA_URL`, and the template sets them all. In development the host puts its port in the name of its sign-in cookie, so signing in to one project doesn't sign you out of the other.
+- **Running two projects at once.** `dotnet aronia dev` names each project's Postgres container after its folder. For a second project, pass a different `--pg-port` and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end). The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
 Next, you will [add a custom content type](aronia:$model-a-content-type) to the model.

@@ -1,4 +1,4 @@
-A headless front end runs apart from the CMS host and reads published content over the [Query API](aronia:$query-api). Aronia has adapters for two server-rendering frameworks, Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`), and framework-agnostic packages for any other. Each adapter gives the front end:
+A headless front end runs separately from the CMS host and reads published content over the [Query API](aronia:$query-api). Aronia has adapters for two server-rendering frameworks, Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`), and framework-agnostic packages for any other. Each adapter gives the front end:
 
 - one catch-all route that resolves the request's path through the Query API, and a registry with one template per page type;
 - a request-scoped client whose reads set the page's `Cache-Tag` and `Cache-Control` headers;
@@ -9,14 +9,16 @@ This page shows how the pieces fit. The options of each function and component a
 
 ## Scaffold a project
 
-The project template ships both, beside the host, the model, and the tests:
+The project template ships both, alongside the host, the model, and the tests:
 
 ```sh
 dotnet new aronia -n Example --frontend tanstack   # the default
 dotnet new aronia -n Example --frontend astro
 ```
 
-The front end is in `web/`. `dotnet aronia dev` (or `aspire run`) starts it with Postgres, the host, and the seed, on `aronia.json`'s `dev.webPort` (`--web-port`, default 5181); the host is on `--cms-port` (default 5180). The front end reads from the host at `ARONIA_URL`, with a read token in `ARONIA_READ_TOKEN` when it has one, and `npm run codegen` regenerates `src/aronia.gen.ts` after a model change.
+Add `--starter blog` to either for a finished blog, with cursor paging, search, a feed, and a component inside rich text to copy from.
+
+The front end is in `web/`. `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed, on `aronia.json`'s `dev.webPort` (`--web-port`, default 5181); the host is on `--cms-port` (default 5180). The front end reads from the host at `ARONIA_URL`, with a read token in `ARONIA_READ_TOKEN` when it has one, and `npm run codegen` regenerates `src/aronia.gen.ts` after a model change.
 
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 
@@ -46,7 +48,7 @@ import { cms } from "./cms";
 export const onRequest = aroniaMiddleware(cms);
 ```
 
-The middleware answers the preview routes and the revalidation endpoint, and attaches a request-scoped client to `Astro.locals.aronia`. Reads made through that client automatically populate `Cache-Tag` and `Cache-Control` response headers. By default a page is read whole before it is sent, so reads made by components rendered after the page's frontmatter tag it too; `stream: true` streams it instead. Declare the locals in `src/env.d.ts` with `AroniaLocals<Schema>`, as the [reference](aronia:$js-client) shows.
+The middleware handles the preview routes and the revalidation endpoint, and attaches a request-scoped client to `Astro.locals.aronia`. Reads made through that client automatically populate `Cache-Tag` and `Cache-Control` response headers. By default, a page is buffered in full before it is sent, so reads made by components rendered after the page's frontmatter tag it too; `stream: true` streams it instead. Declare the locals in `src/env.d.ts` with `AroniaLocals<Schema>`, as the [reference](aronia:$js-client) shows.
 
 ### The catch-all page and templates
 
@@ -87,7 +89,7 @@ export const templates = defineTemplates<Schema>()({
 });
 ```
 
-A page type without a template is a type error, so adding a page type to the C# model and running codegen lists the work left; a `fallback` template covers the rest. A template's optional `head` gives the page's title and description, and `jsonLd` what the page is about, for its structured data. The template gets the typed `entry`:
+A page type without a template is a type error, so adding a page type to the C# model and running codegen lists the work left; a `fallback` template covers the rest. A template's optional `head` sets the page's title and description, and `jsonLd` provides structured data describing what the page is about. The template gets the typed `entry`:
 
 ```astro
 ---
@@ -112,7 +114,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
-`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with an Astro component of yours from `components`, which gets `fields`, `componentKey`, `edit` and `node` (see [Component views](#component-views)). `components` is a plain record, and a component type without an entry in it is left out of the page, with a warning in the log. To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
+`RichText` renders a rich-text field with the same markup as everywhere else, and each embedded component with your Astro component from `components`, which gets `fields`, `componentKey`, `edit`, and `node` (see [Component views](#component-views)). `components` is a plain record, and a component type without an entry in it is omitted from the page, with a warning logged. To make the compiler require one per component type the field allows, type the record with `RichTextComponents<C>`:
 
 ```astro
 ---
@@ -144,11 +146,11 @@ import { cms } from "./cms";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
-The loader reads as a visitor who isn't signed in. The preview routes and the revalidation endpoint answer requests, so pages built ahead of time have neither: rebuild on publish instead, for example from an `events` [webhook](aronia:$webhooks).
+The loader reads as an anonymous visitor. Because preview routes and the revalidation endpoint handle live requests, pages built ahead of time have neither; rebuild on publish instead, for example from an `events` [webhook](aronia:$webhooks).
 
 ## TanStack Start
 
-`@aronia-cms/react` provides React components and hooks (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, and `usePreview`). `@aronia-cms/tanstack-start` re-exports those (all but `PreviewBridge`, which its `AroniaPreview` mounts for you) alongside `AroniaPreview` and `seoHead`, and its `/server` entry adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
+`@aronia-cms/react` provides React components and hooks (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, and `usePreview`). `@aronia-cms/tanstack-start` re-exports those (all but `PreviewBridge`, which `AroniaPreview` mounts automatically) alongside `AroniaPreview` and `seoHead`, and its `/server` entry adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
 ### The handler
 
@@ -265,9 +267,9 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 
 In Astro, import them from `@aronia-cms/astro/ComponentList.astro` and `@aronia-cms/astro/ComponentItem.astro`, with the same props. A view is an `.astro` file that declares `type Props = ComponentViewProps<Hero>`, with the type from `@aronia-cms/astro`.
 
-A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in a field of its own, in rich text, and as a shared component. For a component that holds components of its own, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
 
-A missing view is a type error. Content can still be newer than the deployed site, so at run time a component without a view is left out of the page and a warning is logged; the page doesn't fail. To leave a type out on purpose, give it `null`.
+A missing view is a type error. Content can still be newer than the deployed site, so at runtime a component without a view is omitted from the page and a warning is logged; the page doesn't fail. To omit a type intentionally, pass `null`.
 
 `edit` is a function, and Astro can't pass functions to a component that hydrates in the browser (`client:load`). Pass that component the result instead, such as `edit("image")`.
 
@@ -283,7 +285,7 @@ dotnet aronia webhooks create revalidate --kind revalidate --url https://www.exa
 
 and pass the printed signing secret (`whsec_…`) to the front end as `ARONIA_REVALIDATE_SECRET`. [Deploy](aronia:$deploy) lists the rest: the preview URLs, rate limits, and GraphQL registration.
 
-Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option), preview responses with `private, no-store`, and a signed-in visitor's with `private, max-age=0`.
+Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option), preview responses with `private, no-store`, and responses for signed-in visitors with `private, max-age=0`.
 
 ## Other frameworks
 
@@ -291,11 +293,11 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 
 - `@aronia-cms/client` reads the Query API with typed queries, resolves paths (`cms.resolve`), and has the SEO helpers (`canonicalUrl`, `alternateLinks`, `jsonLd`, and `sitemap` and `robots` for the routes you serve them from), the image helpers, the revalidation handler (`createRevalidateHandler`), and the page cache (`createTagCache`).
 - `@aronia-cms/richtext` renders rich text to HTML (`toHtml`) and converts it to and from Markdown.
-- `@aronia-cms/preview` answers the preview routes (`handlePreviewRequest`), reads a request's preview session, and has the stega helpers, the editable attributes, and the bridge and overlay for the browser.
+- `@aronia-cms/preview` handles the preview routes (`handlePreviewRequest`), reads a request's preview session, and has the stega helpers, the editable attributes, and the bridge and overlay for the browser.
 - `@aronia-cms/react` provides the React components for any React framework.
 
 Wire them as the adapters do: run `handlePreviewRequest` and the revalidation handler first, read through a client bound to the request's preview token and a tag collector, and copy the tags to the response's `Cache-Tag` header. The [JavaScript packages reference](aronia:$js-client) lists every export.
 
 ## The host on its own
 
-With the pages rendered elsewhere, the host serves only the APIs, the admin, and sign-in. That makes it possible to compile it to a native binary, which a host with a Razor site can't be: see [Publish a native AOT host](aronia:$native-aot).
+With the pages rendered elsewhere, the host serves only the APIs, the admin, and sign-in. That lets you compile it to a native binary, which isn't possible for a host with a Razor site: see [Publish a native AOT host](aronia:$native-aot).

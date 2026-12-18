@@ -1,0 +1,155 @@
+/* The front page's sections: the admin tour, the content type demo, the operations table and the project builder. */
+.tour, .record, .ops, .builder { max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+.record, .ops, .builder { padding-top: clamp(96px, 12vw, 168px); }
+.record h2, .ops h2, .builder h2 { font: 750 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-spacing: -0.035em; margin: 0; text-wrap: balance; }
+
+/* ---------- The admin tour: the headline, then the admin, both in the first screen ---------- */
+.tour { padding-top: clamp(16px, 3svh, 36px); }
+.tour-head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 80px); align-items: end; }
+.tour h1, .tour h2 { margin: 0; max-width: none; font: 750 clamp(36px, 3.7vw, 54px)/1 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+.tour-intro p { margin: 0 0 18px; max-width: 32em; color: var(--ink-2); text-wrap: pretty; }
+.tour-body { display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr); gap: clamp(20px, 2.6vw, 40px); align-items: start; margin-top: clamp(28px, 4svh, 44px); }
+.tour-jobs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.tour-jobs li { border-bottom: 1px solid var(--line); }
+.tour-jobs button { display: block; width: 100%; padding: 13px 0; border: 0; background: none; color: var(--ink-2); font: 600 18px/1.3 var(--text); letter-spacing: -0.01em; text-align: left; cursor: pointer; transition: color .2s var(--ease); }
+.tour-jobs button:hover { color: var(--ink); }
+.tour-jobs button[aria-expanded="true"] { color: var(--ink); }
+.tour-more p { overflow: hidden; margin: 0; padding-bottom: 16px; color: var(--ink-2); font-size: 15.5px; line-height: 1.5; }
+.tour-more a { color: var(--ink); white-space: nowrap; }
+.js .tour-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--ease), visibility .4s; }
+.js .tour-more p { padding-bottom: 0; }
+.js .tour-more p::after { content: ""; display: block; height: 16px; }
+.js .tour-jobs button[aria-expanded="true"] + .tour-more { grid-template-rows: 1fr; visibility: visible; }
+.tour-stage { min-width: 0; }
+.tour-frame { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 12px; background: #f4f3f7; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .9); }
+.tour-frame img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; transition: opacity .25s, visibility .25s; }
+.tour-frame.live img { opacity: 0; visibility: hidden; }
+.tour-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #f4f3f7; transform: scale(var(--s, 1)); transform-origin: 0 0; }
+.tour-frame:not(.live) iframe { visibility: hidden; }
+.tour-caption { display: none; margin: 14px 0 0; color: var(--ink-2); font-size: 16px; }
+.tour-caption a { color: var(--ink); white-space: nowrap; }
+.tour-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 12px 2px 0; color: var(--ink-3); font-size: 14.5px; }
+.tour-note a { color: var(--ink-2); }
+
+/* ---------- The content type demo ---------- */
+.record { --k: #ff8fc8; --ty: #b9a5ff; --s: #9fe0b5; --n: #ffc98a; }
+.record-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 80px); align-items: end; margin-bottom: 36px; }
+.record-head p { margin: 0 0 12px; max-width: 36em; color: var(--ink-2); text-wrap: pretty; }
+.record-head p:last-child { margin: 0; }
+.record-head a { color: var(--ink); }
+.record-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 12px; }
+.record-source, .record-out { min-width: 0; overflow: hidden; border-radius: 12px; background: #120f29; box-shadow: inset 0 0 0 1px var(--line); }
+.record-source { display: flex; flex-direction: column; }
+.record-file { display: flex; justify-content: space-between; margin: 0; padding: 10px 18px; background: #1a1638; color: var(--ink-2); font-size: 13.5px; }
+.record-hint { color: var(--ink-3); }
+:root:not(.js) .record-hint { display: none; }
+.record-code { overflow-x: auto; padding: 16px 8px; }
+.record-code pre { margin: 0; padding: 0 12px; }
+.record-code pre, .record-code button { color: #eceefa; font: 14px/1.75 var(--mono); }
+.record-code button { display: block; width: 100%; min-width: max-content; margin: 4px 0; padding: 7px 12px; border: 0; border-radius: 8px; background: none; text-align: left; white-space: pre; cursor: pointer; transition: background .2s var(--ease); }
+.record-code button:hover { background: rgb(195 201 242 / .07); }
+.record-code button[aria-pressed="true"] { background: rgb(195 201 242 / .16); }
+.record-code button:focus-visible { outline-offset: -2px; border-radius: 8px; }
+.record .k { color: var(--k); } .record .ty { color: var(--ty); } .record .s { color: var(--s); } .record .n { color: var(--n); }
+.record-why { margin: 0; min-height: 6.7em; padding: 16px 20px; border-top: 1px solid #2a2650; color: var(--ink); font-size: 15.5px; line-height: 1.5; }
+.record-save { flex: 1; padding: 16px 20px 20px; border-top: 1px solid #2a2650; color: var(--ink-2); font-size: 15.5px; line-height: 1.5; }
+.record-save p { margin: 0; }
+.record-save b { color: var(--ink); font-weight: 650; }
+.record-outs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.record-form, .record-wide { grid-column: 1 / -1; }
+.record-out pre { margin: 0; padding: 14px 8px; overflow-x: auto; color: #eceefa; font: 13px/1.75 var(--mono); }
+.record-out pre:focus-visible { outline-offset: -2px; }
+.record-out pre > span { display: block; width: max-content; min-width: 100%; padding: 0 10px; border-radius: 5px; }
+.record-out pre [data-for] { border-radius: 5px; transition: background .25s var(--ease); }
+.record-out pre .on { background: rgb(195 201 242 / .2); }
+.record-form { background: var(--paper); color: var(--paper-ink); }
+.record-form .record-file { background: #e9e8f3; color: #55527a; }
+.record-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 10px; font-size: 14px; }
+.record-fields > div { padding: 8px 10px 10px; border-radius: 8px; transition: background .25s var(--ease); }
+.record-fields > .on { background: #e0def4; }
+.record-fields b { display: block; margin-bottom: 5px; font-weight: 600; }
+.record-fields b i { color: #b4234f; font-style: normal; }
+.record-fields .in { display: block; padding: 8px 11px; border: 1px solid #8d8aae; border-radius: 7px; background: #fff; }
+.record-fields .in em { margin: -2px -4px; padding: 2px 8px; border-radius: 5px; background: #e9e8f3; font-style: normal; font-weight: 600; }
+.record-fields small { display: block; margin-top: 4px; color: #55527a; font-size: 12.5px; }
+
+/* ---------- The operations table ---------- */
+.ops { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 40px clamp(40px, 6vw, 96px); align-items: center; }
+.ops-copy h2 { margin-bottom: 20px; }
+.ops-copy p { margin: 0 0 16px; max-width: 32em; color: var(--ink-2); text-wrap: pretty; }
+.ops-copy a { color: var(--ink); }
+.ops-table { min-width: 0; overflow-x: auto; }
+.ops-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.ops-table th, .ops-table td { padding: 17px 20px 17px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ops-table thead th { padding-top: 0; border-color: var(--rule); color: var(--ink-3); font-size: 15px; font-weight: 500; }
+.ops-table tbody th { font-size: 18px; font-weight: 650; }
+.ops-table code { font-size: 14.5px; }
+
+/* ---------- The project builder ---------- */
+.builder { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 36px clamp(40px, 6vw, 96px); align-items: start; padding-bottom: clamp(96px, 11vw, 160px); }
+.builder-copy h2 { margin-bottom: 20px; }
+.builder-copy p { margin: 0; max-width: 28em; color: var(--ink-2); text-wrap: pretty; }
+.builder-form { display: grid; gap: 22px; }
+:root:not(.js) .builder-form { display: none; }
+.builder-name label, .builder-form legend { display: block; margin-bottom: 10px; padding: 0; font-weight: 650; }
+.builder-name input { width: 100%; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1.5px rgb(195 201 242 / .5); color: var(--ink); caret-color: var(--peri); font: 17px/1.4 var(--text); }
+.builder-name p { margin: 8px 0 0; color: var(--ink-2); font-size: 15px; }
+.builder-name p:empty { display: none; }
+.builder-form fieldset { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.builder-form fieldset label { position: relative; flex: 1 1 180px; cursor: pointer; }
+.builder-form fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.builder-form fieldset span { display: block; height: 100%; padding: 12px 16px 13px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px rgb(195 201 242 / .5); color: var(--ink-2); font-size: 14.5px; line-height: 1.4; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
+.builder-form fieldset b { display: block; color: var(--ink); font-size: 17px; font-weight: 650; }
+.builder-form fieldset label:hover span { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.builder-form fieldset input:checked + span { background: var(--peri); box-shadow: none; color: #2b2754; }
+.builder-form fieldset input:checked + span b { color: var(--night); }
+.builder-form input:focus-visible + span, .builder-name input:focus-visible { outline: 2px solid var(--peri); outline-offset: 3px; border-radius: 10px; }
+.builder-check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink-2); cursor: pointer; }
+.builder-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--peri); }
+.builder-result { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.builder-commands { display: flex; flex-direction: column; min-width: 0; }
+.builder .cmd { flex: 1; align-content: center; }
+/* The command that changes wraps between its options, so nothing chosen is out of sight. */
+.builder .cmd code { display: block; padding-left: 1.45em; text-indent: -1.45em; white-space: normal; }
+.builder .cmd b { font-weight: 400; }
+.builder .cmd b span { margin: 0; color: inherit; white-space: nowrap; user-select: auto; }
+.builder-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 16px; }
+.builder-foot p { margin: 0; min-height: 3.1em; color: var(--ink-2); font-size: 16px; text-wrap: pretty; }
+.builder-foot .pill { flex: none; border: 0; cursor: pointer; }
+.builder-foot .pill[hidden] { display: none; }
+/* The three templates share a cell, so changing front end never moves the page. */
+.builder-code { display: grid; min-width: 0; }
+.builder-code .code-window { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.builder-code .code-window-bar { padding: 0 18px; color: var(--ink-2); font: 13.5px var(--text); }
+.builder-code .code-window pre { overflow-x: auto; background: none !important; font-size: 13px; }
+.builder:not(:has([name="frontend"]:checked)) .code-window[data-for="razor"],
+.builder:has([value="razor"]:checked) .code-window[data-for="razor"],
+.builder:has([value="astro"]:checked) .code-window[data-for="astro"],
+.builder:has([value="tanstack"]:checked) .code-window[data-for="tanstack"] { visibility: visible; }
+.builder-end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 12px; }
+.builder-end .status { margin: 0; color: var(--ink-3); font-size: 15px; }
+
+@media (max-width: 1000px) {
+  .tour-head, .record-head, .record-bench, .ops, .builder, .builder-result { grid-template-columns: minmax(0, 1fr); }
+  .tour-head, .record-head { align-items: start; }
+  /* The jobs become a row that scrolls sideways over the admin, with the open one's text under it. */
+  .tour-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .js .tour-jobs { display: flex; gap: 8px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--gutter); border: 0; }
+  .js .tour-jobs li { flex: none; border: 0; }
+  .js .tour-jobs button { min-height: 44px; padding: 10px 16px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgb(195 201 242 / .5); font-size: 16px; white-space: nowrap; }
+  .js .tour-jobs button[aria-expanded="true"] { background: var(--peri); box-shadow: none; color: var(--night); }
+  .js .tour-more { display: none; }
+  .js .tour-caption { display: block; }
+}
+@media (max-width: 720px) {
+  .tour-note span { display: none; }
+  .record-outs, .record-fields { grid-template-columns: minmax(0, 1fr); }
+  .record-code pre, .record-code button { font-size: 12.5px; }
+  .record-out pre { font-size: 12.5px; }
+  .ops-table th, .ops-table td { padding-right: 16px; }
+  .ops-table tbody th { font-size: 16px; }
+  .ops-table code { font-size: 13px; }
+  .builder .cmd { padding: 20px 18px; font-size: 14px; }
+  .builder-foot { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .js .tour-more, .tour-frame img, .record-out pre [data-for], .record-fields > div { transition: none; } }

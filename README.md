@@ -1,6 +1,6 @@
 # aronia-website
 
-The website for [Aronia](https://github.com/oal/aronia), the agent-first CMS for .NET and PostgreSQL, running on Aronia itself: one
+The website for [Aronia](https://github.com/oal/aronia), the agent-first CMS for .NET, running on Aronia itself: one
 Aronia host that also renders the site with `Aronia.Razor`. It started from the published template (`Aronia.Templates`
 0.1.0-preview.1, with an Astro front end until 0.1.0-preview.4).
 
@@ -18,15 +18,17 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 
 ## Layout
 
-- `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections (`hero`,
-  `roleSwitcher`, `steps`, `figures`, `featureGroups`, `getStarted`; a hero can show a demo beside it, drawn by the front
-  end like the role demos); `siteSettings` holds the header button and the
+- `AroniaSite.Model/SiteModel.cs`: the content model. A `page` is a heading, a text and a list of sections. The
+  front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`; `hero`, `roleSwitcher`,
+  `steps`, `figures` and `getStarted` are from the earlier one, and no page uses them. What the demos draw is in the front
+  end, and their headings and texts are content: the project builder's options are those of `dotnet new aronia`, and its
+  template version is the field `templateVersion`, so change that with each release; `siteSettings` holds the header button and the
   footer note; the header and footer links are the built-in `menu` singletons `main` and `footer`. The build rewrites
   `aronia.schema.json` and `aronia.graphql`: commit them with a model change.
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
   Aspire, if you prefer `aspire run`.
-- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds topics
-  (groups of links picked by hand), shown one at a time; `docPage`s nest under it (first level: the kind of page, Tutorial,
+- `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds the quickstart
+  (`seed/docs/quickstart.md` and its screenshots in `seed/files/`) and topics (groups of links picked by hand), shown one at a time; `docPage`s nest under it (first level: the kind of page, Tutorial,
   Topic guides, How-to guides or Reference; then the guides; then their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
@@ -45,7 +47,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   shell (header, footer, scripts); `Templates/` has one template per page type (`SitePageTemplate`, the docs, the
   release notes and releases, the 404 and the error page); `Components/Sections/` has one view per section type, found by
   type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose, callouts and code windows. `wwwroot/` holds
-  the CSS, the scripts (the berry logo in WebGL, the role demos and the picker, as classic scripts) and the brand
+  the CSS, the scripts (the berry logo in WebGL, the front page's demos in `home.js`, as classic scripts) and the brand
   assets, served fingerprinted through `MapStaticAssets`. The editor demo at `/admin-demo/` is the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), from the `Aronia.Admin.Demo` package at
   `$(AroniaVersion)`: its static web assets, so bumping `AroniaVersion` in `Directory.Packages.props` moves it with the rest and nothing built is committed.
@@ -57,6 +59,19 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
+  Its regular expressions hold some 200 MB of native memory that is never given back, so the host never loads it:
+  pages read highlighted blocks from files (`HighlightedCode.cs`; `Highlighting:Directory`, `/data/highlight` in the
+  image, a volume of its own), one per block's language and text, in a folder named for the grammars and theme. A block
+  without its file is shown as plain text on a page sent with `no-store`, so neither Cloudflare nor the cache keeps it,
+  and `HighlightWorker.cs` runs the host's own program (`AroniaSite.Cms highlight <batch> <folder>`) as a child
+  process for the blocks requests asked for, one language at a time; the next request shows them highlighted. A block
+  the child couldn't write stays plain, and cacheable, until a restart. `Highlighting:Enabled=false` shows every block
+  plain. Folders of other versions are removed at startup; the files are derived, so losing the volume costs a minute of plain blocks.
+- A ```` ```mermaid ```` fence in the docs, on its own or in a variant, is a diagram: the page holds its source
+  (`Components/Docs/MermaidView.razor`), and `wwwroot/scripts/diagrams.js` replaces it with the drawing, in the site's
+  colours. Without JavaScript, or when it can't be drawn, the source stays. Mermaid itself is committed in
+  `wwwroot/scripts/mermaid/` (where `LICENSE.txt` says how to update it), and only pages with a diagram load it. The
+  Markdown views keep the fence.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as

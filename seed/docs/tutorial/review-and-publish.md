@@ -37,7 +37,7 @@ To discard the changeset instead:
 dotnet aronia cs abandon <changeset>
 ```
 
-Abandoning removes the changeset's drafts and every entry the agent created in it, and nothing can bring them back, so it asks you to confirm in the same way.
+Abandoning permanently deletes the changeset's drafts and any entries the agent created in it, so it prompts for confirmation the same way.
 
 ## Approvals in production
 
@@ -47,7 +47,15 @@ In production, an agent cannot publish a changeset without human approval. That 
 dotnet aronia cs review <changeset>
 ```
 
-You approve the changeset in the admin UI using your passkey. Each approval is bound to the exact content you reviewed: any subsequent edit invalidates the approval and requires a fresh sign-off.
+You approve the changeset in the admin UI using your passkey. The page looks like this, here with demonstration content rather than your project's:
+
+:::adminShot{shot=review pins="diff decision publish"}
+1. **What publishing it changes:** the same diff as `cs diff`, field by field.
+2. **Your decision:** approve, or reject to send the changeset back for more work.
+3. **Publish or schedule:** publish the changeset from here, or pick a time for it to go live.
+:::
+
+Each approval is bound to the exact content you reviewed: any subsequent edit invalidates the approval and requires a fresh sign-off.
 
 You can still publish an agent's changeset directly as yourself without going through an approval, because the default rule checks who publishes rather than who authored the edits. If you want every agent-authored changeset to require approval regardless of who publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in your host configuration.
 

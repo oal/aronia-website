@@ -1,6 +1,6 @@
 An Aronia host whose front end runs elsewhere (Astro, TanStack Start, or anything that reads the [APIs](aronia:$apis)) can be published as a native binary with .NET's native AOT. The host starts in a fraction of the time, uses less memory, and needs no .NET runtime in its container.
 
-It is optional: an ordinary publish is the default, and the better choice when none of that matters to you. The native build is slower, needs a C toolchain, and asks more of the code you add.
+It is optional: an ordinary publish is the default, and the better choice when none of that matters to you. The native build is slower, needs a C toolchain, and is stricter about the code you add.
 
 :::callout{tone=note title="Version"}
 Native AOT needs Aronia 0.1.0-preview.9 or later.
@@ -40,9 +40,9 @@ Set `PublishAot` in the host's project file, with the platform you deploy to:
 
 ### Update the lock file
 
-Run `dotnet restore` and commit the updated `packages.lock.json`. It now names the native compiler at the version your SDK brings, which matters in two cases:
+Run `dotnet restore` and commit the updated `packages.lock.json`. It now pins the native compiler to the version bundled with your SDK, which matters in two cases:
 
-- **You build in locked mode** (projects from the template do when `ContinuousIntegrationBuild` is set). Restore with the same SDK version as the build uses, and pin that version in the build's SDK image instead of the moving `10.0` tag. After an SDK update, restore again and commit the result.
+- **You build in locked mode** (projects from the template do when `ContinuousIntegrationBuild` is set). Restore with the same SDK version the build uses, and pin that version in the build's SDK image instead of the moving `10.0` tag. After an SDK update, restore again and commit the result.
 - **Your SDK comes from a Linux distribution's packages.** It may supply its own copies of the compiler packages, which then don't match the ones on nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props`, delete `microsoft.dotnet.ilcompiler` and `microsoft.net.illink.tasks` from `~/.nuget/packages`, and run `dotnet restore --force-evaluate`.
 
 ## Publish it
@@ -53,9 +53,9 @@ Publish on the operating system and processor architecture you deploy to, with t
 dotnet publish Example.Cms -c Release -o out
 ```
 
-The binary is for the machine you publish on, so leave out `-r`: it would reach the model project too, and fail a locked restore there.
+The binary is for the machine you publish on, so omit `-r`: it would also apply to the model project and fail a locked restore there.
 
-Read the warnings. One that starts with `IL` names code that may fail in the native binary even though it compiled. Projects from the template treat warnings as errors, so there it stops the build or the publish; keep it that way.
+Read the warnings. Any warning starting with `IL` flags code that might fail in the native binary even though it compiled. Template projects treat warnings as errors, so it stops the build or publish; keep it that way.
 
 In a container, build on the SDK image and run on `runtime-deps`, which has the system libraries but no .NET:
 
@@ -97,8 +97,8 @@ docker exec <cms container> ./Example.Cms recovery-link admin@example.com
 
 ## Check that it worked
 
-1. `GET /health/ready` answers `200`.
+1. `GET /health/ready` returns `200`.
 2. Sign in at `/admin`, open an entry that has an image, and publish a change.
-3. Run every job and event handler of your own once. They are the code most likely to behave differently.
+3. Run every custom job and event handler once. They are the code most likely to behave differently.
 
-As a rough guide, we ran a newly created project in a container both ways, each published for `linux-x64`. The native host was ready in under 0.2 seconds after a restart instead of about 0.7, used about a quarter less memory when idle, and its image was 205 MB instead of 335 MB. Measure with your own content and traffic. [Run Aronia on a small server](aronia:$small-server) has the settings that lower it further.
+As a rough guide, we ran a newly created project in a container both ways, each published for `linux-x64`. The native host was ready in under 0.2 seconds after a restart instead of about 0.7, used about a quarter less memory when idle, and its image was 205 MB instead of 335 MB. Measure with your own content and traffic. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.

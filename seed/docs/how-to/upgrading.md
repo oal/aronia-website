@@ -41,15 +41,15 @@ dotnet tool restore
 dotnet restore
 ```
 
-The template restores NuGet packages with lock files, and in CI (`ContinuousIntegrationBuild=true`) in locked mode, so commit the updated `packages.lock.json` files along with your npm lock file.
+The template restores NuGet packages with lockfiles, and in CI (`ContinuousIntegrationBuild=true`) in locked mode, so commit the updated `packages.lock.json` files along with your npm lockfile.
 
 ## 4. Build, regenerate, and test
 
-1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if it did.
+1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if they do.
 2. **Fix what the build reports.** Breaking changes to the C# API, and new analyzer rules, show up here. The release notes' breaking changes say what to change.
 3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` (and, if you use GraphQL, the introspection and trusted documents) for the new version. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
 4. **Refresh the agent skill**, if you installed one. The skill is written from the host's operation catalog, which can change between versions. Reinstall it the way you installed it: `dotnet aronia skill install` for the project's, or with `--user` for the one in your home folder. An installed copy with local edits is kept unless you pass `--force`.
-5. **Run your tests.** `dotnet test` runs against the new packages and a real PostgreSQL 18, as production will.
+5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
 Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks that the manifest, `aronia.gen.ts`, and the skill are current, and warns when the CLI's and the host's major and minor versions differ, with the fix for each finding.
 
@@ -68,7 +68,7 @@ After the migrations, the host applies the schema plan if your model changed, as
 Deploy in this order:
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
-2. **Site-only hosts**, if you run any. A site-only host of a newer version answers `503` until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 3. **A headless front end.** If it uses GraphQL, run `dotnet aronia graphql register` against the environment before rolling it out, so the host knows its trusted documents. Registering a document again changes nothing.
 4. **Purge your CDN** if the release changed how pages render.
 
@@ -78,6 +78,6 @@ Finally, run `dotnet aronia doctor --env production` from your workstation.
 
 Because migrations are forward-only, the backup is the way back: restore the database and blob store you backed up in step 2, then deploy the previous build against them. Content written on the new version since the backup is lost, so decide quickly.
 
-A host refuses to start on a database that a newer version has migrated, and names the migrations it doesn't know. If you know that those leave alone what the older version uses (they only add a table, say), set `Aronia:Storage:AllowNewerDatabase` to `true` to start it anyway. Nothing tests older code against newer tables, so remove the setting once the newer version runs again; until then `dotnet aronia doctor` warns. Versions before 0.1.0-preview.9 don't check, and start without a word.
+A host refuses to start on a database that a newer version has migrated, and names the migrations it doesn't know. If you know those migrations don't affect what the older version uses (they only add a table, say), set `Aronia:Storage:AllowNewerDatabase` to `true` to start it anyway. Nothing tests older code against newer tables, so remove the setting once the newer version runs again; until then `dotnet aronia doctor` warns. Versions before 0.1.0-preview.9 don't check, and start without warning.
 
-In a rolling deploy, replicas of the older version that are already running go on until they are replaced. One that restarts in the middle of the deploy is refused.
+In a rolling deploy, replicas of the older version that are already running keep running until they are replaced. One that restarts in the middle of the deploy is refused.

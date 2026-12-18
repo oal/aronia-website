@@ -1,12 +1,12 @@
-Aronia sites are tested against a real host and a real PostgreSQL database, not mocks. For .NET, `Aronia.Testing` starts an in-process host per test, each over a database of its own, with a fake clock and HTTP clients for both APIs. For a JavaScript front end, `@aronia-cms/testing` provides Playwright fixtures that give each worker its own changeset on a running host.
+Aronia sites are tested against a real host and a real database, not mocks: PostgreSQL by default, or [SQLite](#test-on-sqlite) if that is what your site uses. For .NET, `Aronia.Testing` starts an in-process host per test, each with its own database, a fake clock, and HTTP clients for both APIs. For a JavaScript front end, `@aronia-cms/testing` provides Playwright fixtures that give each worker its own changeset on a running host.
 
 This guide uses the project from [Create a project](aronia:$create-a-project), named `Example`, and the starter's model (`StarterModel`, `MainSite`, and its `Page` type). Use your own names and types in their place.
 
 ## The test project you start with
 
-`dotnet new aronia` creates a test project beside the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, and the test SDK. Its `SiteTests.cs` has three working tests to copy from: a published page resolving on the Query API, a page rendered by its Razor template (Razor projects only), and an event handler queuing a job.
+`dotnet new aronia` creates a test project next to the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, and the test SDK. Its `SiteTests.cs` has three working tests to copy from: a published page resolving on the Query API, a page rendered by its Razor template (Razor projects only), and an event handler queuing a job.
 
-Run them like any .NET tests. You need Podman or Docker, as `dotnet aronia dev` does:
+Run them like any .NET tests. Unless the project uses SQLite, you need Podman or Docker, as `dotnet aronia dev` does:
 
 ```sh
 dotnet test
@@ -41,7 +41,7 @@ public sealed class SiteTests
 }
 ```
 
-The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the content model for you, and the `configure` callback registers everything else the test needs: sites, `AddRazorSite<App>()`, event handlers, jobs. The callback also runs once to build the template database (see below), so keep it deterministic. The host maps `MapAronia()` only, so endpoints you map yourself in `Program.cs` aren't there.
+The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the content model automatically, and the `configure` callback registers everything else the test needs: sites, `AddRazorSite<App>()`, event handlers, and jobs. The callback also runs once to build the template database (see below), so keep it deterministic. The host maps `MapAronia()` only, so endpoints you map yourself in `Program.cs` aren't there.
 
 `StartAsync<TModel>` takes:
 
@@ -51,7 +51,7 @@ The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the conte
 | `start` | `2027-03-01T09:00:00Z` (`AroniaTestHost.DefaultStart`) | Where the fake clock starts. |
 | `configuration` | none | Extra configuration keys, such as `["Aronia:Roles"] = "web,worker"`. |
 | `listen` | `false` | Listen on a real loopback port (`host.Address`) instead of serving in memory, for clients in other processes such as the CLI. |
-| `server` | the shared server | The PostgreSQL server to create the database on; `await AroniaPostgres.GetVectorAsync()` for vector search. |
+| `server` | the shared server | The PostgreSQL server to create the database on; `await AroniaPostgres.GetVectorAsync()` for vector search. A test that names a server runs on PostgreSQL, also after `AroniaSqlite.UseInTests()`. |
 
 The host runs with `Aronia:Environment` set to `development` and gives you:
 
@@ -79,7 +79,7 @@ internal static class Storage
 }
 ```
 
-Each test host then gets a SQLite file of its own, and no container starts. Projects made with `--storage sqlite` already have this.
+Each test host then gets its own SQLite file, and no container starts. Projects made with `--storage sqlite` already have this.
 
 ## How PostgreSQL is provided
 
@@ -106,7 +106,7 @@ The pgvector server is a second shared server, started only when a test asks for
 
 With no `DOCKER_HOST` and no Docker socket, `Aronia.Testing` uses the rootless Podman socket at `$XDG_RUNTIME_DIR/podman/podman.sock`. With that socket, the container runs on the host's network and listens on a free port of `127.0.0.1`, because rootless Podman's published ports stall mid-sized query results for about 40 ms. Testcontainers' reaper (Ryuk) works with rootless Podman; if it misbehaves on a machine, set `TESTCONTAINERS_RYUK_DISABLED=true`. The shared server is still removed when the test process exits.
 
-If your tests start containers of their own, call `ContainerRuntime.Configure()` first, so they find Podman the same way.
+If your tests start their own containers, call `ContainerRuntime.Configure()` first, so they find Podman the same way.
 
 ## Seed content
 
@@ -131,7 +131,7 @@ Assert.True(result.Published);
 Assert.Equal(plan.IdOf("about"), result.Steps[1].Entry);
 ```
 
-Each step's entry id is derived from the plan's namespace and the step's key (`plan.IdOf("about")`), so applying the same plan again changes nothing. Pass a namespace (`host.Plan(title, ns)`) to fix the ids yourself. Without `Publish()`, the plan's changeset is left open for the test to review, schedule, or publish. `ApplyAsync` also takes a plan document (`PlanDocument`), and `dryRun: true` applies nothing.
+Each step's entry ID is derived from the plan's namespace and the step's key (`plan.IdOf("about")`), so applying the same plan again changes nothing. Pass a namespace (`host.Plan(title, ns)`) to fix the IDs yourself. Without `Publish()`, the plan's changeset is left open for the test to review, schedule, or publish. `ApplyAsync` also takes a plan document (`PlanDocument`), and `dryRun: true` applies nothing.
 
 Any other operation runs through `ExecuteAsync`, with the operation types from `Aronia.Operations.*`, or over HTTP through `host.Authoring`.
 
@@ -210,7 +210,7 @@ The search index is updated on the worker too. Run `host.Services.GetRequiredSer
 ## Restart the host or start a replica
 
 - `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database. The new host owns the database, so dispose it rather than the old one.
-- `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host beside the CMS. Dispose the replica before the first host.
+- `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host alongside the CMS. Dispose the replica before the first host.
 
 ## Test sign-in
 
@@ -241,7 +241,7 @@ public async Task A_published_page_is_rendered_by_its_template()
 }
 ```
 
-Configure the host as production does when it matters to the test, for example with `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. Endpoints of your own that a test needs, such as [page endpoints](aronia:$razor-sites), must be mapped by the test host too: register a class implementing `IAroniaEndpoints` (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`), and `MapAronia()` maps it. Static assets from `MapStaticAssets()` aren't served by the test host.
+Configure the host as production does when it matters to the test, for example with `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. Any custom endpoints a test needs, such as [page endpoints](aronia:$razor-sites), must be mapped by the test host too: register a class implementing `IAroniaEndpoints` (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`), and `MapAronia()` maps it. Static assets from `MapStaticAssets()` aren't served by the test host.
 
 Code that reads the site rather than renders it, such as a search over the docs, can be tested on a `SiteReader` from `SiteReaders`, as in [Read it back](#read-it-back). This site's own tests do that for its docs search.
 
@@ -249,9 +249,9 @@ Code that reads the site rather than renders it, such as a search over the docs,
 
 `@aronia-cms/testing` runs [Playwright](https://playwright.dev) tests against a running host and front end. Tests run in parallel against one host without seeing each other's drafts, and published content changes only where a test publishes on purpose:
 
-- **Global setup** applies a seed plan. Its ids are deterministic, so applying it again repairs what drifted and otherwise changes nothing.
-- **Each worker gets a changeset of its own** and a preview token for it. Every test's browser context carries the token as the `aronia_preview` cookie, the one the preview handshake sets, so the site shows the worker's drafts over published content and no other worker's.
-- **The `cms` fixture** writes into the worker's changeset and removes what the test created or changed afterwards, unless you pass `keep: true`.
+- **Global setup** applies a seed plan. Its IDs are deterministic, so applying it again repairs what drifted and otherwise changes nothing.
+- **Each worker gets its own changeset** and a preview token for it. Every test's browser context includes the token as the `aronia_preview` cookie, the one the preview handshake sets, so the site shows the worker's drafts over published content and no other worker's.
+- **The `cms` fixture** writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
 - **A published sandbox** per worker covers tests that need content that is actually published: a page under a parent you choose, deleted when the worker ends.
 
 ```sh
@@ -260,7 +260,7 @@ npm install -D @aronia-cms/testing @playwright/test
 
 ### Define the seed
 
-`definePlan` takes a plan typed against your generated `Schema`, so a misspelled type, field, or key is a type error, and returns the plan with each key's entry id in `refs`:
+`definePlan` takes a plan typed against your generated `Schema`, so a misspelled type, field, or key is a type error, and returns the plan with each key's entry ID in `refs`:
 
 ```ts
 // e2e/seed.ts
@@ -278,7 +278,7 @@ export const seed = definePlan({
 } as const satisfies Plan<Schema>);
 ```
 
-`seed.refs.greeting` is the id the host gives that entry, computed the same way the host does (UUIDv5 of the namespace and the key; `deterministicId(namespace, key)` computes one directly). Pick your own namespace UUID.
+`seed.refs.greeting` is the ID the host gives that entry, computed the same way the host does (UUIDv5 of the namespace and the key; `deterministicId(namespace, key)` computes one directly). Pick your own namespace UUID.
 
 ### Wire up the fixtures
 
