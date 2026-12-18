@@ -14,6 +14,8 @@
     <!-- The start page's editor demo: the admin on a fake host, served at /admin-demo/
          (unlisted on nuget.org: only this site uses it). -->
     <PackageVersion Include="Aronia.Admin.Demo" Version="$(AroniaVersion)" />
+    <!-- esbuild binary for MSBuild: minifies frontend/ into wwwroot/ during build (no Node or npm needed). -->
+    <PackageVersion Include="ESBuild.MSBuild" Version="0.28.1" />
     <!-- Highlights the docs' code blocks with the TextMate grammars Shiki uses, on Oniguruma (Onigwrap) as Shiki does. -->
     <PackageVersion Include="TextMateSharp" Version="2.0.5" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

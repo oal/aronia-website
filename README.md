@@ -46,15 +46,18 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 - `AroniaSite.Cms` renders the site with Razor components. `App.razor` is the document, `Layouts/MainLayout.razor` the
   shell (header, footer, scripts); `Templates/` has one template per page type (`SitePageTemplate`, the docs, the
   release notes and releases, the 404 and the error page); `Components/Sections/` has one view per section type, found by
-  type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose, callouts and code windows. `wwwroot/` holds
-  the CSS, the scripts (the berry logo in WebGL, the front page's demos in `home.js`, as classic scripts) and the brand
-  assets, served fingerprinted through `MapStaticAssets`. The editor demo at `/admin-demo/` is the real Aronia
+  type, so a new section type needs one; `Components/Docs/` has the docs' shell, prose, callouts and code windows. `frontend/`
+  holds the CSS and the classic scripts (the berry logo in WebGL, the front page's demos in `home.js`); `dotnet build` minifies
+  them with esbuild (`ESBuild.MSBuild` in `AroniaSite.Cms.csproj`, so no Node or npm is needed) into `wwwroot/scripts/` and
+  `wwwroot/styles/`, beside the `wwwroot/` brand assets and the self-hosted fonts (`wwwroot/fonts/`, with their licences), served
+  fingerprinted through `MapStaticAssets`. The generated files in `wwwroot/scripts/` and `wwwroot/styles/` are not committed
+  (the vendored Mermaid under `wwwroot/scripts/mermaid/` is). The editor demo at `/admin-demo/` is the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), from the `Aronia.Admin.Demo` package at
   `$(AroniaVersion)`: its static web assets, so bumping `AroniaVersion` in `Directory.Packages.props` moves it with the rest and nothing built is committed.
 - The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
-  and `/search.json?q=` what the search box (`wwwroot/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
+  and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
   purged by the same tags as pages, but kept at most five minutes at the edge, because the search index trails a publish
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
@@ -68,7 +71,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   the child couldn't write stays plain, and cacheable, until a restart. `Highlighting:Enabled=false` shows every block
   plain. Folders of other versions are removed at startup; the files are derived, so losing the volume costs a minute of plain blocks.
 - A ```` ```mermaid ```` fence in the docs, on its own or in a variant, is a diagram: the page holds its source
-  (`Components/Docs/MermaidView.razor`), and `wwwroot/scripts/diagrams.js` replaces it with the drawing, in the site's
+  (`Components/Docs/MermaidView.razor`), and `frontend/scripts/diagrams.js` replaces it with the drawing, in the site's
   colours. Without JavaScript, or when it can't be drawn, the source stays. Mermaid itself is committed in
   `wwwroot/scripts/mermaid/` (where `LICENSE.txt` says how to update it), and only pages with a diagram load it. The
   Markdown views keep the fence.

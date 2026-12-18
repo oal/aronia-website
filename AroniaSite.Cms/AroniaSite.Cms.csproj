@@ -20,8 +20,24 @@
     <PackageReference Include="Aronia.Media.NetVips" />
     <PackageReference Include="Aronia.Razor" />
     <PackageReference Include="Aronia.Admin.Demo" />
+    <PackageReference Include="ESBuild.MSBuild" PrivateAssets="all" />
     <PackageReference Include="TextMateSharp" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The frontend's sources: minified into wwwroot/ by esbuild (ESBuild.MSBuild) before static assets are collected. -->
+    <FrontendScript Include="frontend/scripts/*.js" />
+    <FrontendStyle Include="frontend/styles/*.css" />
+  </ItemGroup>
+  <Target Name="BuildFrontendAssets" BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets"
+          Inputs="@(FrontendScript);@(FrontendStyle)"
+          Outputs="@(FrontendScript->'$(MSBuildProjectDirectory)/wwwroot/scripts/%(Filename)%(Extension)');@(FrontendStyle->'$(MSBuildProjectDirectory)/wwwroot/styles/%(Filename)%(Extension)')">
+    <Exec Command="&quot;$(ESBuildBinaryPath)&quot; @(FrontendScript->'&quot;%(FullPath)&quot;', ' ') @(FrontendStyle->'&quot;%(FullPath)&quot;', ' ') --minify --outbase=&quot;$(MSBuildProjectDirectory)/frontend&quot; --outdir=&quot;$(MSBuildProjectDirectory)/wwwroot&quot; --log-level=warning" />
+    <ItemGroup>
+      <Content Include="wwwroot/scripts/*.js" />
+      <Content Include="wwwroot/styles/*.css" />
+      <FileWrites Include="@(FrontendScript->'$(MSBuildProjectDirectory)/wwwroot/scripts/%(Filename)%(Extension)');@(FrontendStyle->'$(MSBuildProjectDirectory)/wwwroot/styles/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <!-- The TextMate grammars the docs' code blocks are highlighted with (Highlighting/Grammars/README.md). -->
     <EmbeddedResource Include="Highlighting/Grammars/*.tmLanguage.json" LogicalName="Grammars/%(Filename)%(Extension)" />

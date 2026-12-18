@@ -43,6 +43,12 @@
           "Aronia.AspNetCore": "0.1.0-preview.10"
         }
       },
+      "ESBuild.MSBuild": {
+        "type": "Direct",
+        "requested": "[0.28.1, )",
+        "resolved": "0.28.1",
+        "contentHash": "VfUCETtmX62o0DrvIuZy+wUuCxvP68+ZOvRxA1+Sk25wtElclkG24huel5YfoBwWK/PxN1XV6h12straszO71w=="
+      },
       "TextMateSharp": {
         "type": "Direct",
         "requested": "[2.0.5, )",
