@@ -59,6 +59,10 @@ The API also lists a `publishing` state, but no changeset is ever in it: a publi
 
 Abandoning can't be undone: unlike other writes, it leaves no checkpoint to restore. Everyone must confirm it, not just agents. On a terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation; elsewhere, run it with `--dry-run`, then again with the `--confirm <token>` it prints. The token is bound to the changeset as it was, so an edit made in between causes the call to fail with `approvalStale`, requiring a new dry run. Over the [Authoring API](aronia:$apis), `changesets.abandon` without a token returns `needs_confirmation`. A scheduled changeset must be unscheduled first. The admin also prompts for confirmation before abandoning a changeset.
 
+### Removing an entry from a changeset
+
+`changesets.removeEntry` (the admin's **Remove** on a changeset's page) takes an entry's drafts and structural changes out of a changeset. An entry created in the changeset exists nowhere else, so removing it removes the entry. That is refused while other drafts in the changeset refer to it (`referenced`), or while pages created in the changeset sit under it (`draftedChildren`, which names those pages): remove them first, or move them under another page. Aronia never removes them along with it. Abandoning the changeset removes everything created in it at once.
+
 ## Field-level patches
 
 Drafts are stored as **field-level patches**, meaning publishing applies only the fields you actually modified. If a teammate publishes a change to a different field on the same page in the meantime, both edits merge cleanly. If both edits touch the same field, publishing pauses with a conflict marker so you can keep yours, accept theirs, or write a combined value.
