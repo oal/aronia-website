@@ -87,7 +87,7 @@ Until you adopt the copy, a non-production host on it runs in restored mode:
 - Event handlers wait, unless their definition sets `RunsWhenRestored = true`.
 - Email isn't sent: invitations by email are refused, and recovery requests wait.
 - The embedding provider isn't called, so vector searches rank by full text alone.
-- Environment sync's blob fall-through fetches nothing.
+- Environment sync's blob fall-through fetches nothing, and `sync files` is refused.
 
 Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database. Readiness turns unhealthy, though, once a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default; `dotnet aronia doctor` reports it under "outbox"): a load balancer that gates on `/health/ready` takes the copy out after the first publish, so adopt promptly or point the probe at `/health/live`. `dotnet aronia env status` shows the database's identity alongside the host's, and `dotnet aronia doctor` warns while the copy is restored.
 
@@ -145,7 +145,7 @@ Compared with restoring a dump:
 
 - `--scrub` has the source replace every `[PersonalData]` value before it leaves production. Outside development, `Aronia:Sync:RequireScrub` is on by default, and an unscrubbed read also needs the `sync.readPersonalData` permission, which `admin` doesn't include.
 - Users, tokens, identity, and secrets are never part of the feed, so staging keeps its own users and nothing needs adopting.
-- Files are fetched from production when first needed, rather than copied up front.
+- Files are fetched from production when first needed, rather than copied up front. `dotnet aronia sync files --env staging --from production` fetches all of them at once.
 - Later pulls are incremental, from where the last one stopped.
 
 A dump is the right tool for disaster recovery and for reproducing a problem exactly. Sync is the better tool for keeping staging's content fresh.
