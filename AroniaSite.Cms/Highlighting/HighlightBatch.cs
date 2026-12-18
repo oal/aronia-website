@@ -26,6 +26,14 @@ public static class HighlightBatch
     /// <summary>Highlights a batch file's blocks into a folder. Returns the exit code.</summary>
     public static int Run(string batchFile, string folder)
     {
+        // Should the server run out of memory, the kernel is to stop this run, not the host beside it.
+        try
+        {
+            File.WriteAllText("/proc/self/oom_score_adj", "1000");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
         var blocks = JsonSerializer.Deserialize(File.ReadAllText(batchFile), BatchJson.Default.ListBlock) ?? [];
         using var logging = LoggerFactory.Create(builder => builder.AddSimpleConsole(options => options.SingleLine = true));
         var highlighter = new CodeHighlighter(logging.CreateLogger<CodeHighlighter>());

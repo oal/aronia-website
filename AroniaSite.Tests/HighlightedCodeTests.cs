@@ -1,4 +1,15 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Aronia;
+using Aronia.Content;
+using Aronia.Operations.Entries;
+using Aronia.Razor;
+using Aronia.Testing;
+using AroniaSite.Cms;
+using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
+using AroniaSite.Model;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,6 +74,55 @@ public sealed class HighlightedCodeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_rendered_page_with_a_block_not_highlighted_yet_is_never_kept_by_a_shared_cache()
+    {
+        // The whole path Cloudflare sees: Aronia.Razor's page, which keeps a template's no-store, then the same page highlighted.
+        var options = Options();
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms =>
+        {
+            cms.AddSite<MainSite>().AddRazorSite<App>();
+            cms.Services.AddHttpContextAccessor();
+            cms.Services.AddSingleton(options);
+            cms.Services.AddSingleton<HighlightWorker>();
+            cms.Services.AddSingleton<HighlightedCode>();
+            cms.Services.AddSingleton<AdminShots>();
+        }, configuration: new Dictionary<string, string?> { ["Aronia:Sites:main:Origin"] = "https://www.example.com" });
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject { ["slug"] = "code", ["heading"] = "Code", ["body"] = new JsonObject { ["$markdown"] = "```csharp\nvar page = 1;\n```\n" } },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        async Task<(string Html, string? CacheControl)> GetAsync()
+        {
+            using var client = new HttpClient(host.CreateHandler());
+            using var response = await client.GetAsync(new Uri("https://www.example.com/docs/code"), Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadAsStringAsync(Ct), response.Headers.CacheControl?.ToString());
+        }
+
+        var (plain, before) = await GetAsync();
+        Assert.Contains("var page = 1;", plain);
+        Assert.DoesNotContain("data-language=\"csharp\"", plain);
+        Assert.Equal("no-store", before);
+
+        await host.Services.GetRequiredService<HighlightWorker>().RunQueuedAsync(Ct);
+        var (highlighted, after) = await GetAsync();
+        Assert.Contains("data-language=\"csharp\"", highlighted);
+        Assert.Contains("s-maxage", after);
+        Assert.DoesNotContain("no-store", after);
+    }
+
+    [Fact]
     public async Task A_block_a_run_couldnt_write_is_plain_and_may_be_cached()
     {
         // A run that fails (here: no such program) leaves its blocks plain until the host restarts, and the page cacheable as
@@ -94,6 +154,35 @@ public sealed class HighlightedCodeTests : IDisposable
         var after = page();
         Assert.Contains("data-language=\"plaintext\"", code.ToHtml("echo hi", "sh"));
         Assert.Empty(after.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task Starting_removes_other_versions_and_what_killed_runs_left()
+    {
+        var options = Options();
+        var old = Path.Combine(_directory, "0000000000000000");
+        var batch = Path.Combine(options.Folder, "batch-1.json");
+        var part = Path.Combine(options.Folder, "ab", "ab12.html.7.part");
+        var kept = Path.Combine(options.Folder, "ab", "ab12.html");
+        Directory.CreateDirectory(old);
+        Directory.CreateDirectory(Path.GetDirectoryName(part)!);
+        foreach (var file in new[] { batch, part, kept })
+        {
+            await File.WriteAllTextAsync(file, "", Ct);
+        }
+
+        using var worker = new HighlightWorker(options, NullLogger<HighlightWorker>.Instance);
+        await worker.StartAsync(Ct);
+        for (var i = 0; i < 100 && (Directory.Exists(old) || File.Exists(batch) || File.Exists(part)); i++)
+        {
+            await Task.Delay(20, Ct);
+        }
+        await worker.StopAsync(Ct);
+
+        Assert.False(Directory.Exists(old));
+        Assert.False(File.Exists(batch));
+        Assert.False(File.Exists(part));
+        Assert.True(File.Exists(kept));
     }
 
     [Fact]

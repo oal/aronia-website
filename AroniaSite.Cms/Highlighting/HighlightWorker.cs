@@ -35,7 +35,9 @@ public sealed class HighlightWorker(HighlightOptions options, ILogger<HighlightW
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        RemoveOtherVersions();
+        // Off the startup path: nothing here may keep the host from starting.
+        await Task.Yield();
+        RemoveLeftovers();
         while (await _queue.Reader.WaitToReadAsync(stoppingToken).ConfigureAwait(false))
         {
             // The rest of the page's blocks come within the same render.
@@ -74,9 +76,12 @@ public sealed class HighlightWorker(HighlightOptions options, ILogger<HighlightW
                 RedirectStandardError = true,
                 UseShellExecute = false,
             };
-            // A startup hook (a profiler, an APM agent) is for the host: in the child it would start a second copy of itself,
+            // A startup hook or a profiler (an APM agent) is for the host: in the child it would start a second copy of itself,
             // and one that listens on a port fails the run.
-            start.Environment.Remove("DOTNET_STARTUP_HOOKS");
+            foreach (var agent in (string[])["DOTNET_STARTUP_HOOKS", "CORECLR_ENABLE_PROFILING", "DOTNET_ENABLE_PROFILING"])
+            {
+                start.Environment.Remove(agent);
+            }
             foreach (var argument in options.Command.Skip(1).Append(HighlightBatch.Command).Append(batch).Append(options.Folder))
             {
                 start.ArgumentList.Add(argument);
@@ -134,23 +139,46 @@ public sealed class HighlightWorker(HighlightOptions options, ILogger<HighlightW
         logger.LogDebug("Highlighted {Count} block(s) in {Language} in {Elapsed}.", blocks.Count, blocks[0].Language, Stopwatch.GetElapsedTime(started));
     }
 
-    /// <summary>Blocks kept for other grammars, themes or HTML are never read again.</summary>
-    private void RemoveOtherVersions()
+    /// <summary>
+    /// Blocks kept for other grammars, themes or HTML are never read again, and a run or host that was killed leaves its batch
+    /// and half-written blocks behind. What can't be removed (a folder another user owns) is logged and left.
+    /// </summary>
+    private void RemoveLeftovers()
     {
-        if (!Directory.Exists(options.Directory))
+        try
         {
-            return;
+            if (!Directory.Exists(options.Directory))
+            {
+                return;
+            }
+            foreach (var folder in Directory.EnumerateDirectories(options.Directory).Where(f => Path.GetFileName(f) != CodeHighlighter.Version))
+            {
+                Remove(folder, () => Directory.Delete(folder, recursive: true));
+            }
+            if (Directory.Exists(options.Folder))
+            {
+                foreach (var file in Directory.EnumerateFiles(options.Folder, "batch-*.json")
+                    .Concat(Directory.EnumerateFiles(options.Folder, "*.part", SearchOption.AllDirectories)))
+                {
+                    Remove(file, () => File.Delete(file));
+                }
+            }
         }
-        foreach (var folder in Directory.EnumerateDirectories(options.Directory).Where(f => Path.GetFileName(f) != CodeHighlighter.Version))
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            try
-            {
-                Directory.Delete(folder, recursive: true);
-            }
-            catch (IOException exception)
-            {
-                logger.LogWarning(exception, "Couldn't remove {Folder}, which holds blocks highlighted for an earlier version.", folder);
-            }
+            logger.LogWarning(exception, "Couldn't look for leftovers in {Directory}.", options.Directory);
+        }
+    }
+
+    private void Remove(string path, Action remove)
+    {
+        try
+        {
+            remove();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Couldn't remove {Path}, left from an earlier version or run.", path);
         }
     }
 }

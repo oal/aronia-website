@@ -99,7 +99,8 @@ public sealed class CodeHighlighter(ILogger<CodeHighlighter> logger)
     private static string ComputeVersion()
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(Encoding.UTF8.GetBytes($"{Format}\n{Theme}\n"));
+        // The library too: a new TextMateSharp may tokenize the same grammar differently.
+        hash.AppendData(Encoding.UTF8.GetBytes($"{Format}\n{Theme}\n{typeof(TextMateSharp.Registry.Registry).Assembly.GetName().Version}\n"));
         var assembly = typeof(CodeHighlighter).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("Grammars/", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
