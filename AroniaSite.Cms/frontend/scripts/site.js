@@ -3,7 +3,11 @@
   // loaded and mounted only when it can animate (not with reduced motion or data saver). It drifts toward the pointer.
   const canvas = document.getElementById('berry');
   const fallback = canvas?.parentElement?.querySelector('.berry-fallback');
+  const BERRY_KEY = 'aronia-berry';
   let berry = null;
+  function sawBerry() {
+    try { return !!sessionStorage.getItem(BERRY_KEY); } catch { return false; }
+  }
   function mountBerry() {
     if (!canvas || !canvas.dataset.src || window.AroniaBerry) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
@@ -12,7 +16,7 @@
     script.async = true;
     script.onload = () => {
       if (!window.AroniaBerry) return;
-      berry = AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: 'aronia-berry', detail: 'low', fps: 30 });
+      berry = AroniaBerry.mount(canvas, { motion: 'float', drag: false, ground: 'dark', persist: BERRY_KEY, detail: 'low', fps: 30 });
       if (berry) {
         canvas.hidden = false;
         if (fallback) fallback.hidden = true;
@@ -38,6 +42,9 @@
       document.addEventListener('prerenderingchange', scheduleBerry, { once: true });
       return;
     }
+    // A visitor who has already seen the live berry (its pose is in sessionStorage) gets it straight away on the next
+    // page, so it carries through navigations; berry.js is cached by then.
+    if (sawBerry()) { mountBerry(); return; }
     if (document.readyState === 'complete') whenBerryWanted(); else window.addEventListener('load', whenBerryWanted, { once: true });
   }
   scheduleBerry();

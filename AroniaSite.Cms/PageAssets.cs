@@ -10,21 +10,41 @@ namespace AroniaSite.Cms;
 /// </summary>
 public static class PageAssets
 {
-    private static readonly string[] HomeStyleSections = ["adminTour", "recordDemo", "operations", "projectBuilder"];
-    private static readonly string[] HomeScriptSections = ["adminTour", "recordDemo", "projectBuilder"];
+    /// <summary>The assets a section type adds to the page. Every section type in <c>SiteModel</c> has an entry here.</summary>
+    internal static readonly IReadOnlyDictionary<string, SectionAssets> SectionAssetsByType =
+        new Dictionary<string, SectionAssets>(StringComparer.Ordinal)
+        {
+            ["hero"] = new([], []),
+            ["roleSwitcher"] = new(["styles/demos.css"], ["scripts/devdemo.js", "scripts/demos.js", "scripts/switcher.js"]),
+            ["steps"] = new([], []),
+            ["figures"] = new([], []),
+            ["featureGroups"] = new([], []),
+            ["getStarted"] = new([], []),
+            ["adminTour"] = new(["styles/home.css"], ["scripts/home.js"]),
+            ["recordDemo"] = new(["styles/home.css"], ["scripts/home.js"]),
+            ["operations"] = new(["styles/home.css"], []),
+            ["projectBuilder"] = new(["styles/home.css"], ["scripts/home.js"]),
+        };
 
-    public static IReadOnlyList<string> Stylesheets(SiteRequest request)
+    public static IReadOnlyList<string> Stylesheets(SiteRequest request) =>
+        Stylesheets(request.Page?.Page.Type, SectionTypes(request), request.HttpContext.Request.Path.StartsWithSegments("/search"));
+
+    public static IReadOnlyList<string> Scripts(SiteRequest request) =>
+        Scripts(request.Page?.Page.Type, SectionTypes(request), request.HttpContext.Request.Path.StartsWithSegments("/search"));
+
+    internal static IReadOnlyList<string> Stylesheets(string? pageType, IEnumerable<string> sections, bool isSearch = false)
     {
+        var assets = AssetsFor(sections);
         var sheets = new List<string> { "styles/site.css" };
-        if (IsDocs(request))
+        if (IsDocs(pageType, isSearch))
         {
             sheets.Add("styles/docs.css");
         }
-        if (HasAnySection(request, HomeStyleSections))
+        if (assets.Stylesheets.Contains("styles/home.css"))
         {
             sheets.Add("styles/home.css");
         }
-        if (HasSection(request, "roleSwitcher"))
+        if (assets.Stylesheets.Contains("styles/demos.css"))
         {
             sheets.Add("styles/demos.css");
         }
@@ -32,19 +52,23 @@ public static class PageAssets
         return sheets;
     }
 
-    public static IReadOnlyList<string> Scripts(SiteRequest request)
+    internal static IReadOnlyList<string> Scripts(string? pageType, IEnumerable<string> sections, bool isSearch = false)
     {
+        var assets = AssetsFor(sections);
         var scripts = new List<string>();
-        if (HasSection(request, "roleSwitcher"))
+        foreach (var script in new[] { "scripts/devdemo.js", "scripts/demos.js", "scripts/switcher.js" })
         {
-            scripts.AddRange(["scripts/devdemo.js", "scripts/demos.js", "scripts/switcher.js"]);
+            if (assets.Scripts.Contains(script))
+            {
+                scripts.Add(script);
+            }
         }
         scripts.Add("scripts/site.js");
-        if (HasAnySection(request, HomeScriptSections))
+        if (assets.Scripts.Contains("scripts/home.js"))
         {
             scripts.Add("scripts/home.js");
         }
-        if (UsesDocsContent(request))
+        if (UsesDocsContent(pageType))
         {
             scripts.Add("scripts/diagrams.js");
         }
@@ -52,18 +76,30 @@ public static class PageAssets
         return scripts;
     }
 
-    private static bool IsDocs(SiteRequest request) =>
-        request.Page?.Page.Type is "docPage" or "docsIndex" or "changelogPage" or "release"
-        || request.HttpContext.Request.Path.StartsWithSegments("/search");
+    internal sealed record SectionAssets(IReadOnlyList<string> Stylesheets, IReadOnlyList<string> Scripts);
 
-    private static bool UsesDocsContent(SiteRequest request) =>
-        request.Page?.Page.Type is "docPage" or "docsIndex" or "release";
+    private sealed record AssetSet(HashSet<string> Stylesheets, HashSet<string> Scripts);
 
-    private static bool HasSection(SiteRequest request, string type) =>
-        SectionTypes(request).Contains(type);
+    private static AssetSet AssetsFor(IEnumerable<string> sections)
+    {
+        var styles = new HashSet<string>(StringComparer.Ordinal);
+        var scripts = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var section in sections)
+        {
+            if (SectionAssetsByType.TryGetValue(section, out var assets))
+            {
+                styles.UnionWith(assets.Stylesheets);
+                scripts.UnionWith(assets.Scripts);
+            }
+        }
+        return new(styles, scripts);
+    }
 
-    private static bool HasAnySection(SiteRequest request, params string[] types) =>
-        SectionTypes(request).Any(types.Contains);
+    private static bool IsDocs(string? pageType, bool isSearch) =>
+        pageType is "docPage" or "docsIndex" or "changelogPage" or "release" || isSearch;
+
+    private static bool UsesDocsContent(string? pageType) =>
+        pageType is "docPage" or "docsIndex" or "release";
 
     private static IEnumerable<string> SectionTypes(SiteRequest request)
     {
