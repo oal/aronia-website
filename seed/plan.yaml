@@ -130,7 +130,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.10
+            templateVersion: 0.1.0-preview.11
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -932,6 +932,18 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-11
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-11
+      version: 0.1.0-preview.11
+      releasedOn: 2026-12-18
+      headline: Search with snippets about five times faster
+      summary: "Search with snippets is about five times faster on PostgreSQL, every read allocates less, and trees read only the fields they return. Also fixes `dotnet aronia sync pull --idempotency-key`."
+      body: { $markdown: "@changelog/0.1.0-preview.11.md" }
 
   - create: release
     key: release-0-1-0-preview-10

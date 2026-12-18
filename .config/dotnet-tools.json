@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "aronia.cli": {
-      "version": "0.1.0-preview.10",
+      "version": "0.1.0-preview.11",
       "commands": ["aronia"],
       "rollForward": false
     }
