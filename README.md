@@ -59,6 +59,14 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`: TextMateSharp with the
   TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
+  Its regular expressions hold some 200 MB of native memory that is never given back, so the host never loads it:
+  pages read highlighted blocks from files (`HighlightedCode.cs`; `Highlighting:Directory`, `/data/highlight` in the
+  image, a volume of its own), one per block's language and text, in a folder named for the grammars and theme. A block
+  without its file is shown as plain text on a page sent with `no-store`, so neither Cloudflare nor the cache keeps it,
+  and `HighlightWorker.cs` runs the host's own program (`AroniaSite.Cms highlight <batch> <folder>`) as a child
+  process for the blocks requests asked for, one language at a time; the next request shows them highlighted. A block
+  the child couldn't write stays plain, and cacheable, until a restart. `Highlighting:Enabled=false` shows every block
+  plain. Folders of other versions are removed at startup; the files are derived, so losing the volume costs a minute of plain blocks.
 - A ```` ```mermaid ```` fence in the docs, on its own or in a variant, is a diagram: the page holds its source
   (`Components/Docs/MermaidView.razor`), and `wwwroot/scripts/diagrams.js` replaces it with the drawing, in the site's
   colours. Without JavaScript, or when it can't be drawn, the source stays. Mermaid itself is committed in

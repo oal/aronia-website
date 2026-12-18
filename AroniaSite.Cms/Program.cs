@@ -26,6 +26,14 @@ using AroniaSite.Model;
 // out gets a passkey through a recovery link printed on the server (valid for 24 hours; it starts with
 // Aronia:Identity:Issuer, which this needs in development too). In the container:
 //   dotnet AroniaSite.Cms.dll recovery-link <email>
+// The host runs itself again to highlight code blocks (Highlighting/HighlightWorker.cs): the grammars' memory leaves with that
+// process. Nothing else of the host starts there.
+if (args is [HighlightBatch.Command, var batch, var folder])
+{
+    Environment.ExitCode = HighlightBatch.Run(batch, folder);
+    return;
+}
+
 var bootstrap = args is ["bootstrap-token", _, _, ..];
 var recoveryLink = args is ["recovery-link", _];
 var builder = WebApplication.CreateBuilder(bootstrap || recoveryLink ? [] : args);
@@ -48,7 +56,18 @@ builder.AddAronia(cms => cms
         site.SiteName = "Aronia";
         site.Organization = new() { ["@type"] = "Organization", ["name"] = "Aronia", ["url"] = "https://github.com/oal/aronia" };
     }));
-builder.Services.AddSingleton<CodeHighlighter>();
+// Code blocks: highlighted in a child process and kept as files (Highlighting/), in Highlighting:Directory (a volume in production).
+// Highlighting:Enabled=false shows them as plain text, for a server too small for a run beside the host.
+var highlighting = new HighlightOptions
+{
+    Enabled = builder.Configuration.GetValue("Highlighting:Enabled", true),
+    Directory = builder.Configuration["Highlighting:Directory"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "highlight"),
+};
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(highlighting);
+builder.Services.AddSingleton<HighlightWorker>();
+builder.Services.AddHostedService(services => services.GetRequiredService<HighlightWorker>());
+builder.Services.AddSingleton<HighlightedCode>();
 // The docs' admin screenshots, from the Aronia.Admin.Demo package (Docs/AdminShots.cs).
 builder.Services.AddSingleton<AdminShots>();
 
