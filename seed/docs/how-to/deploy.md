@@ -112,4 +112,4 @@ By default a single container runs both `web` and `worker` (`Aronia:Roles=web,wo
    ```
    `doctor` verifies reachability, sign-in, schema status, site origins, event-consumer lag, parked handler failures, and preview URLs.
 
-For a complete working Docker Compose setup running Postgres 18 and an `Aronia.Razor` host behind Traefik, see [this site's `docker-compose.yml`](https://github.com/oal/aronia-website/blob/main/docker-compose.yml).
+For a complete working Docker Compose setup running Postgres 18 and an `Aronia.Razor` host behind a reverse proxy on the same machine, see [the example `docker-compose.yml` in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml).
