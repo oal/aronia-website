@@ -31,7 +31,7 @@ Alternatively, set `DOTNET_gcServer=0` in the environment to apply it without re
 
 ## Cap the connection pool
 
-By default, the host can open up to 65 Postgres connections: 50 for reads and 15 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint. Under traffic bursts, an uncapped pool can push Postgres past its memory limit and trigger an OOM kill.
+By default, the host can open 6 Postgres connections per processor, at least 10 and at most 65: on a 2-core server that is 12, 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint, which it keeps until the connection closes; idle connections close after a minute. Under traffic bursts, a large pool can still push Postgres past its memory limit and trigger an OOM kill.
 
 Set `Maximum Pool Size` in your connection string. The host treats that number as its total budget, reserving roughly a quarter for operations (at least 2) and the rest for reads:
 

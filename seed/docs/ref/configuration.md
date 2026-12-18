@@ -23,7 +23,7 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 | Option | Default | Purpose |
 |---|---|---|
 | `Schema` | `"aronia"` | The PostgreSQL schema Aronia's tables live in, so the host app can keep its own tables alongside them. |
-| `MaxConnections` | The connection string's `Maximum Pool Size` if it sets one, else `65` | Pooled connections this process opens in total, split between Query API reads (most) and operations (about a quarter, at least 2). The default leaves room under PostgreSQL's default `max_connections` of 100. |
+| `MaxConnections` | The connection string's `Maximum Pool Size` if it sets one, else 6 per processor (at least 10, at most 65) | Pooled connections this process opens in total, split between Query API reads (most) and operations (about a quarter, at least 2). The default leaves room under PostgreSQL's default `max_connections` of 100. Idle connections close after a minute unless the connection string sets `Connection Idle Lifetime`. |
 
 ### Storage (`Aronia:Storage`)
 
