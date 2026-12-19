@@ -1,7 +1,7 @@
 This guide removes a site from an install that serves [several sites](aronia:$sites) (for example, the help centre from [Add a second site](aronia:$add-a-site)) after its content has moved elsewhere. Removing a site deletes everything stored for it, so it takes two stages:
 
 1. Take the site down through normal review while it is still in the code.
-2. Remove it from the code, then approve and apply the destructive `removeSite` step in the [schema plan](aronia:$schema-migrations).
+2. Remove it from the code, then apply the destructive `removeSite` step in the [schema plan](aronia:$schema-migrations) once a person approves it (or automatically if nothing was ever stored for the site).
 
 Shared entries, such as authors used by both sites, stay because they belong to no site.
 

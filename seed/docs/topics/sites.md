@@ -74,12 +74,15 @@ A changeset can hold entries from several sites, and the Changesets list shows w
 
 Sites are added and removed through the [schema plan](aronia:$schema-migrations). Adding a site is a safe step that applies automatically.
 
-Removing a site is refused while any of its entries is live, scheduled, or referenced from outside the site. Once clear, removal is a destructive step. It deletes the site's entries and their history, revokes its tokens, and removes grants limited to it. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site. Once clear, removal is a destructive step. It deletes the site's entries and their history, revokes its tokens, and removes grants limited to it. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
 
 ## When to use separate installs instead
 
-Several sites in one install fit **one organisation's related sites**: brands, markets, or sub-sites managed by the same team, sharing content, and taking model changes on the same schedule. Content model changes and Aronia upgrades ship to every site at once.
+Content model changes and Aronia upgrades ship to every site in an install at once, and sites share a database, user list, and media library. An administrator without a site limit manages all of them.
 
-Use **separate installs** for unrelated tenants (such as different customers) or teams whose content model must move on its own schedule. Sites in one install share a database, a user list, and a media library, and an administrator without a site limit manages all of them.
+| Setup | Best for |
+|---|---|
+| Several sites in one install | One organisation's related sites (brands, markets, or sub-sites) managed by the same team, sharing content, and moving on the same model schedule. |
+| Separate installs | Unrelated tenants (such as different customers) or teams whose content model must move independently. |
 
 Two settings apply across every site today: assets are served from one origin (`Aronia:Media:BaseUrl`), and approval rules (four-eyes and who may approve) apply alike to every site. You can limit approval requirements to specific sites with `Aronia:Approvals:Sites`.
