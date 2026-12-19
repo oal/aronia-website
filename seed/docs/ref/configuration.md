@@ -59,7 +59,18 @@ Hostnames and preview addresses live strictly in environment configuration, neve
 | `Aronia:Sites:{site}:Locales:{locale}:Aliases` | `[]` | Per-locale alias hostnames redirecting to that locale's origin. |
 | `Aronia:Sites:{site}:Locales:{locale}:PreviewUrl` | The site's `PreviewUrl`, else the locale's `Origin` with the standard route | Where the locale is previewed, on a `HostPerLocale` site only. The same forms as the site's. |
 
-The host stops at startup on a setting it can't use: an origin with a path, an alias without an origin, a host name given to two sites, a site the host doesn't serve, a key a site doesn't take (a typo), `Locales` on a site without a host per locale, a `PreviewUrl` that is neither an origin nor a URL with `{token}`, and the removed `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl`. `GET /api/authoring/v1/sites` (`sites.list`) shows what each site resolved to, its `preview` included, and the admin shows the same under **Settings → Sites**.
+The host stops at startup on a setting it can't use:
+
+- an origin with a path;
+- an alias without an origin;
+- a host name given to two sites;
+- a site the host doesn't serve;
+- a key a site doesn't take (a typo);
+- `Locales` on a site without a host per locale;
+- a `PreviewUrl` that is neither an origin nor a URL with `{token}`; and
+- the removed `Aronia:Admin:PreviewUrl` and `Aronia:Mcp:PreviewUrl`.
+
+`GET /api/authoring/v1/sites` (`sites.list`) shows what each site resolved to, its `preview` included, and the admin shows the same under **Settings → Sites**.
 
 ## Identity and OAuth (`Aronia:Identity`)
 
