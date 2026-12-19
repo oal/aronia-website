@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:3a1b7bdfb0ad1044e0706a5f18f31684b5a1736f9ade8e9901cc94582b705f20",
+  "hash": "sha256:5ca377eb35421b2fa3070649d64017f10695c490dc000f9f6b597d92b9b6eb6c",
   "sites": [
     {
       "id": "main",
@@ -348,6 +348,21 @@
           "label": "Summary",
           "description": "One or two sentences: in lists of guides, search engines and link previews.",
           "multiLine": true
+        },
+        {
+          "key": "group",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Group",
+          "description": "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\"."
         },
         {
           "key": "body",

@@ -292,6 +292,7 @@ steps:
       slug: deploy
       heading: Deploy Aronia to production
       summary: "Configure origins, reverse proxies, blob storage, first-admin bootstrap, and health checks for production."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/deploy.md" }
 
   - create: docPage
@@ -303,6 +304,7 @@ steps:
       slug: site-only-hosts
       heading: Serve the site from site-only hosts
       summary: "Run a Razor site on dedicated hosts, without the admin UI or APIs, using a read-only database user."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/site-only-hosts.md" }
 
   - create: docPage
@@ -314,6 +316,7 @@ steps:
       slug: add-a-site
       heading: Add a second site
       summary: "Declare a second site, give it its addresses, and serve both sites from one Razor, Astro, or TanStack Start front end, with preview for each."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/add-a-site.md" }
 
   - create: docPage
@@ -325,6 +328,7 @@ steps:
       slug: remove-a-site
       heading: Remove a site
       summary: "Take a site down through review, remove it from the code, and approve the schema plan step that deletes what it stored."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/remove-a-site.md" }
 
   - create: docPage
@@ -336,6 +340,7 @@ steps:
       slug: backups
       heading: Back up, restore, and copy production to staging
       summary: "What to back up, how to restore it, and how to safely copy production into staging from a backup or with environment sync."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/backups.md" }
 
   - create: docPage
@@ -347,6 +352,7 @@ steps:
       slug: upgrading
       heading: Upgrade Aronia
       summary: "Update every Aronia package together, regenerate generated files, and deploy the CMS host first."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/upgrading.md" }
 
   - create: docPage
@@ -358,6 +364,7 @@ steps:
       slug: small-server
       heading: Run Aronia on a small server
       summary: "Tune the host and Postgres to run comfortably within a few hundred megabytes of RAM."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
@@ -369,6 +376,7 @@ steps:
       slug: sqlite
       heading: Keep a small site in SQLite
       summary: "Store a small site's content in a SQLite file instead of PostgreSQL, including trade-offs, deployment, backups, and migrating later."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/sqlite.md" }
 
   - create: docPage
@@ -380,6 +388,7 @@ steps:
       slug: native-aot
       heading: Publish a native AOT host
       summary: "Compile a headless host to a native binary that starts faster, uses less memory, and needs no .NET runtime."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/native-aot.md" }
 
   - create: docPage
@@ -391,6 +400,7 @@ steps:
       slug: sso
       heading: Sign in with your identity provider
       summary: "Sign people in through Entra ID, Okta, Keycloak, Google, or any OpenID Connect provider, map its groups to roles, and set up step-up for approvals."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/sso.md" }
 
   - create: docPage
@@ -402,6 +412,7 @@ steps:
       slug: blob-storage
       heading: Store uploads in S3 or Azure Blob Storage
       summary: "Store uploads in Amazon S3, an S3-compatible store, or Azure Blob Storage, and migrate existing files off local disk."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/blob-storage.md" }
 
   - create: docPage
@@ -413,6 +424,7 @@ steps:
       slug: cdn
       heading: Put a CDN in front
       summary: "Cache pages at the edge with the headers Aronia sends, purge them by tag on publish, and keep visitors' real IP addresses."
+      group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/cdn.md" }
 
   - create: docPage
@@ -424,6 +436,7 @@ steps:
       slug: testing
       heading: Test your site
       summary: "Run integration tests on a real host and a cloned database per test, and Playwright tests with a changeset per worker."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/testing.md" }
 
   - create: docPage
@@ -435,6 +448,7 @@ steps:
       slug: ef-core
       heading: Query published content from EF Core
       summary: "Join published entries with your own tables in one SQL statement through your DbContext."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
@@ -446,6 +460,7 @@ steps:
       slug: aspire
       heading: Run with Aspire
       summary: "Start the host, its database, the seed, codegen, and the front end from an Aspire AppHost, and wire your own services to them."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/aspire.md" }
 
   - create: docPage
@@ -457,6 +472,7 @@ steps:
       slug: semantic-search
       heading: Add semantic search
       summary: "Search published content by meaning with pgvector and an embedding model: OpenAI, Ollama, or your own."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/semantic-search.md" }
 
   - create: docPage
@@ -468,6 +484,7 @@ steps:
       slug: assistant
       heading: Add the admin assistant
       summary: "Add an AI assistant to the admin UI: choose a model, set style guidelines, cap usage costs, and test it."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/assistant.md" }
 
   - create: docPage
@@ -479,6 +496,7 @@ steps:
       slug: signed-image-urls
       heading: Sign image URLs
       summary: "Generate signed transform URLs for crops and formats outside the unsigned policy, and manage the signing key."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/signed-image-urls.md" }
 
   - create: docPage
@@ -490,6 +508,7 @@ steps:
       slug: content-migrations
       heading: Backfill or reshape content
       summary: "Update published content after a model change using a typed content migration, reviewed in a changeset."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/content-migrations.md" }
 
   - create: docPage
@@ -501,6 +520,7 @@ steps:
       slug: work-a-changeset
       heading: Work a changeset
       summary: "Create a changeset, make edits, preview, publish or schedule it, and abandon or trim it when it no longer fits."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/work-a-changeset.md" }
 
   - create: docPage
@@ -512,6 +532,7 @@ steps:
       slug: restrict-content
       heading: Restrict content
       summary: "Set an entry's visibility in the admin, CLI, or MCP, create a read token, and tell the Query API which groups each visitor is in from a headless front end or Razor."
+      group: "Develop"
       body: { $markdown: "@docs/how-to/restrict-content.md" }
 
   - create: docPage
@@ -534,6 +555,7 @@ steps:
       slug: content-model
       heading: The content model
       summary: "Entries, pages, variants, components, and references: how Aronia models structured content."
+      group: "Content"
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
@@ -545,6 +567,7 @@ steps:
       slug: localization
       heading: Localization
       summary: "Site locales, localized and invariant fields, variants, adding and translating locales, and fallback chains."
+      group: "Content"
       body: { $markdown: "@docs/topics/localization.md" }
 
   - create: docPage
@@ -556,6 +579,7 @@ steps:
       slug: schema-migrations
       heading: Schema and content migrations
       summary: "Schema plans, expand/contract renames and retirements, rolling deploys, and typed content migrations."
+      group: "Content"
       body: { $markdown: "@docs/topics/schema-migrations.md" }
 
   - create: docPage
@@ -567,6 +591,7 @@ steps:
       slug: changesets
       heading: Drafts and changesets
       summary: "Shared drafts for everyday edits, changesets for coordinated releases, and how both publish."
+      group: "Editing"
       body: { $markdown: "@docs/topics/changesets.md" }
 
   - create: docPage
@@ -578,6 +603,7 @@ steps:
       slug: agents
       heading: Agents
       summary: "How agents connect via the CLI and MCP, and the core rules governing every write."
+      group: "Editing"
       body: { $markdown: "@docs/topics/agents.md" }
 
   - create: docPage
@@ -589,6 +615,7 @@ steps:
       slug: plans
       heading: Plans
       summary: "A portable YAML format for seeding, importing, and exporting content as a single changeset."
+      group: "Content"
       body: { $markdown: "@docs/topics/plans.md" }
 
   - create: docPage
@@ -600,6 +627,7 @@ steps:
       slug: routes
       heading: Pages and routes
       summary: "Tree pages, mounted collections, locale URL strategies, and automatic redirects."
+      group: "Content"
       body: { $markdown: "@docs/topics/routes.md" }
 
   - create: docPage
@@ -611,6 +639,7 @@ steps:
       slug: sites
       heading: Sites
       summary: "Several sites in one install: what each site has of its own, shared entries, preview per site, and when to use separate installs instead."
+      group: "Content"
       body: { $markdown: "@docs/topics/sites.md" }
 
   - create: docPage
@@ -622,6 +651,7 @@ steps:
       slug: front-ends
       heading: Front ends
       summary: "Choosing between in-process Razor and a headless JavaScript front end, typed content end to end, and cache revalidation."
+      group: "Rendering"
       body: { $markdown: "@docs/topics/front-ends.md" }
 
   - create: docPage
@@ -633,6 +663,7 @@ steps:
       slug: razor
       heading: Razor sites
       summary: "Render the site in the CMS host with Razor templates, typed queries, page endpoints, and a sitemap."
+      group: "Rendering"
       body: { $markdown: "@docs/topics/razor-sites.md" }
 
   - create: docPage
@@ -644,6 +675,7 @@ steps:
       slug: headless
       heading: Headless front ends
       summary: "Astro and TanStack Start over the Query API: the catch-all route, templates, the page cache, and revalidation."
+      group: "Rendering"
       body: { $markdown: "@docs/topics/headless.md" }
 
   - create: docPage
@@ -655,6 +687,7 @@ steps:
       slug: preview
       heading: Live preview and click-to-edit
       summary: "Preview links and tokens, changeset stacks, stega marks, and editable attributes in Razor and JavaScript."
+      group: "Rendering"
       body: { $markdown: "@docs/topics/preview.md" }
 
   - create: docPage
@@ -666,6 +699,7 @@ steps:
       slug: apis
       heading: The two APIs
       summary: "The Query API for reading published content, the Authoring API for tools, and the operation catalog behind it."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/apis.md" }
 
   - create: docPage
@@ -677,6 +711,7 @@ steps:
       slug: event-handlers
       heading: Event handlers
       summary: "React to content events in C#: handlers evaluate events, and background jobs run the work."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/event-handlers.md" }
 
   - create: docPage
@@ -688,6 +723,7 @@ steps:
       slug: jobs
       heading: Background jobs
       summary: "Run custom code on the worker—on a schedule, queued from an event handler, or triggered manually—with retries, timeouts, and execution history."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/jobs.md" }
 
   - create: docPage
@@ -699,6 +735,7 @@ steps:
       slug: security
       heading: Identity, access, and security
       summary: "Passkeys, OIDC providers, OAuth 2.1, roles and grant limits, approvals, dedicated CMS hostnames, and the audit trail."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/security.md" }
 
   - create: docPage
@@ -710,6 +747,7 @@ steps:
       slug: visibility
       heading: Members-only content
       summary: "Restrict pages, fields, and files to signed-in visitors or specific groups using visibility rules, read tokens, and the visitor header."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/visibility.md" }
 
   - create: docPage
@@ -721,6 +759,7 @@ steps:
       slug: admin
       heading: The admin UI
       summary: "The editorial interface at /admin, part by part: pages, the entry editor, review, media, People, and System."
+      group: "Editing"
       body: { $markdown: "@docs/topics/admin.md" }
 
   - create: docPage
@@ -820,6 +859,7 @@ steps:
       slug: media
       heading: Media and image transforms
       summary: "Asset types, content-addressed blobs, focal points, image presets, AVIF/WebP transforms, and blob storage."
+      group: "Editing"
       body: { $markdown: "@docs/topics/media.md" }
 
   - create: docPage
@@ -831,6 +871,7 @@ steps:
       slug: webhooks
       heading: Webhooks
       summary: "Event and revalidation webhooks, document payloads, Standard Webhooks signing, and retries."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/webhooks.md" }
 
   - create: docPage
@@ -842,6 +883,7 @@ steps:
       slug: search
       heading: Search
       summary: "Built-in full-text search with snippets, plus optional semantic and hybrid search with pgvector."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/search.md" }
 
   - create: docPage
@@ -853,6 +895,7 @@ steps:
       slug: sync
       heading: Environment sync
       summary: "Incremental pull and push between environments, [PersonalData] scrubbing, restored-database adoption, and test resets."
+      group: "APIs and the host"
       body: { $markdown: "@docs/topics/sync.md" }
 
   - create: docPage
@@ -875,6 +918,7 @@ steps:
       slug: cli
       heading: CLI
       summary: "Every aronia command and option, generated directly from the CLI."
+      group: "Tools"
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
@@ -886,6 +930,7 @@ steps:
       slug: mcp-tools
       heading: MCP tools
       summary: "Reference for the remote and stdio MCP server tools: arguments, permissions, confirmations, approvals, and custom tools."
+      group: "Tools"
       body: { $markdown: "@docs/ref/mcp-tools.md" }
 
   - create: docPage
@@ -897,6 +942,7 @@ steps:
       slug: query-api
       heading: Query API
       summary: "Path resolution, filtered listings, field selection, page trees, search, counts by a field, and batched queries."
+      group: "APIs"
       body: { $markdown: "@docs/ref/query-api.md" }
 
   - create: docPage
@@ -908,6 +954,7 @@ steps:
       slug: authoring-api
       heading: Authoring API
       summary: "Authentication, request conventions, every operation's endpoint, field patches, idempotency keys, dry runs and confirm tokens, problems, and rate limits."
+      group: "APIs"
       body: { $markdown: "@docs/ref/authoring-api.md" }
 
   - create: docPage
@@ -919,6 +966,7 @@ steps:
       slug: graphql
       heading: GraphQL
       summary: "The read-only GraphQL schema, query compilation, and trusted documents."
+      group: "APIs"
       body: { $markdown: "@docs/ref/graphql.md" }
 
   - create: docPage
@@ -930,6 +978,7 @@ steps:
       slug: js
       heading: JavaScript packages
       summary: "The npm packages for JavaScript front ends: the client, rich text, preview, and the React, Astro, and TanStack Start adapters."
+      group: "APIs"
       body: { $markdown: "@docs/ref/js.md" }
 
   - create: docPage
@@ -941,6 +990,7 @@ steps:
       slug: configuration
       heading: Configuration
       summary: "Every Aronia host configuration section, aronia.json setting, and CLI environment variable."
+      group: "The host"
       body: { $markdown: "@docs/ref/configuration.md" }
 
   - create: docPage
@@ -952,6 +1002,7 @@ steps:
       slug: events
       heading: Events and webhook payloads
       summary: "Every event type and its payload, how filters match events, and the bodies, headers, and signatures of webhook deliveries."
+      group: "The host"
       body: { $markdown: "@docs/ref/events.md" }
 
   - create: docPage
@@ -963,6 +1014,7 @@ steps:
       slug: field-types
       heading: Field types and attributes
       summary: "Every supported C# field type and its schema kind, model attributes, and build-time diagnostics."
+      group: "The content model"
       body: { $markdown: "@docs/ref/field-types.md" }
 
   - create: docPage
@@ -974,6 +1026,7 @@ steps:
       slug: permissions
       heading: Permissions and scopes
       summary: "Every permission and the operations it gates, the built-in roles, custom roles and grants, grant limits, and the OAuth scopes tokens carry."
+      group: "The host"
       body: { $markdown: "@docs/ref/permissions.md" }
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.

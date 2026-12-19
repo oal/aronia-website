@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:3a1b7bdfb0ad1044e0706a5f18f31684b5a1736f9ade8e9901cc94582b705f20). The model build writes it; don't edit it by hand.
+# manifest (sha256:5ca377eb35421b2fa3070649d64017f10695c490dc000f9f6b597d92b9b6eb6c). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -505,6 +505,7 @@ type DocPage implements Entry {
   slug: String
   heading: String
   summary: String
+  group: String
   body: RichText
 }
 

@@ -54,10 +54,16 @@ html:has(.search-box[open]) { overflow: hidden; }
 .search-box ul + .search-box-status.is-error { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding-top: 12px; }
 /* Results for what the box held before, until the new ones come: none is chosen. */
 .search-box ul.is-stale { opacity: .55; }
-.search-box-keys { display: flex; gap: 18px; margin: 0; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
+.search-box-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
 .search-box-keys kbd { display: inline-block; min-width: 1.6em; margin-right: 3px; padding: 1px 4px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); font: inherit; text-align: center; }
+.search-modes { display: flex; align-items: center; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.search-modes button { appearance: none; border: 0; border-radius: 6px; padding: 4px 10px; background: none; color: var(--ink-3); font: 600 13px var(--text); cursor: pointer; transition: color .15s var(--ease), background .15s var(--ease); }
+.search-modes button:hover { color: var(--ink); background: rgb(195 201 242 / .06); }
+.search-modes button[aria-pressed="true"] { color: var(--ink); background: rgb(195 201 242 / .12); box-shadow: inset 0 0 0 1px var(--line); }
+.search-modes button:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
+.search-modes-note { margin-left: auto; color: var(--ink-3); font-size: 12.5px; }
 @media (max-width: 600px), (pointer: coarse) { .search-box-keys { display: none; } }
-@media (max-width: 600px) { .search-box { margin-top: 12px; max-height: calc(100svh - 24px); } }
+@media (max-width: 600px) { .search-box { margin-top: 12px; max-height: calc(100svh - 24px); } .search-modes-note { display: none; } }
 
 /* A result: where it is, the page and the heading the match is under, and the excerpt. */
 .search-box li a, .search-results a { display: grid; gap: 2px; text-decoration: none; color: var(--ink-2); }
@@ -68,8 +74,10 @@ html:has(.search-box[open]) { overflow: hidden; }
 .sr-section { font-weight: 500; color: var(--ink-2); }
 .sr-section::before { content: "›"; margin: 0 8px; color: var(--ink-3); font-weight: 400; }
 .sr-snippet { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.sr-snippet mark, .search-results mark { background: rgb(224 103 159 / .22); color: var(--ink); border-radius: 3px; padding: 0 1px; }
-.search-box li.sr-all a { color: var(--peri); font-size: 15px; font-weight: 600; }
+.sr-snippet mark, .sr-title mark, .search-results mark { background: rgb(224 103 159 / .22); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+.search-box li.sr-all a, .search-box li.sr-escalate a { color: var(--peri); font-size: 14.5px; font-weight: 600; }
+.search-box li.sr-escalate a { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sr-escalate-hint { color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
 
 /* The results page. */
 .search-form { display: flex; gap: 10px; margin: 8px 0 18px; }

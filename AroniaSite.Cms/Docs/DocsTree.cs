@@ -10,8 +10,8 @@ using AroniaSite.Model;
 
 namespace AroniaSite.Cms.Docs;
 
-/// <summary>A page in the docs navigation: its title, URL and summary, and the pages under it.</summary>
-public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children)
+/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, and the pages under it.</summary>
+public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null)
 {
     /// <summary>Every page under this one in reading order (depth first): what "previous" and "next" step through.</summary>
     public IEnumerable<DocsNode> ReadingOrder()
@@ -58,10 +58,13 @@ public static class DocsReading
     /// <summary>The docs index a page belongs to: the page itself, or its nearest ancestor of that type.</summary>
     public static Breadcrumb? IndexOf(ResolvedPage page) => page.Breadcrumbs.LastOrDefault(crumb => crumb.Type == "docsIndex");
 
-    // The summaries, read once per reader (one per request), however many trees and lists the page draws.
-    private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, string?>>> Summaries = new();
+    /// <summary>The summary and optional navigation subgroup of a docs page.</summary>
+    internal sealed record DocMeta(string? Summary, string? Group);
 
-    internal static Task<Dictionary<Guid, string?>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+    // The metadata, read once per reader (one per request), however many trees and lists the page draws.
+    private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, DocMeta>>> Summaries = new();
+
+    internal static Task<Dictionary<Guid, DocMeta>> SummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
         Summaries.GetValue(site, reader => KeptSummariesAsync(reader, cancellationToken));
 
     /// <summary>What the published docs pages were when their summaries were read: how many, and the last one published.</summary>
@@ -69,7 +72,7 @@ public static class DocsReading
 
     // The summaries of what everyone reads, by site and locale, with the stamp they were read at. Reading them means reading every
     // docs page whole (typed reads read every field), its text too: about a megabyte each.
-    private static readonly ConcurrentDictionary<(string Site, string? Locale), (Stamp Stamp, Dictionary<Guid, string?> Summaries)> Kept = new();
+    private static readonly ConcurrentDictionary<(string Site, string? Locale), (Stamp Stamp, Dictionary<Guid, DocMeta> Summaries)> Kept = new();
 
     /// <summary>
     /// The summaries, read again only when a docs page was published, unpublished or removed since they were last read. That
@@ -78,7 +81,7 @@ public static class DocsReading
     /// The stamp's read is a list of docs pages as before, so a page keeps the list's cache tag; the tree's reads tag every page
     /// whose summary it shows. A preview, a visitor with groups or anything not public reads them as it always did.
     /// </summary>
-    private static async Task<Dictionary<Guid, string?>> KeptSummariesAsync(SiteReader site, CancellationToken cancellationToken)
+    private static async Task<Dictionary<Guid, DocMeta>> KeptSummariesAsync(SiteReader site, CancellationToken cancellationToken)
     {
         if (site.Personal)
         {
@@ -101,8 +104,9 @@ public static class DocsReading
         return summaries;
     }
 
-    private static async Task<Dictionary<Guid, string?>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
-        (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(page => page.Id, page => page.Entry.Summary);
+    private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+        (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken))
+            .ToDictionary(page => page.Id, page => new DocMeta(page.Entry.Summary, page.Entry.Group));
 
     private static async Task<List<TreeItem>> ItemsAsync(SiteReader site, Guid root, int depth, CancellationToken cancellationToken)
     {
@@ -118,9 +122,13 @@ public static class DocsReading
         return items;
     }
 
-    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, string?> summaries) =>
+    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null) =>
         new(id, type, title, url, summary, [.. items.Where(item => item.ParentId == id)
-            .Select(item => Node(item.Id, item.Type, item.Title, item.Url, summaries.GetValueOrDefault(item.Id), items, summaries))]);
+            .Select(item =>
+            {
+                var meta = summaries.GetValueOrDefault(item.Id);
+                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group);
+            })], group);
 
     /// <summary>
     /// The anchors of a text's top-level headings, in order (its own id if it has one, else one made from its text, kept unique

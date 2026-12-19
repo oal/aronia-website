@@ -1,17 +1,22 @@
 (function () {
-  // The docs search box (Layouts/MainLayout.razor): results as you type from /search.json (Docs/DocsSearchEndpoints.cs),
-  // each linked to the heading its match is under. It opens from the header's Search link, the docs' search field, Ctrl/⌘ K
-  // and /. Without this script those are a link and a form to the results page, /search, which the box's last row and
-  // Enter (with no row chosen) still open.
+  // The docs search box (Layouts/MainLayout.razor): instant client-side quick jump over /docs-index.json (title, summary,
+  // group, kind), with on-demand full-text search from /search.json (Docs/DocsSearchEndpoints.cs). It opens from the
+  // header's Search link, the docs' search field, Ctrl/⌘ K and /. Without this script those are a link and a form to the
+  // results page, /search, which the box's last row and Enter (with no row chosen) still open.
   const dialog = document.querySelector('[data-search]');
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const form = dialog.querySelector('form');
   const input = dialog.querySelector('input[name="q"]');
   const list = dialog.querySelector('[role="listbox"]');
   const status = dialog.querySelector('[role="status"]');
+  const note = dialog.querySelector('[data-search-note]');
+  const scopeButtons = [...dialog.querySelectorAll('[data-search-scope]')];
   const WAIT = 300;
+  const MAX_QUICK = 8;
   const answers = new Map();
   let timer = 0, request = null, shown = '', active = -1;
+  let scope = 'quick'; // 'quick' | 'full'
+  let indexPages = null, indexPromise = null, indexFailed = false;
 
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   document.querySelectorAll('.search-key').forEach((key) => { key.textContent = mac ? '⌘K' : 'Ctrl K'; key.hidden = false; });
@@ -19,12 +24,42 @@
   const options = () => [...list.querySelectorAll('[role="option"]')];
   const resultsUrl = (q) => `/search?q=${encodeURIComponent(q.trim())}`;
 
+  function setScope(next) {
+    scope = next;
+    scopeButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.searchScope === scope)));
+    input.placeholder = scope === 'quick' ? 'Jump to a page or search the docs' : 'Search full docs text and release notes';
+    if (note) note.textContent = scope === 'quick' ? 'Title & summary' : 'Server full text';
+  }
+
+  function loadIndex() {
+    if (indexPages) return Promise.resolve(indexPages);
+    if (indexPromise) return indexPromise;
+    indexFailed = false;
+    indexPromise = fetch('/docs-index.json', { headers: { Accept: 'application/json' } })
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then((data) => {
+        indexPages = Array.isArray(data.pages) ? data.pages : [];
+        indexFailed = false;
+        return indexPages;
+      })
+      .catch(() => {
+        indexFailed = true;
+        indexPromise = null;
+        return null;
+      });
+    return indexPromise;
+  }
+
   function open(text) {
     if (!dialog.open) dialog.showModal();
     if (typeof text === 'string') input.value = text;
+    setScope('quick');
     input.focus();
     input.select();
-    if (input.value.trim()) search(input.value, true); else clear();
+    if (input.value.trim()) search(input.value, true); else { loadIndex(); clear(); }
   }
 
   function close() { if (dialog.open) dialog.close(); }
@@ -54,10 +89,58 @@
   function search(q, now) {
     clearTimeout(timer);
     if (!q.trim()) { clear(); return; }
-    if (answers.has(q)) { if (request) request.abort(); render(q, answers.get(q)); return; }
+    if (scope === 'quick' && !indexFailed) {
+      if (request) { request.abort(); request = null; }
+      if (indexPages) {
+        renderQuick(q, matchLocal(q));
+        return;
+      }
+      // Index is still loading for the very first keystroke: wait briefly without hitting /search.json.
+      setLoading(true);
+      loadIndex().then((pages) => {
+        if (!dialog.open || input.value !== q || scope !== 'quick') return;
+        if (pages) renderQuick(q, matchLocal(q));
+        else { setScope('full'); fetchResults(q); }
+      });
+      return;
+    }
+    if (answers.has(q)) { if (request) request.abort(); renderFull(q, answers.get(q)); return; }
     stale();
     setLoading(true);
     timer = setTimeout(() => fetchResults(q), now ? 0 : WAIT);
+  }
+
+  function runFullText(q) {
+    if (!q.trim()) return;
+    setScope('full');
+    search(q, true);
+  }
+
+  function matchLocal(q) {
+    const tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length || !indexPages) return [];
+    const ranked = [];
+    for (const page of indexPages) {
+      const title = (page.title || '').toLowerCase();
+      const summary = (page.summary || '').toLowerCase();
+      const group = (page.group || '').toLowerCase();
+      const kind = (page.kind || '').toLowerCase();
+      let score = 0;
+      let ok = true;
+      for (const tok of tokens) {
+        let hit = false;
+        if (title === tok) { score += 100; hit = true; }
+        else if (title.startsWith(tok)) { score += 60; hit = true; }
+        else if (title.includes(tok)) { score += 35; hit = true; }
+        if (summary.includes(tok)) { score += 12; hit = true; }
+        if (group.includes(tok)) { score += 8; hit = true; }
+        if (kind.includes(tok)) { score += 4; hit = true; }
+        if (!hit) { ok = false; break; }
+      }
+      if (ok) ranked.push({ page, score });
+    }
+    ranked.sort((a, b) => b.score - a.score || (a.page.title || '').localeCompare(b.page.title || ''));
+    return ranked.slice(0, MAX_QUICK).map((r) => r.page);
   }
 
   // The list shown is for what the box held before: it stays in sight, but nothing in it is chosen, so Enter opens the
@@ -78,9 +161,9 @@
       if (!response.ok) throw new Error(String(response.status));
       const answer = await response.json();
       answers.set(q, answer.results || []);
-      if (input.value === q) render(q, answer.results || []);
+      if (input.value === q && scope === 'full') renderFull(q, answer.results || []);
     } catch (error) {
-      if (mine.signal.aborted || input.value !== q) return;
+      if (mine.signal.aborted || input.value !== q || scope !== 'full') return;
       setLoading(false);
       shown = q;
       list.replaceChildren(allResultsRow(q, 0));
@@ -94,7 +177,22 @@
     }
   }
 
-  function render(q, results) {
+  function renderQuick(q, results) {
+    setLoading(false);
+    shown = q;
+    list.classList.remove('is-stale');
+    status.classList.remove('is-error');
+    const rows = results.map((page, i) => quickRow(page, q, i));
+    rows.push(escalateRow(q, rows.length));
+    list.replaceChildren(...rows);
+    input.setAttribute('aria-expanded', 'true');
+    status.textContent = results.length
+      ? `${results.length === 1 ? '1 quick match' : `${results.length} quick matches`} for “${q.trim()}”`
+      : `No title or summary match for “${q.trim()}”. Press Enter to search full text.`;
+    select(0);
+  }
+
+  function renderFull(q, results) {
     setLoading(false);
     shown = q;
     list.classList.remove('is-stale');
@@ -116,6 +214,20 @@
     return node;
   }
 
+  function appendHighlighted(target, text, q) {
+    const value = text || '';
+    const terms = q.trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!terms.length) { target.append(document.createTextNode(value)); return; }
+    const re = new RegExp(`(${terms.join('|')})`, 'ig');
+    let last = 0, match;
+    while ((match = re.exec(value)) !== null) {
+      if (match.index > last) target.append(document.createTextNode(value.slice(last, match.index)));
+      target.append(element('mark', '', match[0]));
+      last = match.index + match[0].length;
+    }
+    if (last < value.length) target.append(document.createTextNode(value.slice(last)));
+  }
+
   function row(i, href) {
     const li = element('li');
     li.id = `search-box-result-${i}`;
@@ -125,6 +237,33 @@
     link.href = href;
     link.tabIndex = -1;
     li.append(link);
+    return li;
+  }
+
+  function quickRow(page, q, i) {
+    const li = row(i, page.url);
+    const link = li.firstChild;
+    const place = page.group ? `${page.kind} › ${page.group}` : page.kind;
+    const title = element('span', 'sr-title');
+    appendHighlighted(title, page.title, q);
+    link.append(element('span', 'sr-kind', place), title);
+    if (page.summary) {
+      const snippet = element('span', 'sr-snippet');
+      appendHighlighted(snippet, page.summary, q);
+      link.append(snippet);
+    }
+    return li;
+  }
+
+  function escalateRow(q, i) {
+    const li = row(i, resultsUrl(q));
+    li.classList.add('sr-escalate');
+    li.dataset.escalate = 'true';
+    const link = li.firstChild;
+    link.append(
+      element('span', '', `Search full text for “${q.trim()}”`),
+      element('span', 'sr-escalate-hint', 'Shift+↵'),
+    );
     return li;
   }
 
@@ -160,6 +299,10 @@
   }
 
   function go(option) {
+    if (option && option.dataset.escalate === 'true') {
+      runFullText(input.value);
+      return true;
+    }
     const link = option && option.querySelector('a');
     if (!link) return false;
     close();
@@ -167,7 +310,18 @@
     return true;
   }
 
-  input.addEventListener('input', () => search(input.value, false));
+  scopeButtons.forEach((btn) => btn.addEventListener('click', () => {
+    const next = btn.dataset.searchScope;
+    if (next === scope) { input.focus(); return; }
+    setScope(next);
+    if (input.value.trim()) search(input.value, true);
+    input.focus();
+  }));
+
+  input.addEventListener('input', () => {
+    if (scope === 'full' && !input.value.trim()) setScope('quick');
+    search(input.value, false);
+  });
   const current = () => shown === input.value && !list.classList.contains('is-stale');
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
@@ -178,6 +332,9 @@
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (current()) select(active + (event.key === 'ArrowDown' ? 1 : -1));
+    } else if (event.key === 'Enter' && event.shiftKey && input.value.trim()) {
+      event.preventDefault();
+      runFullText(input.value);
     } else if (event.key === 'Enter' && input.value.trim() && current() && options()[active]) {
       event.preventDefault();
       go(options()[active]);
@@ -195,7 +352,15 @@
     if (option) { const i = options().indexOf(option); if (i !== active) select(i); }
   });
   // A result on this page only moves to its heading: the box closes as the link is followed.
-  list.addEventListener('click', (event) => { if (event.target.closest('a')) close(); });
+  list.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option && option.dataset.escalate === 'true') {
+      event.preventDefault();
+      runFullText(input.value);
+      return;
+    }
+    if (event.target.closest('a')) close();
+  });
   dialog.querySelector('[data-search-close]').addEventListener('click', close);
   // A click on the backdrop (the dialog itself, outside its box) closes it.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
@@ -214,6 +379,7 @@
   // field and then moved to the box.
   document.querySelectorAll('[data-search-field]').forEach((field) => {
     const moveToBox = () => { open(field.value); input.setSelectionRange(input.value.length, input.value.length); };
+    field.addEventListener('focus', loadIndex);
     field.addEventListener('click', () => open(field.value));
     field.addEventListener('compositionend', moveToBox);
     field.addEventListener('keydown', (event) => {
