@@ -51,7 +51,7 @@ Each site is previewed at its own **preview address**: by default its origin wit
 
 ## In the admin
 
-With more than one site, the admin's switcher offers each site, and **All sites** for someone who can reach several. Home, the Changesets list, and search follow the choice; the media library, People, and System cover every site. A changeset can hold entries of several sites, and the list names the sites each one touches. See [The admin UI](aronia:$admin).
+With more than one site, the admin's switcher offers each site, and **All sites** for someone who can reach several. Home, the Changesets list, and search follow the choice; the media library, People, and System cover every site. Content is one site's: under All sites it asks you to choose one. A changeset can hold entries of several sites, and the list names the sites each one touches. See [The admin UI](aronia:$admin).
 
 ## Adding and removing sites
 
