@@ -26,7 +26,7 @@ sequenceDiagram
     Host-->>Route: Token valid, draft target
     Route-->>Browser: Set HttpOnly cookie, redirect
     Browser->>Route: Request page with cookie
-    Route-->>Browser: Page read in preview
+    Route-->>Browser: Page rendered in preview
 ```
 
 The token's draft target says what is overlaid on published content: a single [changeset](aronia:$changesets), a stack of up to 10 changesets (the lowest layer first), the shared draft, or changesets on top of the shared draft. Every query on the request reads through that overlay, including listings and menus. Pages resolve to the addresses they would get after publishing:

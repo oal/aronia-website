@@ -58,8 +58,8 @@ Drafts are stored as **field-level patches**, meaning publishing applies only th
 flowchart TD
     accTitle: How field-level patches merge
     accDescr: You edit one field and a teammate edits another, then both publish cleanly. If both edit the same field, publishing pauses with a conflict marker and you choose yours, theirs, or a combined value.
-    A["You edit heading<br/>as a patch"] --> C{Same field<br/>edited?}
-    B["Teammate edits body<br/>and publishes"] --> C
+    A["You edit a field<br/>as a patch"] --> C{Same field<br/>edited?}
+    B["Teammate edits a field<br/>and publishes"] --> C
     C -->|No| D["Publish applies<br/>only your fields"]
     D --> E["Both edits live"]
     C -->|Yes| F["Publishing pauses:<br/>conflict marker"]

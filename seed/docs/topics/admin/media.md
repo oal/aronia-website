@@ -7,7 +7,7 @@
 4. **Status:** whether the asset is published, has unpublished changes, or is a draft.
 :::
 
-The list view trades thumbnails for detail:
+The list view shows file details instead of thumbnails:
 
 :::adminShot{shot=media-list pins="list"}
 1. **List:** each file's dimensions, size, status, and last edit.

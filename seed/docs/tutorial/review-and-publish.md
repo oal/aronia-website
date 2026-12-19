@@ -47,7 +47,7 @@ In production, an agent cannot publish a changeset without human approval. That 
 dotnet aronia cs review <changeset>
 ```
 
-You approve the changeset in the admin UI using your passkey. The page looks like this, here with demonstration content rather than your project's:
+You approve the changeset in the admin UI using your passkey. Here is the review page, shown with sample content:
 
 :::adminShot{shot=review pins="diff decision publish"}
 1. **What publishing it changes:** the same diff as `cs diff`, field by field.

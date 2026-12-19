@@ -12,13 +12,13 @@ The assistant knows where you are: the page or entry you have open, its language
 
 Press **Stop** to stop a response early. Changes it has already made stay in the changeset, and the panel lists them. It doesn't remember a turn you stopped, so when you ask again it reads the changeset first.
 
-The panel after a turn, here with demonstration content rather than your project's:
+Here is the assistant panel after a turn, shown with sample content:
 
 :::adminShot{shot=assistant pins="panel changeset log box"}
 1. **Panel:** the conversation, with the changeset card at the top.
-2. **Changeset:** the one the first write made, with **Open** for its review page.
-3. **Log:** each step as a line, such as "Updated *Spring opening hours* (en)", with a link to the entry.
-4. **Message box:** write what you want; the choice from **Point** appears here as a chip.
+2. **Changeset:** created on the first write, with **Open** to view its review page.
+3. **Log:** each step as a line (for example, "Updated *Spring opening hours* (en)") with a link to the entry.
+4. **Message box:** type your request. Anything selected with **Point** appears here as a chip.
 :::
 
 ## Where its changes go
