@@ -34,7 +34,61 @@ public static class DocsSearchEndpoints
             .RequireRateLimit(RateLimitPolicies.Query);
         app.MapMethods("/search.json", ["GET", "HEAD"], AnswerAsync)
             .RequireRateLimit(RateLimitPolicies.Query);
+        app.MapMethods("/docs-index.json", ["GET", "HEAD"], IndexAsync)
+            .RequireRateLimit(RateLimitPolicies.Query);
         return app;
+    }
+
+    /// <summary>
+    /// A compact index of every docs page's title, address, kind, subgroup, and summary for instant client-side quick-jump
+    /// filtering in the search dialog before escalating to full-text search on <c>/search.json</c>.
+    /// </summary>
+    private static async Task IndexAsync(HttpContext context, SiteReaders readers, QueryOptions query)
+    {
+        var site = await readers.OpenAsync(cancellationToken: context.RequestAborted);
+        var tree = await DocsSearch.TreeAsync(site, context.RequestAborted);
+        var pages = new JsonArray();
+        if (tree is not null)
+        {
+            void Walk(DocsNode node, int depth, string? kind, string? group)
+            {
+                if (depth > 0 && node.Url is not null && node.Title is not null)
+                {
+                    pages.Add(new JsonObject
+                    {
+                        ["title"] = node.Title,
+                        ["url"] = node.Url,
+                        ["kind"] = kind ?? node.Title,
+                        ["group"] = group,
+                        ["summary"] = node.Summary,
+                    });
+                }
+                foreach (var child in node.Children)
+                {
+                    var childKind = depth == 0 ? child.Title : kind;
+                    var childGroup = depth switch
+                    {
+                        0 => null,
+                        1 => child.Group,
+                        _ => node.Title,
+                    };
+                    Walk(child, depth + 1, childKind, childGroup);
+                }
+            }
+            Walk(tree, 0, null, null);
+        }
+        var response = context.Response;
+        var tags = query.Budget(site.CacheTags, site.Scope.Site.Id);
+        if (tags.Count > 0)
+        {
+            response.Headers[query.TagHeader] = string.Join(',', tags);
+        }
+        response.Headers.CacheControl = site.Personal ? "private, no-store" : CacheControl;
+        response.Headers.XContentTypeOptions = "nosniff";
+        await response.WriteAsJsonAsync(new JsonObject
+        {
+            ["pages"] = pages,
+        }, context.RequestAborted);
     }
 
     private static async Task AnswerAsync(HttpContext context, string? q, SiteReaders readers, QueryOptions query)

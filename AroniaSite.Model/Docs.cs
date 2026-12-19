@@ -70,6 +70,9 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
     [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
     public string? Summary { get; init; }
 
+    [MaxLength(60), Display("Group", Description = "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\".")]
+    public string? Group { get; init; }
+
     [Searchable(SearchWeight.C), Display("Text")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
 }

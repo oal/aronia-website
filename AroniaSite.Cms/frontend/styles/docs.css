@@ -7,18 +7,35 @@
 .docs-main h1, .docs-index h1, .changelog h1 { font: 700 clamp(36px, 3.6vw, 52px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; max-width: none; text-align: left; }
 .lede { margin: 0 0 32px; font-size: clamp(17px, 1.3vw, 19px); color: var(--ink-2); text-wrap: pretty; }
 
-/* The navigation: kinds as small headings, guides as links, the current page in ink with a periwinkle rule. */
+/* The navigation: collapsible kinds with page counts, subgroup headings inside each kind, guides as links, the current page
+   in ink with a periwinkle rule. */
 .docs-nav { position: sticky; top: 24px; align-self: start; max-height: calc(100svh - 48px); overflow-y: auto; font-size: 15px; scrollbar-width: thin; }
-.docs-nav summary { display: none; }
-.docs-nav nav { display: grid; gap: 22px; padding-bottom: 8px; }
+.docs-nav > summary { display: none; }
+.docs-nav nav { display: grid; gap: 6px; padding: 0 10px 12px 0; }
 .docs-nav a { display: block; padding: 5px 0 5px 14px; color: var(--ink-2); text-decoration: none; border-left: 1px solid var(--line); transition: color .2s var(--ease), border-color .2s var(--ease); }
 .docs-nav a:hover { color: var(--ink); }
 .docs-nav a[aria-current="page"] { color: var(--ink); border-left-color: var(--peri); }
-.docs-nav .docs-nav-home, .docs-nav .docs-nav-kind-title { border-left: 0; padding-left: 0; color: var(--ink); font-weight: 650; }
-.docs-nav .docs-nav-home[aria-current="page"], .docs-nav .docs-nav-kind-title[aria-current="page"] { color: var(--peri); }
-.docs-nav ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.docs-nav .docs-nav-home { border-left: 0; padding-left: 0; margin-bottom: 6px; color: var(--ink); font-weight: 650; }
+.docs-nav .docs-nav-home[aria-current="page"] { color: var(--peri); }
+.docs-nav-kind { border-top: 1px solid var(--line); padding-top: 6px; }
+.docs-nav-kind > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; color: var(--ink); font-weight: 650; user-select: none; }
+.docs-nav-kind > summary::-webkit-details-marker { display: none; }
+.docs-nav-kind > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-left: 2px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .18s var(--ease), border-color .18s var(--ease); }
+.docs-nav-kind[open] > summary::before { transform: rotate(45deg); border-color: var(--ink-2); }
+.docs-nav-kind > summary:hover { color: var(--peri); }
+.docs-nav-kind > summary:hover::before { border-color: var(--peri); }
+.docs-nav-kind > summary:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; border-radius: 4px; }
+.docs-nav-kind-label { flex: 1; min-width: 0; }
+.docs-nav-count { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-3); padding: 1px 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+.docs-nav-groups { padding: 2px 0 10px; }
+.docs-nav-kind-overview { font-size: 13.5px; color: var(--ink-3); padding-block: 4px; margin-bottom: 6px; }
+.docs-nav-group { margin-top: 10px; }
+.docs-nav-group + .docs-nav-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.docs-nav-group-title { margin: 0 0 6px; padding-left: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--peri); opacity: .9; }
+.docs-nav ul { list-style: none; margin: 0; padding: 0; }
 .docs-nav ul ul { margin: 0; }
 .docs-nav ul ul a { padding-left: 28px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .docs-nav-kind > summary::before { transition: none; } }
 
 /* The page's contents. */
 .docs-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100svh - 48px); overflow-y: auto; font-size: 14px; scrollbar-width: thin; }
@@ -284,10 +301,10 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 @media (max-width: 860px) {
   .docs { grid-template-columns: minmax(0, 1fr); }
   .docs-nav { position: static; max-height: none; overflow: visible; margin-bottom: 28px; border-block: 1px solid var(--line); }
-  .docs-nav summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 650; color: var(--ink); }
-  .docs-nav summary::-webkit-details-marker { display: none; }
-  .docs-nav summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); }
-  .docs-nav[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+  .docs-nav > summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 650; color: var(--ink); }
+  .docs-nav > summary::-webkit-details-marker { display: none; }
+  .docs-nav > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); }
+  .docs-nav[open] > summary::after { transform: rotate(-135deg) translateY(-3px); }
   .docs-nav-here { color: var(--ink-3); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .docs-nav nav { padding: 4px 0 20px; }
 }
@@ -297,7 +314,7 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
   .pager { grid-template-columns: minmax(0, 1fr); }
   .pager-next { text-align: left; }
 }
-@media (prefers-reduced-motion: reduce) { .docs-nav summary::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .docs-nav > summary::after { transition: none; } }
 
 /* Front-end variants (Components/Docs/VariantView.razor). Without JavaScript every variant shows under its label. With it,
    only the reader's front end's do (data-frontend on <html>), and a set of variants side by side has one row of tabs: the

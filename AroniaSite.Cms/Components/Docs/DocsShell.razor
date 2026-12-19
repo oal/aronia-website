@@ -14,28 +14,47 @@
             </form>
             <nav aria-label="Docs">
                 <a class="docs-nav-home" href="@(Tree.Url ?? "#")" aria-current="@AriaCurrent(Tree)">Overview</a>
-                @* The kinds (Tutorial, Topic guides…) are headings in the navigation; their guides are links, and a guide's parts
-                   show under it while you are in that guide. *@
+                @* The kinds (Tutorial, Topic guides…) are collapsible sections showing their page count; the active kind opens
+                   by default, its guides grouped by their optional Group heading, and a guide's parts show under it while active. *@
                 @foreach (var kind in Tree.Children)
                 {
-                    <div class="docs-nav-kind">
-                        <a class="docs-nav-kind-title" href="@(kind.Url ?? "#")" aria-current="@AriaCurrent(kind)">@kind.Title</a>
-                        @if (kind.Children.Count > 0)
-                        {
-                            <ul>
-                                @foreach (var guide in kind.Children)
-                                {
-                                    <li>
-                                        <a href="@(guide.Url ?? "#")" aria-current="@AriaCurrent(guide)">@guide.Title</a>
-                                        @if (guide.Children.Count > 0 && guide.Contains(Current))
+                    @if (kind.Children.Count == 0)
+                    {
+                        <a class="docs-nav-home" href="@(kind.Url ?? "#")" aria-current="@AriaCurrent(kind)">@kind.Title</a>
+                    }
+                    else
+                    {
+                    <details class="docs-nav-kind" open="@IsKindOpen(kind)">
+                        <summary class="docs-nav-kind-title">
+                            <span class="docs-nav-kind-label">@kind.Title</span>
+                            <span class="docs-nav-count">@kind.Children.Count</span>
+                        </summary>
+                        <div class="docs-nav-groups">
+                            <a class="docs-nav-kind-overview" href="@(kind.Url ?? "#")" aria-current="@AriaCurrent(kind)">All @kind.Title?.ToLowerInvariant()</a>
+                            @foreach (var group in GroupGuides(kind.Children))
+                            {
+                                <div class="docs-nav-group">
+                                    @if (group.Title is not null)
+                                    {
+                                        <p class="docs-nav-group-title">@group.Title</p>
+                                    }
+                                    <ul>
+                                        @foreach (var guide in group.Guides)
                                         {
-                                            <ul>@foreach (var part in guide.Children) {<li><a href="@(part.Url ?? "#")" aria-current="@AriaCurrent(part)">@part.Title</a></li>}</ul>
+                                            <li>
+                                                <a href="@(guide.Url ?? "#")" aria-current="@AriaCurrent(guide)">@guide.Title</a>
+                                                @if (guide.Children.Count > 0 && guide.Contains(Current))
+                                                {
+                                                    <ul>@foreach (var part in guide.Children) {<li><a href="@(part.Url ?? "#")" aria-current="@AriaCurrent(part)">@part.Title</a></li>}</ul>
+                                                }
+                                            </li>
                                         }
-                                    </li>
-                                }
-                            </ul>
-                        }
-                    </div>
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                    }
                 }
             </nav>
         </details>
@@ -71,4 +90,40 @@
     private string? CurrentTitle => Tree is null ? null : Tree.Id == Current ? "Overview" : Tree.ReadingOrder().FirstOrDefault(node => node.Id == Current)?.Title;
 
     private string? AriaCurrent(DocsNode node) => node.Id == Current ? "page" : null;
+
+    private bool IsKindOpen(DocsNode kind) =>
+        kind.Contains(Current) || (Tree is not null && Tree.Children.Count > 0 && !Tree.Children.Any(k => k.Contains(Current)) && kind.Id == Tree.Children[0].Id);
+
+    private sealed record NavGroup(string? Title, List<DocsNode> Guides);
+
+    /// <summary>Groups a kind's guides by their optional Group heading, keeping first-seen order.</summary>
+    private static List<NavGroup> GroupGuides(IReadOnlyList<DocsNode> guides)
+    {
+        var groups = new List<NavGroup>();
+        var byTitle = new Dictionary<string, NavGroup>(StringComparer.OrdinalIgnoreCase);
+        foreach (var guide in guides)
+        {
+            var title = string.IsNullOrWhiteSpace(guide.Group) ? null : guide.Group.Trim();
+            if (title is null)
+            {
+                if (groups.Count > 0 && groups[^1].Title is null)
+                {
+                    groups[^1].Guides.Add(guide);
+                }
+                else
+                {
+                    groups.Add(new NavGroup(null, [guide]));
+                }
+                continue;
+            }
+            if (!byTitle.TryGetValue(title, out var group))
+            {
+                group = new NavGroup(title, []);
+                byTitle[title] = group;
+                groups.Add(group);
+            }
+            group.Guides.Add(guide);
+        }
+        return groups;
+    }
 }
