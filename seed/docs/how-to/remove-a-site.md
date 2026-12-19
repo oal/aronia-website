@@ -1,19 +1,24 @@
-This guide takes a site out of an install that serves [several](aronia:$sites): the help centre of [Add a second site](aronia:$add-a-site), say, once its content has moved elsewhere. Removing a site deletes everything stored for it, so it happens in two stages. First you take the site down through the usual review, while it is still in the code. Then you remove it from the code, and the [schema plan](aronia:$schema-migrations) deletes what is left in one destructive step that a person approves.
+This guide removes a site from an install that serves [several sites](aronia:$sites) (for example, the help centre from [Add a second site](aronia:$add-a-site)) after its content has moved elsewhere. Removing a site deletes everything stored for it, so it takes two stages:
 
-Shared entries, such as the authors both sites use, stay: they belong to no site.
+1. Take the site down through normal review while it is still in the code.
+2. Remove it from the code, then approve and apply the destructive `removeSite` step in the [schema plan](aronia:$schema-migrations).
+
+Shared entries, such as authors used by both sites, stay because they belong to no site.
 
 ## 1. Take the site down
 
-The plan refuses to remove a site while any of its entries is live, while a scheduled changeset holds one, or while an entry outside the site refers to one. Deal with all three while the site is still in the code. If you deploy the removal first, the plan is refused and the host doesn't start.
+The plan refuses to remove a site while any of its entries is live, held by a scheduled changeset, or referenced from outside the site. Clear all three while the site is still in the code. If you deploy the removal first, the plan is refused and the host does not start.
 
-**Unpublish everything that is live.** Find the site's live entries, those `published` and those `changed` since:
+### Unpublish live entries
+
+Find the site's `published` and `changed` entries:
 
 ```sh
 dotnet aronia find --site help --status published
 dotnet aronia find --site help --status changed
 ```
 
-Unpublish them in one changeset, so the whole site goes down at once and goes through review like any other change. A page with live children can only be unpublished with them, which one changeset also takes care of:
+Unpublish them in one changeset so the whole site goes down together and goes through review. A page with live children can only be unpublished with its children, which one changeset also handles:
 
 ```sh
 dotnet aronia cs new "Take down the help centre"
@@ -21,16 +26,20 @@ dotnet aronia unpublish <entry> --changeset <changeset>   # each of the site's l
 dotnet aronia cs review <changeset>
 ```
 
-Publish it (`dotnet aronia cs publish <changeset>`), once it is approved where your environment requires approval. The site's addresses now answer 404. Redirect them elsewhere in your proxy if people still use them.
+Publish the changeset (`dotnet aronia cs publish <changeset>`) once approved where required. The site's addresses now return `404`. Redirect them in your proxy if visitors still use them.
 
-**Take its entries off the schedule.** List the scheduled changesets that touch the site, and unschedule them:
+### Unschedule changesets
+
+List scheduled changesets that touch the site and unschedule them:
 
 ```sh
 dotnet aronia cs ls --site help --state scheduled
 dotnet aronia cs unschedule <changeset>
 ```
 
-**Point shared entries elsewhere.** A shared entry may link to a site's entry, such as an author's page linking to a guide. Find them with `dotnet aronia refs <entry>`, and change those fields to point to something else.
+### Point shared entries elsewhere
+
+A shared entry may link to one of the site's entries, such as an author page linking to a guide. Find references with `dotnet aronia refs <entry>` and update those fields before removing the site.
 
 ## 2. Remove it from the code and the configuration
 
@@ -47,14 +56,14 @@ Build, and commit `aronia.schema.json` and `aronia.graphql` with the change.
 
 Run the new code against a staging copy of the production database first (see [Backups, restores, and staging copies](aronia:$backups)): if the site still has something live, the host stops at startup there instead of in production.
 
-The plan has a `removeSite` step. When nothing was ever stored for the site, it isn't destructive and applies on its own. Otherwise it is destructive, and its description lists what goes:
+The plan has a `removeSite` step. When nothing was ever stored for the site, it is not destructive and applies automatically. Otherwise it is destructive, and its description lists what will be removed:
 
 ```sh
 dotnet aronia schema plan
 ```
 
-- **In development**, apply it with `dotnet aronia schema apply --allow-destructive`.
-- **In production**, the host starts with the plan pending: the Query API keeps serving, and authoring waits. A person approves the plan in the browser after stepping up (`dotnet aronia schema approve`), and then `dotnet aronia schema apply --plan <planHash>` applies exactly what was approved.
+- In development, run `dotnet aronia schema apply --allow-destructive`.
+- In production, the host starts with the plan pending. The Query API keeps serving while authoring waits. A person approves the plan in the browser after stepping up (`dotnet aronia schema approve`), then `dotnet aronia schema apply --plan <planHash>` applies the approved plan.
 
 ## What the step removes
 

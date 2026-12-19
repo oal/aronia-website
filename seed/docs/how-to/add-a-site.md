@@ -1,4 +1,4 @@
-This guide adds a second site to a project that has one: a help centre at `help.example.com` beside the shop at `www.example.com`, in the same install, with the same team and front end. Read [Sites](aronia:$sites) first if you aren't sure the second site belongs in this install rather than a separate one.
+This guide adds a second site to a single-site project: a help centre at `help.example.com` beside a shop at `www.example.com`, using the same install, team, and front end. Read [Sites](aronia:$sites) first if you aren't sure the second site belongs in this install rather than a separate one.
 
 You need a project with a working site and front end, such as one made with `dotnet new aronia`.
 
