@@ -10,6 +10,15 @@ The **full-screen preview** displays your site across the full window, with only
 
 The browser URL includes the site, draft, page, and language, so you can reload, go back, or share the link with a colleague who can sign in.
 
+Here is the full-screen preview, shown with sample content:
+
+:::adminShot{shot=preview pins="bar devices edit exit"}
+1. **Bar:** sits along the bottom and shows the language and whether you are viewing the shared draft or a changeset.
+2. **Device widths:** desktop, tablet, and phone.
+3. **Edit:** open the page in the editor.
+4. **Exit:** return to where you came from.
+:::
+
 ## The bar
 
 The bar sits along the bottom of the window. It shows whether you are looking at the shared draft or a changeset, the language, and the page's title and URL. From it you can:
