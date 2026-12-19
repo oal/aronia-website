@@ -24,9 +24,11 @@ Without `--no-shared`, the changesets are previewed over the shared drafts.
 
 ## Where each site is previewed
 
-Every site has a **preview address** in each environment: by default its origin with the standard route, `{origin}/__aronia/preview?path=/#token={token}`, and `Aronia:Sites:{site}:PreviewUrl` when the preview runs somewhere else (a front end deployed for previews, say). With a host per locale, a locale can have its own (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`). A Razor site the host renders itself, with no origin set, previews on the CMS's own address. A site with neither a preview address nor an origin has no preview, and the admin says so where it would offer one.
+Each site has a **preview address** in each environment. By default, it is the site's origin with the standard route (`{origin}/__aronia/preview?path=/#token={token}`). Set `Aronia:Sites:{site}:PreviewUrl` when previews run somewhere else, such as a separate preview deployment.
 
-The host builds every link from that address: `preview.createToken` returns the ready `url`, and the admin, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open what it returns. Nothing else holds a copy, so a site's preview moves with one setting, and a host with [several sites](aronia:$sites) previews each one on its own front end. The admin's Content Security Policy frames every site's preview origin and nothing else. See [Configuration](aronia:$configuration) for the forms the value takes.
+With a host per locale, each locale can have its own address (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`). A Razor site rendered by the host with no origin set previews on the CMS's own address. A site with neither a preview address nor an origin has no preview, and the admin says so where it would offer one.
+
+The host builds every preview link from that address: `preview.createToken` returns the ready `url`, and the admin, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open it. Nothing else stores a copy, so a site's preview moves with one setting. A host with [several sites](aronia:$sites) previews each one on its own front end. The admin's Content Security Policy frames every site's preview origin and nothing else. See [Configuration](aronia:$configuration) for the accepted URL forms.
 
 ## The preview badge and the bridge
 
