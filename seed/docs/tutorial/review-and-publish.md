@@ -50,7 +50,7 @@ dotnet aronia cs review <changeset>
 You approve the changeset in the admin UI using your passkey. Here is the review page, shown with sample content:
 
 :::adminShot{shot=review pins="diff decision publish"}
-1. **What publishing it changes:** the same diff as `cs diff`, field by field.
+1. **Each entry's changes:** the same diff as `cs diff`, field by field, under the entry it belongs to.
 2. **Your decision:** approve, or reject to send the changeset back for more work.
 3. **Publish or schedule:** publish the changeset from here, or pick a time for it to go live.
 :::

@@ -8,15 +8,17 @@
 
 ## Reviewing a changeset
 
-When an agent or teammate submits a changeset for review, its review page shows field-level diffs, a live preview link, and review history.
+When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches, each with what publishing it changes, along with a live preview link and the review history.
+
+Each entry is one card: its title and type, what kind of change it is (new, moved, deleted), **Compare**, a **Reviewed** tick, and below them every changed field, before and after, in each language. A conflict with something published meanwhile is linked from the card.
 
 Changed formatted text is shown in one column, with the words added and removed marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
 
-Each entry that has a page also gets two small pictures of that page, before and after. Click them to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+Each entry's card also has two small pictures of its page, before and after. An entry without a page of its own, such as an author, is pictured on a page that shows it, labelled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
-2. **What publishing it changes:** every changed field, before and after, in each language.
+2. **Each entry's changes:** every changed field, before and after, in each language, under the entry they belong to.
 3. **Your decision:** approve, with an optional comment, or reject and say what to change.
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
@@ -64,4 +66,8 @@ A page the changeset created shows a placeholder before, and one it took down sh
 - Who may see a page is today's rule on both sides, so a change to an entry's visibility doesn't show.
 - A reference shown only by its title, such as a byline, isn't outlined.
 
-Outlines and scrolling together need a current version of the site's preview package. A site on an older one is still shown, with the selected entry highlighted, and the bar says the pages don't scroll together. See [Live preview](aronia:$preview) for what the site needs.
+Outlines and scrolling together need a current version of the site's preview package. A site on an older one is still shown, but one side at a time, with a note to update the site's Aronia packages; the changeset's page shows that note in place of the pictures. See [Live preview](aronia:$preview) for what the site needs.
+
+### Several sites
+
+Each page opens at its own site's preview address, so a changeset that touches two sites compares each page on the site it belongs to. A site with no preview address in this environment shows **No preview for** that site in place of the pages, with its field changes still below. **Recently published** on Home follows the site chosen in the site switcher.
