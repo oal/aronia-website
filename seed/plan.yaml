@@ -174,7 +174,7 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -491,6 +491,17 @@ steps:
       heading: Backfill or reshape content
       summary: "Update published content after a model change using a typed content migration, reviewed in a changeset."
       body: { $markdown: "@docs/how-to/content-migrations.md" }
+
+  - create: docPage
+    key: work-a-changeset
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: work-a-changeset
+      heading: Work a changeset
+      summary: "Create a changeset, make edits, preview, publish or schedule it, and abandon or trim it when it no longer fits."
+      body: { $markdown: "@docs/how-to/work-a-changeset.md" }
 
   - create: docPage
     key: topics
