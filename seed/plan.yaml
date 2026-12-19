@@ -18,7 +18,7 @@ steps:
         - type: adminTour
           key: tour
           fields:
-            headline: The open-source .NET CMS for people and agents
+            headline: The agent-first, open-source .NET CMS
             text: Edit on the page, review what agents draft, and publish together. Pick a job and try it in the real admin.
             primaryAction: { label: Start a project, target: { kind: internal, ref: { $key: home }, anchor: start } }
             secondaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
