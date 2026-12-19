@@ -79,7 +79,8 @@ When publishing requires approval, publishing (or scheduling) a changeset withou
 |---|---|
 | `AgentChangesets: true` | Require approval for any changeset an agent wrote to, even when a human editor publishes it. |
 | `FourEyes: true` | Require a second reviewer. Anyone who wrote to the changeset (directly or through an agent) cannot approve it. |
-| `Required: true`, `Sites`, `Types`, `Clients` | Enforce approval globally or for specific sites, content types, or client kinds. |
+| `Required: true` | Enforce approval globally. |
+| `Sites`, `Types`, `Clients` | Enforce approval for specific sites, content types, or client kinds. |
 
 Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in) within `Aronia:Approvals:StepUpWindow` (10 minutes by default). Each approval is bound to the exact `contentHash` reviewed, so any subsequent edit invalidates it.
 
