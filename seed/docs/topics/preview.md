@@ -10,6 +10,25 @@ https://www.example.com/__aronia/preview?path=/#token=arp_…
 
 Servers never see a fragment. The route responds with a small bootstrap page whose script posts the token back; the route checks it with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so no shared cache keeps a draft.
 
+```mermaid
+sequenceDiagram
+    accTitle: How a preview link becomes a preview session
+    accDescr: The person opens a preview link. The browser loads a bootstrap page, which posts the token from the URL fragment to the preview route. The route checks the token with the host, sets an HttpOnly cookie, and redirects to the page. Later requests carry the cookie and read in preview.
+    autonumber
+    participant Person
+    participant Browser
+    participant Route as Preview route
+    participant Host
+    Person->>Browser: Open preview link
+    Browser->>Route: Load bootstrap page
+    Browser->>Route: Post token from fragment
+    Route->>Host: Check token
+    Host-->>Route: Token valid, draft target
+    Route-->>Browser: Set HttpOnly cookie, redirect
+    Browser->>Route: Request page with cookie
+    Route-->>Browser: Page rendered in preview
+```
+
 The token's draft target says what is overlaid on published content: a single [changeset](aronia:$changesets), a stack of up to 10 changesets (the lowest layer first), the shared draft, or changesets on top of the shared draft. Every query on the request reads through that overlay, including listings and menus. Pages resolve to the addresses they would get after publishing:
 
 - Renaming a page moves its child pages with it.

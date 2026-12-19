@@ -54,6 +54,18 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 Drafts are stored as **field-level patches**, meaning publishing applies only the fields you actually modified. If a teammate publishes a change to a different field on the same page in the meantime, both edits merge cleanly. If both edits touch the same field, publishing pauses with a conflict marker so you can keep yours, accept theirs, or write a combined value.
 
+```mermaid
+flowchart TD
+    accTitle: How field-level patches merge
+    accDescr: You edit one field and a teammate edits another, then both publish cleanly. If both edit the same field, publishing pauses with a conflict marker and you choose yours, theirs, or a combined value.
+    A["You edit a field<br/>as a patch"] --> C{Same field<br/>edited?}
+    B["Teammate edits a field<br/>and publishes"] --> C
+    C -->|No| D["Publish applies<br/>only your fields"]
+    D --> E["Both edits live"]
+    C -->|Yes| F["Publishing pauses:<br/>conflict marker"]
+    F --> G["Keep yours, accept theirs,<br/>or write a combined value"]
+```
+
 ## Isolated changesets for agents
 
 When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$preview), compare its pages before and after [in the admin](aronia:$admin-review), and choose to publish or abandon it.

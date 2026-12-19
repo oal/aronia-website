@@ -7,6 +7,12 @@
 4. **Status:** whether the asset is published, has unpublished changes, or is a draft.
 :::
 
+The list view shows file details instead of thumbnails:
+
+:::adminShot{shot=media-list pins="list"}
+1. **List:** each file's dimensions, size, status, and last edit.
+:::
+
 ## Alt text and focal points
 
 Opening an asset opens it in the editor, like any entry: edit its localized alt text and captions, and set its **focal point** on the image so responsive crops keep the subject in frame.
