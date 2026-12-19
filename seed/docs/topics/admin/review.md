@@ -10,6 +10,10 @@
 
 When an agent or teammate submits a changeset for review, its review page shows field-level diffs, a live preview link, and review history.
 
+Changed formatted text is shown in one column, with the words added and removed marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
+
+Each entry that has a page also gets two small pictures of that page, before and after. Click them to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
 2. **What publishing it changes:** every changed field, before and after, in each language.
@@ -18,3 +22,46 @@ When an agent or teammate submits a changeset for review, its review page shows 
 :::
 
 Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Approval is bound to the exact content hash reviewed; any edit after approval invalidates it and returns the changeset to **In review**.
+
+## Compare on the pages
+
+The field diffs tell you what changed. **Compare on pages** shows you what the pages will look like: the site's pages before and after the changeset, side by side, in the full window. Open it from the changeset's header, from **Compare** on one of its entries, or from the pictures of an entry's page.
+
+:::adminShot{shot=compare pins="rail before after drawer"}
+1. **Entries:** the changeset's entries, each with a **Reviewed** tick, and the pages the selected entry shows on.
+2. **Before:** the page as it is published now, with the changed parts outlined in dashed amber.
+3. **After:** the same page with the changeset applied, with the changed parts outlined in the changeset's colour.
+4. **Field changes:** the selected entry's changes, field by field, as the changeset's page shows them.
+:::
+
+The two pages scroll together. Aronia lines them up by the content they share, not by pixels, so when the changeset adds a long section to an article, one page waits at the last shared paragraph while the other scrolls through the new text. Choose **Desktop** or **Phone** width in the bar. On a narrow screen there is room for one page, and **F** flips between before and after.
+
+An entry is outlined wherever it appears. Pick an author in the list of entries, and both pages scroll to the author's card on an article that names them. The list also shows the other pages that use the selected entry, such as the articles that name an author.
+
+### Reviewed ticks
+
+Tick **Reviewed** on each entry as you go; the bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you ticked it, its tick is cleared and the others stay.
+
+To decide, use **Approve…** or **Reject…** in the bar. They work as on the changeset's page, with a comment and the same step-up.
+
+### Published changesets
+
+A published changeset can be compared too. **Home** lists the changesets published last under **Recently published**, each with **Compare**. Changesets that `dotnet aronia seed` or `plans.apply` publish are among them.
+
+Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**As it published it**). The bar says who published it and when, and the list marks entries that need a note:
+
+| Note | What it means |
+|---|---|
+| **Changed again since** | Someone published the entry again after this changeset. Both sides still show the changeset's versions. |
+| **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
+| **Before not in this database** | The version the changeset replaced isn't in this database, for example because old versions were pruned. Before shows the entry as it is published now. |
+
+A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Looked at**.
+
+### What a comparison doesn't show
+
+- Members-only content shows on both sides, as in any preview.
+- Who may see a page is today's rule on both sides, so a change to an entry's visibility doesn't show.
+- A reference shown only by its title, such as a byline, isn't outlined.
+
+Outlines and scrolling together need a current version of the site's preview package. A site on an older one is still shown, with the selected entry highlighted, and the bar says the pages don't scroll together. See [Live preview](aronia:$preview) for what the site needs.

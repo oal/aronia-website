@@ -10,6 +10,8 @@ The **full-screen preview** displays your site across the full window, with only
 
 The browser URL includes the site, draft, page, and language, so you can reload, go back, or share the link with a colleague who can sign in.
 
+To see a changeset's pages before and after side by side, use **Compare on pages** on the changeset's page instead (see [Changesets and review](aronia:$admin-review)).
+
 Here is the full-screen preview, shown with sample content:
 
 :::adminShot{shot=preview pins="bar devices edit exit"}
