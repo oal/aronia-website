@@ -13,6 +13,10 @@ How-to guides are practical recipes for specific tasks. They assume familiarity 
 - [Keep a small site in SQLite](aronia:$sqlite)
 - [Publish a native AOT host](aronia:$native-aot)
 
+## Publish in changesets
+
+- [Work a changeset](aronia:$work-a-changeset) to create, preview, publish, schedule, abandon, or trim a changeset, and inspect version history
+
 ## Develop
 
 - [Run with Aspire](aronia:$aspire)
