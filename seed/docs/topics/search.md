@@ -32,7 +32,7 @@ GET /api/query/v1/search?site=main&locale=en&q="field-level"+merge+-draft&type=a
 - `q` supports web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms (1–256 characters).
 - Results come best match first (PostgreSQL ranks them with `ts_rank_cd`), honor visitor visibility rules, and support `select` projection and cursor pagination. Search reads a single locale with no cross-locale fallback.
 - Passing `prefix=true` (or `prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
-- Passing `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets rather than raw HTML, keeping rendering safe against XSS.
+- Passing `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
 - For editors and agents searching unpublished work, `dotnet aronia search <words>` (Authoring API `entries.search`) searches across drafts and unpublished entries in the active changeset or shared draft, filtered by the caller's permissions.
 - On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules. Word forms work in 28 languages, stop words only in English.
 
@@ -68,7 +68,10 @@ Alternatively, register your own `IEmbeddingGenerator<string, Embedding<float>>`
 
 ### How vector indexing and fallback work
 
-- **Chunking:** Long rich-text documents are split into overlapping chunks (`ChunkCharacters: 1500`, `ChunkOverlap: 200`, up to `MaxChunksPerDocument: 64`) and indexed in an HNSW index (up to 2,000 dimensions). Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
-- **Visibility-safe ranking:** Each chunk stores its entry's visibility so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
-- **Graceful fallback:** Query embeddings are cached in memory (`QueryCacheSize: 1024`) and bounded by per-replica rate and concurrency budgets (`MaxQueryEmbeddingsPerMinute: 120`, `MaxConcurrentQueryEmbeddings: 4`). If the embedding budget is exhausted, `semantic` and `hybrid` queries automatically fall back to full-text search (`Aronia-Search-Fallback: fts`, `Cache-Control: no-store`) instead of returning an error. A provider that fails or returns the wrong dimensions is an error, though: `503` `unavailable`/`embeddingsUnavailable`. See [Add semantic search](aronia:$semantic-search).
-- **Preview stacks:** Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.
+Long rich-text documents are split into overlapping chunks (`ChunkCharacters`: `1500`, `ChunkOverlap`: `200`, up to `MaxChunksPerDocument`: `64`) and indexed in an HNSW index (up to 2,000 dimensions). Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
+
+Each chunk stores its entry's visibility, so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
+
+Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`. If the embedding provider fails or returns the wrong vector size, the host returns `503` (`unavailable` / `embeddingsUnavailable`). See [Add semantic search](aronia:$semantic-search).
+
+Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.

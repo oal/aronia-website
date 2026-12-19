@@ -8,9 +8,9 @@ Published reads require no authentication token unless a site is listed in `Aron
 
 ## The Authoring API
 
-The **Authoring API** (`/api/authoring/v1`) powers every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and your own scripts. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on), from which HTTP routes, an OpenAPI 3.1 document (`/api/authoring/v1/openapi.json`), CLI commands, and MCP tools are generated. Enforcing a rule once in the catalog enforces it everywhere.
+The **Authoring API** (`/api/authoring/v1`) powers every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and your own scripts. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on). From that catalog, Aronia generates HTTP routes, an OpenAPI 3.1 document (`/api/authoring/v1/openapi.json`), CLI commands, and MCP tools. Enforcing a rule once in the catalog enforces it everywhere.
 
-Every operation is self-describing, advertising its effect (`read`, `write`, `publish`, `destructive`, `external`), required scope, input schema, the problems it can return, and usage examples:
+Each operation describes its effect (`read`, `write`, `publish`, `destructive`, or `external`), required scope, input schema, possible problems, and usage examples:
 
 ```sh
 dotnet aronia ops                         # list the operation catalog
@@ -31,4 +31,12 @@ The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes
 
 ## Structured errors
 
-Both APIs return RFC 9457 `application/problem+json` responses extended with a stable `code` (`validation`, `conflict`, `refused`, …), a typed `reason` (`invariantNotPublished`, `fieldConflict`, …), a human-readable `hint`, field-level `errors` with JSON Pointers, and often a machine-executable `fix`: an operation and the input that resolves the problem. The CLI's exit codes and MCP tool errors return the same codes and reasons, so a client can switch on them rather than on message text. The [Authoring API reference](aronia:$authoring-api) lists every code and reason.
+Both APIs return RFC 9457 `application/problem+json` responses with these extensions:
+
+- `code`: a stable category (`validation`, `conflict`, `refused`, …).
+- `reason`: a typed cause (`invariantNotPublished`, `fieldConflict`, …).
+- `hint`: a human-readable explanation of what to do next.
+- `errors`: field-level errors with JSON Pointers.
+- `fix` (when available): a machine-executable operation and input that resolves the problem.
+
+The CLI's exit codes and MCP tool errors return the same codes and reasons, so a client can switch on them rather than on message text. The [Authoring API reference](aronia:$authoring-api) lists every code and reason.

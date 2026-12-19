@@ -24,7 +24,11 @@ A locale code is a language of two or three lowercase letters, optionally follow
 
 On a `HostPerLocale` site, a path doesn't indicate its locale, so reads by path must specify the locale or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
 
-Adding a locale to `[Site]` is a step of the [schema plan](aronia:$schema-migrations). Existing entries gain no variant in the new locale until one is written; entries of types without localized fields (a site's settings, say) are live in it at once. Changing which locale comes first changes the default locale, and with `LocalePrefixExceptDefault` the URLs of both locales: the plan moves every page to its new URL and redirects the old one, so `/news/hello` becomes `/en/news/hello` when `nb` becomes the default. The schema plan can't apply a locale removal: its variants and routes would have no locale, so unpublish and delete them first with a content migration.
+Changing `[Site]` locales affects the [schema plan](aronia:$schema-migrations):
+
+- **Adding a locale** is a schema plan step. Existing entries gain no variant in the new locale until one is written. Entries of types without localized fields (such as site settings) are live in it at once.
+- **Changing the default locale** (which locale comes first) with `LocalePrefixExceptDefault` changes the URLs of both locales. The plan moves every page to its new URL and redirects the old one, so `/news/hello` becomes `/en/news/hello` when `nb` becomes the default.
+- **Removing a locale** can't be applied by the schema plan, because its variants and routes would have no locale. Unpublish and delete them first with a content migration.
 
 ## Localized and invariant fields
 
@@ -130,7 +134,7 @@ A tree page can be published in a locale only where its parent is live in that l
 
 ### Translating in the admin
 
-The [admin](aronia:$admin)'s editor has a locale switcher next to the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for a locale the entry has no variant in: the new variant starts as a copy of an existing locale or with empty fields (fields shared by every locale keep their values), as a draft in the shared draft or in the changeset you are working in.
+The [admin](aronia:$admin)'s editor has a locale switcher next to the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created as a draft in the shared draft or in the changeset you are working in.
 
 **Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field, by default the site's default locale. Each value has a **Copy** button that sets it in the field being edited, "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. Invariant fields aren't repeated.
 

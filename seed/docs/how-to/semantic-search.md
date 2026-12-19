@@ -4,9 +4,11 @@ The embeddings come from a model you choose: OpenAI's, a model served by Ollama 
 
 ## What it needs
 
-- **PostgreSQL with pgvector**, not [SQLite storage](aronia:$sqlite). The host creates the `vector` extension at startup (`CREATE EXTENSION IF NOT EXISTS vector`, in Aronia's schema). pgvector isn't a trusted extension, so the user the host connects as must be a superuser, or a superuser must create the extension in the database first; the host then finds it in whatever schema it is in. Locally, use the `pgvector/pgvector:pg18` image instead of `postgres:18`. Managed PostgreSQL services usually offer pgvector as an extension you enable.
-- **An embedding model.** Every published document is embedded once and again when it changes, and every new search text is embedded once. With a hosted model that costs money per call; the budgets below bound it.
-- **The worker role.** The indexer that keeps the embeddings runs in hosts with the `worker` role, as the full-text indexer does. A site-only host reads the index the CMS host created.
+**PostgreSQL with pgvector**, not [SQLite storage](aronia:$sqlite). The host creates the `vector` extension at startup (`CREATE EXTENSION IF NOT EXISTS vector`, in Aronia's schema). pgvector isn't a trusted extension, so the user the host connects as must be a superuser, or a superuser must create the extension in the database first; the host then finds it in whatever schema it is in. Locally, use the `pgvector/pgvector:pg18` image instead of `postgres:18`. Managed PostgreSQL services usually offer pgvector as an extension you enable.
+
+**An embedding model.** Every published document is embedded once and again when it changes, and every new search text is embedded once. With a hosted model that costs money per call; the budgets below bound it.
+
+**The worker role.** The indexer that keeps the embeddings runs in hosts with the `worker` role, as the full-text indexer does. A site-only host reads the index the CMS host created.
 
 Hosts without the package need none of this: the extension and tables are created only when `AddVectorSearch()` is called.
 
@@ -139,9 +141,11 @@ When the host starts with vector search for the first time, it creates the index
 
 Long text is cut into chunks (`ChunkCharacters`, `1500`), at paragraph breaks where it can, and a document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64`) isn't embedded; full text still finds it.
 
-- **Changing `Model` or `Dimensions`** drops the index at the next startup and builds it again from the published documents.
-- **Unchanged text costs nothing.** A chunk's embedding is stored with the hash of the model and its text, so republishing an entry, or rebuilding after a schema change, asks the provider only for text it hasn't embedded.
-- **A failing provider** fails the indexer's pass; it tries again on the next one, and nothing is lost. The indexer then lags, and `/health/ready` reports it as degraded while the host stays ready.
+Changing `Model` or `Dimensions` drops the index at the next startup and builds it again from the published documents.
+
+Unchanged text costs nothing. A chunk's embedding is stored with the hash of the model and its text, so republishing an entry, or rebuilding after a schema change, asks the provider only for text it hasn't embedded.
+
+If the provider fails, the indexer's pass fails and retries on the next pass, so nothing is lost. The indexer lags while it retries, and `/health/ready` reports it as degraded while the host stays ready.
 
 ## Query it
 
@@ -209,7 +213,7 @@ A database restored from another environment runs in [restored mode](aronia:$syn
 
 ## Test it
 
-A [test](aronia:$testing) shouldn't call a real model. Register a deterministic generator instead, and start the test host on the pgvector server `Aronia.Testing` provides, with `server: await AroniaPostgres.GetVectorAsync()`. The first test that asks for it starts a second container from `docker.io/pgvector/pgvector:pg18` (`ARONIA_TEST_PGVECTOR_IMAGE` changes the image, and `ARONIA_TEST_PGVECTOR` points to your own server instead).
+A [test](aronia:$testing) shouldn't call a real model. Register a deterministic generator instead, and start the test host on the pgvector server `Aronia.Testing` provides, with `server: await AroniaPostgres.GetVectorAsync()`. The first test that asks for it starts a second container from `docker.io/pgvector/pgvector:pg18`. Set `ARONIA_TEST_PGVECTOR_IMAGE` to change the image, or `ARONIA_TEST_PGVECTOR` to point to your own server instead.
 
 This generator puts words about the same thing on the same axis, which is enough to show a search finding a page by meaning:
 

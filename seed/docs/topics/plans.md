@@ -37,7 +37,7 @@ A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs
 
 ## Lists of plain objects
 
-An item of a list of plain objects (such as `IReadOnlyList<LinkItem>`) is written as `{ key, fields }`, like a component without a type: its fields go under `fields`, never on the item itself. `key` is optional on new items (one is generated). Like a component's key, it must be unique within the entry's part, across every list and component in it, not only within one list.
+An item in a list of plain objects (such as `IReadOnlyList<LinkItem>`) is written as `{ key, fields }`, like a component without a type. Put its fields under `fields`, never on the item itself. `key` is optional on new items; if omitted, Aronia generates one. Like a component's key, it must be unique within the entry's part across every list and component in that part.
 
 ```yaml
 - set: { $key: home }
@@ -50,7 +50,9 @@ An item of a list of plain objects (such as `IReadOnlyList<LinkItem>`) is writte
 
 ## Idempotent re-application
 
-Each step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key` (or an explicit `id` when provided). Re-applying a plan locates every existing entry and updates only the fields that drifted; running an unchanged plan again is a no-op. A `$key` reference can point forward to an entry declared later in the file, and pages preserve the order in which the plan creates them unless you specify `after` or `before`.
+Each step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key` (or an explicit `id` when provided). Re-applying a plan locates every existing entry and updates only the fields that drifted. Running an unchanged plan again is a no-op.
+
+A `$key` reference can point forward to an entry declared later in the file. Pages preserve the order in which the plan creates them unless you specify `after` or `before`.
 
 ## Keeping original publish dates
 
@@ -70,7 +72,7 @@ The entry's first publish records that time as its `firstPublishedAt` and `publi
 
 - `publishedAt` can't be later than now. To publish something in the future, [schedule its changeset](aronia:$changesets) instead.
 - It needs the `content.backdate` permission, which the `admin` role's `*` doesn't include: add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
-- Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An existing entry that was never published takes a new date only when the plan's own changeset created it; for one in the shared draft the step is refused, as it would change outside the changeset's review. Times are kept to the microsecond.
+- Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An unpublished entry takes a new date only when the plan's own changeset created it; if it sits in the shared draft, the step is refused so it does not change outside the changeset's review. Times are kept to the microsecond.
 - Only the first publish takes the date. Before it, a preview lists the imported entry as new; the publish puts it in place.
 - Only the dates readers see change. The event log, change feed, and webhooks still record when the entry actually published here, so front ends and caches pick up imported content as usual.
 
@@ -86,7 +88,7 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 :::
 ```
 
-Plans can reference local files relative to the plan folder, uploading only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, as `export` writes it for the files it puts in `files/`; a field that takes an asset can instead make one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
+Plans can reference local files relative to the plan folder and upload only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, which is the format `export` writes for files in `files/`. A field that takes an asset can instead create one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
 ## Applying plans and large runs
 
@@ -97,11 +99,11 @@ dotnet aronia apply seed/plan.yaml --dry-run      # preview every step in a roll
 dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset for review/approval
 ```
 
-When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to detach immediately; if a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint.
+When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to detach immediately. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint.
 
-Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset, while the failed run's changeset still holds the entries it created. Abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or apply the fixed plan into it by naming it at the top of the plan (`changeset: { id: <changeset> }`). Otherwise a `create` step for one of those entries is refused with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
+Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
-A plan this large can't be dry-run, because the steps aren't applied until the run starts: a dry run of one is refused (`usage`/`notSupported`). The exception is an agent's dry run of one that publishes, which it needs for the confirm token: nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count`. The CLI prints the warning on stderr (`meta.warnings` in JSON). To check such a plan before it goes live, apply it with `--no-publish`, check its changeset with `dotnet aronia cs validate`, and then publish the changeset.
+A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`. The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). To check a large plan before publishing, apply it with `--no-publish`, run `dotnet aronia cs validate` on its changeset, and then publish it.
 
 ## Exporting back to plans
 

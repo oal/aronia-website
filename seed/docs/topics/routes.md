@@ -4,13 +4,15 @@ Every page's URL is determined by its content type's **route pattern**, defined 
 
 Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>().Parent().Slug()` and lives in the site's **page tree**, where editors arrange pages under one another and each URL is its parent's path plus its own slug.
 
-Any other pattern defines a **collection**. Collection pages aren't placed in the page tree; they compute their URLs from a pattern combining:
+Any other pattern defines a **collection**. Collection pages are not placed in the page tree. They compute their URLs from a pattern combining these steps:
 
-- `.MountedAt<TSettings>(s => s.Blog)` — Mount under a tree page referenced by a `[Singleton]` settings type.
-- `.Literal("products")` — Insert a fixed lowercase URL segment.
-- `.Segment(p => p.PublishedOn, "yyyy")` — Take a segment from a required field on the page (text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`).
-- `.Segment(p => p.Category, c => c.Slug)` — Take a segment from a required referenced entry (renaming the category updates every page below it in one anchor row).
-- `.Slug()` — Always the final step, appending the page's slug.
+| Step | Effect |
+|---|---|
+| `.MountedAt<TSettings>(s => s.Blog)` | Mount under a tree page referenced by a `[Singleton]` settings type. |
+| `.Literal("products")` | Insert a fixed lowercase URL segment. |
+| `.Segment(p => p.PublishedOn, "yyyy")` | Take a segment from a required field on the page (text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`). |
+| `.Segment(p => p.Category, c => c.Slug)` | Take a segment from a required referenced entry. Renaming the category updates every page below it in one anchor row. |
+| `.Slug()` | Always the final step. Appends the page's slug. |
 
 ```csharp
 public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>()
@@ -29,7 +31,9 @@ For manual redirects (such as legacy URLs from a site migration), every model wi
 
 ## Reserved URL prefixes
 
-When a site and the CMS share a hostname (as with an in-process `Aronia.Razor` host), publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` (and `/health` when the host renders the site itself) is refused at validation time (`addressReserved`) so content routes can never shadow host endpoints. Every way of publishing gets the check: a changeset scheduled before the hostname was shared fails when it comes due, and a schema plan whose new route pattern would move live pages, or a scheduled changeset's pages, under one of these addresses is refused. `/__aronia`, the front end's preview routes (and a Razor site's images and health checks), is reserved on every site.
+When a site and the CMS share a hostname (as with an in-process `Aronia.Razor` host), publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` is refused at validation time with `addressReserved`. `/health` is also reserved when the host renders the site itself.
+
+Every publish path runs this check: a changeset scheduled before the hostname was shared fails when it comes due, and a schema plan is refused if its new route pattern would move live pages (or a scheduled changeset's pages) under a reserved prefix. `/__aronia`, used for the front end's preview routes and a Razor site's images and health checks, is reserved on every site.
 
 ## Locale URL strategies
 
@@ -48,7 +52,9 @@ How locales appear in URLs is controlled by `UrlStrategy` on the site attribute:
 public sealed partial class MainSite : ISite;
 ```
 
-A page has a URL in a locale only when it is live in that locale. A tree page can be published in a locale only where its parent is live in that locale (has a canonical route there); a parent's fallback route doesn't count. Publishing a page's `nb` variant under a parent that is live only in `en` fails with `parentNotLive`: publish the parent's `nb` variant first, or in the same changeset. Configure `FallbackRouting` on the site (see [locale fallback](aronia:$localization)) to control what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`).
+A page has a URL in a locale only when it is live in that locale. A tree page can be published in a locale only where its parent is live in that locale with a canonical route; a parent's fallback route does not count. Publishing a page's `nb` variant under a parent that is live only in `en` fails with `parentNotLive`. Publish the parent's `nb` variant first, or include it in the same changeset.
+
+Configure `FallbackRouting` on the site (see [locale fallback](aronia:$localization)) to choose what happens for untranslated paths: return 404 (`None`, the default), redirect to the fallback locale's URL (`Redirect`), or serve the fallback content with a canonical link (`Canonical`).
 
 ## Per-environment site origins
 

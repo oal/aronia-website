@@ -40,9 +40,10 @@ Any other type is `ARN0001`, among them `float`, `Guid`, `DateTime`, and other c
 
 - **`required`** makes a field required to publish. A draft can leave it empty, and a draft write returns a warning. Empty means null, an empty string, an empty rich-text document, or an empty list. A required reference or link must point to an entry that is live, so publishing stays consistent.
 - **A nullable type** (`string?`, `int?`, `Ref<T>?`) makes a field optional, with no value by default.
-- **An optional field that isn't nullable** needs a default the manifest can record, or the build fails (`ARN0012`). Numbers default to `0`, `bool` to `false`, and an enum to its member with the value 0. Otherwise, give a constant initializer (`= "draft"`, `= 10`, `= string.Empty`), `= RichText.Empty` for rich text, `= []` for a list, or `= new()` for a plain object whose fields all have defaults. Dates, times, instants, `GeoPoint`, links, references, assets, and components have no recordable default: make them `required` or nullable.
+- **An optional field that isn't nullable** needs a default the manifest can record, or the build fails (`ARN0012`). Numbers default to `0`, `bool` to `false`, and an enum to its member with the value 0. Otherwise, give a constant initializer (`= "draft"`, `= 10`, `= string.Empty`), `= RichText.Empty` for rich text, `= []` for a list, or `= new()` for a plain object whose fields all have defaults. Dates, times, instants, `GeoPoint`, links, references, assets, and components have no recordable default, so make them `required` or nullable.
 - **Lists are never null.** `Refs<T>`, `Components<T>`, and lists of primitives are declared non-nullable with `= []`, or `required` to require at least one item. A list of plain objects can't be `required`.
-- **A field's kind is checked on every write**: a number field never holds a string. Required fields and constraints are checked when a publish is validated; a draft write returns them as warnings.
+
+A field's kind is checked on every write: a number field never holds a string. Required fields and constraints are checked when a publish is validated, and a draft write returns them as warnings.
 
 ### Plain objects
 
@@ -124,7 +125,7 @@ Tree rules name tree pages only, and only a page with a tree route takes them (`
 | `[ReadOnly]` | Any field | Admin only: shown read-only; the API still writes it | `ARN0030` on a computed property |
 | `[Stega(false)]` | Text, rich text, and lists of text | Preview only: the values contain no stega marks, for text a front end compares or computes with | `ARN0033` |
 
-`[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` share their names with attributes in `System.ComponentModel` and `System.ComponentModel.DataAnnotations`. The generator reads only Aronia's: in a file that imports both namespaces, name Aronia's with an alias (`using DisplayAttribute = Aronia.DisplayAttribute;`).
+`[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` share their names with attributes in `System.ComponentModel` and `System.ComponentModel.DataAnnotations`. The generator reads only Aronia's. In a file that imports both namespaces, name Aronia's with an alias (`using DisplayAttribute = Aronia.DisplayAttribute;`).
 
 ## Diagnostics
 

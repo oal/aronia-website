@@ -1,4 +1,4 @@
-Moving content between environments—pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup—is built into Aronia with explicit privacy scrubbing and outbound-safety guards.
+Aronia includes built-in tools to move content between environments: pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup. It applies privacy scrubbing and outbound-safety guards automatically.
 
 ## Environment sync (`pull` and `push`)
 
@@ -32,8 +32,11 @@ dotnet aronia sync pull --env staging --from production --scrub
 - Changes land in a sync [changeset](aronia:$changesets) and publish when complete (or wait for human approval if the target's approval policy requires it).
 - If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`.
 - Pass `--reset` to re-read from the start of the source's feed (for example after the source was restored).
-- Referenced assets' files aren't copied up front: each is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This is blob fall-through, and it needs the source to stay reachable. `dotnet aronia sync files --from production` fetches every file that still falls through at once, for when the source is going away, as when you [move a site to another database](aronia:$sqlite). It fetches only files an asset still uses, reports what it fetched and what failed, and counts what is left across every source; running it again retries only what is left. A members-only file is fetched with the signed URL the source's change feed gives the `Token`, so that token must be able to read it, or the file is reported `refused`. Image sizes and formats aren't fetched: the target renders them from the files.
-- Entries new to the target keep the date they were first published at the source, so listings sorted by `publishedAt` look the same in both environments. This needs the `content.backdate` permission on the target, without grant limits. The local developer has it and `admin` doesn't; without it, copies are dated when they publish on the target. The same applies to `push`.
+- Entries new to the target keep the date they were first published at the source, so listings sorted by `publishedAt` match in both environments. This needs the `content.backdate` permission on the target, without grant limits (the local developer has it; `admin` does not). Without it, copies are dated when they publish on the target. The same rule applies to `push`.
+
+Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
+
+When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left. A members-only file is fetched with the signed URL from the source's change feed using `Token`, so that token must be able to read it or the file is reported `refused`. Image sizes and formats are not fetched; the target renders them from the source files.
 
 ### Pushing changes to another environment
 
@@ -69,7 +72,7 @@ public sealed partial record Person : IEntry
 
 On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**:
 
-- Event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, email (recovery requests are held, then dropped when the copy is adopted; emailed invitations are refused), the embedding provider (and with it the vector indexer), and sync's blob fall-through (with `sync files`) are all held back so a staging restore never emails live users or triggers production webhooks.
+- Restored mode pauses outbound work so a staging restore never emails live users or triggers production webhooks. This holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). Email recovery requests are held and then dropped when the copy is adopted, and emailed invitations are refused.
 - A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
 - Check status with `dotnet aronia env status`.
 - Once ready to activate the copy under its new identity, run:

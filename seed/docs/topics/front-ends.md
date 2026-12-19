@@ -49,7 +49,7 @@ With `Aronia.Razor`, your templates reference your C# content model directly wit
 
 For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
 
-`cms.entries(["article", "news"], { … })` lists several types under one sort and one cursor, typed as a union of their entries: `select` takes a fragment per type (`"...article": { … }`), and `where` and `sort` offer only the fields every listed type filters or sorts the same way. A query whose URL would be too long (over the client's `batchGetLimit`, 4,000 characters by default) is sent as a `POST` [batch](aronia:$query-api) of one instead, which returns the same response but isn't cached by shared caches or retried.
+`cms.entries(["article", "news"], { … })` lists several types under one sort and one cursor, typed as a union of their entries: `select` takes a fragment per type (`"...article": { … }`), and `where` and `sort` offer only the fields every listed type filters or sorts the same way. If a query's URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api). It returns the same response, but shared caches do not cache it and the client does not retry it.
 
 ## Tag-based revalidation
 

@@ -39,13 +39,16 @@ Immutable published versions are never rewritten in place. Each version stores t
 
 ## Applying plans and rolling deploys
 
-- **Development:** A non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (its non-destructive steps wait too) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
-- **Staging and production:** A non-destructive plan applies automatically on startup, under a lock so that only one replica applies it. A plan with a destructive step is never applied automatically, and none of its steps apply until it is:
-  1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`): the Query API continues serving the previous applied schema cleanly, while authoring writes pause (`503 schemaPending`).
-  2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
-  3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve`).
-  4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
-- **Any environment:** A plan with a step Aronia can't apply stops the host from starting; revert the model change or follow expand/contract.
+In development, a non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (including its non-destructive steps) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
+
+In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step is never applied automatically, and none of its steps apply until it is approved:
+
+1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`). The Query API continues serving the previous applied schema, while authoring writes pause (`503 schemaPending`).
+2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
+3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve`).
+4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
+
+In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
 
 During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. While a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready; a replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 
@@ -76,15 +79,19 @@ Run it through the operation catalog:
 dotnet aronia op migrations.run migration=2026-12-trim-author-names publish=false
 ```
 
-Content migrations never mutate published history directly or bypass validation. Instead, they generate deterministic [plan](aronia:$plans) steps into a named migration [changeset](aronia:$changesets) (running in resumable chunks when touching more entries than `Aronia:Plans:DryRunStepLimit`). You can diff, preview, approve, and publish that changeset like any other. Migrations read entries leniently so newly required fields read as `null`/default while being backfilled, and once published, the migration ID is recorded in `content_migrations` so it cannot run twice.
+Content migrations never mutate published history directly or bypass validation. Instead, they generate deterministic [plan](aronia:$plans) steps into a named migration [changeset](aronia:$changesets), running in resumable chunks when touching more entries than `Aronia:Plans:DryRunStepLimit`. You can diff, preview, approve, and publish that changeset like any other.
+
+Migrations read entries leniently so newly required fields read as `null` or default while being backfilled. Once published, the migration ID is recorded in `content_migrations` so it cannot run twice.
 
 ## Compile-time analyzers
 
 Aronia's Roslyn source generator catches model mistakes at build time, before they reach any database:
 
-- **Model rules:** Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), a reserved field key, such as `slug` on a page or `id` on any entry type (`ARN0015`), `[Title]` on anything but a stored text field, including a `[Computed]` or get-only one (`ARN0014`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others.
-- **Razor view checks (`ARN0034`, `ARN0035`):** In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`) and errors on invalid `[Include]` paths.
-- **Query checks (`ARN0038`):** A typed read (`Site.Query<T>()`) that filters on a field without `[Filterable]`, sorts on one without `[Sortable]` (or on a decimal), counts by a field that can't be counted, or uses an operator the field's kind doesn't take (`Is.GreaterThan` on a boolean, `WhereContains` on text) fails the build instead of every read. System fields named by a constant string, as in `OrderByDescending("publishedAt")`, are checked too.
-- **Title suggestion (`ARN0037`, info):** A page or entry type that isn't a singleton, or a standalone component type, without `[Title]` gets a suggestion to add one.
+| Check | Codes | What it catches |
+|---|---|---|
+| Model rules | `ARN0001`, `ARN0002`, `ARN0005`, `ARN0009`, `ARN0010`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), `[Title]` on anything other than a stored text field including `[Computed]` or get-only ones (`ARN0014`), reserved field keys such as `slug` on a page or `id` on any entry type (`ARN0015`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others. |
+| Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
+| Query checks | `ARN0038` | A typed read (`Site.Query<T>()`) that filters without `[Filterable]`, sorts without `[Sortable]` (or on a decimal), counts by a field that cannot be counted, or uses an operator the field's kind does not take (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by a constant string, such as `OrderByDescending("publishedAt")`. |
+| Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to a page or entry type that isn't a singleton, or to a standalone component type. |
 
-The analyzers check the model in isolation. Changes that only make sense against what's already stored, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan, which compares the model with the schema the database has applied.
+The analyzers check the model in isolation. Changes that only make sense against stored data, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan when it compares the model with the schema applied in the database.

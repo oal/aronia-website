@@ -36,7 +36,7 @@ Set `PublishAot` in the host's project file, with the platform you deploy to:
 </PropertyGroup>
 ```
 
-`dotnet run` and `dotnet aronia dev` still run the host on the ordinary .NET runtime, with reflection-based JSON already off so a missing JSON context surfaces during development. (The repository's own sample gates AOT behind a conditional `$(ExampleAot)` property rather than hard-coding it.) Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off.
+`dotnet run` and `dotnet aronia dev` still run the host on the ordinary .NET runtime, with reflection-based JSON already off so a missing JSON context surfaces during development. Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off. The repository's own sample gates AOT behind a conditional `$(ExampleAot)` property rather than hard-coding it.
 
 ### Update the lock file
 

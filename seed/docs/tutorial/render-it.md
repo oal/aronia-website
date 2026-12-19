@@ -38,7 +38,7 @@ With Razor, you don't write any routes. For every request, the host resolves the
 ## Register a template per page type
 
 :::variant{for=tanstack}
-Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see it in action:
+Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
 
 ```sh
 cd web && npm run typecheck
@@ -57,7 +57,7 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=astro}
-Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see it in action:
+Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
 
 ```sh
 cd web && npm run typecheck
@@ -101,7 +101,7 @@ export function PostTemplate({ entry }: TemplateProps<Schema, "post">) {
 }
 ```
 
-Open `http://localhost:5181/hello` to see your post rendered, then run `npm run typecheck` again. It passes cleanly.
+Open `http://localhost:5181/hello` to see your post rendered, then run `npm run typecheck` again. It now passes.
 :::
 
 :::variant{for=astro}
@@ -147,7 +147,7 @@ Inside a template, `Entry` is your C# record itself: `Entry.PublishedOn` is a `D
 ## After a publish
 
 :::variant{for=headless}
-Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Headless front ends](aronia:$headless) covers caching and revalidation in depth.
+Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Headless front ends](aronia:$headless) explains caching and revalidation.
 :::
 
 :::variant{for=razor}

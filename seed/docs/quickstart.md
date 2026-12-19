@@ -9,7 +9,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You only need the .NET 10 SDK—no Docker, Node.js, or database server. When the terminal prints `Running`, open the blog at `http://localhost:5180`.
+You only need the .NET 10 SDK, with no Docker, Node.js, or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5180`.
 :::
 
 :::variant{for=astro}

@@ -32,9 +32,9 @@ A `private` or `no-store` that your own code or template sets is kept.
 
 It also sends a strong `ETag` (`If-None-Match` gets `304`) and `Vary: Authorization`. Set the shared lifetimes with `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`, in seconds.
 
-**Assets** (`/api/query/v1/assets/…`): an asset URL with its version (`?v=`, which every URL Aronia writes has) is `public, max-age=31536000, immutable`, because a new file gets a new URL. Without `v`, it is `public, max-age=60, s-maxage=300`. Restricted assets are `private`. When an AVIF render isn't ready, the response is WebP with `no-store`, so no cache keeps it in place of the AVIF.
+**Assets** (`/api/query/v1/assets/…`): an asset URL with its version (`?v=`) is `public, max-age=31536000, immutable`, because a new file gets a new URL. Every URL Aronia writes includes `?v=`. Without `v`, it is `public, max-age=60, s-maxage=300`. Restricted assets are `private`. When an AVIF render isn't ready, the response is WebP with `no-store`, so no cache keeps it in place of the AVIF.
 
-**The CMS's own pages and APIs** return `no-store` (apart from versioned static files and blob downloads, which are immutable or private): the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`.
+**The CMS's own pages and APIs** return `no-store`: the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`. Versioned static files and blob downloads are the exceptions; they are immutable or private.
 
 ### Cache tags
 
@@ -176,7 +176,7 @@ Publish something and check the delivery with `dotnet aronia webhooks deliveries
 
 ### A headless front end
 
-The front end renders the pages and sets their `Cache-Control` and `Cache-Tag` from what they read, and its adapter already receives the revalidate webhook at `/__aronia/revalidate` (see [Deploy to production](aronia:$deploy)). Give the adapter a `purge` function that calls your CDN. With the CDN as the cache, turn off the adapter's in-memory page cache with `cache: null`:
+The front end renders the pages and sets their `Cache-Control` and `Cache-Tag` from what they read. Its adapter already receives the revalidate webhook at `/__aronia/revalidate` (see [Deploy to production](aronia:$deploy)). Give the adapter a `purge` function that calls your CDN. With the CDN as the cache, turn off the adapter's in-memory page cache with `cache: null`:
 
 ```ts
 // src/middleware.ts (Astro)
@@ -232,7 +232,7 @@ If you skip this step, the site still works, but every visitor shares the rate l
 
 ## Serve assets from their own host name (optional)
 
-Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a dedicated CDN hostname, point that hostname at the CMS through the CDN and set `Aronia:Media:BaseUrl`. Because the host routes by hostname, when the site and the CMS use separate hostnames, the CDN must send these requests to the origin with the CMS's `Host` header (an origin host header override); an unrecognized hostname reaches only the site:
+Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a dedicated CDN hostname, point that hostname at the CMS through the CDN and set `Aronia:Media:BaseUrl`. When the site and the CMS use separate hostnames, configure the CDN to override the origin `Host` header with the CMS's hostname. An unrecognized hostname reaches only the site:
 
 ```text
 Aronia__Media__BaseUrl=https://media.example.com

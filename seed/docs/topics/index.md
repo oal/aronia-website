@@ -1,4 +1,4 @@
-Topic guides explain how Aronia works and the design decisions behind it. Unlike the [tutorial](aronia:$tutorial), they don't walk through a step-by-step build. Read them when you want a deep understanding of a concept so you can make informed choices in your own project.
+Topic guides explain how Aronia works and the design decisions behind it. Unlike the [tutorial](aronia:$tutorial), they don't walk through a step-by-step build. Read them when you want to understand a concept before making choices in your own project.
 
 - **Content:** [the content model](aronia:$content-model), [localization](aronia:$localization), [schema and content migrations](aronia:$schema-migrations), [pages and routes](aronia:$routes), [several sites](aronia:$sites), and [plans](aronia:$plans).
 - **Editing:** [drafts and changesets](aronia:$changesets), [the admin UI](aronia:$admin) with its [assistant](aronia:$admin-assistant) and [full-screen preview](aronia:$admin-preview), [media and image transforms](aronia:$media), and [agents](aronia:$agents).

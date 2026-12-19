@@ -18,7 +18,17 @@ The database holds more than content. Everything Aronia keeps lives in one Postg
 
 Back up the whole database rather than only the `aronia` schema, so your own tables (if you keep any alongside Aronia's) are included.
 
-The configuration secrets to keep in your secret store are the connection string, blob store credentials (`Aronia:Blobs:S3`, `Aronia:Blobs:Azure`), `Aronia:Email:Smtp:Password`, OIDC providers' `ClientSecret`, the `Secret` of webhooks declared under `Aronia:Webhooks:Endpoints`, sync source tokens (`Aronia:Sync:Sources:{name}:Token`), the vector search `ApiKey`, the two signing keys above if you set them, and a headless front end's `ARONIA_REVALIDATE_SECRET`. See the [Configuration reference](aronia:$configuration).
+Keep these configuration secrets in your secret store (see the [Configuration reference](aronia:$configuration)):
+
+- the connection string
+- blob store credentials (`Aronia:Blobs:S3`, `Aronia:Blobs:Azure`)
+- `Aronia:Email:Smtp:Password`
+- OIDC providers' `ClientSecret`
+- the `Secret` of webhooks declared under `Aronia:Webhooks:Endpoints`
+- sync source tokens (`Aronia:Sync:Sources:{name}:Token`)
+- the vector search `ApiKey`
+- `Aronia:Query:CursorKey` and `Aronia:Media:SigningKey`, if you set them
+- a headless front end's `ARONIA_REVALIDATE_SECRET`
 
 ## Back up the database
 
@@ -40,7 +50,7 @@ Use the `pg_dump` of the server's major version (18) or newer. A managed databas
 
 Copy the blob store after the database dump, not before. A file uploaded between the two is then in the copy even if the dump doesn't need it, while the other order can leave the dump referring to a file the copy lacks.
 
-Keep blob backups at least as long as database backups. The `blobs.collect` job deletes unreferenced files (once they're older than `Aronia:Media:BlobGracePeriod`, one day by default, counted from the last time the file was uploaded), so an older database backup can refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
+Keep blob backups at least as long as database backups. The `blobs.collect` job deletes unreferenced files older than `Aronia:Media:BlobGracePeriod` (one day by default, counted from the last time the file was uploaded). Without matching retention, an older database backup can refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
 
 For files on disk, back up the folder you passed to `UseFileSystemBlobs` (with Docker, the volume mounted there).
 
@@ -53,7 +63,7 @@ createdb -h db.example.com -U postgres --owner=aronia aronia_restored
 pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.example.com/aronia_restored" aronia-2026-12-14.dump
 ```
 
-`--owner` and `--role` make the database and the restored tables belong to the user the host connects as (`aronia` here), and `--no-owner` drops the owners recorded in the dump, which matters when usernames differ between servers. If you use vector search, the target server needs the pgvector extension. If site-only hosts connect as a read-only user, run its grants again (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+`--owner` and `--role` assign the database and restored tables to the user the host connects as (`aronia` here). `--no-owner` drops the owners recorded in the dump, which matters when usernames differ between servers. If you use vector search, the target server needs the pgvector extension. If site-only hosts connect as a read-only user, run its grants again (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
 Then restore the blob store to the location the host is configured with, and start the host. At startup it runs any system migrations the backup lacks and applies the schema plan, as on any start. If the backup came from a newer version of Aronia than the host you're starting, startup refuses it unless `Aronia:Storage:AllowNewerDatabase` is set (see [Configuration](aronia:$configuration)).
 
@@ -89,7 +99,9 @@ Until you adopt the copy, a non-production host on it runs in restored mode:
 - The embedding provider isn't called, so vector searches rank by full text alone.
 - Environment sync's blob fall-through fetches nothing, and `sync files` is refused.
 
-Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database. Readiness turns unhealthy, though, once a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default; `dotnet aronia doctor` reports it under "outbox"): a load balancer that gates on `/health/ready` takes the copy out after the first publish, so adopt promptly or point the probe at `/health/live`. `dotnet aronia env status` shows the database's identity alongside the host's, and `dotnet aronia doctor` warns while the copy is restored.
+Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database.
+
+Readiness turns unhealthy once a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). `dotnet aronia doctor` reports it under "outbox". A load balancer that gates on `/health/ready` takes the copy out after the first publish, so adopt promptly or point the probe at `/health/live`. `dotnet aronia env status` shows the database's identity alongside the host's, and `dotnet aronia doctor` warns while the copy is restored.
 
 Restored mode holds back outbound work, not sign-ins. Until the copy is adopted, it accepts production's tokens and sessions, so keep it where only production users can reach it.
 
@@ -114,7 +126,7 @@ You can also sign in with a personal access token from production that has the `
 `dotnet aronia env adopt` stamps the database with the host's name, kind, and a new ID, and turns outbound work on. On a non-production host, it first disables and clears what came with the copy:
 
 - Webhooks created through the API are disabled, since their URLs were production's. Check each one, then turn it back on with `dotnet aronia webhooks update <id> --enabled true`.
-- Deliveries not yet sent are dropped, and the webhook consumer and every outbound handler (those without `RunsWhenRestored`) move to the end of the event log, with their recorded failures cleared and queued job inputs wiped, so nothing from before the adoption goes out.
+- Deliveries not yet sent are dropped. The webhook consumer and every outbound handler (those without `RunsWhenRestored`) move to the end of the event log, with recorded failures cleared and queued job inputs wiped, so nothing from before adoption goes out.
 - Queued and running job runs fail, and pending recovery requests are cleared.
 - The credentials that came with the copy are revoked: every API token, OAuth connection, and session, every service client's secret, and every invitation and recovery link not yet used. The token making the call stays, with its connection and session, so you aren't locked out. Passkeys and passwords stay, so users can sign in again.
 

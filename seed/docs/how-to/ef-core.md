@@ -166,7 +166,7 @@ var rows = await db.Reviews
 
 ## Filter and sort on fields
 
-`d.Field(x => x.Property)` reads one field inside a query. It becomes the read model's own SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, the one the Query API's filters and sorts use, so a filter or sort on a `[Filterable]` or `[Sortable]` field uses the index the schema plan made for it. Compared values are written as the stored JSON, so comparisons and sorts behave as the Query API's `where` and `sort` do.
+`d.Field(x => x.Property)` reads one field inside a query. It becomes the read model's own SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, the same expression the Query API's filters and sorts use. A filter or sort on a `[Filterable]` or `[Sortable]` field therefore uses the index the schema plan created for it. Compared values are written as the stored JSON, so comparisons and sorts behave as the Query API's `where` and `sort` do.
 
 What `Field` reads:
 
@@ -185,7 +185,7 @@ Other limits:
 - **Only in a query.** Calling `Field` in memory throws.
 - **Renames are handled.** `Field` reads the field's current key; documents published before a rename are found under the new name.
 
-A refused use throws a `NotSupportedException` naming the field when EF Core compiles the query, the first time it runs (or on `ToQueryString()`), so a test that runs the query catches it.
+A refused use throws a `NotSupportedException` naming the field when EF Core compiles the query. This happens on the first run or on `ToQueryString()`, so a test that runs the query catches it.
 
 ## Read the whole entry
 
