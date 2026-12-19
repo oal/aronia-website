@@ -74,7 +74,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 
 `resolvePage` returns the page, or a response to return for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in its `<head>` and `<AroniaPreview session={preview} />` at the end of its `<body>`.
 
-`PageTemplate` looks up the right template from your `defineTemplates` registry automatically, eliminating manual `switch` blocks in your catch-all route:
+`PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
 ```ts
 // src/templates/index.ts
@@ -279,7 +279,11 @@ One Astro or TanStack Start app can serve [several sites](aronia:$sites) of a ho
 
 ## Caching and revalidation
 
-The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck. In development (Vite's `import.meta.env.DEV`, else `NODE_ENV=development`) there is no page cache by default either, so a changed template shows on the next request; a `cache` you pass in is used there too. Vitest sets `import.meta.env.DEV`, so tests of your app get no default cache: pass one if a test needs it. The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if you want to keep the revalidation endpoint while delegating caching to an external CDN.
+The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck.
+
+In development (Vite's `import.meta.env.DEV`, else `NODE_ENV=development`) there is no page cache by default either, so a changed template shows on the next request. A `cache` you pass in is still used there. Vitest sets `import.meta.env.DEV`, so tests of your app get no default cache; pass one if a test needs it.
+
+The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if you want to keep the revalidation endpoint while delegating caching to an external CDN.
 
 When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. Give the adapter a `purge` function to purge a CDN's cache by tag too. To set it up in production:
 

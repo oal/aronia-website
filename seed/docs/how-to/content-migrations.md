@@ -1,4 +1,4 @@
-Some model changes need the content to change with them: a new required field needs a value in every entry published before it, a field that splits in two needs both halves filled, a text field that becomes a list needs its values converted. A content migration is a C# class that describes that change for one entry. Aronia runs it over every published entry of the type and writes the result into a dedicated changeset that you review and publish like any other.
+Some model changes require updating existing content too: for example, filling a new required field, splitting one field into two, or converting text into a list. A content migration is a C# class that describes that change for one entry. Aronia runs it over every published entry of the type and writes the result into a dedicated changeset that you review and publish like any other.
 
 A migration never edits published versions in place, and every change it makes is validated as an editor's would be. This guide shows how to write one, run it, and fit it into an [expand/contract](aronia:$schema-migrations) change. If you are only renaming a field, you don't need one: see [Rename instead](#rename-instead).
 
@@ -130,7 +130,7 @@ Publishing it publishes every change at once. Where your approval policy require
 
 ### Large migrations
 
-A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default; one step per entry and locale it changes) runs as a resumable run in the worker, in chunks of `Aronia:Plans:ChunkSize` (`100`), and the call returns `202 Accepted` with the run. `aronia op` follows the run to completion unless you pass `--no-wait`. A run that fails or is canceled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise, it starts over.
+A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, one step per entry and locale it changes) runs as a resumable run in the worker. It processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run. `aronia op` follows the run to completion unless you pass `--no-wait`. A run that fails or is canceled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise, it starts over.
 
 A migration that large can't be dry-run. Run it without `publish`, review the changeset it wrote, and publish that.
 
@@ -173,7 +173,7 @@ public sealed class SplitArticleTags() : ContentMigration<Article>("2027-04-spli
 
 Both fields are invariant, so the change is made once per article, from its first locale. Then move the front ends and anything else that reads `tags` to `keywords`.
 
-**3. Retire.** Mark the old field `[Retired]` and deploy. Its values stay and are still served, marked deprecated in GraphQL and the generated TypeScript, but no one can write to it anymore, so nothing new lands in it after the migration:
+**3. Retire.** Mark the old field `[Retired]` and deploy. Its values stay and are still served, marked deprecated in GraphQL and the generated TypeScript. No one can write to it anymore, so nothing new lands in it after the migration:
 
 ```csharp
 [Invariant, Retired]

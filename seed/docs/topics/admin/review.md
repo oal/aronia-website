@@ -8,7 +8,7 @@
 
 ## Reviewing a changeset
 
-Agents and teammates submit changesets for review, producing a review page with field-level diffs, a live preview link, and review history.
+When an agent or teammate submits a changeset for review, its review page shows field-level diffs, a live preview link, and review history.
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.

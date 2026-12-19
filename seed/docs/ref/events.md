@@ -166,7 +166,7 @@ Event handlers (`EventHandlerDefinition`) and webhooks take the same filters, an
 - **Types:** the event's content types are the payload's `type`, plus the `type` of each item in `entries` (a `changeset.published` names the types of every entry it published). An event that names no content type passes.
 - **Locales:** the event's locales are the payload's `locale` and `locales`. An event that names no locale passes.
 
-An empty filter matches everything. A filter therefore narrows only the events that include the value it looks at: a webhook for `*` with `Types = ["article"]` still gets every user and token event and every changeset event but `changeset.published` (whose entries name their types), since those name no content type. Subscribe to the event types you want as well as filtering them.
+An empty filter matches everything, so a filter narrows only events that include the field it checks. For example, a webhook for `*` with `Types = ["article"]` still receives every user event, every token event, and every changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to the event types you want as well as filtering them.
 
 A webhook gets only events that happened after it was created. An event handler starts where its `StartAt` says (see [Event handlers](aronia:$event-handlers)).
 
@@ -210,7 +210,7 @@ Each matching event is one delivery, with message ID `msg_{event id without hyph
 }
 ```
 
-`timestamp` is the event's time. `data` holds the event record and, for an entry event, `visibility`: the entry's effective visibility when the event was dispatched (requirements that must all hold, each a list of names any one of which admits a reader; `[]` for public; null when the entry no longer exists). A receiver that builds a public index can drop anything that isn't `[]`.
+`timestamp` is the event's time. `data` holds the event record and, for an entry event, `visibility`: the entry's effective visibility when the event was dispatched. `visibility` is a list of requirements that must all hold, where each requirement is a list of names any one of which admits a reader. It is `[]` for public, or `null` when the entry no longer exists. A receiver that builds a public index can drop anything that isn't `[]`.
 
 ### Documents in deliveries
 
@@ -224,7 +224,7 @@ The document is read when the event is dispatched, with the permissions of the u
 
 A `where` the Query API would refuse, such as a number compared with a text field, is refused when you create or update a webhook, and stops the host from starting when it is in configuration. A webhook stored earlier with a `where` that is refused now sends its events with IDs only, with a warning.
 
-With `visibility: public`, a delivery includes only what an anonymous reader can read: drafts are never included, fields with a visibility are omitted from `body`, and an event about an entry the public can't read goes out with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
+With `visibility: public`, a delivery includes only what an anonymous reader can read. Drafts are never included, and fields with a visibility restriction are omitted from `body`. An event about an entry the public can't read goes out with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
 
 ### Revalidate webhooks
 
@@ -243,7 +243,7 @@ A revalidate webhook gets every event that includes cache tags (a direct publish
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (the event ID without hyphens); an event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Headless front ends](aronia:$headless)).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (the event ID without hyphens). An event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Headless front ends](aronia:$headless)).
 
 ### Test messages
 

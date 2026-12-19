@@ -15,8 +15,8 @@ You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` 
 
 In the shared draft, moving a published page updates it on the live site immediately. In a changeset, the move goes live when the changeset is published.
 
-A page can't go under itself or one of the pages below it. In a changeset, that includes the pages the changeset's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still close such a loop with your changeset's moves: if your changeset moves page A under page B and someone then publishes B under A, the changeset can't be published until you move A somewhere else in it.
+A page can't go under itself or one of the pages below it. In a changeset, that includes the pages the changeset's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still create a loop with your changeset's moves. For example, if your changeset moves page A under page B and someone then publishes B under A, you can't publish the changeset until you move A somewhere else in it.
 
 ## Entry lists
 
-Every other entry type gets its own list. Filter it by status, locale, or **Edited by me**. For assets, the **Where used** panel shows references; unpublishing or deleting an entry that published content still requires is refused.
+Every other entry type gets its own list. Filter it by status, locale, or **Edited by me**. For assets, the **Where used** panel shows references. Unpublishing or deleting an entry that published content still requires is refused.

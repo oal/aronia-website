@@ -74,10 +74,11 @@ Then route `www.example.com` to the site-only hosts and `cms.example.com` to the
 
 ## 3. Share the keys
 
-Both kinds of host sign and check the same things, so they need the same keys:
+Both kinds of host sign and check the same things, so they need the same keys.
 
-- **Cursor and image URL signing keys.** The CMS host creates them at startup and keeps them in the database (`system_keys`). A site-only host reads them and never creates one. Until they exist, it treats the database as unprepared and returns `503`. If you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey` yourself, set the same values on every host.
-- **ASP.NET Core Data Protection keys.** By default the CMS host keeps the key ring in the database (`data_protection_keys`) and creates the first key at startup. A site-only host reads the ring and never creates a key. If the CMS host keeps its keys elsewhere (with a `PersistKeysTo…` call), configure the site-only host the same way. Without a key, a site-only host logs an error, and pages with a form (antiforgery tokens) and visitor sign-in fail on it.
+**Cursor and image URL signing keys.** The CMS host creates them at startup and keeps them in the database (`system_keys`). A site-only host reads them and never creates one. Until they exist, it treats the database as unprepared and returns `503`. If you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey` yourself, set the same values on every host.
+
+**ASP.NET Core Data Protection keys.** By default the CMS host keeps the key ring in the database (`data_protection_keys`) and creates the first key at startup. A site-only host reads the ring and never creates a key. If the CMS host keeps its keys elsewhere (with a `PersistKeysTo…` call), configure the site-only host the same way. Without a key, a site-only host logs an error, and pages with a form (antiforgery tokens) and visitor sign-in fail on it.
 
 Data Protection also isolates apps by their application name, which defaults to the app's content root path. Hosts run from the same image share it. If you run them from different folders, call `SetApplicationName(…)` with the same name on both.
 
@@ -122,6 +123,8 @@ See [Upgrade Aronia](aronia:$upgrading) for the rest of a version upgrade.
 
 A site-only host keeps no page cache in memory, so replicas never disagree about a page. The only thing each keeps in memory is the image transforms it made itself.
 
-Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache in front of them. By default, a page anyone can view sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN keeps it until a purge. To purge it on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to something that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends it once per publish, however many site-only hosts there are. `Aronia.Razor` has no built-in revalidation endpoint, since it has no page cache to purge.
+Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache in front of them. By default, a page anyone can view sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN keeps it until a purge.
+
+To purge it on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to something that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends it once per publish, however many site-only hosts there are. `Aronia.Razor` has no built-in revalidation endpoint, since it has no page cache to purge.
 
 If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)`, or the CDN serves old pages after a publish.

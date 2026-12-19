@@ -31,7 +31,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `jobs.run` | `jobs.list`, `jobs.get`, `jobs.getRun`, and `jobs.run`. |
 | `handlers.manage` | `handlers.list`, `handlers.failures`, `handlers.replay`, `handlers.skip`, and `handlers.forget`. |
 | `tokens.manage` | The `clients.*` operations (service clients), creating service and read tokens, and listing or revoking other users' tokens and connections (`--all`). |
-| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and every event of an entry in `entries.events`, not only its own and its changesets' events and the caller's. |
+| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). |
 | `graphql.register` | `graphql.registerDocuments` and `graphql.listDocuments`: what a front end's deploy pipeline needs to register trusted documents. |
 | `sync.readPersonalData` | Reading `[PersonalData]` values unscrubbed from `sync.changes` where `Aronia:Sync:RequireScrub` is off. An [explicit permission](#explicit-permissions). |
 
@@ -113,11 +113,11 @@ Aronia__Access__Grants__ops__Roles__0=admin
 
 Two grants of the same user with the same limits stop the host at startup: merge them. Grants with different limits are allowed.
 
-No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions), and issuing a service token or client needs every permission of its roles, everywhere. Disabling, recovering, or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
+No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions). Issuing a service token or client needs every permission of its roles, everywhere. Disabling, recovering, or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
 
 ## Grant limits
 
-A grant can be limited to part of the content. Every limit that is set applies (they combine with "and"); grants add up across each other (they combine with "or"); there is no deny. A blog author who also manages authors and tags holds two grants: `author` under the blog's page, and `author` for the types `author` and `tag`.
+A grant can be limited to part of the content. Every limit that is set applies (they combine with "and"). Grants add up across each other (they combine with "or"), and there is no deny. A blog author who also manages authors and tags holds two grants: `author` under the blog's page, and `author` for the types `author` and `tag`.
 
 | Limit | Configuration key | `--grant` | What it narrows |
 |---|---|---|---|

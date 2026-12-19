@@ -12,9 +12,11 @@ effective rights = grants(user) ∩ scopes(token) ∩ policy(client kind, enviro
 
 By default (`Aronia:Identity:BuiltInUsers: true`), Aronia maintains a minimal built-in user store with **passkeys first** (WebAuthn discoverable credentials with user verification):
 
-- **Invitations:** Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Without SMTP, pass `--link` to print a single-use 24-hour link (or `--open` for your own passkey).
-- **Recovery:** Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
-- **Passwords:** Off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
+Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Without SMTP, pass `--link` to print a single-use 24-hour link (or `--open` for your own passkey).
+
+Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
+
+Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
 
 ### OIDC providers and SSO
 
@@ -49,9 +51,9 @@ Permissions are fine-grained (`content.write`, `content.publish`, `content.visib
 
 Grants come from three sources combined:
 
-1. **Configuration** (`Aronia:Access:Grants`) — used for initial administrators and `system:{name}` code actors (event handlers and jobs).
-2. **Assigned grants** — managed via `/admin` → People or `dotnet aronia users set-roles`.
-3. **Provider grants** — synced from an OIDC provider's `RoleMappings` on sign-in.
+1. Configuration (`Aronia:Access:Grants`): used for initial administrators and `system:{name}` code actors (event handlers and jobs).
+2. Assigned grants: managed via `/admin` → People or `dotnet aronia users set-roles`.
+3. Provider grants: synced from an OIDC provider's `RoleMappings` on sign-in.
 
 To prevent privilege escalation, no actor can grant a role, issue a service client/token, or disable, recover, or delete a user who holds permissions the actor does not hold themselves.
 
@@ -124,7 +126,9 @@ Every approval binds cryptographically to the changeset's `contentHash` (or sche
 
 ## Giving the CMS its own host name
 
-A host that renders the site with `Aronia.Razor` serves the site and the CMS from one process, and so does a proxy that sends `/admin` and the APIs to the host and everything else to a front end. Both can share one hostname, including in production. That is simpler to run, but the browser then treats the site and the admin as one origin: a script injected into a public page, such as a third-party tag or an injection bug in a template, runs with the session of any editor who visits the page and can call the Authoring API as that editor, within their permissions. `HttpOnly` cookies and the admin's own Content Security Policy don't stop it. Approvals and other actions requiring step-up verification still require the user, unless they stepped up a moment ago.
+A host that renders the site with `Aronia.Razor` serves the site and the CMS from one process. A proxy that sends `/admin` and the APIs to the host and everything else to a front end does the same.
+
+Both can share one hostname, including in production, which is simpler to run. However, the browser then treats the site and the admin as one origin. A script injected into a public page (such as a third-party tag or an injection bug in a template) runs with the session of any editor who visits the page and can call the Authoring API as that editor, within their permissions. `HttpOnly` cookies and the admin's Content Security Policy do not stop it. Actions requiring step-up verification still require the user, unless they stepped up a moment ago.
 
 Give the CMS its own hostname alongside the site's origin:
 
@@ -149,5 +153,6 @@ Two hostnames under one domain (`www.example.com` and `cms.example.com`) are eno
 
 ## Audit trail and visitor visibility
 
-- **Audit log:** Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
-- **Private sites and visitor visibility:** By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To keep some pages for signed-in visitors or groups of them, give entries a visibility: see [Members-only content](aronia:$visibility).
+Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
+
+By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).

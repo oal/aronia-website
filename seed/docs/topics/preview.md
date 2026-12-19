@@ -10,7 +10,14 @@ https://www.example.com/__aronia/preview?path=/#token=arp_…
 
 Servers never see a fragment. The route responds with a small bootstrap page whose script posts the token back; the route checks it with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so no shared cache keeps a draft.
 
-The token's draft target says what is overlaid on published content: a single [changeset](aronia:$changesets), a stack of up to 10 changesets (the lowest layer first), the shared draft, or changesets on top of the shared draft. Every query made on the request reads through that overlay, so listings and menus show the drafts too, not only the page. Pages are at the addresses publishing the drafts would give them: a draft that renames a page moves the pages below it too, a draft that points a collection's mount at another page moves the collection's entries there, a draft that clears the mount leaves them without an address, and discarding a draft puts the pages below it back at their published addresses. A token is for one site, lasts an hour by default and at most 24 hours, and never outlives the token that created it. It can only name changesets that are still open, in review, approved, or scheduled.
+The token's draft target says what is overlaid on published content: a single [changeset](aronia:$changesets), a stack of up to 10 changesets (the lowest layer first), the shared draft, or changesets on top of the shared draft. Every query on the request reads through that overlay, including listings and menus. Pages resolve to the addresses they would get after publishing:
+
+- Renaming a page moves its child pages with it.
+- Changing a collection's mount moves the collection's entries to the new parent.
+- Clearing a collection's mount removes those entries' addresses.
+- Discarding a draft restores the published addresses.
+
+A token applies to one site, lasts 1 hour by default (at most 24 hours), and never outlives the token that created it. It can only name changesets that are still open, in review, approved, or scheduled.
 
 Create a link with the CLI (or the `preview.createToken` operation, or from the admin, MCP, or an agent's result):
 
@@ -34,17 +41,20 @@ The host builds every preview link from that address: `preview.createToken` retu
 
 In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. Inside the admin, in the preview pane and the [full-screen preview](aronia:$admin-preview), the badge is omitted: the admin shows the draft and its own way to exit.
 
-- **Razor:** `<PageView>` adds the badge, the bridge, and the editing overlay to every page in preview. There is nothing to wire.
-- **Astro:** put `<AroniaPreview session={preview} />` in the layout. It renders nothing outside preview.
-- **TanStack Start:** wrap the page in `<AroniaPreview session={preview}>`, which also provides the session to `useEditable` and `usePreview`.
-- **Other frameworks:** `mountPreviewOverlay` and `startPreviewBridge` from `@aronia-cms/preview`, or `PreviewBridge` in React (see the [JavaScript packages reference](aronia:$js-client)).
+| Front end | What to add |
+|---|---|
+| Razor | Nothing. `<PageView>` adds the badge, the bridge, and the editing overlay to every page in preview. |
+| Astro | Add `<AroniaPreview session={preview} />` in the layout. It renders nothing outside preview. |
+| TanStack Start | Wrap the page in `<AroniaPreview session={preview}>`, which also provides the session to `useEditable` and `usePreview`. |
+| Other frameworks | Use `mountPreviewOverlay` and `startPreviewBridge` from `@aronia-cms/preview`, or `PreviewBridge` in React (see the [JavaScript packages reference](aronia:$js-client)). |
 
 ## Click to edit
 
-In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, but lets you change them on the page. Pointing at something for the [assistant](aronia:$admin-assistant) uses the same addresses. Two mechanisms address the fields:
+In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, and lets you change them on the page. Pointing at something for the [assistant](aronia:$admin-assistant) uses the same addresses. Two mechanisms address the fields:
 
-- **Stega marks, for text.** The host appends invisible characters to the text of every field a preview read returns, encoding the field's address. Clicking text finds its mark. No template code is needed.
-- **Editable attributes, for structure.** An image, a list, or a section has no text to mark, so give its element a `data-aronia` attribute with `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.
+For text, the host appends invisible **stega marks** to every text field a preview read returns, encoding the field's address. Clicking text finds its mark, and no template code is needed.
+
+For structure (an image, a list, or a section with no text to mark), add a `data-aronia` attribute using `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.
 
 ```razor
 <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>

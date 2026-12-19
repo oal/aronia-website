@@ -126,7 +126,13 @@ graphql<TResult, TVariables>(
 ): Promise<GraphQLResult<TResult>>;
 ```
 
-`document` is a typed document from gql.tada or GraphQL Codegen, a parsed document, or its text. `variables` is required when the document declares a required variable. With `trustedDocuments` on, the client sends the document's ID, found in `documents` by operation name; an ID the host doesn't know is sent again once as text, which a development host runs and a production host refuses. A root field's problem is in `errors` with that field `null` in `data`. A client bound to a site (`forSite`, or `createClient`'s `site`) fills in a `$site` variable that the document's operation declares and the call doesn't give (an explicit value, `null` included, stays); declare `$site` and pass it to the root fields (`entry(id: $id, site: $site)`) so a document follows the request's site. A request that runs nothing (an invalid document, a refused token, an ad-hoc document refused) throws an `AroniaError`, and a restricted read throws a `RestrictedError`, as REST does. When the documents module is stale (its text for an operation differs from the document's), a trusted call throws a `TypeError`; sent as text, it warns once.
+`document` is a typed document from gql.tada or GraphQL Codegen, a parsed document, or its text. `variables` is required when the document declares a required variable.
+
+With `trustedDocuments` on, the client sends the document's ID, found in `documents` by operation name. An ID the host doesn't know is sent again once as text, which a development host runs and a production host refuses. When the documents module is stale (its text for an operation differs from the document's), a trusted call throws a `TypeError`. Sent as text, it warns once.
+
+A client bound to a site (`forSite`, or `createClient`'s `site`) fills in a `$site` variable that the document's operation declares and the call doesn't give (an explicit value, `null` included, stays). Declare `$site` and pass it to the root fields (`entry(id: $id, site: $site)`) so a document follows the request's site.
+
+A root field's problem is in `errors` with that field `null` in `data`. A request that runs nothing (an invalid document, a refused token, an ad-hoc document refused) throws an `AroniaError`, and a restricted read throws a `RestrictedError`, as REST does.
 
 See [Trusted documents](aronia:$graphql) for registering them with the host.
 
@@ -137,7 +143,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | Method | What it does |
 |---|---|
 | `withTags(collector)` | Reports every response's cache tags to `collector`, failed responses included. `createTagCollector()` makes one that keeps them, de-duplicated, in `tags`. |
-| `withToken(token)` | Sends `token` instead of the configured one: the request's preview token (`arp_…`), say. |
+| `withToken(token)` | Sends `token` instead of the configured one, such as the request's preview token (`arp_…`). |
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
 | `forSite(site)` | Reads `site` in every query that names none, and gives it to a GraphQL document's `$site`. Keeps the token, visitor, stega, and tag collector. A site the schema doesn't have throws a `TypeError`. The adapters bind each request's client this way. |
@@ -159,8 +165,8 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 | `cacheTags` | The failed response's cache tags. A `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. |
 
 - A network failure has code `unavailable` and reason `unreachable`; a timeout, reason `timeout`.
-- A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (a proxy's error page, say) gets the code for its status, such as `unavailable` for a 502, 503, or 504, with no reason.
-- A read of live content the reader isn't admitted to throws a `RestrictedError`, a subclass with `visibility` (what admits a reader) and `signedIn` (`false`: ask the visitor to sign in, `401`; `true`: they are not allowed to read it, `403`).
+- A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (such as a proxy's error page) gets the code for its status, such as `unavailable` for a 502, 503, or 504, with no reason.
+- A read of live content the reader isn't admitted to throws a `RestrictedError` subclass. It adds `visibility` (what admits a reader) and `signedIn`: `false` means ask the visitor to sign in (`401`), and `true` means they are not allowed to read it (`403`).
 - Calls the client can refuse before sending (no site, a `select` without the schema, a field that isn't in the type, a batch of more than 10) throw a `TypeError`.
 
 `isAroniaError(error, code?)` and `isRestrictedError(error)` test for them.
@@ -321,7 +327,9 @@ The body is **Markdown** too.
 - The body, the lines up to the closing colons, is parsed as Markdown into `attrs.body`. A write puts it into the component type's first rich-text field.
 - A directive inside another block, or one that isn't well formed, stays text and is reported as `directive`.
 
-`toMarkdown` writes a component as a directive when Markdown can say it: its key, fields that are one-line strings, numbers, or booleans, and a body. Anything else (a shared component, a list, an object) is omitted unless `component` renders it. Internal links are written by their URL; `internalLinks: "ref"` writes `aronia:<id>` instead, or `aronia:$key` where `keyOf` knows the entry's key. Underline, subscript, superscript, heading IDs, and table cell spans are omitted.
+`toMarkdown` writes a component as a directive when Markdown can represent it: its key, fields that are one-line strings, numbers, or booleans, and a body. Anything else (a shared component, a list, an object) is omitted unless `component` renders it.
+
+Internal links are written by their URL. Pass `internalLinks: "ref"` to write `aronia:<id>` instead, or `aronia:$key` where `keyOf` knows the entry's key. Underline, subscript, superscript, heading IDs, and table cell spans are omitted.
 
 ## `@aronia-cms/preview`
 
@@ -351,7 +359,9 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 Structural elements (an image, a list) contain no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
 
-`componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview. `viewFor(components, type)` picks a view from a map: `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of these two.
+`componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview.
+
+`viewFor(components, type)` picks a view from a map. It returns `null` for a type without one, with a warning once per type unless the map says `null`. The adapters' component lists are made of `componentEdit` and `viewFor`.
 
 The React and Astro adapters bind these to the request's preview session.
 
@@ -565,10 +575,11 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` and `Cache-Control`. Several server functions in one page load share the request's tags.
-- **Failed reads:** TanStack Start writes an error thrown in a loader into the page's HTML. In production, both log the original error on the server and throw an `AroniaError` with the same `status`, `code`, and `reason`, a general message, and no `detail`, `hint`, `fix`, `fieldErrors`, or `extensions`. A `RestrictedError` passes unchanged, and development shows everything. Await reads inside the function, since one returned as an unawaited promise is thrown as it is.
 - `pathInput(path)` validates a path sent to a server function.
 - `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page's server function, by the same rule without preview: for server routes such as `/sitemap.xml` and `/robots.txt` in an app that serves several sites.
 - A request on a host that is no site's (in an app serving several, on an indexable site) is a not-found in `loadPage`.
+
+TanStack Start writes an error thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw an `AroniaError` with the same `status`, `code`, and `reason`, a general message, and no `detail`, `hint`, `fix`, `fieldErrors`, or `extensions`. A `RestrictedError` passes unchanged, and development shows everything. Await reads inside the function, since one returned as an unawaited promise is thrown as it is.
 
 ```ts
 // src/server/page.ts
@@ -606,7 +617,12 @@ TanStack Start streams the page, so marks aren't stripped from attributes and th
 npm install -D @aronia-cms/testing @playwright/test
 ```
 
-Playwright fixtures that give each worker its own changeset and preview token on a running host. `@aronia-cms/testing` exports `definePlan` (a seed plan, typed by writing it `as const satisfies Plan<Schema>` with the generated `Schema`, with each key's entry ID in `refs`) and `deterministicId`; `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup`, and `expect`. The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`. See [Test your site](aronia:$testing) for a walkthrough.
+Playwright fixtures give each worker its own changeset and preview token on a running host. The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`.
+
+- `@aronia-cms/testing` exports `definePlan` and `deterministicId`. Type a seed plan with `as const satisfies Plan<Schema>` using the generated `Schema`; each key's entry ID is in `refs`.
+- `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup`, and `expect`.
+
+See [Test your site](aronia:$testing) for a walkthrough.
 
 ## `aronia-cms`
 

@@ -172,7 +172,9 @@ Because a job can execute more than once for a single run, make its side effects
 
 ## Where jobs run
 
-Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on (the default). A host with both roles, the default, runs them itself; a deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything. Any number of workers can run: each run is claimed by one. A run queued on one replica wakes the others through PostgreSQL notifications; otherwise each looks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
+Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on by default. A host with both roles (the default) runs them itself. A deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything.
+
+Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. Otherwise each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
 
 A web-only host still accepts `jobs.run` and queues from code; a worker runs what they queue.
 

@@ -1,4 +1,4 @@
-Aronia is designed for agents from the ground up. Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis), and the admin UI, Authoring API, CLI, and MCP tools all run through it; the operations marked `[McpTool]` become MCP tools. Agents can model content, write, translate, preview, and hand off finished work for review under the exact same domain rules as your team.
+Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis). The admin UI, Authoring API, CLI, and MCP tools all run through it, and the operations marked `[McpTool]` become MCP tools. Agents can model content, write, translate, preview, and hand off finished work for review under the same domain rules as your team.
 
 ## Three ways to work with an agent
 
@@ -25,7 +25,7 @@ When stdout is not a terminal (or with `--json`), every CLI command returns a si
 | `0` | — | Success. |
 | `1` | `usage`, `internal` | Invalid arguments, unknown field/type, or unexpected error. |
 | `2` | `not_found` | Entry, route, changeset, or resource not found (or not visible to this actor). |
-| `3` | `refused` | Policy or permission refusal—final for this actor; report `reason` and `hint` rather than working around it. |
+| `3` | `refused` | Policy or permission refusal. This is final for the actor; report `reason` and `hint` rather than working around it. |
 | `4` | `unavailable`, `rate_limited` | Temporary outage, `schemaPending`, or rate limit hit. |
 | `5` | `conflict`, `validation` | Field conflict, stale revision, validation error, or `doctor`/`codegen --check` failure. |
 | `6` | `needs_confirmation` | Publishing or destructive command requires dry-run confirmation (`--confirm <token>`). |
@@ -45,7 +45,9 @@ Running `dotnet aronia skill install` writes an agent skill (`SKILL.md` and `ref
 
 ### Scripting confirmed commands
 
-In text mode the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or, after `--dry-run`, in the note `dry run: nothing was kept. Confirm with --confirm <token>`. A script requests the dry run in JSON instead and reads `meta.confirmToken` from the envelope (a `needs_confirmation` error includes it as `error.details.confirmToken`), then repeats the command with `--confirm`. A token is single-use and expires after 10 minutes:
+In text mode, the confirm token appears only on stderr: in the `fix:` line of the `needs_confirmation` problem, or after `--dry-run` in the note `dry run: nothing was kept. Confirm with --confirm <token>`.
+
+A script should request the dry run in JSON instead. Read `meta.confirmToken` from the envelope (a `needs_confirmation` error puts it in `error.details.confirmToken`), then repeat the command with `--confirm`. A token is single-use and expires after 10 minutes:
 
 ```sh
 token=$(dotnet aronia cs publish "$changeset" --dry-run --json | jq -r '.meta.confirmToken')

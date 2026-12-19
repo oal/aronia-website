@@ -56,7 +56,9 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
   ```http
   GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
   ```
-  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields. In JSON (a batch, or a webhook's `where`), a value must have the field's type: a number or a boolean for a text, slug, or time field is `badInput`, with a pointer to the value. `id` takes `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads a set of up to 100 entries by ID.
+  Supported operators: `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not` (for example, `where[or][0][type]=post`). Filtering on a non-filterable field returns a `400` usage error listing allowed fields.
+
+  In JSON (a batch, or a webhook's `where`), a value must have the field's type: a number or a boolean for a text, slug, or time field returns `badInput` with a pointer to the value. `id` accepts `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads up to 100 entries by ID.
 - `sort` orders by system fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, using a leading `-` for descending order (default `-publishedAt`, with entry ID breaking ties). `publishedAt` and `firstPublishedAt` are when the entry was published, except for imported content that kept its original publish date (see [Plans](aronia:$plans)). To pick up new content, follow the change feed rather than polling `where[publishedAt][gt]=…`.
 - `limit` returns between 1 and 500 items (default 50). Cursor pagination returns `{ "items": [ … ], "next": "<cursor>" | null }`. Pass `count=exact` to include `total` (adds a count query).
 
@@ -78,10 +80,21 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 ## Trees, singletons, routes, and feed
 
-- **Trees:** `GET /api/query/v1/sites/main/tree?root=<id>&depth=2` traverses the page tree depth-first in sibling sort order, returning `{ "items": [ … ], "next": … }` where each entry includes `depth`, `hasChildren`, and `sys.parent`. `depth` accepts 0–64 (default all levels). `meta.treeVersion` changes whenever the locale's tree structure changes. The JavaScript client's `cms.tree` pages through the response and assembles a nested tree structure.
-- **Singletons:** `GET /api/query/v1/sites/main/singletons/{type}` returns the site's singleton entry. Pass `?key=main` for keyed singletons such as navigation menus.
-- **Routes:** `GET /api/query/v1/sites/main/routes` lists every canonical route with `lastModified` and locale alternates, paged by cursor, for sitemaps and static generation.
-- **Change feed:** `GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A cursor read before a test environment reset returns `badCursor` so consumers perform a full resync.
+### Trees
+
+`GET /api/query/v1/sites/main/tree?root=<id>&depth=2` traverses the page tree depth-first in sibling sort order. It returns `{ "items": [ … ], "next": … }`, where each entry includes `depth`, `hasChildren`, and `sys.parent`. `depth` accepts 0–64 (default all levels). `meta.treeVersion` changes whenever the locale's tree structure changes. The JavaScript client's `cms.tree` pages through the response and assembles a nested tree structure.
+
+### Singletons
+
+`GET /api/query/v1/sites/main/singletons/{type}` returns the site's singleton entry. Pass `?key=main` for keyed singletons such as navigation menus.
+
+### Routes
+
+`GET /api/query/v1/sites/main/routes` lists every canonical route with `lastModified` and locale alternates, paged by cursor, for sitemaps and static generation.
+
+### Change feed
+
+`GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A cursor read before a test environment reset returns `badCursor` so consumers perform a full resync.
 
 ## Search
 
@@ -128,7 +141,7 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 `GET /api/query/v1/assets/{id}/{name}` (and `HEAD`) streams published asset files with range requests, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, and `Cache-Control: immutable` when `v` matches the current blob's SHA-256 prefix.
 
-- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp`, or `jpeg`; when the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`) and `dpr` up to `2`, never enlarging the source.
+- **Unsigned image transforms** allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp`, or `jpeg`) and `dpr` up to `2`, never enlarging the source. When the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`.
 - **Signed transforms** (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
 - **Restricted assets** (`access` signature parameter) are served with a short-lived signed grant when the asset belongs to a members-only entry; responses are `private, no-store`.
 - Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs include a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
@@ -141,13 +154,18 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 ## Caching and limits
 
-- Public responses include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). Preview responses are always `private, no-store`.
-- Every response emits **cache tags** in the configured header (`Cache-Tag` by default) and in `meta.cacheTags`:
-  - `e:{id}` for entries whose fields were returned (including expanded references and shared components)
-  - `l:{site}:{type}:{locale}` for listings and search
-  - `r:{site}:{locale}` for route sets, trees, and resolve misses
-  - `a:{anchorId}` for pages mounted under a route anchor
-  - `s:{site}` for singletons, or as a fallback when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200)
-- Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
-- **Visibility:** To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted, and restricted responses are sent `private` rather than publicly cached. See [Members-only content](aronia:$visibility).
-- **Rate limits** (per minute by default, `Aronia:RateLimits`): Query API 6,000 per actor / 3,000 per network; GraphQL 3,000 per actor / 1,200 per network; Search 300 per actor / 30 per network. Exceeded limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.
+Public responses include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). Preview responses are always `private, no-store`.
+
+Every response emits **cache tags** in the configured header (`Cache-Tag` by default) and in `meta.cacheTags`:
+
+- `e:{id}` for entries whose fields were returned (including expanded references and shared components)
+- `l:{site}:{type}:{locale}` for listings and search
+- `r:{site}:{locale}` for route sets, trees, and resolve misses
+- `a:{anchorId}` for pages mounted under a route anchor
+- `s:{site}` for singletons, or as a fallback when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200)
+
+Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
+
+To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent `private` rather than publicly cached. See [Members-only content](aronia:$visibility).
+
+Default rate limits per minute (`Aronia:RateLimits`): Query API 6,000 per actor and 3,000 per network; GraphQL 3,000 per actor and 1,200 per network; Search 300 per actor and 30 per network. Exceeded limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.

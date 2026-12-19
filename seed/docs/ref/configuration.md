@@ -216,7 +216,7 @@ Introspection and ad-hoc documents without a token are on in `development` only;
 | `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` lets a source on a private network or loopback be used outside dev), `PageSize` (`100`, at most `500`), `RequireScrub` (`true` outside dev), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; a larger change feed page fails the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
-| `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false` — advisory by default). |
+| `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
 
 ## Webhooks (`Aronia:Webhooks`)
@@ -331,11 +331,13 @@ Each model sits under a name of 1 to 40 letters, digits, dashes, or underscores.
 
 The [CLI](aronia:$cli) also reads these environment variables:
 
-- `ARONIA_ENV` — Default environment name from `aronia.json` (or a host URL) when `--env` is omitted.
-- `ARONIA_TOKEN` — Bearer token used for CI or scripts, overriding stored sign-ins.
-- `ARONIA_AGENT` — Set to `1` to force agent mode (agent token and per-client changeset) or `0` to force personal mode even when running inside a coding-agent environment.
-- `ARONIA_CONFIG_DIR` — Folder for stored credentials and per-project state. Defaults to `$XDG_CONFIG_HOME/aronia`, else the platform's application data folder.
-- `ARONIA_KEYCHAIN` — `1` or `0` to store token secrets in the OS keychain or not. Defaults to the keychain unless `ARONIA_CONFIG_DIR` is set, in which case everything stays in that folder.
-- `ARONIA_CONTAINER_CLI` — Container runtime `aronia dev` runs Postgres with (`podman`, `docker`, or a path). Defaults to `podman`, then `docker`, from the `PATH`.
-- `ARONIA_DEV_HOST_NETWORK` — `1` or `0` to run the `aronia dev` Postgres container on the host's network or not. Defaults to on for rootless Podman on Linux, whose published ports stall mid-sized results.
-- `ARONIA_COMMAND` — The command prefix the CLI prints in hints and fixes. Defaults to `dotnet aronia` when run as a .NET tool, else `aronia`; the `aronia-cms` npm wrapper sets it to `npx aronia-cms`.
+| Variable | Purpose |
+|---|---|
+| `ARONIA_ENV` | Default environment name from `aronia.json` (or a host URL) when `--env` is omitted. |
+| `ARONIA_TOKEN` | Bearer token used for CI or scripts, overriding stored sign-ins. |
+| `ARONIA_AGENT` | Set to `1` to force agent mode (agent token and per-client changeset) or `0` to force personal mode even when running inside a coding-agent environment. |
+| `ARONIA_CONFIG_DIR` | Folder for stored credentials and per-project state. Defaults to `$XDG_CONFIG_HOME/aronia`, else the platform's application data folder. |
+| `ARONIA_KEYCHAIN` | `1` or `0` to store token secrets in the OS keychain or not. Defaults to the keychain unless `ARONIA_CONFIG_DIR` is set, in which case everything stays in that folder. |
+| `ARONIA_CONTAINER_CLI` | Container runtime `aronia dev` runs Postgres with (`podman`, `docker`, or a path). Defaults to `podman`, then `docker`, from the `PATH`. |
+| `ARONIA_DEV_HOST_NETWORK` | `1` or `0` to run the `aronia dev` Postgres container on the host's network or not. Defaults to on for rootless Podman on Linux, whose published ports stall mid-sized results. |
+| `ARONIA_COMMAND` | Command prefix the CLI prints in hints and fixes. Defaults to `dotnet aronia` when run as a .NET tool, else `aronia`. The `aronia-cms` npm wrapper sets it to `npx aronia-cms`. |

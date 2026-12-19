@@ -198,17 +198,19 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 ## Search, sitemaps, and caching
 
-- **Search.** Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are never indexed.
-- **Sitemaps.** `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing read the same way, with `withVisitor(null)` on a client that has a read token.
-- **Caching.** Every Query API response read with a token is `Cache-Control: private`, with `Vary: Authorization` (and `Aronia-Visitor-Groups` when the request sends that header), so a shared cache never keeps it. Responses read without a token hold public content only. A visibility change purges like a publish: the entry's cache tags, its listings, the routes of the pages whose visibility changed, and the entries that reference it.
-- **Webhooks** read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks).
-- **The EF Core bridge** filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core).
+| Surface | Behavior |
+|---|---|
+| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are never indexed. |
+| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap the same way, with `withVisitor(null)` on a client that has a read token. |
+| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache never keeps it. Responses read without a token hold public content only. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
+| Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
+| EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 
 ## Changing the model
 
 A [schema plan](aronia:$schema-migrations) never makes content more public without asking:
 
-- Widening a type's `[Visibility]` minimum, or widening or removing a field's `[Visibility]`, is a **destructive** step: more readers get the content, so it applies only as destructive steps do: with `dotnet aronia schema apply --allow-destructive` in development, and outside it once a reviewer has approved the plan. Narrowing applies like any other change, though a field that narrows isn't consumer-safe, as front ends must handle it missing.
+- Widening a type's `[Visibility]` minimum, or widening or removing a field's `[Visibility]`, is a **destructive** step because more readers get the content. It requires `dotnet aronia schema apply --allow-destructive` in development, and reviewer approval outside development. Narrowing applies like any other change, though narrowing a field isn't consumer-safe because front ends must handle it missing.
 - Removing a group is refused while entries name it.
 - To rename a group, keep the old name in `RenamedFrom` on the group's own attribute. The plan rewrites stored visibilities and read tokens' groups and purges the site; front ends that send the old name as a visitor's group must move to the new one.
 

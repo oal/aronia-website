@@ -14,7 +14,9 @@ Actual memory use depends on your content model, traffic, and image sizes, and A
 
 ## Switch to the workstation garbage collector and conserve memory
 
-These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow. A container's memory limit alone doesn't do the same: with Postgres beside it on two cores and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
+These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow.
+
+A container's memory limit alone doesn't do the same: with Postgres beside it on two cores and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
 
 Projects made from the template set both starting in 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
 
@@ -47,7 +49,7 @@ A pool of 6 allocates 2 connections for operations and 4 for reads. You can also
 cms.UsePostgres(connectionString, o => o.MaxConnections = 6)
 ```
 
-When all connections are busy, incoming requests wait for a free connection instead of failing immediately. Outside that pool budget, the host also keeps one dedicated `LISTEN` connection to wake background loops and a small claim pool (`ClaimConnections`, default `3`), and logs a startup warning if its total connection budget exceeds Postgres's `max_connections`.
+When all connections are busy, incoming requests wait for a free connection instead of failing immediately. Outside that pool budget, the host also keeps one dedicated `LISTEN` connection to wake background loops and a small claim pool (`ClaimConnections`, default `3`). It logs a startup warning if its total connection budget exceeds Postgres's `max_connections`.
 
 ## Tune Postgres for low memory
 
@@ -239,7 +241,7 @@ docker exec <cms container> cat /sys/fs/cgroup/memory.peak
 
 If a container gets OOM-killed, `docker inspect` reports `"OOMKilled": true` and the host logs end abruptly without a shutdown message.
 
-The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied (it turns unhealthy again if an event consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag`, 10 minutes by default; a lagging advisory consumer only makes it degraded):
+The host responds on `/health/ready` once startup completes, Postgres is reachable, and the schema has been applied. It turns unhealthy again if an event consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A lagging advisory consumer only makes it degraded:
 
 ```sh
 curl -fsS http://localhost:8080/health/ready

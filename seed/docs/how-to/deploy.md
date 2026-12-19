@@ -11,7 +11,7 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup; restoring a production backup into staging automatically puts the copy in **restored mode** (holding back outbound webhooks, event handlers, jobs, emails, the embedding provider, and sync's blob fall-through) until you run `dotnet aronia env adopt`. A host configured as `production` never holds them back. See [Back up, restore, and copy production to staging](aronia:$backups).
+If you run separate staging or QA environments, give each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (for example `staging-eu`). Aronia stamps that identity into the database on first startup. Restoring a production backup into staging puts the copy in **restored mode** until you run `dotnet aronia env adopt`. In restored mode, the host holds back outbound webhooks, event handlers, jobs, emails, the embedding provider, and sync's blob fall-through. A host configured as `production` never holds them back. See [Back up, restore, and copy production to staging](aronia:$backups).
 
 ## 2. Configure site origins and indexability
 
@@ -98,15 +98,17 @@ Each site is previewed at its **preview address**: by default its origin (`Aroni
 
 By default a single container runs both `web` and `worker` (`Aronia:Roles=web,worker`). You can split responsibilities across deployments using the same image (not with [SQLite storage](aronia:$sqlite), where one process has every role):
 
-- `Aronia__Roles=web` — Horizontally scaled API, admin, and Razor rendering pods without background worker loops.
-- `Aronia__Roles=worker` — Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing.
-- `Aronia__Roles=site` — Read-only `Aronia.Razor` front-end host that serves only the public website (no `/admin`, `/api`, or `/mcp`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts).
+| Setting | What it runs |
+|---|---|
+| `Aronia__Roles=web` | Horizontally scaled API, admin, and Razor rendering pods without background worker loops. |
+| `Aronia__Roles=worker` | Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing. |
+| `Aronia__Roles=site` | Read-only `Aronia.Razor` front-end host that serves only the public website (no `/admin`, `/api`, or `/mcp`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts). |
 
 ## 8. Verify the deployment
 
 1. Check readiness via the built-in health probes:
-   - `GET /health/live` — Process is alive.
-   - `GET /health/ready` — Startup completed, the database is reachable, the schema is applied, and no event consumer lags behind. It returns `503` while any of these fails, including when a consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A consumer that waits on an outside service, such as a vector indexer calling its embedding provider, only reports degraded and stays ready.
+   - `GET /health/live`: Process is alive.
+   - `GET /health/ready`: Startup completed, the database is reachable, the schema is applied, and no event consumer lags behind. It returns `503` while any of these fails, including when a consumer's oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default). A consumer that waits on an outside service, such as a vector indexer calling its embedding provider, only reports degraded and stays ready.
 2. Run the diagnostic check from your workstation against the deployed environment:
    ```sh
    dotnet aronia login --env production

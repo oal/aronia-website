@@ -12,9 +12,18 @@ Every endpoint is under `/api/authoring/v1`. Each one is an operation of the **o
 | `GET /api/authoring/v1/meta` | Any | The host and the caller: `version`, `environment`, `catalogHash`, `schemaHash`, `schemaApplied`, `schemaPending`, `restored`, the `actor` (`kind`, `id`, `name`, `client`, `agent`, `token`), its `scopes` and effective `permissions`, and `features`. |
 | `POST /api/authoring/v1/auth/local` | None | The local developer's personal access token, in a `development` environment over loopback only (see [Security](aronia:$security)). |
 
-An operation's description has its `name`, `effect` (`read`, `write`, `publish`, `destructive`, or `external`), `scope`, `permissions`, `summary`, whether it is `idempotent`, takes a `dryRun`, is `destructive`, or is `longRunning`, its `http` (`method`, `path`, `successStatus`), its `input` and `result` as JSON Schema, `examples`, the `reasons` it can return (each with `code`, `reason`, `description`, and `hint`, the common ones included), and its `mcpTool` when it is one.
+An operation's description contains:
 
-The OpenAPI document includes the same metadata as `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, `x-aronia-reasons`, and `x-aronia-examples` on each operation, `x-aronia-catalog-hash` in its `info`, and every reason under the `Problem` schema's `x-aronia-reasons`.
+- `name`, `summary`, `scope`, and `permissions`
+- `effect` (`read`, `write`, `publish`, `destructive`, or `external`)
+- Flags: `idempotent`, `dryRun`, `destructive`, and `longRunning`
+- `http`: `method`, `path`, and `successStatus`
+- `input` and `result` as JSON Schema
+- `examples`
+- `reasons` it can return (each with `code`, `reason`, `description`, and `hint`, including common reasons)
+- `mcpTool`, when the operation is also an MCP tool
+
+The OpenAPI document includes the same metadata as `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, `x-aronia-reasons`, and `x-aronia-examples` on each operation. It also adds `x-aronia-catalog-hash` in `info` and every reason under the `Problem` schema's `x-aronia-reasons`.
 
 ```sh
 dotnet aronia ops                                 # the catalog
@@ -92,7 +101,9 @@ A write to an entry goes to the **shared draft** or to a [changeset](aronia:$cha
 
 ### Long-running operations
 
-`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**: the call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`, and a worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint. Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result, and stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
+`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint.
+
+Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
 
 ### Paging
 
@@ -126,7 +137,9 @@ Lists return `{ "items": [ … ], "next": … }`. Pass `next` back unchanged, wi
 
 ## Idempotency keys
 
-Send `Idempotency-Key` on any write, a value of 1 to 255 printable characters (a UUID per request). For 24 hours, a retry from the same actor with the same key and the same input returns the stored result without running the operation again, with `Aronia-Idempotent-Replay: true`. The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`; a second request with the key while the first is still running waits for it and then returns its result as a replay (if no stored result is available, it returns `conflict`/`concurrentChange`). Reads and dry runs ignore the key.
+Send `Idempotency-Key` on any write, a value of 1 to 255 printable characters (a UUID per request). For 24 hours, a retry from the same actor with the same key and the same input returns the stored result without running the operation again, with `Aronia-Idempotent-Replay: true`.
+
+The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
 
 Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnavailable` (with `Retry-After`) means the connection may have dropped while the write committed.
 
@@ -134,13 +147,26 @@ Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnava
 
 Every write takes `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run runs the real operation inside a database transaction and rolls it back, so the result is exactly what the call would do, with nothing kept. Any value other than `true`, `1`, `false`, or `0` is refused rather than executed.
 
-A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiration in `Aronia-Confirm-Token-Expires`) when the operation changes published content, is destructive or external, or requires confirmation (a publishing operation recorded in a changeset changes nothing published, so it gets none). Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
+A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiration in `Aronia-Confirm-Token-Expires`) when the operation changes published content, is destructive or external, or requires confirmation. A publishing operation recorded in a changeset changes nothing published, so it gets no token. Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
 
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown one returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale`: run the dry run again.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
 
-A call that requires a token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`. Every client needs one to move a published page outside a changeset, abandon a changeset, skip an event handler's failing event, adopt a restored database, make content more public (`entries.setVisibility`, or a move that widens visibility), or return an invitation or recovery link in the response instead of emailing it. Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`. Applying a schema plan with destructive steps needs `allowDestructive: true` and, outside development, a person's approval of that plan (`schema.approve`) with the apply naming its hash (`plan: "sha256:…"`): without one it returns `refused`/`approvalRequired`, and with an approval of another plan `conflict`/`approvalStale`. (The `destructiveSteps` reason's hint below still mentions a confirm token; the approval is what the host checks.) Confirmations guard against mistakes; scopes, grants, and approvals are the boundaries.
+A call that requires a token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
+
+Every client needs a confirm token to:
+
+- move a published page outside a changeset
+- abandon a changeset
+- skip an event handler's failing event
+- adopt a restored database
+- make content more public (`entries.setVisibility`, or a move that widens visibility)
+- return an invitation or recovery link in the response instead of emailing it
+
+Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
+
+Applying a schema plan with destructive steps needs `allowDestructive: true`. Outside development, it also needs a person's approval of that plan (`schema.approve`), with the apply naming its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval of another plan it returns `conflict`/`approvalStale`. (The `destructiveSteps` reason's hint below still mentions a confirm token; the approval is what the host checks.) Confirmations guard against mistakes; scopes, grants, and approvals are the boundaries.
 
 ```sh
 curl -X POST "$HOST/api/authoring/v1/entries/$ID/publish?dryRun=true" -H "Authorization: Bearer $TOKEN" -i
@@ -189,7 +215,16 @@ The [Query API](aronia:$query-api), the CLI's exit codes, and MCP tool errors us
 | `unavailable` | 503 | The host can't serve this now: schema pending, maintenance, the database out of reach. |
 | `internal` | 500 | An unexpected error, logged with the trace ID. |
 
-Reasons any operation can return: `usage`/`badInput` and `badConfirmToken`; `unauthenticated`/`missingToken`, `invalidToken`, `tokenExpired`, and `tokenRevoked`; `refused`/`missingScope`, `missingPermission`, and `environmentPolicy`; `conflict`/`idempotencyKeyReused`, `approvalStale`, and `concurrentChange`; `needs_confirmation`/`confirmTokenRequired`; `unavailable`/`schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, and `entriesBusy`. Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
+Reasons any operation can return:
+
+- `usage`: `badInput`, `badConfirmToken`
+- `unauthenticated`: `missingToken`, `invalidToken`, `tokenExpired`, `tokenRevoked`
+- `refused`: `missingScope`, `missingPermission`, `environmentPolicy`
+- `conflict`: `idempotencyKeyReused`, `approvalStale`, `concurrentChange`
+- `needs_confirmation`: `confirmTokenRequired`
+- `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`
+
+Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
 
 An unknown path returns `404` `not_found`/`endpoint`, and a path that only supports other methods returns `405` `usage`/`methodNotAllowed`, with an `Allow` header.
 

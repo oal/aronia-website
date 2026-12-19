@@ -2,7 +2,7 @@ Aronia is a library you host inside your own ASP.NET Core app, with Postgres as 
 
 ## Install the template
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor` (rendered directly by the host, with no Node.js required), or `none`. Every project gets `.mcp.json`, which connects coding agents to the host's MCP server; add `--skill` to also add the agent skill (`.claude/skills/aronia`). This tutorial includes it.
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. Razor renders inside the host and does not need Node.js. Every project includes `.mcp.json`, which connects coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
 
 The project starts with one page type and two pages. Pass `--starter blog` for a full starter blog to explore instead, or `--storage sqlite` to store content in [a SQLite file](aronia:$sqlite) instead of Postgres. This tutorial uses neither:
 

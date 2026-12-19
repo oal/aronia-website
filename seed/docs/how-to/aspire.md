@@ -1,10 +1,10 @@
-A project made with `dotnet new aronia` includes an Aspire AppHost alongside the host, so `aspire run` brings up the same local stack as `dotnet aronia dev`: PostgreSQL with a persistent volume, the host, the seed, codegen, and the front end, wired together with Aspire's dashboard for their logs, traces, and metrics. The resources come from `Aronia.Aspire.Hosting`. This guide explains how it works so you can change what the AppHost starts or add your own services alongside it.
+A project made with `dotnet new aronia` includes an Aspire AppHost alongside the host. `aspire run` starts the same local stack as `dotnet aronia dev`: PostgreSQL with a persistent volume, the host, the seed, codegen, and the front end, with logs, traces, and metrics in Aspire's dashboard. The resources come from `Aronia.Aspire.Hosting`. This guide explains how the AppHost works so you can change what it starts or add your own services alongside it.
 
 This guide uses the project from [Create a project](aronia:$create-a-project), named `Example`. Use your own names in their place.
 
 ## Start it
 
-You need Podman or Docker, as with `dotnet aronia dev`, unless the project uses [SQLite storage](aronia:$sqlite). Start the AppHost with the Aspire CLI, or with `dotnet run` if you don't have the CLI (the AppHost gets the dashboard from NuGet, so the CLI is optional):
+You need Podman or Docker, as with `dotnet aronia dev`, unless the project uses [SQLite storage](aronia:$sqlite). Start the AppHost with the Aspire CLI, or with `dotnet run` if you don't have the CLI. The AppHost gets the dashboard from NuGet, so the CLI is optional:
 
 ```sh
 aspire run
@@ -120,7 +120,7 @@ The ports live in `aronia.json`, where `dotnet aronia dev` and the CLI read them
 - **The host** listens on the port of `environments.local.url`, whatever its launch profile says. A URL that isn't on loopback is ignored, and the host keeps its launch profile's port.
 - **The front end** gets `dev.webPort` (`5181` when omitted) as `aronia.WebPort`. Pass it to the front end's endpoint, as the template does, so the site's origin and preview address point to it.
 
-To move a port, change `aronia.json`, and also the host's launch profile (for a plain `dotnet run`), `.mcp.json`, and the front end's fallback `ARONIA_URL`, which the template wrote with the same port. The dashboard's ports are in the AppHost's own launch profile. PostgreSQL's port is whatever Aspire picks: read the connection string from the `cms-db` resource in the dashboard.
+To move a port, update the same port in `aronia.json`, the host's launch profile (for a plain `dotnet run`), `.mcp.json`, and the front end's fallback `ARONIA_URL`. The dashboard's ports are in the AppHost's own launch profile. PostgreSQL's port is whatever Aspire picks; read the connection string from the `cms-db` resource in the dashboard.
 
 ## Wire a front end
 

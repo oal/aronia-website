@@ -23,7 +23,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-- **Singletons (`[Singleton]`):** Declare exactly one entry per site (such as `SiteSettings`, which cannot be deleted). Pass `Key` (`[Singleton(Key = "key")]`) for keyed singletons—one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (keyed singleton) and `Redirect` types from `Aronia.Navigation`.
+- **Singletons (`[Singleton]`):** Declare exactly one entry per site (such as `SiteSettings`, which cannot be deleted). Pass `Key` (`[Singleton(Key = "key")]`) for keyed singletons: one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (keyed singleton) and `Redirect` types from `Aronia.Navigation`.
 - **Taxonomies (`ITerm<T>`):** Implement `ITerm<Tag>` instead of `IEntry` on a tag or category type to gain an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 - **Plain objects:** A regular C# record without `[Component]` (such as `SeoMeta` or `CallToAction`) embeds structured, non-polymorphic fields directly inside an entry or component without needing its own type key.
 
@@ -98,7 +98,7 @@ public sealed partial record Hero : ISection
 
 Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
-Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, so they stay pointed at the right item even when the list is reordered. (Concurrent edits to the same list field still conflict at field level; per-component merging isn't supported yet.)
+Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, so they stay pointed at the right item even when the list is reordered. Concurrent edits to the same list field still conflict at field level; per-component merging isn't supported yet.
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
@@ -121,7 +121,7 @@ public sealed partial record ArticleTeaser : ISection
 
 ## References
 
-`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, ensuring navigation menus and CTAs survive page moves and slug changes.
+`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
 **Required references stay valid in published content.** A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
@@ -153,4 +153,8 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 [Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**: non-destructive steps (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup. A plan with a destructive step (pruning a removed field or type with stored data) is held as a whole, including its additions and renames. The host starts in `schemaPending` (reads keep working against the previous schema while writes pause) until you apply the plan explicitly (`dotnet aronia schema apply --allow-destructive` in development, or after approving the plan with `dotnet aronia schema approve` and applying with `--plan <hash>` in staging and production). A plan with a step Aronia can't apply stops the host from starting.
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**:
+
+- **Non-destructive steps** (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup.
+- **Destructive steps** (pruning a removed field or type with stored data) hold the whole plan, including its additions and renames. The host starts in `schemaPending`: reads keep working against the previous schema while writes pause. Apply the plan explicitly with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply with `--plan <hash>` in staging and production.
+- **Unapplicable steps** stop the host from starting.

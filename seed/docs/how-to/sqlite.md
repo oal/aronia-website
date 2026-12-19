@@ -118,7 +118,9 @@ When a new version of Aronia changes the database schema, the host first copies 
 2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. The token is one the old host made, with `content:read`, for a user who can read all of its content: the old host's change feed gives that token the signed URLs of members-only files. Add `AllowPrivateNetworks` set to `true` if the old host is on the same machine or a private network.
 3. Give the user who pulls the `content.backdate` permission. Without it, every page counts as first published today.
 4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull.
-5. Run `dotnet aronia sync files` (requires 0.1.0-preview.10 or later) until it reports no failed files and none left (it counts every source's), then stop the old host. A file reported `refused` is members-only on the old host, and the token from step 2 can't read it: give the new host one that can, and run it again. A pull doesn't copy files: until this step, the new host fetches each file from the old one the first time it is asked for, and the old one will be gone. Copying the uploads folder doesn't work, because the new host keeps each file under a storage key of its own. Image sizes and formats aren't fetched: the new host renders them from the files.
+5. Run `dotnet aronia sync files` (requires 0.1.0-preview.10 or later) until it reports no failed files and none left, then stop the old host. The count includes every source's files.
+
+A pull doesn't copy files. Until you run `sync files`, the new host fetches each file from the old one the first time it is asked for, and the old one will be gone once you stop it. Copying the uploads folder doesn't work, because the new host keeps each file under a storage key of its own. Image sizes and formats aren't fetched: the new host renders them from the files. If a file is reported `refused`, it is members-only on the old host and the token from step 2 can't read it. Give the new host a token that can, and run `sync files` again.
 
 To check it worked, stop the old host and open a few images, and one of their presets, on the new one.
 

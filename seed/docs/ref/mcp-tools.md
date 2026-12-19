@@ -38,7 +38,9 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 3. On a development host reached over loopback, the local developer identity.
 4. Otherwise, a new agent token minted with the user's stored sign-in (`dotnet aronia login`), then stored.
 
-Without any of these, the server still starts: `initialize` adds the sign-in problem and its hint to the server's instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message. `--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
+Without any of these, the server still starts: `initialize` adds the sign-in problem and its hint to the server's instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
+
+`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
 
 To run it from a `.mcp.json` next to `aronia.json`:
 
@@ -89,7 +91,9 @@ A call to a tool whose operation publishes, deletes, or acts outside Aronia (`de
 
 Other writes run directly. If one turns out to need confirmation (`set_entry_visibility` making an entry more public, say), the server runs the same flow.
 
-**Approvals.** Where publishing needs a person's approval (by default, an agent publishing in production), the agent can't approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (it declares `elicitation.url`), the server asks it to open that page for the user. The result's `approval` says what happened: `{ "url", "elicited", "action", "message" }`, with `elicited: false` when the host can't open URLs and the agent should give the user the link. A person approves on that page after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+**Approvals.** Where publishing needs a person's approval (by default, an agent publishing in production), the agent can't approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (it declares `elicitation.url`), the server asks it to open that page for the user.
+
+The result's `approval` object says what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host can't open URLs, so the agent should give the user the link. A person approves on that page after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -499,7 +503,16 @@ The remote server reads `Aronia:Mcp`:
 |---|---|
 | `Aronia:Mcp:Instructions` | Text appended to the server instructions every session gets, after the generated part. |
 
-The generated instructions list the agent rules, the environment, the actor and its client, whether the token can publish and delete, that `publish_changeset` and `delete_entry` need a confirm token, that agents can't approve, and, in production, that the agent should propose changesets for a person to approve. Use `Aronia:Mcp:Instructions` for what is particular to your site:
+The generated instructions include:
+
+- the agent rules
+- the environment, the actor, and its client
+- whether the token can publish and delete
+- that `publish_changeset` and `delete_entry` need a confirm token
+- that agents can't approve
+- in production, that the agent should propose changesets for a person to approve
+
+Use `Aronia:Mcp:Instructions` for what is particular to your site:
 
 ```json
 {

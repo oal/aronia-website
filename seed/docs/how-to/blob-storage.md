@@ -168,7 +168,7 @@ Give the host's identity the **Storage Blob Data Contributor** role on the conta
 
 ## Move existing files off the filesystem
 
-Aronia has no generic command to copy blobs between arbitrary stores (though if the old host is configured as a [sync source](aronia:$sync), `dotnet aronia sync files`, added in 0.1.0-preview.10, fetches every missing file into the new store). Because keys are identical in every store, copying the files directly works. The filesystem store keeps each key at the same path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root's contents to the bucket or container, under `Prefix` if you set one.
+Aronia has no generic command to copy blobs between arbitrary stores. If the old host is configured as a [sync source](aronia:$sync), `dotnet aronia sync files` (added in 0.1.0-preview.10) fetches every missing file into the new store. Because keys are identical in every store, copying the files directly also works. The filesystem store keeps each key at the same path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root's contents to the bucket or container, under `Prefix` if you set one.
 
 What the copy must preserve:
 

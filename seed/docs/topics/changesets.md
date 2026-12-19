@@ -4,7 +4,7 @@ Every write in Aronia lands in a draft before going live. Aronia supports two dr
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It works just like a traditional CMS and fits quick, everyday updates.
 
-To keep editors from accidentally overwriting each other in the admin UI, opening an entry acquires a renewable **edit lease** (renewed every 30 seconds, expiring after 2 minutes). Leases are advisory by default—showing a warning and allowing one-click takeover—and can be made strictly blocking with `Aronia:Leases:Blocking: true`.
+To keep editors from accidentally overwriting each other in the admin UI, opening an entry acquires a renewable **edit lease** that renews every 30 seconds and expires after 2 minutes. Leases are advisory by default: they show a warning and allow one-click takeover. Set `Aronia:Leases:Blocking: true` to make them strictly blocking.
 
 ## Changesets
 
@@ -45,19 +45,21 @@ stateDiagram-v2
     failed --> abandoned: abandon
 ```
 
-- `open` — Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too.
-- `in_review` — Submitted with `dotnet aronia cs review`; a draft checkpoint is captured for every entry and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`.
-- `approved` — Signed off by a reviewer after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in); any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too.
-- `scheduled` — Queued for automatic atomic publication at `publishAt`; it takes no edits. `dotnet aronia cs unschedule` returns it to `approved` if it still has a valid approval, or to `open` otherwise.
-- `published` — Live. A changeset can be published from `open`, `in_review`, or `approved` (only when approved if [approval is required](#isolated-changesets-for-agents)), or when its scheduled time arrives.
-- `failed` — A scheduled publish could not run. Its drafts are kept: unschedule it to reopen it, then fix and reschedule, or abandon it.
-- `abandoned` — Discarded via `dotnet aronia cs abandon`, from any state except `scheduled` and `published`: its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning always requires confirmation, from both users and scripts (see [Abandoning a changeset](#abandoning-a-changeset)).
+| State | Meaning |
+|---|---|
+| `open` | Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too. |
+| `in_review` | Submitted with `dotnet aronia cs review`. A draft checkpoint is captured for every entry and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`. |
+| `approved` | Signed off by a reviewer after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too. |
+| `scheduled` | Queued for automatic atomic publication at `publishAt`. It takes no edits. `dotnet aronia cs unschedule` returns it to `approved` if it still has a valid approval, or to `open` otherwise. |
+| `published` | Live. A changeset can be published from `open`, `in_review`, or `approved` (only when approved if [approval is required](#isolated-changesets-for-agents)), or when its scheduled time arrives. |
+| `failed` | A scheduled publish could not run. Its drafts are kept: unschedule it to reopen it, then fix and reschedule, or abandon it. |
+| `abandoned` | Discarded via `dotnet aronia cs abandon`, from any state except `scheduled` and `published`. Its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning always requires confirmation from both users and scripts (see [Abandoning a changeset](#abandoning-a-changeset)). |
 
 The API also lists a `publishing` state, but no changeset is ever in it: a publish is one transaction, so a changeset goes straight to `published`.
 
 ### Abandoning a changeset
 
-Abandoning can't be undone: unlike other writes, it leaves no checkpoint to restore. Everyone must confirm it, not just agents. On a terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation; elsewhere, run it with `--dry-run`, then again with the `--confirm <token>` it prints. The token is bound to the changeset as it was, so an edit made in between causes the call to fail with `approvalStale`, requiring a new dry run. Over the [Authoring API](aronia:$apis), `changesets.abandon` without a token returns `needs_confirmation`. A scheduled changeset must be unscheduled first. The admin also prompts for confirmation before abandoning a changeset.
+Abandoning can't be undone: unlike other writes, it leaves no checkpoint to restore. Both users and agents must confirm it. On a terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation; elsewhere, run it with `--dry-run`, then again with the `--confirm <token>` it prints. The token is bound to the changeset as it was, so an edit made in between causes the call to fail with `approvalStale`, requiring a new dry run. Over the [Authoring API](aronia:$apis), `changesets.abandon` without a token returns `needs_confirmation`. A scheduled changeset must be unscheduled first. The admin also prompts for confirmation before abandoning a changeset.
 
 ### Removing an entry from a changeset
 
@@ -73,9 +75,11 @@ When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go
 
 When publishing requires approval, publishing (or scheduling) a changeset without human approval is refused with `approvalRequired`: request a review with `dotnet aronia cs review` and have a reviewer approve it. A publish without a changeset is refused where approval would be required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
 
-- `AgentChangesets: true` — Require approval for any changeset an agent wrote to, even when a human editor publishes it.
-- `FourEyes: true` — Require a second reviewer; anyone who wrote to the changeset (directly or through an agent) cannot approve it.
-- `Required: true`, `Sites`, `Types`, and `Clients` — Enforce approval globally or for specific sites, content types, or client kinds.
+| Setting | Effect |
+|---|---|
+| `AgentChangesets: true` | Require approval for any changeset an agent wrote to, even when a human editor publishes it. |
+| `FourEyes: true` | Require a second reviewer. Anyone who wrote to the changeset (directly or through an agent) cannot approve it. |
+| `Required: true`, `Sites`, `Types`, `Clients` | Enforce approval globally or for specific sites, content types, or client kinds. |
 
 Reviewers approve changesets on the [admin approval page](aronia:$review-and-publish) after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in) within `Aronia:Approvals:StepUpWindow` (10 minutes by default). Each approval is bound to the exact `contentHash` reviewed, so any subsequent edit invalidates it.
 

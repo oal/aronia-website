@@ -138,12 +138,17 @@ A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for
 
 `Canonical` gives each older page its own canonical URL, so search engines don't treat it as a duplicate of the first.
 
-- **Filters:** `.Where(p => p.Field, value)` compares for equality, and `.Where(p => p.PublishedOn, Is.AtLeast, from)` with `Is.EqualTo`, `NotEqualTo`, `GreaterThan`, `AtLeast`, `LessThan`, `AtMost`, or `StartingWith`. `.WhereIn(p => p.Field, values)` takes up to 100 values, `.WhereContains(p => p.Tags, tag)` finds entries whose list holds every value given, and `.WhereExists(p => p.Image)` those with a value (`false` for those without). Every filter has to hold.
-- **System fields** are named by key: `.Where("parent", id)` finds a page's children, `.Where("ancestor", id)` every page below it at any depth, and `.Where("publishedAt", Is.AtLeast, from)` compares a date. `.WhereIn("id", ids)` and `.WhereIn("parent", ids)` filter on IDs, `.WhereIn("type", …)` and `.WhereIn("locale", …)` on names.
-- **Sorts:** `OrderBy` and `OrderByDescending`, with a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`); further calls break ties, up to four. Without one, the newest published come first.
-- **Paging:** `Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is the cursor of the page after, or null on the last; it is safe in a query string, and `.After(cursor)` reads from there. `.WithTotal()` fills `EntryPage<T>.Total` with the number of entries the query matches, at the cost of one more query.
-- **Counts:** `.CountByAsync(p => p.Tags)` says how many of the matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first: `Items` with `Value` (a reference's has its `Title` and `Url`) and `Count`, and `More` when values were omitted.
-- **Checked at build time:** a filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]`, or on a misspelled system field, fails the build (`ARN0038`) rather than every read.
+Filters require every condition to hold. `.Where(p => p.Field, value)` checks equality, and `.Where(p => p.PublishedOn, Is.AtLeast, from)` accepts `Is.EqualTo`, `NotEqualTo`, `GreaterThan`, `AtLeast`, `LessThan`, `AtMost`, or `StartingWith`. `.WhereIn(p => p.Field, values)` accepts up to 100 values, `.WhereContains(p => p.Tags, tag)` matches entries whose list holds every given value, and `.WhereExists(p => p.Image)` matches entries with a value (`false` for those without).
+
+System fields are named by key: `.Where("parent", id)` finds a page's children, `.Where("ancestor", id)` finds every page below it at any depth, and `.Where("publishedAt", Is.AtLeast, from)` compares a date. `.WhereIn("id", ids)` and `.WhereIn("parent", ids)` filter on IDs, while `.WhereIn("type", …)` and `.WhereIn("locale", …)` filter on names.
+
+Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Up to four calls break ties. Without a sort, the newest published entries come first.
+
+`Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is the cursor for the next page (or `null` on the last); it is safe in a query string, and `.After(cursor)` resumes from it. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
+
+`.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted.
+
+A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
 Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`); `.AsYouType()` lets the last word match the words it begins, `.WithSnippets()` gives each hit a `Snippet` with its `Matches` and the `Section` (the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` page through the hits:
 
@@ -205,11 +210,17 @@ app.MapPageEndpoint<BlogIndex>("feed.xml", async (SitePage<BlogIndex> blog) =>
 app.MapPageEndpoint<Home>("more", (string? after) => new SiteFragmentResult<MoreStories>(new { After = after }));
 ```
 
-The handler is a minimal-API handler that can bind `SitePage<TPage>` (`Entry`, `Resolved`, `Site`, `Request`, `Name`). It responds to `GET` and `HEAD` at `{page}/{name}`, such as `/en/blog/feed.xml`, but only where no page has that path. A name with a dot can never clash with a slug, while a child page named `more` hides the `more` endpoint. It reads as its page does: preview, visitor groups, hosts, redirects, members-only responses, and cache tags all follow the page. Return `SiteFragmentResult<TComponent>` to render a component without the document or layout, `SitePageResult<TComponent>` for a page in the site's document, or any other minimal-API result. A `404` without a body gives the site's 404 page. Link to an endpoint with `Request.EndpointUrl("feed.xml")`; `Request.AbsoluteUrl(path)` makes links absolute, as feeds need: on the site's configured origin, or in development, without one, on the request's own address. Authorization attributes on the handler are refused, because an endpoint is as visible as its page. Stega marks are off in page endpoints, as a mark in a feed or JSON would be junk; `Edit(...)` still works in a fragment.
+The handler is a minimal-API handler that can bind `SitePage<TPage>` (`Entry`, `Resolved`, `Site`, `Request`, `Name`). It responds to `GET` and `HEAD` at `{page}/{name}`, such as `/en/blog/feed.xml`, only where no page has that path. A name with a dot cannot clash with a slug, whereas a child page named `more` hides the `more` endpoint.
+
+Endpoints read the same way as their page: preview, visitor groups, hosts, redirects, members-only responses, and cache tags all follow the page. Return `SiteFragmentResult<TComponent>` to render a component without the document or layout, `SitePageResult<TComponent>` for a page in the site's document, or any other minimal-API result. A `404` without a body renders the site's 404 page.
+
+Link to an endpoint with `Request.EndpointUrl("feed.xml")`. Use `Request.AbsoluteUrl(path)` for absolute URLs such as feed links; it uses the site's configured origin, or the request's address in development when no origin is set. Authorization attributes on the handler are refused because an endpoint shares its page's visibility. Stega marks are off in page endpoints so feeds and JSON stay clean; `Edit(...)` still works in a fragment.
 
 ## The page's culture
 
-A page renders in its locale's culture. `CurrentCulture` and `CurrentUICulture` are set for its template, layout, and components, so `IStringLocalizer` with `.resx` files (`Text.resx`, `Text.nb.resx`) speaks the page's locale, and numbers and dates are written its way. By default the culture is the one .NET knows by the locale's name (`RazorSiteOptions.CultureOf`). Set `options.Culture` in `AddRazorSite` to choose another (for example to write `en` as `en-GB`), or set it to `null` to keep the host's culture. `SiteRequest.Culture` says which was chosen. Write what machines read (`datetime` attributes, JSON-LD) with `CultureInfo.InvariantCulture`, and keep words editors should change in a localized [singleton](aronia:$content-model).
+A page renders in its locale's culture. `CurrentCulture` and `CurrentUICulture` are set for its template, layout, and components, so `IStringLocalizer` with `.resx` files (`Text.resx`, `Text.nb.resx`) matches the page's locale and formats numbers and dates accordingly.
+
+By default, the culture is the one .NET knows for the locale's name (`RazorSiteOptions.CultureOf`). Set `options.Culture` in `AddRazorSite` to choose another (for example, `en-GB` for `en`), or set it to `null` to keep the host's culture. `SiteRequest.Culture` reports the chosen culture. Write machine-readable values (`datetime` attributes, JSON-LD) with `CultureInfo.InvariantCulture`, and keep editor-editable text in a localized [singleton](aronia:$content-model).
 
 ## Sitemap and robots.txt
 
