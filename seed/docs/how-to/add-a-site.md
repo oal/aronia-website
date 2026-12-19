@@ -26,7 +26,7 @@ public sealed partial record Guide : IPage<Guide> { /* … */ }
 public sealed partial record SiteSettings : IEntry<SiteSettings> { /* … */ }
 ```
 
-Types without `[AllowedIn]` that aren't pages, such as authors and tags, can be shared: one entry, used by both sites.
+Types that aren't pages, singletons, or redirects and have no `[AllowedIn]`, such as authors and tags, can be shared: one entry, used by both sites.
 
 Build the model project, and commit the rewritten `aronia.schema.json` and `aronia.graphql` with the change. For a headless front end, regenerate its types (`dotnet aronia codegen`, which `dotnet aronia dev` runs for you): the schema now has two sites, and `SiteId` is `"main" | "help"`.
 
