@@ -19,6 +19,11 @@ The token's draft target says what is overlaid on published content: a single [c
 
 A token applies to one site, lasts 1 hour by default (at most 24 hours), and never outlives the token that created it. It can only name changesets that are still open, in review, approved, or scheduled.
 
+Two other kinds of token exist for [comparing a changeset on its pages](aronia:$admin-review), and the admin makes them:
+
+- A **published-only** token (`published: true`) reads what is published now, but as a preview: no shared cache, stega marks, and members-only content included. It is the before side of an open changeset.
+- A **version overlay** token (`versions: { changeset, side }`) reads a published changeset's entries at the versions it replaced (`before`) or published (`after`), over everything else as it is published today. Making the token builds the overlay. After a schema plan is applied, reads with it are refused with `previewOutdated`, and a new token builds the overlay again.
+
 Create a link with the CLI (or the `preview.createToken` operation, or from the admin, MCP, or an agent's result):
 
 ```sh
@@ -121,6 +126,16 @@ Razor pages, and Astro pages buffered in full (without `stream`), keep marks onl
 ## Slots
 
 Two admin tabs can preview different stacks of the same site. Each preview pane names a slot, and every request its frame makes names it (fetches with the `aronia-preview-slot` header, full-page loads with the `aronia_slot` query parameter), so each tab reads with its own token. A browser keeps at most eight slots' cookies. The badge and the overlay install this themselves; the [JavaScript packages reference](aronia:$js-client) lists the helpers for your own code.
+
+## Comparing a changeset
+
+The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site, with a token of its own: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `-a` or `-b` after it, so the two sides keep their own cookies.
+
+The site's preview overlay does the rest. It outlines the changed parts of each entry, wherever the entry appears on the page, and keeps the two pages scrolled to the same content. It finds the parts by the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs nothing more. A reference shown only by a title, such as a byline, has no mark and isn't outlined. To change the outlines' colours, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS.
+
+The overlay does this in releases after 0.1.0-preview.11, of `@aronia-cms/preview` and the adapters and of `Aronia.Razor`. With an older one, the admin still shows both pages and highlights the selected entry, but doesn't outline the changes or scroll the pages together.
+
+The changeset's page also shows small pictures of each page, before and after. These are preview frames loaded with `static=1`: they open no event stream and draw no overlay, and at most three pairs load at a time.
 
 ## Preview in Razor and headless front ends
 

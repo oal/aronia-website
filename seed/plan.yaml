@@ -803,7 +803,7 @@ steps:
     fields:
       slug: review
       heading: Changesets and review
-      summary: "Browse open changesets, review diffs, and approve or publish changes."
+      summary: "Browse changesets, review diffs, compare the pages before and after, and approve or publish changes."
       body: { $markdown: "@docs/topics/admin/review.md" }
 
   - create: docPage

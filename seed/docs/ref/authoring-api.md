@@ -293,6 +293,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, entries, and the `sites` they belong to. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
+| `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | What the admin's compare route reads, for an open or a published changeset, paged as `changesets.diff` is. Per entry: its `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), its parts with their `before`, `after`, and `current` version IDs (an open changeset's draft `revision` instead), `changedAgain` (who published a part again since, and when), `beforeMissing` (the replaced version isn't in this database), and its page (`path`, and `previousPath` after a move). A published changeset's answer names who published it (`publishedBy`) and when. An abandoned changeset is `conflict`/`changesetNotOpen`. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
 | `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's whole future published state. |
@@ -319,7 +320,7 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run to stop after its current chunk. |
 | `GET /sites` | `sites.list` | `content:read` | List the sites the host serves: each one's `id`, `label` (from `[Display]`) and `labels` (its translations), locales and URL strategy, and from this environment's configuration its `origin`, `aliases`, `indexable`, and `preview`, the address it is previewed at with `{token}` where the token goes (null without one; `previews` per locale with a host per locale). |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, with `url`, the site's preview address with the token in it (left out when the site has no preview address). |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, with `url`, the site's preview address with the token in it (left out when the site has no preview address). It previews `changesets` (with `shared`), or one of two other forms: `published: true` reads what is published now as a preview, and `versions: { changeset, side }` reads a published changeset's version overlay, `side` being `before` or `after`. The forms exclude each other (`usage`/`badInput`). |
 
 ### Uploads
 
@@ -524,6 +525,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `syncSourceChanged` | The sync source is a different environment or database than the one the stored cursor was read from (it was restored or replaced). | Pull again with reset: true (`aronia sync pull --reset`) to read its change feed from the start; the three-way check still protects this environment's changes. |
 | `handlerDeclared` | The event handler is declared by this host, so its cursor and parked events stay. | Remove the handler from the host's code and deploy first; forget it after that. |
 | `handlerNotBlocked` | The event handler isn't waiting on a failing event, so there is nothing to skip. | See `handlers.list` for where it is; parked events are replayed with `handlers.replay`. |
+| `changesetNotPublished` | The changeset isn't published, so it has no versions a version overlay could read. | Preview an open changeset with `changesets` (and `shared`), or name a published one. |
+| `previewOutdated` | The preview token reads a version overlay built for a model that is no longer applied. | Make a new preview token with the same `versions`: it builds the overlay again for the applied model. |
 | `userExists` | The address is a user who has signed in already, or a disabled user. | Change their roles with `users.setRoles`, or enable them with `users.enable`; a user who lost their passkey recovers it by email. |
 | `turnRunning` | The admin assistant is already answering the person, in this tab or another: one turn runs at a time. | Wait until it ends or stop it, then send again. A turn whose host died stops counting after half a minute. |
 

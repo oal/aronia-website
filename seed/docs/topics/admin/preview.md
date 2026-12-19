@@ -10,6 +10,8 @@ The **full-screen preview** displays your site across the full window, with only
 
 The browser URL includes the site, draft, page, and language, so you can reload, go back, or share the link with a colleague who can sign in.
 
+To see a changeset's pages before and after side by side, use **Compare on pages** on the changeset's page instead (see [Changesets and review](aronia:$admin-review)).
+
 ## The bar
 
 The bar sits along the bottom of the window. It shows whether you are looking at the shared draft or a changeset, the language, and the page's title and URL. From it you can:
