@@ -27,3 +27,4 @@ How-to guides are practical recipes for specific tasks. They assume familiarity 
 - [Sign image URLs](aronia:$signed-image-urls)
 - [Backfill or reshape content](aronia:$content-migrations) with a content migration
 - [Add a second site](aronia:$add-a-site) or [remove a site](aronia:$remove-a-site)
+- [Restrict content](aronia:$restrict-content) to signed-in visitors or groups

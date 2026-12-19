@@ -194,7 +194,7 @@ steps:
           fields:
             title: Access and security
             text: Sign users in, manage permissions, and restrict content to members.
-            links: [ { $key: security }, { $key: permissions }, { $key: sso }, { $key: visibility } ]
+            links: [ { $key: security }, { $key: permissions }, { $key: sso }, { $key: visibility }, { $key: restrict-content } ]
         - key: extending
           fields:
             title: Extending the host
@@ -502,6 +502,17 @@ steps:
       heading: Work a changeset
       summary: "Create a changeset, make edits, preview, publish or schedule it, and abandon or trim it when it no longer fits."
       body: { $markdown: "@docs/how-to/work-a-changeset.md" }
+
+  - create: docPage
+    key: restrict-content
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: restrict-content
+      heading: Restrict content
+      summary: "Set an entry's visibility in the admin, CLI, or MCP, create a read token, and tell the Query API which groups each visitor is in from a headless front end or Razor."
+      body: { $markdown: "@docs/how-to/restrict-content.md" }
 
   - create: docPage
     key: topics
