@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:5ca377eb35421b2fa3070649d64017f10695c490dc000f9f6b597d92b9b6eb6c",
+  "hash": "sha256:062cb761270064d7cc7c7b2b98ccefd8d8a9f399b40becae565015219bb98cbd",
   "sites": [
     {
       "id": "main",
@@ -172,6 +172,308 @@
           },
           "builtIn": false,
           "label": "Note under the demo"
+        }
+      ]
+    },
+    {
+      "key": "author",
+      "name": "Author",
+      "kind": "entry",
+      "localized": true,
+      "titleField": "name",
+      "route": null,
+      "label": "Author",
+      "description": "A person who writes blog posts.",
+      "fields": [
+        {
+          "key": "name",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Name"
+        },
+        {
+          "key": "role",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Role",
+          "description": "Optional short line under the name, such as \"Creator of Aronia\"."
+        },
+        {
+          "key": "bio",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Bio",
+          "description": "Optional short bio shown at the end of a post.",
+          "multiLine": true
+        },
+        {
+          "key": "photo",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Photo",
+          "description": "Portrait shown beside the byline and author bio. Set a focal point on the face for square crops."
+        }
+      ]
+    },
+    {
+      "key": "blogImage",
+      "name": "InlineImage",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Image",
+      "fields": [
+        {
+          "key": "picture",
+          "kind": "asset",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture"
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Caption"
+        }
+      ]
+    },
+    {
+      "key": "blogIndex",
+      "name": "BlogIndex",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "childTypes": ["blogPost"],
+      "label": "Blog page",
+      "description": "Lists the blog posts, newest first.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "intro",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Introduction",
+          "multiLine": true
+        }
+      ]
+    },
+    {
+      "key": "blogPost",
+      "name": "BlogPost",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "parentTypes": ["blogIndex"],
+      "leaf": true,
+      "label": "Blog post",
+      "description": "A long-form article on the blog.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "publishedOn",
+          "kind": "date",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "filterable": true,
+          "sortable": true,
+          "label": "Published on"
+        },
+        {
+          "key": "author",
+          "kind": "ref",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["author"],
+          "label": "Author",
+          "description": "Who wrote the post."
+        },
+        {
+          "key": "summary",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "searchable": "B",
+          "label": "Summary",
+          "description": "A sentence or two: on the blog page, in search engines, and in link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "cover",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Cover image",
+          "description": "Optional. Shown in a 16:10 frame on the blog page and at the top of the post."
+        },
+        {
+          "key": "coverCaption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Cover caption",
+          "description": "Optional caption shown under the cover image on the post page."
+        },
+        {
+          "key": "body",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "searchable": "C",
+          "label": "Text"
         }
       ]
     },
@@ -380,7 +682,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "variant"],
           "searchable": "C",
           "label": "Text"
         }
@@ -458,7 +760,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "variant"],
           "searchable": "C",
           "label": "Quickstart",
           "description": "The shortest way to a running site. When filled in, it is the first topic, open when the page is."
@@ -1499,7 +1801,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "variant"],
           "searchable": "C",
           "label": "Notes",
           "description": "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section."
@@ -2491,6 +2793,26 @@
     }
   ],
   "presets": [
+    {
+      "name": "avatar",
+      "width": 160,
+      "height": 160,
+      "fit": "cover",
+      "formats": ["webp", "jpeg"]
+    },
+    {
+      "name": "blogCover",
+      "width": 1280,
+      "height": 800,
+      "fit": "cover",
+      "formats": ["webp", "jpeg"]
+    },
+    {
+      "name": "blogInline",
+      "width": 1200,
+      "fit": "inside",
+      "formats": ["webp", "jpeg"]
+    },
     {
       "name": "shot",
       "width": 1200,

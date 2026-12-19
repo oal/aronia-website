@@ -4,6 +4,9 @@ namespace AroniaSite.Model;
 
 /// <summary>The content model of the Aronia website. The source generator implements it and writes aronia.schema.json.</summary>
 [ImagePreset("shot", Width = 1200, Fit = ImageFit.Inside)]
+[ImagePreset("blogCover", Width = 1280, Height = 800, Fit = ImageFit.Cover)]
+[ImagePreset("blogInline", Width = 1200, Fit = ImageFit.Inside)]
+[ImagePreset("avatar", Width = 160, Height = 160, Fit = ImageFit.Cover)]
 public sealed partial class SiteModel : IContentModel;
 
 /// <summary>The site. Add locales here (<c>[Site("main", "en", "nb")]</c>) and routes follow.</summary>

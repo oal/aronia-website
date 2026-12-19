@@ -5,6 +5,7 @@ using Aronia.Operations.Entries;
 using Aronia.Reading;
 using Aronia.Search;
 using Aronia.Testing;
+using AroniaSite.Cms.Blog;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Model;
 using Microsoft.Extensions.DependencyInjection;
@@ -282,5 +283,71 @@ public sealed class SiteTests
         var query = new string('a', DocsSearch.MaxLength - 1) + "😀";
         Assert.Equal(new string('a', DocsSearch.MaxLength - 1), DocsSearch.Clean(query));
         Assert.Equal("route", DocsSearch.Clean("  route\u0000"));
+    }
+
+    [Fact]
+    public async Task Blog_posts_nest_under_the_blog_page_and_HasPosts_tracks_published_posts()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var blog = await host.CreateAsync(new BlogIndex { Heading = "Blog", Intro = "Longer essays." }, slug: "blog", parent: home.Entry.Id, site: "main");
+        foreach (var id in new[] { home.Entry.Id, blog.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+
+        var readers = host.Services.GetRequiredService<SiteReaders>();
+        var before = await readers.OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.False(await BlogReading.HasPostsAsync(before, Ct));
+        Assert.Equal(blog.Entry.Id, await BlogReading.HiddenBlogIndexIdAsync(before, Ct));
+
+        // A draft post does not make the blog visible to public visitors.
+        var author = await host.CreateAsync(new Author { Name = "Olav", Role = "Creator of Aronia" }, site: "main");
+        await host.PublishAsync(author.Entry.Id);
+
+        var newer = await host.CreateAsync(new BlogPost
+        {
+            Heading = "One operation catalog",
+            PublishedOn = new DateOnly(2026, 12, 18),
+            Author = author.Entry.Id,
+            Summary = "Why HTTP, CLI, and MCP share one catalog.",
+        }, slug: "one-operation-catalog", parent: blog.Entry.Id, site: "main");
+
+        var withDraftOnly = await readers.OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.False(await BlogReading.HasPostsAsync(withDraftOnly, Ct));
+
+        var older = await host.CreateAsync(new BlogPost
+        {
+            Heading = "Content types as C# records",
+            PublishedOn = new DateOnly(2026, 12, 9),
+            Summary = "Schemas in code.",
+        }, slug: "content-types-as-records", parent: blog.Entry.Id, site: "main");
+
+        await host.PublishAsync(older.Entry.Id);
+        await host.PublishAsync(newer.Entry.Id);
+
+        var after = await readers.OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.True(await BlogReading.HasPostsAsync(after, Ct));
+        Assert.Null(await BlogReading.HiddenBlogIndexIdAsync(after, Ct));
+
+        var posts = await BlogReading.PostsAsync(after, Ct);
+        Assert.Equal(["One operation catalog", "Content types as C# records"], posts.Select(p => p.Entry.Heading));
+        var resolvedAuthor = await BlogReading.AuthorOfAsync(after, posts[0].Entry.Author, Ct);
+        Assert.Equal(("Olav", "Creator of Aronia"), (resolvedAuthor?.Entry.Name, resolvedAuthor?.Entry.Role));
+
+        var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/blog/one-operation-catalog", UriKind.Relative), Ct))!;
+        Assert.Equal("blogPost", (string?)resolved["entry"]!["type"]);
+        Assert.Equal("2026-12-18", (string?)resolved["entry"]!["fields"]!["publishedOn"]);
+        Assert.Equal(["page", "blogIndex"], resolved["breadcrumbs"]!.AsArray().Select(b => (string?)b!["type"]));
+
+        // A blog post belongs under the blog page, not anywhere else in the tree.
+        await Assert.ThrowsAnyAsync<Exception>(() => host.CreateAsync(
+            new BlogPost { Heading = "Stray", PublishedOn = new DateOnly(2026, 12, 1) },
+            slug: "stray", parent: home.Entry.Id, site: "main"));
+
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var searchSite = await readers.OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        var hit = Assert.Single(await DocsSearch.FindAsync(searchSite, "catalog", 8, Ct));
+        Assert.Equal(("One operation catalog", "/blog/one-operation-catalog", "Blog"), (hit.Title, hit.Url, hit.Kind));
     }
 }

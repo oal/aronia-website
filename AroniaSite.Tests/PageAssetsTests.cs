@@ -63,4 +63,13 @@ public sealed class PageAssetsTests
         Assert.Equal(["styles/site.css", "styles/search.css"], PageAssets.Stylesheets(null, []));
         Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts(null, []));
     }
+
+    [Fact]
+    public void Blog_pages_load_blog_and_docs_styles_and_posts_load_diagrams()
+    {
+        Assert.Equal(["styles/site.css", "styles/docs.css", "styles/blog.css", "styles/search.css"], PageAssets.Stylesheets("blogIndex", []));
+        Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts("blogIndex", []));
+        Assert.Equal(["styles/site.css", "styles/docs.css", "styles/blog.css", "styles/search.css"], PageAssets.Stylesheets("blogPost", []));
+        Assert.Equal(["scripts/site.js", "scripts/diagrams.js", "scripts/search.js"], PageAssets.Scripts("blogPost", []));
+    }
 }

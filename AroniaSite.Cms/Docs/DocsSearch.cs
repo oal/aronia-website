@@ -117,6 +117,7 @@ public static class DocsSearch
         {
             DocPage page => page.Body,
             Release release => release.Body,
+            BlogPost post => post.Body,
             _ => null,
         };
         string? anchor = null;
@@ -125,7 +126,12 @@ public static class DocsSearch
             var headings = DocsReading.Headings(body).Headings;
             anchor = section.Index < headings.Count ? headings[section.Index].Id : null;
         }
-        var kind = entry.Entry is Release ? "Release notes" : places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs";
+        var kind = entry.Entry switch
+        {
+            Release => "Release notes",
+            BlogPost => "Blog",
+            _ => places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs",
+        };
         return new DocsSearchResult(entry.Title ?? "", anchor is null ? entry.Url! : $"{entry.Url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
             hit.Snippet, hit.Matches);
     }

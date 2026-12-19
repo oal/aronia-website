@@ -1,0 +1,12 @@
+@* An image embedded in a blog post (or guide), framed in the Midnight container with an optional caption. *@
+@inherits ComponentView<InlineImage>
+
+<figure class="blog-inline-figure">
+    <div class="blog-media-frame">
+        <Picture Source="Value.Picture" Preset="blogInline" Sizes="(min-width: 960px) 840px, 92vw" />
+    </div>
+    @if (Value.Caption is { Length: > 0 } caption)
+    {
+        <figcaption>@caption</figcaption>
+    }
+</figure>

@@ -9,6 +9,7 @@ using Aronia.Query;
 using Aronia.RateLimits;
 using Aronia.Razor;
 using Aronia.Reading;
+using AroniaSite.Cms.Blog;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Model;
 
@@ -94,9 +95,19 @@ public static partial class MarkdownViews
             var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
             parts.Add($"## Docs\n\n- [{docs.Title ?? "Docs"}]({links.Markdown(docsUrl)}): the docs' front page\n{Outline(tree, links)}");
         }
+        var optional = new List<string>();
         if ((await site.Query<ChangelogPage>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } logUrl } log)
         {
-            parts.Add($"## Optional\n\n- [{log.Title ?? "Release notes"}]({links.Markdown(logUrl)}): every release, with its notes");
+            optional.Add($"- [{log.Title ?? "Release notes"}]({links.Markdown(logUrl)}): every release, with its notes");
+        }
+        if ((await site.Query<BlogIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } blogUrl } blog
+            && await BlogReading.HasPostsAsync(site, cancellationToken))
+        {
+            optional.Add($"- [{blog.Title ?? "Blog"}]({links.Markdown(blogUrl)}): longer essays and architecture notes");
+        }
+        if (optional.Count > 0)
+        {
+            parts.Add($"## Optional\n\n{string.Join('\n', optional)}");
         }
         return Text(context, site, string.Join("\n\n", parts) + "\n", TextType, known);
     }
@@ -169,6 +180,24 @@ public static partial class MarkdownViews
                 var released = DateOnly.ParseExact(Field(doc, "releasedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var heading = Field(doc, "headline") is { Length: > 0 } headline ? $"# Aronia {Field(doc, "version")}: {headline}" : $"# Aronia {Field(doc, "version")}";
                 return Join([heading, $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), .. Highlights(doc, links), RichText(doc, "body", links), source]);
+            case "blogIndex":
+                var posts = (await BlogReading.PostsAsync(site, cancellationToken))
+                    .Where(post => post.Url is not null)
+                    .Select(post => Item($"{post.Entry.Heading} ({DocsReading.FormatDate(post.Entry.PublishedOn)})", links.Markdown(post.Url!), post.Entry.Summary))
+                    .ToList();
+                return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), posts.Count > 0 ? string.Join('\n', posts) : "No posts yet.", source);
+            case "blogPost":
+                var published = DateOnly.ParseExact(Field(doc, "publishedOn")!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var authorName = doc["fields"]?["author"]?["id"] is JsonValue rawId
+                    && rawId.TryGetValue<string>(out var idText)
+                    && Guid.TryParse(idText, out var authorId)
+                    && (await BlogReading.AuthorsAsync(site, cancellationToken)).TryGetValue(authorId, out var foundAuthor)
+                    ? foundAuthor.Entry.Name
+                    : null;
+                var byline = authorName is { Length: > 0 }
+                    ? $"Published {DocsReading.FormatDate(published)} by {authorName}."
+                    : $"Published {DocsReading.FormatDate(published)}.";
+                return Join($"# {Field(doc, "heading")}", byline, Field(doc, "summary"), RichText(doc, "body", links), source);
             default:
                 return Join($"# {entry.Title}", source);
         }
@@ -243,6 +272,8 @@ public static partial class MarkdownViews
                         return links.FrontEnd is null ? Quoted(FrontEnds.NameOf(keys), body) : keys.Contains(links.FrontEnd) ? body : "";
                     case "adminShot":
                         return Quoted("Screenshot of the admin", body);
+                    case "blogImage":
+                        return (string?)fields["caption"] is { Length: > 0 } caption ? Quoted("Image", caption) : "";
                     default:
                         return "";
                 }

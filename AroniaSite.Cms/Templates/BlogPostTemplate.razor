@@ -1,0 +1,131 @@
+@* One blog post: full-width header with author portrait and metadata on the right, optional framed cover image, centered
+   reading column with Prose (code highlighting, Mermaid diagrams, callouts, inline images and admin screenshots), optional
+   author bio, and navigation to adjacent posts. *@
+@inherits PageTemplate<BlogPost>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<article class="blog-article">
+    <header class="blog-article-head">
+        <div>
+            @if (Page!.Breadcrumbs.LastOrDefault() is { } blog)
+            {
+                <nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="@(UrlOf(blog) ?? "#")">@blog.Title</a></li></ol></nav>
+            }
+            <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+            @if (Entry.Summary is { Length: > 0 } summary)
+            {
+                <p class="lede" @attributes="Edit(p => p.Summary)">@summary</p>
+            }
+        </div>
+        <div class="blog-article-meta">
+            @if (_author is not null)
+            {
+                <div class="blog-article-author" @attributes="Edit(p => p.Author)">
+                    @if (_author.Photo is { } photo)
+                    {
+                        <span class="blog-avatar blog-avatar-md"><Picture Source="photo" Preset="avatar" Sizes="44px" /></span>
+                    }
+                    <div>
+                        <strong>@_author.Name</strong>
+                        @if (_author.Role is { Length: > 0 } role)
+                        {
+                            <span>@role</span>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="blog-article-date">
+                <strong><time datetime="@Entry.PublishedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(Entry.PublishedOn)</time></strong>
+                <span>@BlogReading.ReadingMinutes(Entry.Body) min read</span>
+            </div>
+        </div>
+    </header>
+
+    @if (Entry.Cover is { } cover)
+    {
+        <figure class="blog-article-cover" @attributes="Edit(p => p.Cover)">
+            <div class="blog-media-frame">
+                <div class="blog-media-inner">
+                    <Picture Source="cover" Preset="blogCover" Sizes="(min-width: 1020px) 960px, 92vw" />
+                </div>
+            </div>
+            @if (Entry.CoverCaption is { Length: > 0 } caption)
+            {
+                <figcaption @attributes="Edit(p => p.CoverCaption)">@caption</figcaption>
+            }
+        </figure>
+    }
+
+    <div class="blog-article-body">
+        <div @attributes="Edit(p => p.Body)"><Prose Value="Entry.Body" Field="@nameof(BlogPost.Body)" Headings="_headings" /></div>
+
+        @if (_author is { Bio.Length: > 0 })
+        {
+            <aside class="blog-author-bio" aria-label="About the author">
+                @if (_author.Photo is { } bioPhoto)
+                {
+                    <span class="blog-avatar blog-avatar-lg"><Picture Source="bioPhoto" Preset="avatar" Sizes="56px" /></span>
+                }
+                <div>
+                    <p class="blog-author-bio-name">
+                        <strong>@_author.Name</strong>
+                        @if (_author.Role is { Length: > 0 } bioRole)
+                        {
+                            <span> · @bioRole</span>
+                        }
+                    </p>
+                    @if (_author.Bio is { Length: > 0 } bio)
+                    {
+                        <p class="blog-author-bio-text">@bio</p>
+                    }
+                </div>
+            </aside>
+        }
+
+        @if (_newer is not null || _older is not null || Page!.Breadcrumbs.LastOrDefault() is not null)
+        {
+            <nav class="pager" aria-label="More posts">
+                @if (_newer is not null)
+                {
+                    <a class="pager-prev" href="@(UrlOf(_newer) ?? "#")" rel="prev"><span>Newer post</span>@_newer.Entry.Heading</a>
+                }
+                else if (Page!.Breadcrumbs.LastOrDefault() is { } blogIndex)
+                {
+                    <a class="pager-prev" href="@(UrlOf(blogIndex) ?? "#")"><span>All posts</span>@blogIndex.Title</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                @if (_older is not null)
+                {
+                    <a class="pager-next" href="@(UrlOf(_older) ?? "#")" rel="next"><span>Older post</span>@_older.Entry.Heading</a>
+                }
+            </nav>
+        }
+    </div>
+</article>
+
+@code {
+    private IReadOnlyList<TocItem> _headings = [];
+    private Author? _author;
+    private EntryRead<BlogPost>? _newer;
+    private EntryRead<BlogPost>? _older;
+
+    protected override void OnParametersSet() => _headings = DocsReading.Headings(Entry.Body).Headings;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _author = (await BlogReading.AuthorOfAsync(Site, Entry.Author))?.Entry;
+        var posts = await BlogReading.PostsAsync(Site);
+        for (var i = 0; i < posts.Count; i++)
+        {
+            if (posts[i].Id == Page!.Page.Id)
+            {
+                _newer = i > 0 ? posts[i - 1] : null;
+                _older = i + 1 < posts.Count ? posts[i + 1] : null;
+                break;
+            }
+        }
+    }
+}

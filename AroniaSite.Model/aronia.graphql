@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:5ca377eb35421b2fa3070649d64017f10695c490dc000f9f6b597d92b9b6eb6c). The model build writes it; don't edit it by hand.
+# manifest (sha256:062cb761270064d7cc7c7b2b98ccefd8d8a9f399b40becae565015219bb98cbd). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -225,6 +225,9 @@ input StringsFilter {
 
 "An image's URL in each image preset asked for."
 type ImagePresets {
+  avatar: String
+  blogCover: String
+  blogInline: String
   shot: String
 }
 
@@ -442,6 +445,157 @@ type AdminTour {
   secondaryAction: CallToAction
   jobs: [TourJob!]!
   note: String
+}
+
+"Author: the entry type 'author'."
+type Author implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  name: String
+  role: String
+  bio: String
+  photo: Image
+}
+
+input AuthorWhere {
+  and: [AuthorWhere!]
+  or: [AuthorWhere!]
+  not: AuthorWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum AuthorSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'author' entries."
+type AuthorConnection {
+  nodes: [Author!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"InlineImage: the component type 'blogImage'."
+type BlogImage {
+  key: String
+  picture: Image
+  caption: String
+}
+
+"BlogIndex: the page type 'blogIndex'."
+type BlogIndex implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  intro: String
+}
+
+input BlogIndexWhere {
+  and: [BlogIndexWhere!]
+  or: [BlogIndexWhere!]
+  not: BlogIndexWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum BlogIndexSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'blogIndex' entries."
+type BlogIndexConnection {
+  nodes: [BlogIndex!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"BlogPost: the page type 'blogPost'."
+type BlogPost implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  publishedOn: Date
+  author: Author
+  summary: String
+  cover: Image
+  coverCaption: String
+  body: RichText
+}
+
+input BlogPostWhere {
+  and: [BlogPostWhere!]
+  or: [BlogPostWhere!]
+  not: BlogPostWhere
+  publishedOn: DateFilter
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum BlogPostSort {
+  publishedOn_ASC
+  publishedOn_DESC
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'blogPost' entries."
+type BlogPostConnection {
+  nodes: [BlogPost!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
 }
 
 "Callout: the component type 'callout'."
@@ -914,6 +1068,9 @@ type Variant {
 
 "The entry types, as entries and search take them."
 enum EntryType {
+  author
+  blogIndex
+  blogPost
   changelogPage
   docPage
   docsIndex
@@ -1021,6 +1178,12 @@ type Query {
   search(site: String, locale: String, q: String!, types: [EntryType!], mode: SearchMode, prefix: Boolean, first: Int, after: String): SearchConnection
   "A page of a navigation tree: a page and its descendants (depth levels below it, every level by default, at most 64) in depth-first pre-order, paged."
   tree(site: String, root: ID, depth: Int, locale: String, first: Int, after: String): TreeConnection
+  "A listing of 'author' entries, filtered, sorted and paged."
+  authors(site: String, locale: String, where: AuthorWhere, sort: [AuthorSort!], first: Int, after: String): AuthorConnection
+  "A listing of 'blogIndex' entries, filtered, sorted and paged."
+  blogIndexes(site: String, locale: String, where: BlogIndexWhere, sort: [BlogIndexSort!], first: Int, after: String): BlogIndexConnection
+  "A listing of 'blogPost' entries, filtered, sorted and paged."
+  blogPosts(site: String, locale: String, where: BlogPostWhere, sort: [BlogPostSort!], first: Int, after: String): BlogPostConnection
   "A listing of 'changelogPage' entries, filtered, sorted and paged."
   changelogPages(site: String, locale: String, where: ChangelogPageWhere, sort: [ChangelogPageSort!], first: Int, after: String): ChangelogPageConnection
   "A listing of 'docPage' entries, filtered, sorted and paged."

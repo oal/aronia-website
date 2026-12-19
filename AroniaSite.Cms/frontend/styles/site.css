@@ -222,7 +222,7 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
 .foot .wordmark { font-size: 26px; color: var(--ink); }
 .foot-note { flex: 1; text-wrap: balance; }
 .foot-note p { margin: 0; }
-.foot nav { display: flex; gap: 20px; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .foot nav a { padding-block: 6px; }
 
 @media (max-width: 1000px) {

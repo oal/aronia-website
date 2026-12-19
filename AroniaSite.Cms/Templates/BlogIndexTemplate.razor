@@ -1,0 +1,140 @@
+@* The blog page: the newest post featured at the top (with its cover image when it has one), then older posts in an
+   adaptive hairline grid (2 columns when there are two, 3 columns for three or more). *@
+@inherits PageTemplate<BlogIndex>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<article class="blog-index">
+    <header class="blog-head">
+        <div>
+            <h1 @attributes="Edit(b => b.Heading)">@Entry.Heading</h1>
+            @if (Entry.Intro is { Length: > 0 } intro)
+            {
+                <p class="lede" @attributes="Edit(b => b.Intro)">@intro</p>
+            }
+        </div>
+        @if (_posts.Count > 0)
+        {
+            <a class="blog-rss" href="/blog/feed.xml">
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                    <circle cx="5" cy="15" r="1.5" fill="currentColor" />
+                    <path d="M4 10a6 6 0 0 1 6 6M4 5a11 11 0 0 1 11 11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+                Feed
+            </a>
+        }
+    </header>
+
+    @if (_posts.Count == 0)
+    {
+        <p class="lede">No posts yet.</p>
+    }
+    else
+    {
+        var lead = _posts[0];
+        var leadAuthor = AuthorOf(lead);
+        var rest = _posts.Skip(1).ToList();
+        var leadHasCover = lead.Entry.Cover is not null;
+        var leadClasses = string.Join(" ", new[]
+        {
+            "blog-lead",
+            leadHasCover ? null : "no-image",
+            rest.Count == 0 ? "only-post" : null,
+        }.Where(c => c is not null));
+
+        <section class="@leadClasses" aria-label="Latest post">
+            @if (lead.Entry.Cover is { } cover)
+            {
+                <a class="blog-media-frame blog-media-link" href="@(UrlOf(lead) ?? "#")" tabindex="-1" aria-hidden="true">
+                    <div class="blog-media-inner">
+                        <Picture Source="cover" Preset="blogCover" Sizes="(min-width: 1320px) 680px, (min-width: 961px) 52vw, 92vw" />
+                    </div>
+                </a>
+            }
+            <div>
+                <p class="blog-meta">
+                    @if (leadAuthor is not null)
+                    {
+                        <span class="blog-byline">
+                            @if (leadAuthor.Photo is { } photo)
+                            {
+                                <span class="blog-avatar blog-avatar-sm"><Picture Source="photo" Preset="avatar" Sizes="28px" /></span>
+                            }
+                            <span class="blog-byline-name">@leadAuthor.Name</span>
+                        </span>
+                        <span class="blog-meta-dot" aria-hidden="true">·</span>
+                    }
+                    <time datetime="@IsoDate(lead.Entry.PublishedOn)">@DocsReading.FormatDate(lead.Entry.PublishedOn)</time>
+                    <span class="blog-meta-dot" aria-hidden="true">·</span>
+                    <span>@BlogReading.ReadingMinutes(lead.Entry.Body) min read</span>
+                </p>
+                <h2><a href="@(UrlOf(lead) ?? "#")">@lead.Entry.Heading</a></h2>
+                @if (lead.Entry.Summary is { Length: > 0 } leadSummary)
+                {
+                    <p class="blog-summary">@leadSummary</p>
+                }
+                <a class="blog-more" href="@(UrlOf(lead) ?? "#")">Read post <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+
+        @if (rest.Count > 0)
+        {
+            <ol class="blog-grid @(rest.Count <= 2 ? "cols-2" : null)">
+                @foreach (var post in rest)
+                {
+                    var author = AuthorOf(post);
+                    <li>
+                        @if (post.Entry.Cover is { } thumb)
+                        {
+                            <a class="blog-thumb" href="@(UrlOf(post) ?? "#")" tabindex="-1" aria-hidden="true">
+                                <div class="blog-thumb-inner">
+                                    <Picture Source="thumb" Preset="blogCover" Sizes="@(rest.Count <= 2 ? "(min-width: 1320px) 620px, (min-width: 641px) 46vw, 92vw" : "(min-width: 1320px) 400px, (min-width: 1001px) 30vw, (min-width: 641px) 46vw, 92vw")" />
+                                </div>
+                            </a>
+                        }
+                        <p class="blog-meta blog-meta-small">
+                            @if (author is not null)
+                            {
+                                <span class="blog-byline">
+                                    @if (author.Photo is { } photo)
+                                    {
+                                        <span class="blog-avatar blog-avatar-xs"><Picture Source="photo" Preset="avatar" Sizes="24px" /></span>
+                                    }
+                                    <span class="blog-byline-name">@author.Name</span>
+                                </span>
+                                <span class="blog-meta-dot" aria-hidden="true">·</span>
+                            }
+                            <time datetime="@IsoDate(post.Entry.PublishedOn)">@DocsReading.FormatDate(post.Entry.PublishedOn)</time>
+                            <span class="blog-meta-dot" aria-hidden="true">·</span>
+                            <span>@BlogReading.ReadingMinutes(post.Entry.Body) min read</span>
+                        </p>
+                        <h3><a href="@(UrlOf(post) ?? "#")">@post.Entry.Heading</a></h3>
+                        @if (post.Entry.Summary is { Length: > 0 } summary)
+                        {
+                            <p class="blog-summary">@summary</p>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    }
+</article>
+
+@code {
+    private IReadOnlyList<EntryRead<BlogPost>> _posts = [];
+    private IReadOnlyDictionary<Guid, EntryRead<Author>> _authors = new Dictionary<Guid, EntryRead<Author>>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _posts = await BlogReading.PostsAsync(Site);
+        if (_posts.Any(p => p.Entry.Author is not null))
+        {
+            _authors = await BlogReading.AuthorsAsync(Site);
+        }
+    }
+
+    private Author? AuthorOf(EntryRead<BlogPost> post) =>
+        post.Entry.Author is { Id: var id } && _authors.TryGetValue(id, out var found) ? found.Entry : null;
+
+    private static string IsoDate(DateOnly date) =>
+        date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}

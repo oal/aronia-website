@@ -40,6 +40,10 @@ public static class PageAssets
         {
             sheets.Add("styles/docs.css");
         }
+        if (IsBlog(pageType))
+        {
+            sheets.Add("styles/blog.css");
+        }
         if (assets.Stylesheets.Contains("styles/home.css"))
         {
             sheets.Add("styles/home.css");
@@ -96,10 +100,13 @@ public static class PageAssets
     }
 
     private static bool IsDocs(string? pageType, bool isSearch) =>
-        pageType is "docPage" or "docsIndex" or "changelogPage" or "release" || isSearch;
+        pageType is "docPage" or "docsIndex" or "changelogPage" or "release" or "blogIndex" or "blogPost" || isSearch;
+
+    private static bool IsBlog(string? pageType) =>
+        pageType is "blogIndex" or "blogPost";
 
     private static bool UsesDocsContent(string? pageType) =>
-        pageType is "docPage" or "docsIndex" or "release";
+        pageType is "docPage" or "docsIndex" or "release" or "blogPost";
 
     private static IEnumerable<string> SectionTypes(SiteRequest request)
     {

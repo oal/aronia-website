@@ -2232,6 +2232,17 @@ steps:
             linkLabel: Typed end to end in Front ends
       body: { $markdown: "@changelog/0.1.0-preview.1.md" }
 
+  # The blog: posts live under it in the page tree. Hidden from the menus until at least one post is published.
+  - create: blogIndex
+    key: blog
+    site: main
+    parent: { $key: home }
+    locale: en
+    fields:
+      slug: blog
+      heading: Blog
+      intro: Longer essays on Aronia, its architecture, and building an agent-first CMS.
+
   - create: siteSettings
     key: settings
     site: main
@@ -2250,6 +2261,7 @@ steps:
       key: main
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
+        - { type: menuItem, key: blog, fields: { label: Blog, link: { kind: internal, ref: { $key: blog } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
 
@@ -2261,5 +2273,6 @@ steps:
       key: footer
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
+        - { type: menuItem, key: blog, fields: { label: Blog, link: { kind: internal, ref: { $key: blog } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }

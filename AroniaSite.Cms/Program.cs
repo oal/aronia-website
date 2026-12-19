@@ -5,6 +5,7 @@ using Aronia.Media.NetVips;
 using Aronia.Postgres;
 using Aronia.Razor;
 using AroniaSite.Cms;
+using AroniaSite.Cms.Blog;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
 using AroniaSite.Cms.Security;
@@ -106,6 +107,8 @@ app.UseSiteSecurityHeaders();
 app.MapStaticAssets();
 // /llms.txt, /llms-full.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();
+// The blog's Atom feed at /blog/feed.xml.
+app.MapBlogFeed();
 // The docs search: its results page at /search (in the site's layout, without JavaScript too) and what the search box asks,
 // /search.json (Docs/DocsSearchEndpoints.cs).
 app.MapDocsSearch();

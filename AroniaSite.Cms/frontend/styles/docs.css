@@ -110,6 +110,13 @@ html.js .diagram:not([data-failed]) pre { animation: diagram-source 0s 2s backwa
 .callout p { margin: 0 0 10px; }
 .callout > :last-child > :last-child, .callout p:last-child { margin-bottom: 0; }
 
+/* Framed images (Components/Docs/InlineImageView.razor and blog covers): the Demo Frame vocabulary. */
+.blog-media-frame { display: block; border-radius: 14px; padding: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line), 0 32px 64px -32px rgb(0 0 0 / .85); }
+.blog-inline-figure { margin: 32px -48px; }
+.blog-inline-figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.blog-inline-figure figcaption { margin: 12px 4px 0; font-size: 14px; color: var(--ink-3); }
+@media (max-width: 1000px) { .blog-inline-figure { margin: 28px 0; } }
+
 /* Lists of guides: a link and its summary per row, between hairlines. */
 .doc-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .doc-list li { padding: 16px 0; border-bottom: 1px solid var(--line); }
