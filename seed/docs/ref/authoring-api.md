@@ -254,8 +254,8 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
-| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, or the client an author wrote through (`authorClient=aronia-assistant` for the [admin assistant](aronia:$admin-assistant)'s). |
-| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, and entries. |
+| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, the client an author wrote through (`authorClient=aronia-assistant` for the [admin assistant](aronia:$admin-assistant)'s), or the site they touch (`site`: changesets with a draft, a structural change, or a version of an entry of that site). Each item names the sites its entries belong to in `sites`, empty when it holds only shared entries. |
+| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, entries, and the `sites` they belong to. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
@@ -282,9 +282,9 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `GET /runs` | `runs.list` | `content:read` | List your runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run to stop after its current chunk. |
-| `GET /sites` | `sites.list` | `content:read` | List the sites the host serves, with their locales and URL strategy. |
+| `GET /sites` | `sites.list` | `content:read` | List the sites the host serves: each one's `id`, `label` (from `[Display]`) and `labels` (its translations), locales and URL strategy, and from this environment's configuration its `origin`, `aliases`, `indexable`, and `preview`, the address it is previewed at with `{token}` where the token goes (null without one; `previews` per locale with a host per locale). |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API. |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, with `url`, the site's preview address with the token in it (left out when the site has no preview address). |
 
 ### Uploads
 

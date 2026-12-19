@@ -113,13 +113,12 @@ The ports live in `aronia.json`, where `dotnet aronia dev` and the CLI read them
   "environments": {
     "local": { "url": "http://localhost:5180" }
   },
-  "preview": { "url": "http://localhost:5181/__aronia/preview?path=/#token={token}" },
   "dev": { "host": "Example.Cms", "web": "web", "webPort": 5181 }
 }
 ```
 
 - **The host** listens on the port of `environments.local.url`, whatever its launch profile says. A URL that isn't on loopback is ignored, and the host keeps its launch profile's port.
-- **The front end** gets `dev.webPort` (`5181` when omitted) as `aronia.WebPort`. Pass it to the front end's endpoint, as the template does, so `preview.url` points to it.
+- **The front end** gets `dev.webPort` (`5181` when omitted) as `aronia.WebPort`. Pass it to the front end's endpoint, as the template does, so the site's origin and preview address point to it.
 
 To move a port, change `aronia.json`, and also the host's launch profile (for a plain `dotnet run`), `.mcp.json`, and the front end's fallback `ARONIA_URL`, which the template wrote with the same port. The dashboard's ports are in the AppHost's own launch profile. PostgreSQL's port is whatever Aspire picks: read the connection string from the `cms-db` resource in the dashboard.
 
@@ -144,8 +143,9 @@ The front end gets:
 It starts once the host is ready. The host gets:
 
 - A [revalidate webhook](aronia:$webhooks) to the front end, `Aronia:Webhooks:Endpoints:{resource name}` with `Kind=revalidate`, posting to `{front end}/__aronia/revalidate` (`revalidatePath` changes the path).
-- `Aronia:Mcp:PreviewUrl`, the front end's preview route (`{front end}/__aronia/preview?path=/#token={token}`), which the MCP server's preview links and the admin's preview pane open.
-- With `site`, that site's origin (`Aronia:Sites:{site}:Origin`) is the front end's address, so canonical and `hreflang` links are absolute. For a site with a host per locale, name the locale the endpoint serves too: `WithAronia(aronia, site: "main", locale: "en")` sets `Aronia:Sites:main:Locales:en:Origin`. The other locales resolve by path until you configure separate origins for them.
+- With `site`, that site's origin and preview address (`Aronia:Sites:{site}:Origin` and `:PreviewUrl`) are the front end's address, so canonical and `hreflang` links are absolute, and the admin's preview pane, MCP's preview links, and `dotnet aronia cs preview` open the front end's preview route. For a site with a host per locale, name the locale the endpoint serves too: `WithAronia(aronia, site: "main", locale: "en")` sets `Aronia:Sites:main:Locales:en:Origin` and `:PreviewUrl`. The other locales resolve by path until you configure separate origins for them. Without `site`, nothing previews at this front end.
+
+A front end that serves [several sites](aronia:$sites) can only be one site's origin on one port. Pass `site` for one of them and give the others origins of their own in `appsettings.Development.json`, on names such as `docs.localhost` that reach the same front end (see [Add a second site](aronia:$add-a-site)).
 
 `endpointName` names the front end's endpoint when it isn't `http`. To read with a read token instead of anonymously, pass it as a secret parameter:
 
@@ -183,7 +183,7 @@ Both read the same `aronia.json` and start the same pieces, so either works for 
 | PostgreSQL | Container `cms-postgres` on a port Aspire picks; volume `{AppHost name}-cms-pgdata` | Container `aronia-dev-{folder}` on `127.0.0.1:55432` (`--pg-port`); volume `aronia-dev-{folder}-pgdata` |
 | The host | An Aspire project resource | `dotnet watch`, which applies code changes as you save (hot reload, or a restart) |
 | Front end | Whatever resource you add with `WithAronia` | `npm run dev` in `dev.web`, after `npm install` when needed (`--no-web` skips it) |
-| Site origin | `WithAronia(…, site:)` | Set for a model with exactly one site |
+| Site origin and preview address | `WithAronia(…, site:)` | Set for a model with exactly one site |
 | Codegen | `Codegen` option | When `aronia.json` has `codegen.output` |
 | Agent skill | Not touched | Keeps `.claude/skills/aronia` in step with the host when it is there and unedited |
 | Output | The dashboard: logs, traces, and metrics per resource | One terminal, each process's lines prefixed (`[host]`, `[web]`) |

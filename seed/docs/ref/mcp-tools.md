@@ -115,7 +115,7 @@ The content model, from `schema.get`: `sites`, `types` (with their fields' kind,
 
 ### `preview_link`
 
-A preview of changesets over the shared drafts, through `preview.createToken`: a preview token for the Query API, and a link to the front end's preview route.
+A preview of changesets over the shared drafts, through `preview.createToken`: a preview token for the Query API, and a link to the site's preview address.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -123,7 +123,7 @@ A preview of changesets over the shared drafts, through `preview.createToken`: a
 | `site` | string | No | The site. Default: the host's only site; required when it serves several. |
 | `shared` | boolean | No | Include the shared drafts under the changesets. Default `true`. |
 
-The remote server returns `token`, `expiresAt`, `site`, and `url`. The URL is `Aronia:Mcp:PreviewUrl` with `{token}` replaced; without that setting, a host that renders its site with `Aronia.Razor` uses its own preview route, and any other host returns a `note` instead of a `url`. The stdio server returns `token`, `url` (from `preview.url` in `aronia.json`, else null), `expiresAt`, `site`, `changesets`, and `query`, a Query API resolve URL for the site's root.
+The remote server returns `token`, `expiresAt`, `site`, and `url`: the link `preview.createToken` builds from the site's preview address (`Aronia:Sites:{site}:PreviewUrl`, else the site's origin with the standard preview route; see [Live preview](aronia:$preview)). A site with no preview address gets a `note` instead of a `url`. The stdio server returns `token`, `url` (the same link, else null), `expiresAt`, `site`, `changesets`, and `query`, a Query API resolve URL for the site's root.
 
 ## Entry tools
 
@@ -399,6 +399,7 @@ Changesets, most recently updated first.
 | `sort` | string | No | `-updatedAt` (the default) or `publishAt`: only those with a publish time, soonest first. |
 | `limit` | integer | No | 1 to 200. Default 50. |
 | `after` | string | No | The previous page's `next`. |
+| `site` | string | No | Only those that touch an entry of this site. Shared entries belong to no site, so a changeset of shared entries alone matches none. |
 
 ### `get_changeset`
 
@@ -496,7 +497,6 @@ The remote server reads `Aronia:Mcp`:
 
 | Key | Description |
 |---|---|
-| `Aronia:Mcp:PreviewUrl` | The front end's preview URL with `{token}`, for `preview_link` (`https://www.example.com/__aronia/preview?path=/#token={token}`). |
 | `Aronia:Mcp:Instructions` | Text appended to the server instructions every session gets, after the generated part. |
 
 The generated instructions list the agent rules, the environment, the actor and its client, whether the token can publish and delete, that `publish_changeset` and `delete_entry` need a confirm token, that agents can't approve, and, in production, that the agent should propose changesets for a person to approve. Use `Aronia:Mcp:Instructions` for what is particular to your site:
@@ -511,7 +511,7 @@ The generated instructions list the agent rules, the environment, the actor and 
 }
 ```
 
-The stdio server gets its preview URL from `preview.url` in `aronia.json` and reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
+`preview_link`'s links come from each site's preview address (`Aronia:Sites:{site}:PreviewUrl`), not from `Aronia:Mcp`: the old `Aronia:Mcp:PreviewUrl` stops the host at startup. The stdio server reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
 
 ### One replica, or session affinity
 

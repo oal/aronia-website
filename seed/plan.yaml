@@ -168,8 +168,8 @@ steps:
         - key: model
           fields:
             title: The content model
-            text: Define content types in C#, localize them, evolve schemas and content safely, map routes, and seed content with plans.
-            links: [ { $key: content-model }, { $key: field-types }, { $key: localization }, { $key: schema-migrations }, { $key: content-migrations }, { $key: routes }, { $key: plans } ]
+            text: Define content types in C#, localize them, evolve schemas and content safely, map routes, run several sites, and seed content with plans.
+            links: [ { $key: content-model }, { $key: field-types }, { $key: localization }, { $key: schema-migrations }, { $key: content-migrations }, { $key: routes }, { $key: sites }, { $key: add-a-site }, { $key: remove-a-site }, { $key: plans } ]
         - key: editing
           fields:
             title: Editing and review
@@ -304,6 +304,28 @@ steps:
       heading: Serve the site from site-only hosts
       summary: "Run a Razor site on dedicated hosts, without the admin UI or APIs, using a read-only database user."
       body: { $markdown: "@docs/how-to/site-only-hosts.md" }
+
+  - create: docPage
+    key: add-a-site
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: add-a-site
+      heading: Add a second site
+      summary: "Declare a second site, give it its addresses, and serve both sites from one Razor, Astro, or TanStack Start front end, with preview for each."
+      body: { $markdown: "@docs/how-to/add-a-site.md" }
+
+  - create: docPage
+    key: remove-a-site
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: remove-a-site
+      heading: Remove a site
+      summary: "Take a site down through review, remove it from the code, and approve the schema plan step that deletes what it stored."
+      body: { $markdown: "@docs/how-to/remove-a-site.md" }
 
   - create: docPage
     key: backups
@@ -557,6 +579,17 @@ steps:
       heading: Pages and routes
       summary: "Tree pages, mounted collections, locale URL strategies, and automatic redirects."
       body: { $markdown: "@docs/topics/routes.md" }
+
+  - create: docPage
+    key: sites
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: sites
+      heading: Sites
+      summary: "Several sites in one install: what each site has of its own, shared entries, preview per site, and when to use separate installs instead."
+      body: { $markdown: "@docs/topics/sites.md" }
 
   - create: docPage
     key: front-ends

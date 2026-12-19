@@ -225,7 +225,7 @@ The site serves its own `/sitemap.xml` and `/robots.txt`; your own endpoint or s
 | Option | Default | What it does |
 |---|---|---|
 | `Assemblies` | The assembly of `App` | Where templates and component views are looked for. Add an assembly to use views from a library. |
-| `Site` | none | The site to render, by ID, for a host that serves several. Without it the request's hostname picks one (its origin or an alias), and a preview shows the site its token is for. |
+| `Site` | none | The site to render, by ID, for a host that serves several. Without it the request's hostname picks one (its origin or an alias), a preview shows the site its token is for, and pages are sent with `Vary: Host` when the host serves several sites. `SiteRequest.Site.Scope.Site.Id` tells a template which site it renders. See [Sites](aronia:$sites). |
 | `VisitorGroups` | none | `HttpContext → groups`: the visibility groups a visitor signed in with the app's own ASP.NET Core sign-in can read. Null for an anonymous visitor, or an empty list for one in no group. What they get is never stored by a shared cache. See [visitor visibility](aronia:$security). |
 | `VisitorScheme` | none | The authentication scheme visitors sign in with. A members-only page a visitor can't access responds with its challenge (not signed in) or forbid (not in an allowed group). Without it, a plain `401` or `403`. |
 | `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store`. |

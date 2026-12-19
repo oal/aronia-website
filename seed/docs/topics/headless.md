@@ -273,6 +273,10 @@ A missing view is a type error. Content can still be newer than the deployed sit
 
 `edit` is a function, and Astro can't pass functions to a component that hydrates in the browser (`client:load`). Pass that component the result instead, such as `edit("image")`.
 
+## Several sites in one app
+
+One Astro or TanStack Start app can serve [several sites](aronia:$sites) of a host, as a Razor site does. Create the client without a `site`, and the adapter picks each request's site: the preview token's in preview, else the site whose origin is the request's host name (or an alias of it, by asking the host). The middleware (Astro) and `withRequest` and `loadPage` (TanStack Start) bind the request's client to that site with `forSite`, so a page's menus, singletons, and listings read its own site, and a GraphQL document that declares `$site` gets it filled in. Pages picked that way vary on `Host`, so the page cache keeps a copy per site. Server routes outside a page, such as `/sitemap.xml`, take their client from `clientForRequest` (TanStack Start) or `Astro.locals.aronia.client`. To pin an app to one site of several, pass the adapter's `site` option. [Add a second site](aronia:$add-a-site) walks through it.
+
 ## Caching and revalidation
 
 The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck. In development (Vite's `import.meta.env.DEV`, else `NODE_ENV=development`) there is no page cache by default either, so a changed template shows on the next request; a `cache` you pass in is used there too. Vitest sets `import.meta.env.DEV`, so tests of your app get no default cache: pass one if a test needs it. The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if you want to keep the revalidation endpoint while delegating caching to an external CDN.
@@ -283,7 +287,7 @@ When content is published, the host sends a signed [revalidation webhook](aronia
 dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate
 ```
 
-and pass the printed signing secret (`whsec_…`) to the front end as `ARONIA_REVALIDATE_SECRET`. [Deploy](aronia:$deploy) lists the rest: the preview URLs, rate limits, and GraphQL registration.
+and pass the printed signing secret (`whsec_…`) to the front end as `ARONIA_REVALIDATE_SECRET`. [Deploy](aronia:$deploy) lists the rest: where previews open, rate limits, and GraphQL registration.
 
 Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option), preview responses with `private, no-store`, and responses for signed-in visitors with `private, max-age=0`.
 

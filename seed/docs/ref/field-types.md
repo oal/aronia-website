@@ -83,7 +83,8 @@ Tree rules name tree pages only, and only a page with a tree route takes them (`
 
 | Attribute | On | What it does |
 |---|---|---|
-| `[Site("id", "en", …, UrlStrategy = …, FallbackRouting = …, FieldFallback = …)]` | A top-level partial class implementing `ISite` | Declares a site and its locales; the first is the default (`ARN0017`). Hostnames come from [configuration](aronia:$configuration). |
+| `[Site("id", "en", …, UrlStrategy = …, FallbackRouting = …, FieldFallback = …)]` | A top-level partial class implementing `ISite` | Declares a site and its locales; the first is the default (`ARN0017`). The ID never changes. Hostnames and preview addresses come from [configuration](aronia:$configuration). See [Sites](aronia:$sites). |
+| `[Display("Name")]` | A site class | The site's label, the name the admin shows for it (its site switcher, Settings → Sites). Only `Name` (`ARN0030`); a `Labels.{language}.resx` file translates it under the key `site:{id}`. Without it, the admin names the site by its origin's host, else its ID. |
 | `[Fallback("nb-NO", "nb", "en")]` | A site class | A locale's fallback chain. Without one, a locale falls back to the site's default locale. |
 | `[ImagePreset("name", Width = …, Height = …, Fit = …, Formats = […])]` | The `IContentModel` class | A named image preset, requested in `select` as `hero:card`. See [Media and image transforms](aronia:$media). |
 | `[assembly: VisibilityGroup("members", Label = …, Description = …, RenamedFrom = […])]` | The model assembly | Declares a visibility group that `[Visibility]` and read tokens can name. `public`, `signedIn`, and `nobody` are reserved (`ARN0036`). |
@@ -158,7 +159,7 @@ The model's diagnostics come from the source generator in `Aronia.Abstractions` 
 | `ARN0027` | Error | A generated name is taken: two interfaces share a C# name, or a GraphQL name the schema derives would name two things. See [GraphQL](aronia:$graphql). |
 | `ARN0028` | Error | `[PersonalData]` is on a field inside a component or plain object. |
 | `ARN0029` | Error | Scrubbing couldn't give a `[PersonalData]` field a value that publishes. |
-| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) doesn't apply where it is, or a `[Display]` text is empty. `[Display]` on a site class is refused too. |
+| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) doesn't apply where it is, or a `[Display]` text is empty. On a site class `[Display]` takes only `Name`. |
 | `ARN0031` | Error | A `Labels.{language}.resx` file is invalid: a key the model doesn't have, a key twice, an empty text, an entry without a name or a string value, two files for one language, a file name that isn't a language code, or a file that isn't valid `.resx`. |
 | `ARN0032` | Warning | A labels file doesn't translate every `[Display]` text; the default text shows instead. |
 | `ARN0033` | Error | `[Stega]` is on a field that is never marked. |
