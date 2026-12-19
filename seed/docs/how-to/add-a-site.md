@@ -210,7 +210,7 @@ A grant limited to a site never changes shared entries, such as the authors both
 
 - Open each origin: the shop at `http://localhost:5181` and the help centre at `http://help.localhost:5181` (on the host's port for Razor). Each shows its own pages.
 - `curl -sI http://help.localhost:5181/` shows `Vary: Host` among the headers.
-- In the admin, the site switcher lists both sites by their labels. Open a page of each: the preview pane shows it on its own site.
+- In the admin, the site switcher lists both sites by their labels, each with its favicon when its origin serves `/favicon.ico` or `/favicon.svg`, else its initials. Open a page of each: the preview pane shows it on its own site.
 - `dotnet aronia cs ls --site help` lists the changesets that touch the help centre.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).
