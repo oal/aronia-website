@@ -378,7 +378,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 `basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
 
-To read a request in preview, `previewTokenOfRequest(request)` returns its token unchecked, and `previewSessionOfRequest(request, { baseUrl })` checks it with the host and returns `{ token, session }` or `null`. The session names its site, its stack (`changesets`, `shared`), `expiresAt`, and `adminOrigin` when the page runs in the admin's pane. A token the admin made to compare a changeset also sets `published` (it reads what is published now) or `versions` (`{ changeset, side }`, a published changeset's version overlay); both are optional, and the reads need nothing else from the adapter.
+To read a request in preview, `previewTokenOfRequest(request)` returns its token unchecked, and `previewSessionOfRequest(request, { baseUrl })` checks it with the host and returns `{ token, session }` or `null`. The session names its site, its stack (`changesets`, `shared`), `expiresAt`, and `adminOrigin` when the page runs in the admin's pane. A compare token also sets `published` (reads currently published content) or `versions` (`{ changeset, side }`, a published changeset's version overlay). Both are optional, and adapters handle them automatically.
 
 ### Which site a request is for
 

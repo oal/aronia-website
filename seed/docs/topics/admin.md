@@ -10,7 +10,7 @@ The screenshots in these pages come from the admin running on demonstration cont
 3. **Search:** jump to any entry (`Ctrl K`).
 :::
 
-**Home** shows what needs your attention: changesets waiting for your review, your own changesets, scheduled publishes, recent edits, and open agent changesets. **Recently published** lists the changesets published last, each with **Compare** to see its pages before and after (see [Compare on the pages](aronia:$admin-review)).
+**Home** shows what needs your attention: changesets waiting for your review, your own changesets, scheduled publishes, recent edits, and open agent changesets. **Recently published** lists the most recently published changesets, each with **Compare** to see its pages before and after (see [Compare on the pages](aronia:$admin-review)).
 
 ### Several sites
 
