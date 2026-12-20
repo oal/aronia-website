@@ -1,8 +1,10 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- Every Aronia package (NuGet and npm) and the CLI share one version: move them together (this property, the CLI in .config/dotnet-tools.json, and the lock files). -->
+    <!-- Every Aronia package (NuGet and npm) and the CLI share one version: move them together (this property, the CLI in .config/dotnet-tools.json, and the lock files), except for the temporary Admin.Demo pin below. -->
     <AroniaVersion>0.1.0-preview.14</AroniaVersion>
+    <!-- 0.1.0-preview.13 is the package built with the demo's CC0 photo placeholders; preview.14 was built without that uncommitted work. Move back to $(AroniaVersion) with the next release. -->
+    <AdminDemoVersion>0.1.0-preview.13</AdminDemoVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Aronia" Version="$(AroniaVersion)" />
@@ -13,7 +15,7 @@
     <PackageVersion Include="Aronia.Aspire.Hosting" Version="$(AroniaVersion)" />
     <!-- The start page's editor demo: the admin on a fake host, served at /admin-demo/
          (unlisted on nuget.org: only this site uses it). -->
-    <PackageVersion Include="Aronia.Admin.Demo" Version="$(AroniaVersion)" />
+    <PackageVersion Include="Aronia.Admin.Demo" Version="$(AdminDemoVersion)" />
     <!-- esbuild binary for MSBuild: minifies frontend/ into wwwroot/ during build (no Node or npm needed). -->
     <PackageVersion Include="ESBuild.MSBuild" Version="0.28.1" />
     <!-- Highlights the docs' code blocks with the TextMate grammars Shiki uses, on Oniguruma (Onigwrap) as Shiki does. -->
