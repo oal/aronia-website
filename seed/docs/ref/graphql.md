@@ -57,6 +57,7 @@ Building your model project writes the GraphQL SDL to `aronia.graphql` alongside
 - Component interfaces become GraphQL unions; reference interfaces become GraphQL interfaces implementing `Entry`.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
+- Computed values are output fields beside the type's fields and return their stored published values. They are public stored fields, not restricted by the visibility of the fields they derive from.
 
 ## Trusted documents
 
@@ -77,7 +78,7 @@ Run `dotnet aronia graphql ls` to validate every registered document against the
 
 ## Caching and limits
 
-GraphQL responses follow the same caching contract as REST: strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization`, `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`.
+GraphQL responses follow the same caching contract as REST: strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization`, `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, as in REST.
 
 To protect the host from abusive queries, documents are bounded before and after variable binding (defaults under `Aronia:GraphQL`): 16,384 characters, 4,000 tokens/syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, 10 root fields, and a post-variable cost budget of 10,000.
 
