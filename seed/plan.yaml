@@ -174,7 +174,7 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -534,6 +534,18 @@ steps:
       summary: "Set an entry's visibility in the admin, CLI, or MCP, create a read token, and tell the Query API which groups each visitor is in from a headless front end or Razor."
       group: "Develop"
       body: { $markdown: "@docs/how-to/restrict-content.md" }
+
+  - create: docPage
+    key: write-mode
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: write-mode
+      heading: Turn on write mode
+      summary: "Mark a content type with [WriteMode] so its entries open as one document in the admin, arrange its fields with groups, and give empty fields placeholders."
+      group: "Develop"
+      body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
     key: topics
