@@ -85,6 +85,19 @@ steps:
             anchor: model
             text: A content type is one record in your project. The form, the API, the types, and the rules all come from it, for editors, front ends, and agents alike.
             action: { label: How the content model works, target: { kind: internal, ref: { $key: content-model } } }
+            rulesHeading: Fields can also carry privacy and access rules.
+            rulesText:
+              $markdown: "No plugin or separate policy: attributes on the model decide what leaves the host during a sync and who reads a field through the API and the site."
+            personalDataHeading: Personal information is scrubbed at the source.
+            personalDataText:
+              $markdown: "`[PersonalData]` marks emails, phone numbers, and other values holding personal information. `dotnet aronia sync pull --scrub` replaces them before data leaves the host. Optional fields become `null` and required ones use a valid placeholder; the analyzer then checks the scrubbed value against `[Format]` and `[Unique]`."
+            personalDataNote:
+              $markdown: "Outside development, `Aronia:Sync:RequireScrub` is on by default: an unscrubbed read is refused unless the host turns it off and explicitly grants `sync.readPersonalData`."
+            membersHeading: Members-only fields are omitted, not blanked.
+            membersText:
+              $markdown: "`[Visibility(\"members\")]` on a nullable field hides it from readers outside the group. They get the entry without the field, never `null`, and a hidden value is never indexed for search. `[Visibility(Visibility.Nobody)]` keeps a field for authoring only."
+            membersNote:
+              $markdown: "Visibility applies to published reads only; drafts never reach visitors. Widening a field's visibility is a destructive schema change and needs approval."
         - type: operations
           key: operations
           fields:

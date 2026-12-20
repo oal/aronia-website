@@ -163,7 +163,7 @@ components:
 
 **Creative North Star: "Midnight"**
 
-The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's "In review" state, a warning rule). The front page opens with the product itself: one headline, and under it the real admin, running on demonstration content, beside a list of jobs that each open a part of it. Then it turns to developers: a C# record and everything that comes from it, the operations agents share with the admin, what else is in the box, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
+The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's "In review" state, a warning rule). The front page opens with the product itself: one headline, and under it the real admin, running on demonstration content, beside a list of jobs that each open a part of it. Then it turns to developers: a C# record and what comes from it (with the field privacy and access rules beneath it, including the `[PersonalData]` and `[Visibility("members")]` guardrails and a Public reader / Member Query API response switch), the operations agents share with the admin, what else is in the box, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
 
 The world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.
 
@@ -173,7 +173,7 @@ The berry is the logo and nothing more: the live WebGL berry (the "Midnight" pre
 - One flat black-violet ground (`night`) with a single raised step (`night-2`) for containers.
 - Figtree throughout, heavy (700-750) and tightly tracked at display sizes; one accent, periwinkle.
 - White pill buttons that turn periwinkle on hover; a ghost pill as the secondary action.
-- A front page that opens on the real admin, and demos the visitor works: a job list, a record's fields, a project form.
+- A front page that opens on the real admin, and demos the visitor works: a job list, a record's fields with its privacy and access rules, a project form.
 - Copy beside its evidence: heading and text in one column, points, commands or a demo in the other.
 
 ## Colors
@@ -240,7 +240,7 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 - **Gutter:** `clamp(16px, 3.4vw, 48px)` on every block (header, hero, sections, footer).
 - **Measure:** the header, hero and every section are capped at 1320px plus gutters and centred. Reading pages (docs, changelog, prose pages) use a 44-46rem column.
 - **Rhythm:** sections start `clamp(80px, 10vw, 140px)` below the previous; the start block has `clamp(96px, 11vw, 160px)` above and below; the hero top is `clamp(28px, 6svh, 80px)` beside a demo.
-- **Two columns, copy beside evidence:** the hero with a demo is `1.05fr | 1fr` (gap `clamp(40px, 6vw, 96px)`); steps are `.8fr | 1fr`, the heading and text beside a 2 x 2 grid of points; start is `1fr | 1.1fr`, the copy beside the commands; the selector is `auto | 1fr`, the picker beside role copy; the admin tour is `230-290px | 1fr`, the jobs beside the admin; the content type demo is `1fr | 1.35fr`, the record beside what it gives; operations and the project builder are `.8fr | 1.2fr`. Numbers and feature groups are 3 equal columns. All tracks `minmax(0, 1fr)`.
+- **Two columns, copy beside evidence:** the hero with a demo is `1.05fr | 1fr` (gap `clamp(40px, 6vw, 96px)`); steps are `.8fr | 1fr`, the heading and text beside a 2 x 2 grid of points; start is `1fr | 1.1fr`, the copy beside the commands; the selector is `auto | 1fr`, the picker beside role copy; the admin tour is `230-290px | 1fr`, the jobs beside the admin; the content type demo is `1fr | 1.35fr`, the record beside what it gives, with its privacy and access rules in two equal columns beneath; operations and the project builder are `.8fr | 1.2fr`. Numbers and feature groups are 3 equal columns. All tracks `minmax(0, 1fr)`.
 - **Equal space per role:** role copy and demos each share one grid cell; hidden panels stay `visibility: hidden`, so switching never moves the page. Inside a container under 760px, hidden demos are removed instead, because their heights differ too much.
 - **Breakpoints:**
   - **1000px:** steps, start, selector, groups and numbers stack to one column.
@@ -313,6 +313,8 @@ The front page's opening. The headline and a short intro with a big pill pair sh
 
 ### Content Type Demo (signature)
 A C# record in the code scheme, its fields as buttons (periwinkle at 16% when chosen, 7% on hover), with what each rule means under it. Beside it, what comes from the record: the editor's form on `paper`, the TypeScript type, the query and the MCP call. The chosen field lights up in all of them at once (`.25s`). Every sample is what Aronia really generates or accepts; check them against the package when its output changes. At 1000px the record is over its results; at 720px they are one column.
+
+Below the bench, a hairline rule introduces the privacy and access rules a field can carry: a heading and text, then two equal columns of code windows. The first shows `Person.cs` with `[PersonalData]`, the second `Article.cs` with `[Visibility("members")]` and a `string?` note, each with a Copy button in its bar, a `h4` heading, text and an `ink-3` note with a left rule and top spacing. Below the members text, a quiet 44px tab pair (Public reader / Member) switches the Query API response in panels that share one grid cell, so neither height moves the page; the note sits below it. Without scripts the tabs hide and both responses stack. At 1000px the rules header stacks and at 720px the code columns stack.
 
 ### Operations Table
 Heading and text beside a real table: what a person does (650 at 18px), the MCP tool and the CLI command in mono, in hairline rows under a `rule`. It scrolls sideways in its own box on a phone.

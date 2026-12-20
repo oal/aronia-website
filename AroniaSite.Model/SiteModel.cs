@@ -360,6 +360,30 @@ public sealed partial record RecordDemo : ISection
 
     [Display("Link")]
     public CallToAction? Action { get; init; }
+
+    [MaxLength(80), Display("Rules heading", Description = "Introduces the privacy and access rules a field can carry, below the code sample.")]
+    public string? RulesHeading { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Rules text")]
+    public RichText RulesText { get; init; } = RichText.Empty;
+
+    [MaxLength(80), Display("Personal data heading")]
+    public string? PersonalDataHeading { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Personal data text")]
+    public RichText PersonalDataText { get; init; } = RichText.Empty;
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Personal data note")]
+    public RichText PersonalDataNote { get; init; } = RichText.Empty;
+
+    [MaxLength(80), Display("Members-only heading")]
+    public string? MembersHeading { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Members-only text")]
+    public RichText MembersText { get; init; } = RichText.Empty;
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code), Display("Members-only note")]
+    public RichText MembersNote { get; init; } = RichText.Empty;
 }
 
 /// <summary>The same operations from the admin, an agent and the terminal, in a table beside a text.</summary>

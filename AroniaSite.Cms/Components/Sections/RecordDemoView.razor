@@ -54,4 +54,110 @@
             <div class="record-out record-wide"><p class="record-file">What an agent sends, over MCP</p><pre tabindex="0" aria-label="MCP tool call"><span><span class="ty">create_entry</span> { <span class="s">"type"</span>: <span class="s">"post"</span>, <span class="s">"parent"</span>: <span class="s">"/blog"</span>, <span class="s">"fields"</span>: {</span><span>  <span class="s">"slug"</span>: <span class="s">"fish-market"</span>,</span><span class="on" data-for="heading">  <span class="s">"heading"</span>: <span class="s">"Fish market at sunrise"</span>,</span><span data-for="body">  <span class="s">"body"</span>: { <span class="s">"$markdown"</span>: <span class="s">"**Come early.** The boats land at six…"</span> },</span><span data-for="publishedOn">  <span class="s">"publishedOn"</span>: <span class="s">"2027-03-12"</span> } }</span></pre></div>
         </div>
     </div>
+    @if (Value.RulesHeading is not null || !Value.RulesText.IsEmpty || Value.PersonalDataHeading is not null
+        || !Value.PersonalDataText.IsEmpty || !Value.PersonalDataNote.IsEmpty || Value.MembersHeading is not null
+        || !Value.MembersText.IsEmpty || !Value.MembersNote.IsEmpty)
+    {
+        <div class="record-rules">
+            <div class="record-rules-head">
+                @if (Value.RulesHeading is not null)
+                {
+                    <h3 @attributes="Edit(r => r.RulesHeading)">@Value.RulesHeading</h3>
+                }
+                @if (!Value.RulesText.IsEmpty)
+                {
+                    <div @attributes="Edit(r => r.RulesText)"><RichTextView Value="Value.RulesText" /></div>
+                }
+            </div>
+            <div class="record-rules-grid">
+                <article class="record-rule">
+                    <div class="rule-codewin">
+                        <p class="rule-codebar"><span class="rule-file">Person.cs</span><span>Personal information</span><button type="button" class="rule-copy" data-copy hidden>Copy</button></p>
+                        <div class="rule-codepane">
+<pre><code><span class="k">[</span><span class="ty">Entry</span>(<span class="s">"person"</span>)<span class="k">]</span>
+<span class="k">public sealed partial record</span> <span class="ty">Person</span> : <span class="ty">IEntry</span>
+{
+    <span class="k">[</span><span class="ty">Title</span><span class="k">]</span>
+    <span class="k">public required string</span> Name { <span class="k">get</span>; <span class="k">init</span>; }
+
+    <span class="k">[</span><span class="ty">PersonalData</span>(Placeholder = <span class="s">"user-{hash}@@example.invalid"</span>)<span class="k">]</span>
+    <span class="k">[</span><span class="ty">Format</span>(<span class="ty">TextFormats</span>.Email), <span class="ty">Unique</span><span class="k">]</span>
+    <span class="k">public required string</span> Email { <span class="k">get</span>; <span class="k">init</span>; }
+}</code></pre>
+                        </div>
+                    </div>
+                    @if (Value.PersonalDataHeading is not null)
+                    {
+                        <h4 @attributes="Edit(r => r.PersonalDataHeading)">@Value.PersonalDataHeading</h4>
+                    }
+                    @if (!Value.PersonalDataText.IsEmpty)
+                    {
+                        <div class="record-rule-text" @attributes="Edit(r => r.PersonalDataText)"><RichTextView Value="Value.PersonalDataText" /></div>
+                    }
+                    @if (!Value.PersonalDataNote.IsEmpty)
+                    {
+                        <div class="record-rule-note" @attributes="Edit(r => r.PersonalDataNote)"><RichTextView Value="Value.PersonalDataNote" /></div>
+                    }
+                </article>
+                <article class="record-rule">
+                    <div class="rule-codewin">
+                        <p class="rule-codebar"><span class="rule-file">Article.cs</span><span>Members-only fields</span><button type="button" class="rule-copy" data-copy hidden>Copy</button></p>
+                        <div class="rule-codepane">
+<pre><code><span class="k">[</span><span class="ty">assembly</span>: <span class="ty">VisibilityGroup</span>(<span class="s">"members"</span>, Label = <span class="s">"Members"</span>)<span class="k">]</span>
+
+<span class="k">[</span><span class="ty">Page</span>(<span class="s">"article"</span>)<span class="k">]</span>
+<span class="k">public sealed partial record</span> <span class="ty">Article</span> : <span class="ty">IPage</span>&lt;<span class="ty">Article</span>&gt;
+{
+    <span class="k">[</span><span class="ty">Title</span><span class="k">]</span>
+    <span class="k">public required string</span> Heading { <span class="k">get</span>; <span class="k">init</span>; }
+
+    <span class="k">[</span><span class="ty">Visibility</span>(<span class="s">"members"</span>)<span class="k">]</span>
+    <span class="k">public</span> <span class="ty">string</span>? MembersNote { <span class="k">get</span>; <span class="k">init</span>; }
+}</code></pre>
+                        </div>
+                    </div>
+                    @if (Value.MembersHeading is not null)
+                    {
+                        <h4 @attributes="Edit(r => r.MembersHeading)">@Value.MembersHeading</h4>
+                    }
+                    @if (!Value.MembersText.IsEmpty)
+                    {
+                        <div class="record-rule-text" @attributes="Edit(r => r.MembersText)"><RichTextView Value="Value.MembersText" /></div>
+                    }
+                    <div class="record-reader" data-tabs>
+                        <div class="rule-tabs" role="tablist" aria-label="Query API response by reader">
+                            <button type="button" role="tab" id="@($"{HeadingId}-reader-public-tab")" aria-controls="@($"{HeadingId}-reader-public")" aria-selected="true" data-tab>Public reader</button>
+                            <button type="button" role="tab" id="@($"{HeadingId}-reader-member-tab")" aria-controls="@($"{HeadingId}-reader-member")" aria-selected="false" tabindex="-1" data-tab>Member</button>
+                        </div>
+                        <div class="record-panel" role="tabpanel" id="@($"{HeadingId}-reader-public")" aria-labelledby="@($"{HeadingId}-reader-public-tab")">
+                            <div class="rule-codewin">
+                                <p class="rule-codebar"><span class="rule-file">Query API response</span><span>without the members group</span></p>
+                                <div class="rule-codepane">
+<pre><code>{
+  <span class="s">"heading"</span>: <span class="s">"A weekend in Bergen"</span>
+}
+<span class="c">// membersNote is omitted for this reader</span></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="record-panel" role="tabpanel" id="@($"{HeadingId}-reader-member")" aria-labelledby="@($"{HeadingId}-reader-member-tab")" hidden>
+                            <div class="rule-codewin">
+                                <p class="rule-codebar"><span class="rule-file">Query API response</span><span>in the members group</span></p>
+                                <div class="rule-codepane">
+<pre><code>{
+  <span class="s">"heading"</span>: <span class="s">"A weekend in Bergen"</span>,
+  <span class="s">"membersNote"</span>: <span class="s">"The full route, plus where to rent a bike."</span>
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!Value.MembersNote.IsEmpty)
+                    {
+                        <div class="record-rule-note" @attributes="Edit(r => r.MembersNote)"><RichTextView Value="Value.MembersNote" /></div>
+                    }
+                </article>
+            </div>
+        </div>
+    }
 </section>
