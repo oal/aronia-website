@@ -10,7 +10,30 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor supporting inline typed components (`RichText<T>`) and internal links that survive page moves.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor supporting inline typed components (`RichText<T>`) and internal links that survive page moves.
+
+A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
+
+## Write mode
+
+Types marked `[WriteMode]` open as one document instead of a form beside the preview. It suits articles, guides, and other entries that are mostly writing.
+
+:::adminShot{shot=write pins="title arrangement chips side"}
+1. **Title:** the first text field, written large, with the subtitle under it. Enter moves on to the next place.
+2. **Write / Canvas:** each person chooses per type; Canvas is the form beside the preview.
+3. **Chips:** the fields that have a `Group`, under the title. Each opens its own editor.
+4. **Preview, problems, and details:** tabs beside the document. Preview in the header shows or hides them.
+:::
+
+Fields without a group flow down the page in the model's order: the text written in place, a list of components built as blocks, a picture where an image goes. Grouped fields sit as chips under the title. Nothing about the layout is configured apart from the model, so a field moves between the flow and the chips with its `Group`. See [Turn on write mode](aronia:$write-mode).
+
+In a document, the `/` menu also reaches other places: typing `/ban` in the text can add a banner to the page's sections, and **Back to where you were** (Esc) returns to the same spot in the text.
+
+## Typing / and adding anywhere
+
+In any rich-text field, `/` at the start of a line or after a space opens a menu of what the field allows: headings, lists, quotes, a divider, a table, and its component types. Keep typing to filter, use the arrows to choose, and press Enter. Items with a Markdown shortcut show it (`## ` for a heading), and those shortcuts work as you type.
+
+In a list of components or items, a new one can go anywhere: use **Add above** or **Add below** in an item's **More** menu, or the insert point that shows between two items under the pointer.
 
 ## Live preview and click-to-edit
 

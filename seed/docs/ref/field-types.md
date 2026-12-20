@@ -69,12 +69,13 @@ Content types are classes or records with a public or internal parameterless con
 | `[Asset("key", Plural = …)]` | A type implementing exactly one of `IImage`, `IVideo`, `IAudio`, or `IFile` | An asset type: an entry whose content is a file. It has exactly one `AssetBlob` field, `Blob`, conventionally `[Invariant] public AssetBlob? Blob { get; init; }`. The built-in `Image`, `Video`, `Audio`, and `File` cover the common case. |
 | `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | One entry per site, which can't be deleted. With `Key`, one per site and value of that field, which must be a required, invariant text field (`ARN0026`). |
 | `[Localized]` | Entry, page, and asset types, standalone component types | Its fields are localized unless marked `[Invariant]`. Not on an embedded component type (`ARN0021`). |
-| `[Display("Name", Description = …)]` | Content, component, and asset types | The type's label and help text in the admin. `Group` and `Order` belong on fields (`ARN0030`). |
+| `[Display("Name", Description = …)]` | Content, component, and asset types | The type's label and help text in the admin. `Group`, `Order`, and `Placeholder` belong on fields (`ARN0030`). |
 | `[ChildTypes<T1, …>]` | Tree pages | The page types that can be its children (up to 4 per attribute; the attribute can repeat). A marker interface expands to every page type implementing it. Without tree rules, any page can be a child. |
 | `[ParentTypes<T1, …>]` | Tree pages | The page types it can be a child of, likewise. |
 | `[LeafPage]` | Pages | Takes no children. Not with `[ChildTypes<…>]` (`ARN0010`). |
 | `[AllowedIn<TSite, …>]` | Entry, page, and asset types | The sites its entries can belong to. Without it, every site. |
 | `[Visibility("group", …)]` | Entry, page, and asset types | The least restricted visibility its entries can have: `Visibility.SignedIn` or declared visibility groups. An entry narrows it, never widens it. Not on a component type (`ARN0036`). |
+| `[WriteMode]` | Entry and page types | The admin opens its entries in write mode: one document laid out from the fields' order, with fields that have a `Group` as chips under the title. Changes no storage, API, or plan. See [Turn on write mode](aronia:$write-mode). Needs a text, rich-text, or component-list field outside a group (`ARN0039`). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | The type's earlier key. See [Schema migrations](aronia:$schema-migrations). |
 | `[Retired]` | Content, component, and asset types | The type is retired: its data stays, read-only and deprecated, until the type is removed. |
 
@@ -119,7 +120,7 @@ Tree rules name tree pages only, and only a page with a tree route takes them (`
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type; not the title or a field the route uses | Query API reads: a reader it doesn't admit gets the entry without the field, and it isn't indexed for search. `Visibility.Nobody` keeps a field for authoring only. Not on a computed property (computed values are public stored fields) | `ARN0036` |
 | `[RequiresPermission<T>]` | Any field | Every write: changing the field needs the permission `T` (an `IPermission` type). See [Identity, access, and security](aronia:$security) | |
 | `[PersonalData(Placeholder = …)]` | Fields directly on an entry type | `aronia sync pull --scrub` replaces the values; see [Environment sync](aronia:$sync) | `ARN0028`, `ARN0029` |
-| `[Display("Label", Description = …, Group = …, Order = …)]` | Any field but a computed one | Admin only: label, help text, form section, and order. `Labels.{language}.resx` files translate the texts | `ARN0030`, `ARN0031`, `ARN0032` |
+| `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field but a computed one | Admin only: label, help text, form section (a chip in write mode), order, and the hint an empty field shows. `Labels.{language}.resx` files translate the texts (a placeholder under `{type}.{field}:placeholder`) | `ARN0030`, `ARN0031`, `ARN0032` |
 | `[MultiLine]` | Text | Admin only: a textarea | `ARN0030` |
 | `[Hidden]` | Any field | Admin only: not shown; the API still reads and writes it | `ARN0030` on a computed property |
 | `[ReadOnly]` | Any field | Admin only: shown read-only; the API still writes it | `ARN0030` on a computed property |
@@ -166,6 +167,7 @@ The model's diagnostics come from the source generator in `Aronia.Abstractions` 
 | `ARN0033` | Error | `[Stega]` is on a field that is never marked. |
 | `ARN0036` | Error | A `[Visibility]` or `[assembly: VisibilityGroup]` is invalid: an undeclared group, `public`, `signedIn` with groups, on a component or nested field, on a non-nullable field, on the title or a route field, on a computed property, `nobody` with other names, a group declared twice, or a group renamed from a name still declared. |
 | `ARN0037` | Info | A page or entry type, or a standalone component type, has no `[Title]` field. Singletons and assets aren't reported. |
+| `ARN0039` | Error | `[WriteMode]` doesn't apply: on a component or asset type or a plain object, or on a type with no text, rich-text, or component-list field outside a group (every such field grouped, hidden, or retired). |
 
 The same generator reports `ARN0101`–`ARN0104` (errors) for a host that declares custom operations: an operation with no handler or more than one, two operations with one name, or an `[Operation]` that doesn't implement `IOperation<TResult>`.
 
