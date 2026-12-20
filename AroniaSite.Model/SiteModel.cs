@@ -266,8 +266,8 @@ public sealed record Command
     public required string Text { get; init; }
 }
 
-/// <summary>The opening of the front page: a headline, a line of text and buttons over the admin itself, driven by a list of jobs.</summary>
-[Component("adminTour"), Display("Admin tour", Description = "The live admin demo, with a list of jobs that each open a part of it.")]
+/// <summary>The opening of the front page: a headline, a line of text and buttons over the live admin or agent demo, driven by a list of jobs.</summary>
+[Component("adminTour"), Display("Admin tour", Description = "The live admin demo and the agent demo, with a list of jobs that each open a part of them.")]
 public sealed partial record AdminTour : ISection
 {
     [Title, MaxLength(80), Display("Headline")]
@@ -282,17 +282,17 @@ public sealed partial record AdminTour : ISection
     [Display("Second button")]
     public CallToAction? SecondaryAction { get; init; }
 
-    [MaxItems(8), Display("Jobs", Description = "In order. The first is open when the page loads.")]
+    [MaxItems(9), Display("Jobs", Description = "In order. The first is open when the page loads.")]
     public IReadOnlyList<TourJob> Jobs { get; init; } = [];
 
     [MaxLength(120), Display("Note under the demo")]
     public string? Note { get; init; }
 }
 
-/// <summary>One job in the admin tour: what people do there, and the part of the admin demo that shows it.</summary>
+/// <summary>One job in the tour: what people do there, and the part of the demo that shows it.</summary>
 public sealed record TourJob
 {
-    [Display("Part of the admin")]
+    [Display("Part of the demo")]
     public required AdminScene Scene { get; init; }
 
     [MaxLength(40), Display("Name", Description = "What someone does there, such as \"Review a change\".")]
@@ -305,7 +305,7 @@ public sealed record TourJob
     public Link? Target { get; init; }
 }
 
-/// <summary>The parts of the admin the demo can open at: the scenes of the Aronia.Admin.Demo package (<c>?scene=</c>) with a screenshot.</summary>
+/// <summary>The parts of the demo a tour job can open at: the scenes of the Aronia.Admin.Demo package (<c>?scene=</c>) with a screenshot, and the agent demo.</summary>
 public enum AdminScene
 {
     [Display("Home")]
@@ -316,6 +316,9 @@ public enum AdminScene
 
     [Display("Write mode")]
     Write,
+
+    [Display("Agent (MCP and CLI)")]
+    Agent,
 
     [Display("Changeset in review")]
     Review,

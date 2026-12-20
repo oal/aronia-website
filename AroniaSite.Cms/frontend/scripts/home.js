@@ -9,6 +9,7 @@
     const frame = $('[data-frame]', tour), buttons = $$('[data-scene]', tour);
     let poster = $('[data-poster]', tour);
     const caption = $('[data-caption]', tour), open = $('[data-open]', tour);
+    const stage = $('[data-tour-mode]', tour);
     if (!frame || !buttons.length) return;
     const fit = () => frame.style.setProperty('--s', String(frame.clientWidth / 1280));
     fit(); new ResizeObserver(fit).observe(frame);
@@ -30,6 +31,7 @@
     const drop = () => { clearInterval(timer); clearTimeout(reveal); frame.classList.remove('live'); $('iframe', frame)?.remove(); };
     const live = (button, token) => {
       drop();
+      if (button.hasAttribute('data-tour-agent')) return;
       if (!wide.matches || navigator.connection?.saveData) return;
       const admin = document.createElement('iframe');
       admin.title = 'Aronia admin, demonstration: ' + button.textContent;
@@ -54,8 +56,10 @@
     };
     const choose = async (button) => {
       const token = ++target;
+      const agent = button.hasAttribute('data-tour-agent');
       buttons.forEach((b) => b.setAttribute('aria-expanded', String(b === button)));
-      open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
+      if (!agent) open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
+      if (stage) stage.setAttribute('data-tour-mode', agent ? 'agent' : 'admin');
       caption.replaceChildren(...$('.tour-more p', button.closest('li')).cloneNode(true).childNodes);
       const shot = button.dataset.shot;
       if (shot) {
@@ -72,6 +76,7 @@
       }
       // The old frame stayed up while the new screenshot decoded, so the switch is opaque either way.
       drop();
+      if (agent) return;
       live(button, token);
     };
     const chosen = () => buttons.find((b) => b.getAttribute('aria-expanded') === 'true') || buttons[0];
@@ -91,6 +96,31 @@
     // The first one loads after the page has, so it never holds up the headline and the picture.
     const start = () => (window.requestIdleCallback || setTimeout)(() => { if (!$('iframe', frame)) live(chosen(), target); });
     if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  });
+
+  // The agent slide in the admin tour (Components/Sections/AgentDemo.razor): the MCP tools / CLI switch. The panes share
+  // one grid cell and switch by visibility (home.css), so the stage keeps its height.
+  document.querySelectorAll('[data-agent-demo]').forEach((demo) => {
+    const tabs = $$('[data-agent-tab]', demo);
+    const show = (name) => {
+      demo.setAttribute('data-agent-demo', name);
+      tabs.forEach((tab) => {
+        const on = tab.getAttribute('data-agent-tab') === name;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+      });
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => show(tab.getAttribute('data-agent-tab')));
+      tab.addEventListener('keydown', (e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        show(next.getAttribute('data-agent-tab'));
+        next.focus();
+      });
+    });
   });
 
   // The content type demo (RecordDemoView.razor): the chosen field lights up in everything that comes from it.

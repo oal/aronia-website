@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:c7f448bec779a62652aa1b47678d11ea287249472efb6fe79cee391583b4442a",
+  "hash": "sha256:814f69153497d81e90cdd06bd80d16f6e4ef16f897914e71715a275a5ba2d9bd",
   "sites": [
     {
       "id": "main",
@@ -86,7 +86,7 @@
       "route": null,
       "standalone": false,
       "label": "Admin tour",
-      "description": "The live admin demo, with a list of jobs that each open a part of it.",
+      "description": "The live admin demo and the agent demo, with a list of jobs that each open a part of them.",
       "fields": [
         {
           "key": "headline",
@@ -152,7 +152,7 @@
           "localized": false,
           "default": [],
           "constraints": {
-            "maxItems": 8
+            "maxItems": 9
           },
           "builtIn": false,
           "object": "TourJob",
@@ -2707,7 +2707,7 @@
           "constraints": {},
           "builtIn": false,
           "enum": "AdminScene",
-          "label": "Part of the admin"
+          "label": "Part of the demo"
         },
         {
           "key": "name",
@@ -2758,11 +2758,12 @@
   "enums": [
     {
       "name": "AdminScene",
-      "values": ["home", "editor", "write", "review", "changesets", "tree", "media", "people", "webhooks", "jobs", "handlers"],
+      "values": ["home", "editor", "write", "agent", "review", "changesets", "tree", "media", "people", "webhooks", "jobs", "handlers"],
       "labels": {
         "home": "Home",
         "editor": "Entry editor",
         "write": "Write mode",
+        "agent": "Agent (MCP and CLI)",
         "review": "Changeset in review",
         "changesets": "Changesets",
         "tree": "Page tree",
