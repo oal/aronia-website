@@ -28,16 +28,26 @@ public sealed class CodeBlockViewTests
 
         Assert.Contains("class=\"code-block\"", html);
         Assert.DoesNotContain("data-diagram", html);
+        Assert.DoesNotContain("code-copy", html);
     }
 
-    private static async Task<string> RenderAsync(string code, string language)
+    [Fact]
+    public async Task A_copy_button_starts_hidden_so_showing_it_moves_nothing()
+    {
+        var html = await RenderAsync("dotnet aronia dev", "sh", copy: true);
+
+        Assert.Contains("<button type=\"button\" class=\"code-copy\" hidden>Copy</button>", html);
+        Assert.Contains("class=\"code-lang\"", html);
+    }
+
+    private static async Task<string> RenderAsync(string code, string language, bool copy = false)
     {
         var options = new HighlightOptions { Directory = Path.Combine(Path.GetTempPath(), $"aronia-site-highlight-{Guid.NewGuid():N}") };
         await using var services = new ServiceCollection().AddSingleton(new HighlightedCode(options, NullLogger<HighlightedCode>.Instance)).BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {
-            var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["Code"] = code, ["Language"] = language });
+            var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["Code"] = code, ["Language"] = language, ["Copy"] = copy });
             return (await renderer.RenderComponentAsync<CodeBlockView>(parameters)).ToHtmlString();
         });
     }

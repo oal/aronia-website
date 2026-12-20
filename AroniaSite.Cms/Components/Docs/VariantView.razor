@@ -16,7 +16,7 @@
         <Node Context="node">
             @if (node.Type == "codeBlock")
             {
-                <CodeBlockView Code="@node.PlainText" Language="@node.Language" />
+                <CodeBlockView Code="@node.PlainText" Language="@node.Language" Copy="CopyCode" />
             }
             else
             {
@@ -27,6 +27,10 @@
 </div>
 
 @code {
+    /// <summary>The text's copy setting, from the surrounding <see cref="Prose"/>.</summary>
+    [CascadingParameter(Name = "CopyCode")]
+    public bool CopyCode { get; set; }
+
     private IReadOnlyList<string> _keys = [];
 
     protected override void OnParametersSet() => _keys = FrontEnds.KeysOf(Value.For);

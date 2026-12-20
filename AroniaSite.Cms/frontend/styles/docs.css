@@ -176,7 +176,7 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .quickstart .prose { max-width: 46rem; }
 .code-copy { position: absolute; top: 6px; right: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--peri); font: 600 14px var(--text); cursor: pointer; transition: background .2s var(--ease); }
 .code-copy:hover { background: rgb(195 201 242 / .1); }
-.code-block:has(.code-copy) .code-lang { display: none; }
+.code-block:has(.code-copy:not([hidden])) .code-lang { display: none; }
 .code-block:has(.code-copy) pre { padding-top: 46px; }
 .site-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(16px, 2.4vw, 32px); margin-top: 28px; }
 .site-shot { margin: 0; }
