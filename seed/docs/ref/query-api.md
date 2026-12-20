@@ -148,7 +148,7 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 ## Preview endpoints
 
-- `GET /api/query/v1/preview` (with `Authorization: Bearer arp_…`) validates a preview token and returns its site, changeset stack, whether shared drafts are included, whether it reads what is published now (`published`), the published changeset and side it compares (`versions`, or `null`), expiration time, and admin origin (`private, no-store`). A token that reads a version overlay built for a model that is no longer applied is refused with `conflict`/`previewOutdated`; make a new one.
+- `GET /api/query/v1/preview` (with `Authorization: Bearer arp_…`) validates a preview token and returns its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), expiration time, and admin origin (`private, no-store`). Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
 - `GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes.
 - Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
 
