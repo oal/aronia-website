@@ -1,22 +1,24 @@
 @* The text of a docs page or release: rich text with callouts (CalloutView) and front-end variants (VariantView) between
    its paragraphs, anchors on its headings (each heading links to itself) and highlighted code blocks and diagrams (CodeBlockView). *@
 
-<RichTextView Value="Value" Field="@Field" Class="prose">
-    <Node Context="node">
-        @if (node.Type == "heading" && node.Level is >= 1 and <= 6 && NextAnchor(node) is { } id)
-        {
-            @Heading(node, id)
-        }
-        else if (node.Type == "codeBlock")
-        {
-            <CodeBlockView Code="@node.PlainText" Language="@node.Language" />
-        }
-        else
-        {
-            @node.Default
-        }
-    </Node>
-</RichTextView>
+<CascadingValue Name="CopyCode" Value="CopyCode" IsFixed="true">
+    <RichTextView Value="Value" Field="@Field" Class="prose">
+        <Node Context="node">
+            @if (node.Type == "heading" && node.Level is >= 1 and <= 6 && NextAnchor(node) is { } id)
+            {
+                @Heading(node, id)
+            }
+            else if (node.Type == "codeBlock")
+            {
+                <CodeBlockView Code="@node.PlainText" Language="@node.Language" Copy="CopyCode" />
+            }
+            else
+            {
+                @node.Default
+            }
+        </Node>
+    </RichTextView>
+</CascadingValue>
 
 @code {
     private int _next;
@@ -32,6 +34,10 @@
     /// <summary>The anchors of the text's top-level headings, in order (<see cref="DocsReading.Headings"/>).</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<TocItem> Headings { get; set; } = [];
+
+    /// <summary>Offer a copy button on each code block, including those inside variants.</summary>
+    [Parameter]
+    public bool CopyCode { get; set; }
 
     protected override void OnParametersSet() => _next = 0;
 

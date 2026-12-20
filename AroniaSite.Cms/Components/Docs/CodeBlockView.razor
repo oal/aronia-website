@@ -9,6 +9,11 @@
 else
 {
     <div class="code-block">
+        @if (Copy)
+        {
+            @* Hidden until site.js finds the Clipboard API; the space is reserved from the first paint. *@
+            <button type="button" class="code-copy" hidden>Copy</button>
+        }
         @if (!string.IsNullOrEmpty(Language))
         {
             <span class="code-lang">@Language</span>
@@ -25,4 +30,8 @@ else
     /// <summary>The fence's language, such as <c>csharp</c>; none is plain text.</summary>
     [Parameter]
     public string? Language { get; set; }
+
+    /// <summary>Whether to offer a copy button when the browser allows copying.</summary>
+    [Parameter]
+    public bool Copy { get; set; }
 }

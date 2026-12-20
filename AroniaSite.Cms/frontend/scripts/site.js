@@ -208,18 +208,18 @@
     }));
   }
 
-  // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows it.
+  // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows
+  // it. The button is in the markup hidden, so its space is already reserved and showing it doesn't move the page.
   if (navigator.clipboard) {
-    document.querySelectorAll('.quickstart .code-block').forEach((block) => {
-      const copy = document.createElement('button');
-      copy.type = 'button'; copy.className = 'code-copy'; copy.textContent = 'Copy';
+    document.querySelectorAll('.code-block .code-copy').forEach((copy) => {
+      const block = copy.closest('.code-block');
+      copy.hidden = false;
       copy.setAttribute('aria-live', 'polite');
       copy.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(block.querySelector('pre').textContent.trim()); copy.textContent = 'Copied'; }
         catch (e) { copy.textContent = 'Not copied'; }
         setTimeout(() => { copy.textContent = 'Copy'; }, 1600);
       });
-      block.append(copy);
     });
   }
 
