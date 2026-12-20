@@ -19,7 +19,7 @@ steps:
           key: tour
           fields:
             headline: The open-source .NET CMS for people and agents
-            text: Edit on the page, review what agents draft, and publish together. Pick a job and try it in the real admin.
+            text: Edit on the page, review what agents draft, and publish together. Pick a job and try it here.
             primaryAction: { label: Start a project, target: { kind: internal, ref: { $key: home }, anchor: start } }
             secondaryAction: { label: Read the docs, target: { kind: internal, ref: { $key: docs } } }
             note: This is the admin itself, on demonstration content. Click anything.
@@ -36,6 +36,12 @@ steps:
                   name: Write as one document
                   text: "Type the heading, press Enter, and keep writing. Grouped fields sit in chips under the title, and / adds a heading or a banner from the text."
                   target: { kind: internal, ref: { $key: admin-editor }, anchor: write-mode }
+              - key: tour-agent
+                fields:
+                  scene: agent
+                  name: Have an agent make a change
+                  text: "Ask for the translation in Claude or another MCP client, or from a coding agent in the terminal. It works in its own changeset and asks for review."
+                  target: { kind: internal, ref: { $key: agents } }
               - key: tour-review
                 fields:
                   scene: review

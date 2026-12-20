@@ -1,0 +1,107 @@
+@* The agent slide in the admin tour: an agent translating and publishing an article, with a switch between MCP tools
+   and the CLI. The commands, tool names, arguments and response fields follow the CLI, MCP tool reference and operation
+   handlers in the Aronia repo; response summaries are shortened, and the ids are demonstration ids. Styled by home.css,
+   switched by home.js. The MCP and CLI panes share one grid cell so switching does not move the page. *@
+<figure class="agent-demo" data-agent-demo="@(Variant == "cli" ? "cli" : "mcp")" aria-label="An agent translating an article, shown once over MCP and once from the terminal">
+    <div class="agent-switch" role="tablist" aria-label="Show the agent using">
+        <button type="button" role="tab" id="agent-demo-tab-mcp" aria-controls="agent-demo-mcp" aria-selected="@(Variant == "cli" ? "false" : "true")" tabindex="@(Variant == "cli" ? -1 : 0)" data-agent-tab="mcp">MCP tools</button>
+        <button type="button" role="tab" id="agent-demo-tab-cli" aria-controls="agent-demo-cli" aria-selected="@(Variant == "cli" ? "true" : "false")" tabindex="@(Variant == "cli" ? 0 : -1)" data-agent-tab="cli">CLI</button>
+    </div>
+
+    <div class="agent-panes">
+        <div class="agent-pane" id="agent-demo-mcp" role="tabpanel" aria-labelledby="agent-demo-tab-mcp" data-agent-pane="mcp">
+            <div class="agent-window">
+                <header class="agent-bar">
+                    <svg class="agent-ico agent-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" /></svg>
+                    <span class="agent-tab agent-tab-on">Claude · MCP</span>
+                    <span class="agent-badge">changeset: Norwegian edition</span>
+                </header>
+                <ol class="agent-turns">
+                    <li class="agent-user">
+                        <span class="agent-who">You</span>
+                        <p>Translate “A weekend in Bergen” into Norwegian and publish it.</p>
+                    </li>
+                    <li class="agent-tool">
+                        <span class="agent-tn">find_entries</span>
+                        <span class="agent-res">1 item · A weekend in Bergen</span>
+                        <code>{ "type": ["article"], "q": "weekend in bergen" }</code>
+                    </li>
+                    <li class="agent-tool">
+                        <span class="agent-tn">create_changeset</span>
+                        <span class="agent-res">state: open</span>
+                        <code>{ "title": "Norwegian edition" }</code>
+                    </li>
+                    <li class="agent-tool">
+                        <span class="agent-tn">add_locale</span>
+                        <span class="agent-res">locales: en, nb</span>
+                        <code>{ "entry": "/journal/a-weekend-in-bergen", "locale": "nb", "from": "en", "changeset": "0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90" }</code>
+                    </li>
+                    <li class="agent-tool">
+                        <span class="agent-tn">update_entry</span>
+                        <span class="agent-res">changes: heading, summary</span>
+                        <code>{ "entry": "/journal/a-weekend-in-bergen", "locale": "nb", "changeset": "0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90", "set": { "heading": "En helg i Bergen", "summary": "Tre dager, to fjell…" } }</code>
+                    </li>
+                    <li class="agent-tool agent-denied">
+                        <span class="agent-tn">publish_changeset</span>
+                        <span class="agent-res agent-bad">refused · approvalRequired</span>
+                        <code>{ "changeset": "0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90" }</code>
+                    </li>
+                    <li class="agent-tool">
+                        <span class="agent-tn">request_review</span>
+                        <span class="agent-res agent-ok">state: in_review · approvalUrl</span>
+                        <code>{ "changeset": "0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90", "comment": "Ready for a look" }</code>
+                    </li>
+                    <li class="agent-ai">
+                        <span class="agent-who">Claude</span>
+                        <p>Done. The Norwegian version is in its own changeset, waiting for Ingrid's approval. Nothing is live until she approves and publishes it.</p>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="agent-pane" id="agent-demo-cli" role="tabpanel" aria-labelledby="agent-demo-tab-cli" data-agent-pane="cli">
+            <div class="agent-window">
+                <header class="agent-bar">
+                    <svg class="agent-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg>
+                    <span class="agent-tab agent-tab-on">claude · ~/journal</span>
+                    <span class="agent-badge">aronia CLI</span>
+                </header>
+                <pre class="agent-term"><code><span class="agent-c"># find the article, then open a changeset and make it the write target</span>
+<span class="agent-p">$</span> dotnet aronia find article --q "weekend in bergen"
+0195f3b0-0000-7000-8000-00000000b001  article      published   A weekend in Bergen  /journal/a-weekend-in-bergen
+
+<span class="agent-p">$</span> dotnet aronia cs new "Norwegian edition" --use
+0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90  Norwegian edition  [open]
+
+<span class="agent-c"># draft the Norwegian version; the content model's rules are checked on write</span>
+<span class="agent-p">$</span> dotnet aronia locale add /journal/a-weekend-in-bergen nb --from en
+0195f3b0-0000-7000-8000-00000000b001  article  A weekend in Bergen  [unpublished]  → changeset Norwegian edition (0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90)
+
+<span class="agent-p">$</span> dotnet aronia set /journal/a-weekend-in-bergen -l nb heading="En helg i Bergen" summary="Tre dager, to fjell…"
+0195f3b0-0000-7000-8000-00000000b001  article  En helg i Bergen  [unpublished]  → changeset Norwegian edition (0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90)
+  heading
+  summary
+
+<span class="agent-c"># asked to publish; production needs a person's approval</span>
+<span class="agent-p">$</span> dotnet aronia cs publish
+<span class="agent-bad">error: Publishing the changeset 'Norwegian edition' needs a person's approval: agent clients may publish here only with a person's approval of the changeset.</span>
+<span class="agent-bad">  (refused/approvalRequired)</span>
+
+<span class="agent-p">$</span> dotnet aronia cs review --comment "Ready for a look"
+0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90  [in_review]
+A person approves it at http://localhost:5180/admin/changesets/0195f3b0-0c1a-7d2e-8f3a-4b5c6d7e8f90</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <figcaption>
+        <span data-agent-cap="mcp">Demonstration content · responses shortened; the same operations and permissions as the admin</span>
+        <span data-agent-cap="cli">Demonstration content · abridged CLI text output; the approval rule is production's default for agents</span>
+    </figcaption>
+</figure>
+
+@code {
+    /// <summary>The mode shown first: "mcp" or "cli".</summary>
+    [Parameter]
+    public string Variant { get; set; } = "mcp";
+}

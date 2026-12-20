@@ -1,6 +1,7 @@
-@* The front page's opening: the headline over the admin itself, and a list of jobs that each open a part of it. Each job has
-   the package's screenshot of its scene (Docs/AdminShots.cs); wwwroot/scripts/home.js puts the live admin
-   (/admin-demo/?scene=…) over it where there is room to use it. Without scripts every job's text shows, over the first's picture. *@
+@* The front page's opening: the headline over the demo (the live admin, or the agent demo for its slide), and a list
+   of jobs that each open a part of it. Each admin job has the package's screenshot of its scene (Docs/AdminShots.cs);
+   wwwroot/scripts/home.js puts the live admin (/admin-demo/?scene=…) over it where there is room to use it. Without
+   scripts every job's text shows, over the first job's demo. *@
 @inherits SectionView<AdminTour>
 @inject AdminShots Shots
 
@@ -25,35 +26,62 @@
     @if (Value.Jobs.Count > 0)
     {
         var first = SceneOf(Value.Jobs[0]);
+        var firstIsAgent = Value.Jobs[0].Scene == AdminScene.Agent;
+        var hasAgent = Value.Jobs.Any(job => job.Scene == AdminScene.Agent);
         <div class="tour-body">
-            <ul class="tour-jobs" aria-label="Parts of the admin">
+            <ul class="tour-jobs" aria-label="Parts of the demo">
                 @for (var i = 0; i < Value.Jobs.Count; i++)
                 {
                     var job = Value.Jobs[i];
                     var scene = SceneOf(job);
+                    var isAgent = job.Scene == AdminScene.Agent;
                     <li>
-                        <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@ShotOf(scene)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
+                        @if (isAgent)
+                        {
+                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-tour-agent>@job.Name</button>
+                        }
+                        else
+                        {
+                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@ShotOf(scene)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
+                        }
                         @* Not on the li: in the preview a click inside what can be edited edits it, and the button has to open the job. *@
                         <div class="tour-more" id="@($"{HeadingId}-job-{i}")" @attributes='EditItem("jobs", i)'><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
                     </li>
                 }
             </ul>
-            <div class="tour-stage">
-                <div class="admin-shot-window tour-window">
-                    <div class="admin-shot-bar" aria-hidden="true">
-                        <span class="admin-shot-dots"><i></i><i></i><i></i></span>
-                        <span class="admin-shot-url">example.com/admin</span>
-                        <span></span>
+            <div class="tour-stage" data-tour-mode="@(firstIsAgent ? "agent" : "admin")">
+                <div class="tour-media">
+                    <div class="admin-shot-window tour-window" data-tour-admin>
+                        <div class="admin-shot-bar" aria-hidden="true">
+                            <span class="admin-shot-dots"><i></i><i></i><i></i></span>
+                            <span class="admin-shot-url">example.com/admin</span>
+                            <span></span>
+                        </div>
+                        <div class="tour-frame" data-frame>
+                            @if (ShotOf(first) is { } src)
+                            {
+                                <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
+                            }
+                        </div>
                     </div>
-                    <div class="tour-frame" data-frame>
-                        @if (ShotOf(first) is { } src)
-                        {
-                            <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
-                        }
-                    </div>
+                    @if (hasAgent)
+                    {
+                        <div class="tour-agent" data-tour-agent-stage>
+                            <AgentDemo Variant="mcp" />
+                        </div>
+                    }
                 </div>
                 <p class="tour-caption" id="@($"{HeadingId}-caption")" role="status" data-caption>@Value.Jobs[0].Text@(" ")@if (Value.Jobs[0].Target is { } target) {<SiteLink Link="target">Read more<span class="vh">: @Value.Jobs[0].Name</span></SiteLink>}</p>
-                <p class="tour-note">@if (Value.Note is not null) {<span @attributes="Edit(t => t.Note)">@Value.Note</span>}<a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a></p>
+                <p class="tour-note">
+                    <span class="tour-note-part" data-tour-note-admin>
+                        @if (Value.Note is not null) {<span class="tour-note-text" @attributes="Edit(t => t.Note)">@Value.Note</span>}
+                        <a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a>
+                    </span>
+                    @if (hasAgent)
+                    {
+                        <span class="tour-note-part" data-tour-note-agent><span class="tour-note-text">Pick MCP tools or the CLI to see how the agent works.</span></span>
+                    }
+                </p>
             </div>
         </div>
     }
