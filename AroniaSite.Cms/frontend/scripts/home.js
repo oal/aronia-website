@@ -133,6 +133,49 @@
     }));
   });
 
+  // The model's privacy and access rules under the content type demo: reader tabs switch the Query API response, and
+  // the code windows get Copy buttons once the clipboard is available.
+  $$('[data-record] [data-tabs]', document).forEach((root) => {
+    const tabs = $$('[role="tab"][data-tab]', root);
+    if (!tabs.length) return;
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+    const select = (index, focus) => {
+      tabs.forEach((tab, i) => {
+        const on = i === index;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        if (panels[i]) panels[i].hidden = !on;
+      });
+      if (focus) tabs[index].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i, false));
+      tab.addEventListener('keydown', (e) => {
+        let next = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        select(next, true);
+      });
+    });
+  });
+  $$('.record-rules .rule-copy', document).forEach((button) => {
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      const code = button.closest('.rule-codewin')?.querySelector('pre code');
+      if (!code) return;
+      try { await navigator.clipboard.writeText(code.textContent || ''); button.textContent = 'Copied'; }
+      catch { button.textContent = 'Couldn’t copy'; }
+      setTimeout(() => { button.textContent = label; }, 2000);
+    });
+  });
+
   // The project builder (ProjectBuilderView.razor): writes the template's command, and what the project needs.
   document.querySelectorAll('[data-builder]').forEach((builder) => {
     const form = $('form', builder), copy = $('[data-copy]', builder), hint = $('[data-name-hint]', builder);

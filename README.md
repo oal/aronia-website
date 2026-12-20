@@ -21,6 +21,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 - `AroniaSite.Model/SiteModel.cs`: the content model.
   - A `page` is a heading, a text and a list of sections.
   - The front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`.
+  - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, `rulesText`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample.
   - `hero`, `roleSwitcher`, `steps`, `figures` and `getStarted` are from the earlier one, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:
     - The project builder's options are those of `dotnet new aronia`.

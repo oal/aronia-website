@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:814f69153497d81e90cdd06bd80d16f6e4ef16f897914e71715a275a5ba2d9bd). The model build writes it; don't edit it by hand.
+# manifest (sha256:860c80841786a7a6ce92ac4ada9cb0c0d178e1209fda987a3d1b820fee7ccf73). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -933,6 +933,14 @@ type RecordDemo {
   anchor: String
   text: String
   action: CallToAction
+  rulesHeading: String
+  rulesText: RichText
+  personalDataHeading: String
+  personalDataText: RichText
+  personalDataNote: RichText
+  membersHeading: String
+  membersText: RichText
+  membersNote: RichText
 }
 
 "Redirect: the entry type 'redirect'."

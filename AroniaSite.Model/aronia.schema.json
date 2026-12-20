@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:814f69153497d81e90cdd06bd80d16f6e4ef16f897914e71715a275a5ba2d9bd",
+  "hash": "sha256:860c80841786a7a6ce92ac4ada9cb0c0d178e1209fda987a3d1b820fee7ccf73",
   "sites": [
     {
       "id": "main",
@@ -1617,6 +1617,159 @@
           "builtIn": false,
           "object": "CallToAction",
           "label": "Link"
+        },
+        {
+          "key": "rulesHeading",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Rules heading",
+          "description": "Introduces the privacy and access rules a field can carry, below the code sample."
+        },
+        {
+          "key": "rulesText",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Rules text"
+        },
+        {
+          "key": "personalDataHeading",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Personal data heading"
+        },
+        {
+          "key": "personalDataText",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Personal data text"
+        },
+        {
+          "key": "personalDataNote",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Personal data note"
+        },
+        {
+          "key": "membersHeading",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Members-only heading"
+        },
+        {
+          "key": "membersText",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Members-only text"
+        },
+        {
+          "key": "membersNote",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Members-only note"
         }
       ]
     },

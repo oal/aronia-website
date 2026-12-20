@@ -83,6 +83,38 @@
 .record-fields .in em { margin: -2px -4px; padding: 2px 8px; border-radius: 5px; background: #e9e8f3; font-style: normal; font-weight: 600; }
 .record-fields small { display: block; margin-top: 4px; color: #55527a; font-size: 12.5px; }
 
+/* The privacy and access rules a field can carry, below the code sample */
+.record-rules { margin-top: clamp(34px, 4vw, 52px); padding-top: 22px; border-top: 1px solid var(--rule); }
+.record-rules-head { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 12px clamp(32px, 5vw, 80px); align-items: end; margin-bottom: 24px; }
+.record-rules-head h3 { margin: 0; font: 700 clamp(22px, 2.2vw, 30px)/1.14 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+.record-rules-head p { margin: 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.5; text-wrap: pretty; }
+.record-rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(24px, 3vw, 40px); align-items: start; }
+.record-rule { min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.record-rule h4 { margin: 15px 0 7px; color: var(--ink); font: 650 18px/1.3 var(--display); letter-spacing: -0.012em; }
+.record-rule p { margin: 0 0 10px; color: var(--ink-2); font-size: 14.5px; line-height: 1.52; }
+.record-rule p:last-child { margin-bottom: 0; }
+.record-rule > .record-rule-note { padding-left: 12px; border-left: 1px solid var(--line); color: var(--ink-3); font-size: 13.5px; }
+.record-rule-note p { margin: 0; }
+.rule-codewin { min-width: 0; overflow: hidden; border-radius: 12px; background: #120f29; box-shadow: inset 0 0 0 1px var(--line); }
+.rule-codebar { display: flex; align-items: center; gap: 2px; min-height: 34px; margin: 0; padding: 0 6px; overflow-x: auto; border-bottom: 1px solid #2a2650; background: #1a1638; color: var(--ink-3); font: 13px/1 var(--mono); scrollbar-width: none; }
+.rule-codebar > span { padding: 0 10px; white-space: nowrap; }
+.rule-codebar .rule-file { padding: 0 10px; color: var(--ink-2); }
+.rule-codepane pre { margin: 0; padding: 11px 14px; overflow-x: auto; color: #eceefa; font: 11.5px/1.48 var(--mono); tab-size: 2; white-space: pre-wrap; }
+.rule-codepane pre code { color: inherit; font: inherit; }
+.record-rule .c { color: var(--ink-3); }
+.rule-codewin .rule-codebar .rule-copy { flex: none; margin: 0 2px 0 auto; padding: 5px 10px; border: 0; border-radius: 999px; background: rgb(195 201 242 / .12); color: var(--ink); font: 650 12px/1.2 var(--text); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+.rule-codewin .rule-codebar .rule-copy:hover { background: var(--peri); color: var(--night); }
+.rule-codewin .rule-codebar .rule-copy[hidden] { display: none; }
+.record-reader { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.record-reader > .rule-tabs { grid-area: 1 / 1; }
+.record-reader > .record-panel { grid-area: 2 / 1; min-width: 0; }
+.record-reader > .record-panel[hidden] { display: block !important; visibility: hidden; pointer-events: none; }
+.rule-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.rule-tabs [role="tab"] { min-height: 44px; padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(195 201 242 / .5); color: var(--ink-2); font: 600 13px/1.2 var(--text); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+.rule-tabs [role="tab"]:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.rule-tabs [role="tab"][aria-selected="true"] { background: var(--peri); box-shadow: none; color: var(--night); }
+.rule-tabs [role="tab"]:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
+
 /* ---------- The operations table ---------- */
 .ops { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 40px clamp(40px, 6vw, 96px); align-items: center; }
 .ops-copy h2 { margin-bottom: 20px; }
@@ -140,8 +172,8 @@
 .builder-end .status { margin: 0; color: var(--ink-3); font-size: 15px; }
 
 @media (max-width: 1000px) {
-  .tour-head, .record-head, .record-bench, .ops, .builder, .builder-result { grid-template-columns: minmax(0, 1fr); }
-  .tour-head, .record-head { align-items: start; }
+  .tour-head, .record-head, .record-bench, .record-rules-head, .ops, .builder, .builder-result { grid-template-columns: minmax(0, 1fr); }
+  .tour-head, .record-head, .record-rules-head { align-items: start; }
   /* The jobs become a row that scrolls sideways over the admin, with the open one's text under it. */
   .tour-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .js .tour-jobs { display: flex; gap: 8px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--gutter); border: 0; }
@@ -153,7 +185,7 @@
 }
 @media (max-width: 720px) {
   .tour-note .tour-note-text { display: none; }
-  .record-outs, .record-fields { grid-template-columns: minmax(0, 1fr); }
+  .record-outs, .record-fields, .record-rules-grid { grid-template-columns: minmax(0, 1fr); }
   .record-code pre, .record-code button { font-size: 12.5px; }
   .record-out pre { font-size: 12.5px; }
   .ops-table th, .ops-table td { padding-right: 16px; }
@@ -162,7 +194,7 @@
   .builder .cmd { padding: 20px 18px; font-size: 14px; }
   .builder-foot { flex-direction: column; align-items: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { .js .tour-more, .record-out pre [data-for], .record-fields > div { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .js .tour-more, .record-out pre [data-for], .record-fields > div, .rule-tabs [role="tab"], .rule-copy { transition: none; } }
 
 /* ---------- The agent slide in the admin tour (AgentDemo.razor) ---------- */
 /* Code windows in the site's night violet; the inactive pane is out of layout, so the open window sets the height. */
