@@ -92,7 +92,7 @@
                     }
                     @if (!Value.PersonalDataText.IsEmpty)
                     {
-                        <div @attributes="Edit(r => r.PersonalDataText)"><RichTextView Value="Value.PersonalDataText" /></div>
+                        <div class="record-rule-text" @attributes="Edit(r => r.PersonalDataText)"><RichTextView Value="Value.PersonalDataText" /></div>
                     }
                     @if (!Value.PersonalDataNote.IsEmpty)
                     {
@@ -112,7 +112,7 @@
     <span class="k">public required string</span> Heading { <span class="k">get</span>; <span class="k">init</span>; }
 
     <span class="k">[</span><span class="ty">Visibility</span>(<span class="s">"members"</span>)<span class="k">]</span>
-    <span class="k">public</span> <span class="ty">RichText</span>? MembersNote { <span class="k">get</span>; <span class="k">init</span>; }
+    <span class="k">public</span> <span class="ty">string</span>? MembersNote { <span class="k">get</span>; <span class="k">init</span>; }
 }</code></pre>
                         </div>
                     </div>
@@ -122,7 +122,7 @@
                     }
                     @if (!Value.MembersText.IsEmpty)
                     {
-                        <div @attributes="Edit(r => r.MembersText)"><RichTextView Value="Value.MembersText" /></div>
+                        <div class="record-rule-text" @attributes="Edit(r => r.MembersText)"><RichTextView Value="Value.MembersText" /></div>
                     }
                     <div class="record-reader" data-tabs>
                         <div class="rule-tabs" role="tablist" aria-label="Query API response by reader">
