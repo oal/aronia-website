@@ -17,19 +17,19 @@ A project made with `dotnet new aronia` names the version in three places. Chang
 **The NuGet packages.** In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.11</AroniaVersion>
+<AroniaVersion>0.1.0-preview.12</AroniaVersion>
 ```
 
 **The CLI.** It's a local tool, pinned in `.config/dotnet-tools.json`. Update it there with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.11
+dotnet tool update --local aronia.cli --version 0.1.0-preview.12
 ```
 
 **The npm packages**, if you have a JavaScript front end. Install every `@aronia-cms/*` package your `package.json` lists at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.11 @aronia-cms/preview@0.1.0-preview.11 @aronia-cms/react@0.1.0-preview.11 @aronia-cms/richtext@0.1.0-preview.11 @aronia-cms/tanstack-start@0.1.0-preview.11
+npm install --save-exact @aronia-cms/client@0.1.0-preview.12 @aronia-cms/preview@0.1.0-preview.12 @aronia-cms/react@0.1.0-preview.12 @aronia-cms/richtext@0.1.0-preview.12 @aronia-cms/tanstack-start@0.1.0-preview.12
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.

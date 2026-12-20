@@ -4,7 +4,6 @@
     "production": { "url": "https://admin.getaronia.com" }
   },
   "model": "AroniaSite.Model",
-  "preview": { "url": "http://localhost:5280/__aronia/preview?path=/#token={token}" },
   "dev": { "host": "AroniaSite.Cms" },
   "seed": "seed/plan.yaml"
 }

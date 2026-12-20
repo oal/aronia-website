@@ -130,7 +130,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.11
+            templateVersion: 0.1.0-preview.12
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1040,6 +1040,101 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-12
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-12
+      version: 0.1.0-preview.12
+      releasedOn: 2026-12-20
+      headline: Compare changesets on the page, several sites in one install, and typed Select
+      summary: "Review a changeset on the site's pages before and after, run several sites from one install, and project typed reads to only the fields you select. Approvals and tokens now follow what they were given for."
+      highlights:
+        - key: multi-site
+          fields:
+            area: Sites
+            title: Run several sites from one install
+            text:
+              $markdown: |
+                Give each site its own pages, routes, settings, and preview address while sharing one content model, team, media library, and deploy. A shop and its help centre can live in one install without sharing each other's page tree.
+
+                Each site is a class in your model with `[Site]`, a label in `[Display]`, and its own addresses in configuration. Set `[AllowedIn<…>]` on types that belong to one site; types such as authors and tags can stay shared.
+
+                The admin adds a site switcher, follows your choice in Home, Changesets, and search, and previews each entry on its own site. A site added to the code gets a safe schema plan step; removing one is a destructive step that clears its live content, tokens, and grants.
+            samples:
+              - key: sites-model
+                fields:
+                  file: Sites.cs
+                  language: csharp
+                  code: |
+                    [Site("main", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Shop")]
+                    public sealed partial class MainSite : ISite;
+
+                    [Site("help", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Help centre")]
+                    public sealed partial class HelpSite : ISite;
+
+                    [Page("guide"), Localized, AllowedIn<HelpSite>, Display("Guide")]
+                    public sealed partial record Guide : IPage<Guide> { /* ... */ }
+              - key: sites-host
+                fields:
+                  file: Program.cs
+                  language: csharp
+                  code: |
+                    builder.AddAronia(cms => cms
+                        .UsePostgres(builder.Configuration.GetConnectionString("aronia")!)
+                        .AddContentModel<SiteModel>()
+                        .AddSite<MainSite>()
+                        .AddSite<HelpSite>());
+
+                    // appsettings: one origin (and optional aliases) per site
+                    // Aronia:Sites:main:Origin = https://shop.example.com
+                    // Aronia:Sites:help:Origin = https://help.example.com
+            link: { kind: internal, ref: { $key: sites } }
+            linkLabel: Sites
+        - key: compare
+          fields:
+            area: Review
+            title: Compare a changeset on its pages
+            text:
+              $markdown: |
+                Open **Compare on pages** from any changeset to see the site before and after side by side. The two pages scroll together, changed regions are outlined wherever they appear, and rich text is diffed word by word.
+
+                Choose Desktop or Phone width, tick each entry as you read it, and keep the field changes in a drawer while you inspect the page. Approve or reject from the same bar.
+
+                Published changesets compare too, from Home's **Recently published** or the changeset's page. Both sides open today's site with the entry at the versions the changeset replaced and published.
+            link: { kind: internal, ref: { $key: admin-review }, anchor: compare-on-the-pages }
+            linkLabel: Changesets and review
+        - key: typed-select
+          fields:
+            area: Typed reads
+            title: Read only the fields you select
+            text:
+              $markdown: |
+                Typed queries in .NET gain `.Select(...)`, which returns only the fields your selector touches, plus the entry's metadata and a cut document. Write a projection as a plain object, follow references and components through `Entry`, and keep filters and sorts on any sortable field.
+
+                The host parses and shapes only the selected fields and the type's computed values, so hidden fields are never read. Computed values are stored public fields; `[Visibility]` on one is refused, so derive computed values only from fields the intended readers may see.
+            samples:
+              - key: select-posts
+                fields:
+                  file: Posts.cs
+                  language: csharp
+                  code: |
+                    var cards = await Site.Query<Post>()
+                        .Where("parent", pageId)
+                        .OrderByDescending(p => p.PublishedOn)
+                        .Select(p => new { p.Heading, p.Summary, Author = p.Author.Entry!.Name })
+                        .Take(10)
+                        .ToListAsync();
+
+                    foreach (var card in cards)
+                    {
+                        Console.WriteLine($"{card.Value.Heading} by {card.Value.Author}");
+                    }
+            link: { kind: internal, ref: { $key: razor-sites }, anchor: projections }
+            linkLabel: Typed reads and Razor
+      body: { $markdown: "@changelog/0.1.0-preview.12.md" }
 
   - create: release
     key: release-0-1-0-preview-11
