@@ -167,7 +167,7 @@ The model's diagnostics come from the source generator in `Aronia.Abstractions` 
 | `ARN0033` | Error | `[Stega]` is on a field that is never marked. |
 | `ARN0036` | Error | A `[Visibility]` or `[assembly: VisibilityGroup]` is invalid: an undeclared group, `public`, `signedIn` with groups, on a component or nested field, on a non-nullable field, on the title or a route field, on a computed property, `nobody` with other names, a group declared twice, or a group renamed from a name still declared. |
 | `ARN0037` | Info | A page or entry type, or a standalone component type, has no `[Title]` field. Singletons and assets aren't reported. |
-| `ARN0039` | Error | `[WriteMode]` doesn't apply: on a component or asset type, or on a type with no text, rich-text, or component-list field outside a group (every such field grouped, hidden, or retired). |
+| `ARN0039` | Error | `[WriteMode]` doesn't apply: on a component or asset type or a plain object, or on a type with no text, rich-text, or component-list field outside a group (every such field grouped, hidden, or retired). |
 
 The same generator reports `ARN0101`–`ARN0104` (errors) for a host that declares custom operations: an operation with no handler or more than one, two operations with one name, or an `[Operation]` that doesn't implement `IOperation<TResult>`.
 
