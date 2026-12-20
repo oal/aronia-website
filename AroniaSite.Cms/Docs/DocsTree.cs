@@ -33,6 +33,9 @@ public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, 
 /// <summary>A heading on a page, for its table of contents.</summary>
 public sealed record TocItem(string Id, string Text, int Level);
 
+/// <summary>A recently updated docs page, for the docs index: what it is, where it is and when it was last updated.</summary>
+public sealed record RecentDoc(string Title, string Url, string? Summary, string Kind, DateTimeOffset? UpdatedAt);
+
 /// <summary>Reading the docs: their tree with summaries, the pages under a page, and the headings of a text.</summary>
 public static class DocsReading
 {
@@ -57,6 +60,44 @@ public static class DocsReading
 
     /// <summary>The docs index a page belongs to: the page itself, or its nearest ancestor of that type.</summary>
     public static Breadcrumb? IndexOf(ResolvedPage page) => page.Breadcrumbs.LastOrDefault(crumb => crumb.Type == "docsIndex");
+
+    /// <summary>
+    /// The most recently updated docs pages under <paramref name="tree"/>, newest first: guides and their parts, without
+    /// the kind hubs (Tutorial, Topic guides, How-to guides, Reference). Tied timestamps are ordered by title.
+    /// </summary>
+    public static async Task<IReadOnlyList<RecentDoc>> RecentlyUpdatedAsync(SiteReader site, DocsNode tree, int count = 4, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(tree);
+        var kinds = tree.Children.Select(kind => kind.Id).ToHashSet();
+        var pages = await site.Query<DocPage>().OrderByDescending("updatedAt").Take(100).ToListAsync(cancellationToken);
+        return [.. pages
+            .Where(page => !kinds.Contains(page.Id) && page.Url is not null)
+            .OrderByDescending(page => page.UpdatedAt)
+            .ThenBy(page => page.Title, StringComparer.Ordinal)
+            .Take(count)
+            .Select(page => new RecentDoc(
+                page.Title ?? page.Entry.Heading,
+                page.Url!,
+                page.Entry.Summary,
+                KindOf(page.Id, tree),
+                page.UpdatedAt ?? page.PublishedAt))];
+    }
+
+    /// <summary>A guide's kind, in the singular: "How-to guide", "Topic guide", "Tutorial" or "Reference".</summary>
+    private static string KindOf(Guid id, DocsNode tree)
+    {
+        var kind = tree.Children.FirstOrDefault(child => child.Contains(id));
+        return kind?.Title switch
+        {
+            "How-to guides" => "How-to guide",
+            "Topic guides" => "Topic guide",
+            "Tutorial" => "Tutorial",
+            "Reference" => "Reference",
+            { Length: > 0 } title => title,
+            _ => "Docs",
+        };
+    }
 
     /// <summary>The summary and optional navigation subgroup of a docs page.</summary>
     internal sealed record DocMeta(string? Summary, string? Group);

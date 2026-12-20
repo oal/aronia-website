@@ -1,7 +1,8 @@
 @* The docs' front page: the introduction, then the topics an editor picked, one open at a time, each with its guides and
-   their summaries. It has no docs navigation beside it: the topics are the navigation here. On a narrow screen they are an
-   accordion. Without JavaScript every topic is open, and in preview too: there a click edits the group, so it can't also
-   open a topic. The quickstart, when there is one, is the first topic: text with a tab per front end, then screenshots. *@
+   their summaries, and below them the recently updated guides. It has no docs navigation beside it: the topics are the
+   navigation here. On a narrow screen they are an accordion. Without JavaScript every topic is open, and in preview too:
+   there a click edits the group, so it can't also open a topic. The quickstart, when there is one, is the first topic: text
+   with a tab per front end, then screenshots. *@
 @using Aronia.Content
 @inherits PageTemplate<DocsIndex>
 
@@ -79,6 +80,7 @@
             @((MarkupString)InlineScripts.TopicsScript)
         }
     }
+    <RecentlyUpdated Items="_recent" />
     @if (_kinds.Count > 0)
     {
         <nav class="docs-kinds" aria-label="All pages by kind">
@@ -104,12 +106,16 @@
     /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
     private IReadOnlyList<DocsNode> _kinds = [];
 
+    /// <summary>The last four guides or parts revised, shown below the topics.</summary>
+    private IReadOnlyList<RecentDoc> _recent = [];
+
     protected override async Task OnInitializedAsync()
     {
         _quickstart = !Entry.Quickstart.IsEmpty;
         // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
         _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
+        _recent = await DocsReading.RecentlyUpdatedAsync(Site, tree, 4);
         var nodes = tree.ReadingOrder().ToDictionary(node => node.Id);
         foreach (var group in Entry.Groups)
         {
