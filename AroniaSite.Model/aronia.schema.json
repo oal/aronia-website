@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:ee4f2e354bd0fa408b70acaa0e6076cfdce53b468c08fd02ce307d9144fe5e5c",
+  "hash": "sha256:c7f448bec779a62652aa1b47678d11ea287249472efb6fe79cee391583b4442a",
   "sites": [
     {
       "id": "main",
@@ -2758,10 +2758,11 @@
   "enums": [
     {
       "name": "AdminScene",
-      "values": ["home", "editor", "review", "changesets", "tree", "media", "people", "webhooks", "jobs", "handlers"],
+      "values": ["home", "editor", "write", "review", "changesets", "tree", "media", "people", "webhooks", "jobs", "handlers"],
       "labels": {
         "home": "Home",
         "editor": "Entry editor",
+        "write": "Write mode",
         "review": "Changeset in review",
         "changesets": "Changesets",
         "tree": "Page tree",

@@ -8,7 +8,7 @@ The project starts with one page type and two pages. Pass `--starter blog` for a
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.12
+dotnet new install Aronia.Templates@0.1.0-preview.13
 dotnet new aronia -n Example --skill
 cd Example
 dotnet tool restore
@@ -17,7 +17,7 @@ dotnet tool restore
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.12
+dotnet new install Aronia.Templates@0.1.0-preview.13
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
@@ -26,7 +26,7 @@ dotnet tool restore
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.12
+dotnet new install Aronia.Templates@0.1.0-preview.13
 dotnet new aronia -n Example --frontend razor --skill
 cd Example
 dotnet tool restore

@@ -314,6 +314,9 @@ public enum AdminScene
     [Display("Entry editor")]
     Editor,
 
+    [Display("Write mode")]
+    Write,
+
     [Display("Changeset in review")]
     Review,
 

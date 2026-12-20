@@ -30,6 +30,12 @@ steps:
                   name: Edit beside the real page
                   text: "Type in the form and watch the page change, or click the page to find the field. Changes save as you go, with full history."
                   target: { kind: internal, ref: { $key: admin-editor } }
+              - key: tour-write
+                fields:
+                  scene: write
+                  name: Write as one document
+                  text: "Type the heading, press Enter, and keep writing. Grouped fields sit in chips under the title, and / adds a heading or a banner from the text."
+                  target: { kind: internal, ref: { $key: admin-editor }, anchor: write-mode }
               - key: tour-review
                 fields:
                   scene: review
@@ -130,7 +136,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.12
+            templateVersion: 0.1.0-preview.13
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1052,6 +1058,61 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-13
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-13
+      version: 0.1.0-preview.13
+      releasedOn: 2026-12-20
+      headline: Write mode, placeholder hints, and the / menu in the admin
+      summary: "Mark a type with [WriteMode] to write its entries as one document, give fields placeholders, open a menu with / in rich text, and insert list items anywhere."
+      highlights:
+        - key: write-mode
+          fields:
+            area: Admin
+            title: Write the article as one document
+            shot: write
+            text:
+              $markdown: |
+                Mark an entry or page type with `[WriteMode]` and its entries open as one document instead of a form beside the preview. The layout comes from the model alone: fields without a `Group` flow down the page in order, and grouped fields become chips under the title.
+
+                The first text field is the title and a text field right after it is the subtitle. Enter moves on, rich text and component lists are written in place, and each chip opens its own editor. Write / Canvas is remembered per person and type, with Preview, Problems and Details beside the document.
+            link: { kind: internal, ref: { $key: write-mode } }
+            linkLabel: Turn on write mode
+        - key: placeholders
+          fields:
+            area: Admin
+            title: Hints for empty fields
+            text:
+              $markdown: |
+                `[Display(Placeholder = "…")]` shows a hint in an empty input, text area, number field, rich text's first paragraph and write mode's places. Translate it in your labels file like a description, under `{type}.{field}:placeholder`.
+
+                It is admin metadata only: it never reaches the Query API, GraphQL, or generated types.
+            samples:
+              - key: placeholder-field
+                fields:
+                  file: Article.cs
+                  language: csharp
+                  code: |
+                    [Title, MaxLength(120), Display("Heading", Placeholder = "Give it a heading")]
+                    public required string Heading { get; init; }
+            link: { kind: internal, ref: { $key: field-types } }
+            linkLabel: Field types
+        - key: slash-menu
+          fields:
+            area: Admin
+            title: Type / to insert, and add items anywhere
+            text:
+              $markdown: |
+                In rich text, `/` at the start of a line or after a space opens a menu of what the field allows: headings, lists, quotes, a table, and its component types. Keep typing to filter, choose with the arrows, and press Enter or Tab. Items show their Markdown shortcuts, and the hint under the field names the shortcuts that work.
+
+                In write mode the menu also reaches the entry's other places, and **Back to where you were** (Esc) returns to the same spot in the text. In a list of components or objects, **Add above** and **Add below** in an item's More menu insert a new item anywhere, with an insert point between items for the pointer.
+            link: { kind: internal, ref: { $key: admin-editor } }
+            linkLabel: The entry editor
+      body: { $markdown: "@changelog/0.1.0-preview.13.md" }
 
   - create: release
     key: release-0-1-0-preview-12
