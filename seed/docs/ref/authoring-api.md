@@ -415,7 +415,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `notSupported` | The change isn't supported (a schema step that can't apply, an unsupported value). | Follow the hint: often expand/contract with a content migration. |
 | `readOnlyField` | The field is retired or computed, so it can't be written. | Omit it from the input; a retired field is read-only until it is pruned. |
 | `notFilterable` | A where names a field that isn't a system field or `[Filterable]`, or an operator the field doesn't take. | Filter on the fields the problem lists, or mark the field `[Filterable]` in the model. |
-| `fieldHidden` | A where or sort names a field whose visibility doesn't admit the reader (it is omitted from their documents). | Filter and sort on fields every reader of the query gets, or read with a token (and visitor groups) the field admits. |
+| `fieldHidden` | A `where`, `sort`, or count's `by` names a field whose visibility doesn't admit the reader (it is omitted from their documents). | Filter, sort, and count on fields every reader of the query gets, or read with a token (and visitor groups) the field admits. |
 | `notSortable` | A sort names a field that isn't a system field or `[Sortable]`. | Sort on the fields the problem lists, or mark the field `[Sortable]` in the model. |
 | `badSelect` | A select doesn't parse, names an unknown field or preset, or nests deeper than allowed. | Write select like heading,author{name},sections{...hero{headline}}; `errors[]` points at the problem. |
 | `badCursor` | The cursor is malformed, was tampered with, or belongs to another query. | Send back the next value of the previous page unchanged, with the same query. |

@@ -66,9 +66,9 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (a list empty) for a reader without access, and in the generated TypeScript and GraphQL it is optional. `where` or `sort` on it from a reader without access is refused as `usage`/`fieldHidden`. It is never indexed for search, full text or vector, whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (a list empty) for a reader without access, and in the generated TypeScript and GraphQL it is optional. `where`, `sort`, or a count's `by` on it from a reader without access is refused as `usage`/`fieldHidden`. It is never indexed for search, full text or vector, whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
 
-An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads and filters only public fields stays publicly cacheable.
+An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
 Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`); derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
 
