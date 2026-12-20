@@ -14,7 +14,15 @@
     <nav aria-label="Main">
         @foreach (var (item, className) in _main)
         {
-            <SiteLink Link="item.Link" class="@className">@item.Label</SiteLink>
+            @* External destinations, such as GitHub, open in a new tab. *@
+            @if (item.Link is { Kind: LinkKind.External })
+            {
+                <SiteLink Link="item.Link" class="@className" target="_blank" rel="noopener noreferrer">@item.Label</SiteLink>
+            }
+            else
+            {
+                <SiteLink Link="item.Link" class="@className">@item.Label</SiteLink>
+            }
         }
         @* The docs search: a link to the results page, which search.js turns into the search box (Ctrl/⌘ K, or /). *@
         <a class="search-open" href="/search" data-search-open aria-keyshortcuts="Control+K Meta+K /">

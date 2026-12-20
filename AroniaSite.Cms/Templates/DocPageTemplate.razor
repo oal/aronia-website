@@ -30,22 +30,31 @@
             }
         </ul>
     }
-    @if (_previous is not null || _next is not null)
+    @if (UpdatedAt is not null || _previous is not null || _next is not null)
     {
-        <nav class="pager" aria-label="Previous and next">
-            @if (_previous is not null)
+        <div class="doc-foot">
+            @if (UpdatedAt is not null)
             {
-                <a class="pager-prev" href="@(_previous.Url ?? "#")" rel="prev"><span>Previous</span>@_previous.Title</a>
+                <LastUpdated At="UpdatedAt" />
             }
-            else
+            @if (_previous is not null || _next is not null)
             {
-                <span></span>
+                <nav class="pager" aria-label="Previous and next">
+                    @if (_previous is not null)
+                    {
+                        <a class="pager-prev" href="@(_previous.Url ?? "#")" rel="prev"><span>Previous</span>@_previous.Title</a>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                    @if (_next is not null)
+                    {
+                        <a class="pager-next" href="@(_next.Url ?? "#")" rel="next"><span>Next</span>@_next.Title</a>
+                    }
+                </nav>
             }
-            @if (_next is not null)
-            {
-                <a class="pager-next" href="@(_next.Url ?? "#")" rel="next"><span>Next</span>@_next.Title</a>
-            }
-        </nav>
+        </div>
     }
 </DocsShell>
 
@@ -57,6 +66,9 @@
     private IReadOnlyList<Breadcrumb> _crumbs = [];
     private DocsNode? _previous;
     private DocsNode? _next;
+
+    /// <summary>When the page was last updated, or first published when it has never been revised.</summary>
+    private DateTimeOffset? UpdatedAt => Page is { Page: var entry } ? entry.UpdatedAt ?? entry.PublishedAt : null;
 
     protected override async Task OnInitializedAsync()
     {
