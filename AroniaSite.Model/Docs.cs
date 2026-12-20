@@ -137,6 +137,9 @@ public sealed record Highlight
     [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text", Description = "Why it matters and how it works, briefly.")]
     public RichText Text { get; init; } = RichText.Empty;
 
+    [MaxLength(40), Pattern(@"^[a-z][a-z-]*$"), Display("Screenshot", Description = "A screenshot from the Aronia.Admin.Demo package, shown in the code column in place of code, such as \"compare\".")]
+    public string? Shot { get; init; }
+
     [MaxItems(3), Display("Code", Description = "One tab each.")]
     public IReadOnlyList<CodeSample> Samples { get; init; } = [];
 

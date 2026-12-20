@@ -1097,6 +1097,7 @@ steps:
           fields:
             area: Review
             title: Compare a changeset on its pages
+            shot: compare
             text:
               $markdown: |
                 Open **Compare on pages** from any changeset to see the site before and after side by side. The two pages scroll together, changed regions are outlined wherever they appear, and rich text is diffed word by word.

@@ -26,9 +26,12 @@
                 }
             </div>
         </div>
-        <figcaption>
-            <RichTextView Value="Value.Text" Class="admin-shot-list" />
-        </figcaption>
+        @if (!Value.Text.IsEmpty)
+        {
+            <figcaption>
+                <RichTextView Value="Value.Text" Class="admin-shot-list" />
+            </figcaption>
+        }
     </figure>
 }
 else

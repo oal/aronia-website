@@ -46,10 +46,14 @@
                             <SiteLink Link="highlight.Link" class="more">@(highlight.LinkLabel ?? "Read more") <span aria-hidden="true">→</span></SiteLink>
                         }
                     </div>
-                    @if (highlight.Samples.Count > 0 || !highlight.Result.IsEmpty)
+                    @if (highlight.Shot is { Length: > 0 } || highlight.Samples.Count > 0 || !highlight.Result.IsEmpty)
                     {
                         <div class="highlight-code">
-                            @if (highlight.Samples.Count > 0)
+                            @if (highlight.Shot is { Length: > 0 } shotName)
+                            {
+                                <AdminShotView Value="@(new AdminShot { Shot = shotName })" />
+                            }
+                            else if (highlight.Samples.Count > 0)
                             {
                                 <CodeWindow Samples="highlight.Samples" Id="@($"{id}-code")" />
                             }

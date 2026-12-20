@@ -221,6 +221,7 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .highlight-text strong { color: var(--ink); font-weight: 650; }
 .highlight .more { display: inline-block; padding-block: 6px; color: var(--peri); font-weight: 650; font-size: 15.5px; text-decoration: none; }
 .highlight .more:hover { text-decoration: underline; }
+.highlight-code .admin-shot { margin: 0; }
 .highlight-result { margin: 14px 2px 0; color: var(--ink-3); font-size: 15px; }
 .highlight-result p { margin: 0; }
 

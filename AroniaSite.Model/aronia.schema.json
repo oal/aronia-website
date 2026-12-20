@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:062cb761270064d7cc7c7b2b98ccefd8d8a9f399b40becae565015219bb98cbd",
+  "hash": "sha256:ee4f2e354bd0fa408b70acaa0e6076cfdce53b468c08fd02ce307d9144fe5e5c",
   "sites": [
     {
       "id": "main",
@@ -2412,6 +2412,22 @@
           },
           "label": "Text",
           "description": "Why it matters and how it works, briefly."
+        },
+        {
+          "key": "shot",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z-]*$"
+          },
+          "builtIn": false,
+          "label": "Screenshot",
+          "description": "A screenshot from the Aronia.Admin.Demo package, shown in the code column in place of code, such as \"compare\"."
         },
         {
           "key": "samples",
