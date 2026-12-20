@@ -69,12 +69,19 @@ public static class DocsReading
     {
         ArgumentNullException.ThrowIfNull(site);
         ArgumentNullException.ThrowIfNull(tree);
+        if (count <= 0)
+        {
+            return [];
+        }
         var kinds = tree.Children.Select(kind => kind.Id).ToHashSet();
-        var pages = await site.Query<DocPage>().OrderByDescending("updatedAt").Take(100).ToListAsync(cancellationToken);
+        // At most kinds.Count of the first count + kinds.Count pages can be kind hubs, so enough guides remain.
+        var pages = await site.Query<DocPage>()
+            .OrderByDescending("updatedAt")
+            .OrderBy("title")
+            .Take(count + kinds.Count)
+            .ToListAsync(cancellationToken);
         return [.. pages
             .Where(page => !kinds.Contains(page.Id) && page.Url is not null)
-            .OrderByDescending(page => page.UpdatedAt)
-            .ThenBy(page => page.Title, StringComparer.Ordinal)
             .Take(count)
             .Select(page => new RecentDoc(
                 page.Title ?? page.Entry.Heading,
