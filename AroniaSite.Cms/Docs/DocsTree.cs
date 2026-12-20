@@ -74,35 +74,35 @@ public static class DocsReading
             return [];
         }
         var kinds = tree.Children.Select(kind => kind.Id).ToHashSet();
-        // At most kinds.Count of the first count + kinds.Count pages can be kind hubs, so enough guides remain.
+        // Read only the fields the list shows, from this docs tree. At most kinds.Count of the first count + kinds.Count
+        // pages can be kind hubs, so enough guides remain to fill the list.
         var pages = await site.Query<DocPage>()
+            .Where("ancestor", tree.Id)
             .OrderByDescending("updatedAt")
             .OrderBy("title")
+            .Select(page => new { page.Heading, page.Summary })
             .Take(count + kinds.Count)
             .ToListAsync(cancellationToken);
         return [.. pages
             .Where(page => !kinds.Contains(page.Id) && page.Url is not null)
             .Take(count)
             .Select(page => new RecentDoc(
-                page.Title ?? page.Entry.Heading,
+                page.Value.Heading,
                 page.Url!,
-                page.Entry.Summary,
+                page.Value.Summary,
                 KindOf(page.Id, tree),
                 page.UpdatedAt ?? page.PublishedAt))];
     }
 
-    /// <summary>A guide's kind, in the singular: "How-to guide", "Topic guide", "Tutorial" or "Reference".</summary>
+    /// <summary>A guide's kind: its hub's title, singular when the hub is plural ("How-to guides" → "How-to guide").</summary>
     private static string KindOf(Guid id, DocsNode tree)
     {
-        var kind = tree.Children.FirstOrDefault(child => child.Contains(id));
-        return kind?.Title switch
+        var title = tree.Children.FirstOrDefault(child => child.Contains(id))?.Title?.Trim();
+        return title switch
         {
-            "How-to guides" => "How-to guide",
-            "Topic guides" => "Topic guide",
-            "Tutorial" => "Tutorial",
-            "Reference" => "Reference",
-            { Length: > 0 } title => title,
-            _ => "Docs",
+            null or "" => "Docs",
+            _ when title.EndsWith("guides", StringComparison.OrdinalIgnoreCase) => title[..^1],
+            _ => title,
         };
     }
 

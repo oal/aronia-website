@@ -93,6 +93,12 @@ public sealed class SiteTests
             host.Clock.Advance(TimeSpan.FromSeconds(1));
             await host.PublishAsync(id);
         }
+        async Task RepublishAsync(Guid id, string summary)
+        {
+            host.Clock.Advance(TimeSpan.FromSeconds(1));
+            await host.ExecuteAsync(new UpdateEntry { Entry = new EntryRef(id), Set = new JsonObject { ["summary"] = summary } });
+            await PublishAsync(id);
+        }
 
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         await PublishAsync(home.Entry.Id);
@@ -107,24 +113,31 @@ public sealed class SiteTests
         var routes = await host.CreateAsync(new DocPage { Heading = "Pages and routes", Summary = "Addresses." }, slug: "routes", parent: topics.Entry.Id, site: "main");
         var cdn = await host.CreateAsync(new DocPage { Heading = "Put a CDN in front", Summary = "Caching." }, slug: "cdn", parent: howto.Entry.Id, site: "main");
         var query = await host.CreateAsync(new DocPage { Heading = "Query API", Summary = "Queries." }, slug: "query", parent: reference.Entry.Id, site: "main");
-        await PublishAsync(routes.Entry.Id);
-        await PublishAsync(cdn.Entry.Id);
-        await PublishAsync(query.Entry.Id);
+        var part = await host.CreateAsync(new DocPage { Heading = "Automatic redirects", Summary = "Old links keep working." }, slug: "redirects", parent: routes.Entry.Id, site: "main");
 
-        // Republishing an older guide moves it to the top of the list.
+        // cdn and query share a timestamp, so their title breaks the tie.
         host.Clock.Advance(TimeSpan.FromSeconds(1));
-        await host.ExecuteAsync(new UpdateEntry { Entry = new EntryRef(routes.Entry.Id), Set = new JsonObject { ["summary"] = "Where pages live." } });
+        await host.PublishAsync(cdn.Entry.Id);
+        await host.PublishAsync(query.Entry.Id);
         await PublishAsync(routes.Entry.Id);
+        // Republishing an older guide moves it up; a depth-3 part belongs to its top-level kind.
+        await RepublishAsync(routes.Entry.Id, "Where pages live.");
+        await PublishAsync(part.Entry.Id);
+        // All the kind hubs become newer than every guide; none of them may take a place in the list.
+        await RepublishAsync(topics.Entry.Id, "Concepts.");
+        await RepublishAsync(howto.Entry.Id, "Tasks.");
+        await RepublishAsync(reference.Entry.Id, "Lookup.");
 
         var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
         var tree = await DocsReading.TreeAsync(site, docs.Entry.Id, null, null, Ct);
-        var recent = await DocsReading.RecentlyUpdatedAsync(site, tree, 3, Ct);
+        var recent = await DocsReading.RecentlyUpdatedAsync(site, tree, 4, Ct);
 
-        Assert.Equal(["Pages and routes", "Query API", "Put a CDN in front"], recent.Select(doc => doc.Title));
-        Assert.Equal(["Topic guide", "Reference", "How-to guide"], recent.Select(doc => doc.Kind));
-        Assert.Equal("Where pages live.", recent[0].Summary);
-        Assert.Equal("/docs/topics/routes", recent[0].Url);
+        Assert.Equal(["Automatic redirects", "Pages and routes", "Put a CDN in front", "Query API"], recent.Select(doc => doc.Title));
+        Assert.Equal(["Topic guide", "Topic guide", "How-to guide", "Reference"], recent.Select(doc => doc.Kind));
+        Assert.Equal("Where pages live.", recent[1].Summary);
+        Assert.Equal("/docs/topics/routes", recent[1].Url);
         Assert.DoesNotContain(recent, doc => doc.Title is "Topic guides" or "How-to guides" or "Reference");
+        Assert.Empty(await DocsReading.RecentlyUpdatedAsync(site, tree, 0, Ct));
     }
 
     [Fact]
