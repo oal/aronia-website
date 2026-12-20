@@ -1,7 +1,7 @@
 @* The agent slide in the admin tour: an agent translating and publishing an article, with a switch between MCP tools
    and the CLI. The commands, tool names, arguments and response fields follow the CLI, MCP tool reference and operation
    handlers in the Aronia repo; response summaries are shortened, and the ids are demonstration ids. Styled by home.css,
-   switched by home.js. The MCP and CLI panes share one grid cell so switching does not move the page. *@
+   switched by home.js. The inactive pane is out of layout so the open window sets the height. *@
 <figure class="agent-demo" data-agent-demo="@(Variant == "cli" ? "cli" : "mcp")" aria-label="An agent translating an article, shown once over MCP and once from the terminal">
     <div class="agent-switch" role="tablist" aria-label="Show the agent using">
         <button type="button" role="tab" id="agent-demo-tab-mcp" aria-controls="agent-demo-mcp" aria-selected="@(Variant == "cli" ? "false" : "true")" tabindex="@(Variant == "cli" ? -1 : 0)" data-agent-tab="mcp">MCP tools</button>
