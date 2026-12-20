@@ -142,7 +142,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.13
+            templateVersion: 0.1.0-preview.14
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1064,6 +1064,18 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-14
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-14
+      version: 0.1.0-preview.14
+      releasedOn: 2026-12-20
+      headline: A clearer message when the admin demo can't do something
+      summary: "The offline admin demonstration now explains that a feature isn't available there, instead of showing Not found."
+      body: { $markdown: "@changelog/0.1.0-preview.14.md" }
 
   - create: release
     key: release-0-1-0-preview-13
