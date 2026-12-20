@@ -1,0 +1,46 @@
+@* The docs index's "Recently updated" section: the guides and parts revised last, four in a compact two-column list beside
+   the section's heading. It sits below the topics, so the quickstart stays the first thing a new reader sees. *@
+@using System.Globalization
+
+@if (Items.Count > 0)
+{
+    <section class="recent" aria-labelledby="recently-updated">
+        <div class="recent-aside">
+            <h2 id="recently-updated">Recently updated</h2>
+            <p>New and revised guides, newest first.</p>
+        </div>
+        <ol class="recent-grid">
+            @foreach (var item in Items)
+            {
+                <li>
+                    <p class="recent-meta">
+                        <span class="recent-kind">@item.Kind</span>
+                        @if (item.UpdatedAt is { } at)
+                        {
+                            <time datetime="@Iso(at)">@ShortDate(at)</time>
+                        }
+                    </p>
+                    <a href="@item.Url">@item.Title</a>
+                    @if (item.Summary is { Length: > 0 } summary)
+                    {
+                        <p class="recent-summary">@summary</p>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
+
+    /// <summary>The recently updated pages, newest first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<RecentDoc> Items { get; set; } = [];
+
+    private static string Iso(DateTimeOffset at) =>
+        DateOnly.FromDateTime(at.UtcDateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string ShortDate(DateTimeOffset at) =>
+        DateOnly.FromDateTime(at.UtcDateTime).ToString("d MMM yyyy", English);
+}

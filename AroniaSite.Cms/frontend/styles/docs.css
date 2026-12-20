@@ -148,6 +148,21 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .docs-kinds { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: clamp(32px, 4vw, 56px); padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 15px; }
 .docs-kinds a { padding-block: 6px; margin-block: -6px; color: var(--ink-2); text-decoration: none; }
 .docs-kinds a:hover { color: var(--ink); }
+
+/* Recently updated (Components/Docs/RecentlyUpdated.razor): below the topics, the heading in the same left rail as the
+   topics and four guides in a two-column list beside it, between hairlines. */
+.recent { display: grid; grid-template-columns: 240px minmax(0, 1fr); column-gap: clamp(32px, 6vw, 96px); align-items: start; margin-top: clamp(48px, 5vw, 72px); }
+.recent-aside { padding-top: 18px; }
+.recent h2 { margin: 0; font: 700 clamp(24px, 2.2vw, 30px)/1.15 var(--display); letter-spacing: -0.025em; color: var(--ink); }
+.recent-aside p { margin: 8px 0 0; color: var(--ink-3); font-size: 15px; }
+.recent a { text-decoration: none; }
+.recent a:hover { color: var(--peri); }
+.recent-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; margin: 0 0 8px; font-size: 13px; color: var(--ink-3); }
+.recent-kind { color: var(--peri); font-weight: 650; }
+.recent-grid { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.recent-grid li { min-width: 0; padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+.recent-grid li > a { display: block; color: var(--ink); font: 650 18px/1.3 var(--display); letter-spacing: -0.01em; }
+.recent-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.5; text-wrap: pretty; }
 @media (min-width: 861px) {
   /* Every topic's guides share one cell, so opening another never moves the page. Up to 12 topics (the model's limit). */
   html.js .topics-one { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: repeat(12, auto) 1fr; column-gap: clamp(32px, 6vw, 96px); }
@@ -162,6 +177,8 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
   .topic-course li:first-child { border-top: 0; padding-top: 10px; }
 }
 @media (max-width: 860px) {
+  .recent { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .recent-aside { padding-top: 0; }
   html.js .topics-one > h2 button { display: flex; align-items: center; justify-content: space-between; min-height: 56px; border-top: 1px solid var(--rule); }
   html.js .topics-one > h2 button::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .2s var(--ease); }
   html.js .topics-one > h2 button[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-3px); }
@@ -321,6 +338,7 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
   .docs-nav nav { padding: 4px 0 20px; }
 }
 @media (max-width: 560px) {
+  .recent-grid { grid-template-columns: minmax(0, 1fr); }
   .releases li { grid-template-columns: minmax(0, 1fr); }
   .releases time { padding-top: 0; }
   .pager { grid-template-columns: minmax(0, 1fr); }

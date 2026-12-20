@@ -85,6 +85,62 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public async Task Recently_updated_lists_the_newest_guides_without_the_kind_pages()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        async Task PublishAsync(Guid id)
+        {
+            host.Clock.Advance(TimeSpan.FromSeconds(1));
+            await host.PublishAsync(id);
+        }
+        async Task RepublishAsync(Guid id, string summary)
+        {
+            host.Clock.Advance(TimeSpan.FromSeconds(1));
+            await host.ExecuteAsync(new UpdateEntry { Entry = new EntryRef(id), Set = new JsonObject { ["summary"] = summary } });
+            await PublishAsync(id);
+        }
+
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        await PublishAsync(home.Entry.Id);
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        await PublishAsync(docs.Entry.Id);
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        var howto = await host.CreateAsync(new DocPage { Heading = "How-to guides" }, slug: "how-to", parent: docs.Entry.Id, site: "main");
+        var reference = await host.CreateAsync(new DocPage { Heading = "Reference" }, slug: "reference", parent: docs.Entry.Id, site: "main");
+        await PublishAsync(topics.Entry.Id);
+        await PublishAsync(howto.Entry.Id);
+        await PublishAsync(reference.Entry.Id);
+        var routes = await host.CreateAsync(new DocPage { Heading = "Pages and routes", Summary = "Addresses." }, slug: "routes", parent: topics.Entry.Id, site: "main");
+        var cdn = await host.CreateAsync(new DocPage { Heading = "Put a CDN in front", Summary = "Caching." }, slug: "cdn", parent: howto.Entry.Id, site: "main");
+        var query = await host.CreateAsync(new DocPage { Heading = "Query API", Summary = "Queries." }, slug: "query", parent: reference.Entry.Id, site: "main");
+        var part = await host.CreateAsync(new DocPage { Heading = "Automatic redirects", Summary = "Old links keep working." }, slug: "redirects", parent: routes.Entry.Id, site: "main");
+
+        // cdn and query share a timestamp, so their title breaks the tie.
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        await host.PublishAsync(cdn.Entry.Id);
+        await host.PublishAsync(query.Entry.Id);
+        await PublishAsync(routes.Entry.Id);
+        // Republishing an older guide moves it up; a depth-3 part belongs to its top-level kind.
+        await RepublishAsync(routes.Entry.Id, "Where pages live.");
+        await PublishAsync(part.Entry.Id);
+        // All the kind hubs become newer than every guide; none of them may take a place in the list.
+        await RepublishAsync(topics.Entry.Id, "Concepts.");
+        await RepublishAsync(howto.Entry.Id, "Tasks.");
+        await RepublishAsync(reference.Entry.Id, "Lookup.");
+
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        var tree = await DocsReading.TreeAsync(site, docs.Entry.Id, null, null, Ct);
+        var recent = await DocsReading.RecentlyUpdatedAsync(site, tree, 4, Ct);
+
+        Assert.Equal(["Automatic redirects", "Pages and routes", "Put a CDN in front", "Query API"], recent.Select(doc => doc.Title));
+        Assert.Equal(["Topic guide", "Topic guide", "How-to guide", "Reference"], recent.Select(doc => doc.Kind));
+        Assert.Equal("Where pages live.", recent[1].Summary);
+        Assert.Equal("/docs/topics/routes", recent[1].Url);
+        Assert.DoesNotContain(recent, doc => doc.Title is "Topic guides" or "How-to guides" or "Reference");
+        Assert.Empty(await DocsReading.RecentlyUpdatedAsync(site, tree, 0, Ct));
+    }
+
+    [Fact]
     public async Task Front_end_variants_written_as_Markdown_directives_are_variant_components()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
