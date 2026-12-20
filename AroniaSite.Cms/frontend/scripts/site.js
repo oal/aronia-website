@@ -108,7 +108,10 @@
       const open = (pin) => {
         light(figure, null);
         scroll.replaceChildren(stage.cloneNode(true));
-        side.replaceChildren(...(list ? [list.cloneNode(true)] : []));
+        const notes = list?.cloneNode(true);
+        side.replaceChildren(...(notes ? [notes] : []));
+        side.hidden = !notes;
+        dialog.classList.toggle('no-side', !notes);
         dialog.setAttribute('aria-label', stage.querySelector('img').alt || 'Screenshot of the admin');
         dialog.showModal();
         scroll.scrollLeft = 0;
