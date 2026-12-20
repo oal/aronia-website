@@ -76,6 +76,8 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - Request named image presets on asset fields with colons (`hero:card:wide`), adding a `presets` map to the asset stub.
 - Inside a component field or rich text, `*` keeps the component types you don't name whole: `sections{*,...hero{headline}}` returns every section, with only `headline` for heroes. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`): the document comes back whole, with each embedded component's fields as selected.
 - Select `sys` to return system metadata only.
+- A computed value's key can be selected like a field key and returns its stored published value. Computed values are public stored fields, not restricted by the visibility of the fields they derive from. When the computed value is stored, selecting it reads only that field, not its inputs.
+- The host parses and shapes only the selected fields' stored keys and the type's computed values. The response shape is the same as before.
 - Where the type is only known once the entry is read (`resolve` by path or URL, or an entry by ID), `select` is checked against every type the read can return: fields missing from the found entry's type are omitted, and a field no candidate type has returns `badSelect`. This lets a catch-all route select `heading,author{name}` regardless of which page it resolves to.
 
 ## Trees, singletons, routes, and feed
@@ -166,6 +168,6 @@ Every response emits **cache tags** in the configured header (`Cache-Tag` by def
 
 Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
 
-To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent `private` rather than publicly cached. See [Members-only content](aronia:$visibility).
+To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent `private` rather than publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on the hidden value. See [Members-only content](aronia:$visibility).
 
 Default rate limits per minute (`Aronia:RateLimits`): Query API 6,000 per actor and 3,000 per network; GraphQL 3,000 per actor and 1,200 per network; Search 300 per actor and 30 per network. Exceeded limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.

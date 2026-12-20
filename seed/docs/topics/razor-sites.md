@@ -148,6 +148,34 @@ Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field 
 
 `.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted.
 
+## Projections
+
+`.Select(...)` reads only the fields the selector uses and returns `EntryValue<TResult>`. It has the projected `Value`, the entry's `Id`, `Type`, `Title`, `Url`, `UrlLocale`, `Alternates`, `Locale`, `RequestedLocale`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and the cut `Document`. `ToPageAsync()` returns `EntryValuePage<TResult>` with `Items`, `Next`, and `Total`. A bare member selector (`Select(p => p.Summary)`) works too.
+
+```csharp
+var cards = await Site.Query<Post>()
+    .Where("parent", Page!.Page.Id)
+    .OrderByDescending(p => p.PublishedOn)
+    .Select(p => new { p.Heading, p.Summary, Author = p.Author.Entry!.Name })
+    .Take(10)
+    .ToListAsync();
+
+foreach (var card in cards)
+{
+    Console.WriteLine($"{card.Value.Heading} by {card.Value.Author}");
+}
+```
+
+`Select` can come before or after `Where`, `OrderBy`, `Take`, `Include`, `After`, and `WithTotal`. Filters and sorts may name fields the selector does not return, because the engine still filters and sorts on the stored document.
+
+A selector can follow references through `Entry` (`p.Author.Entry!.Name` reads `author{name}`), plain objects, components, and lists, and can call methods on field values such as `p.Body.ToPlainText()`. A reference stays a stub unless the selector reads through `Entry` or the query adds it with `Include`. `Include("Author")` adds the whole reference even when the selector does not name it, while `Value` contains only what the selector returns.
+
+The selector may chain LINQ operators that keep or return entries (`Where`, `OrderBy`, `Select`, `SelectMany`, `First`, `ToList`, and their kinds) and scalar aggregates (`Any`, `Count`, `Sum`, `Min`, `Max`). Operators that regroup or combine collections of entries (`GroupBy`, `ToDictionary`, `Aggregate`, `Join`, `Zip`, and similar) are refused, as are selectors that pass the entry itself, call methods on it, pass a reference or component to a helper, or coalesce or switch on one. The exception names the member or path.
+
+A computed property returns its stored published value, the same value REST and GraphQL return. Computed values are public stored fields: they are not restricted by the visibility of the fields they derive from, and `[Visibility]` on a computed property is refused by the generator (`ARN0036`). Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+
+The shaper parses and shapes only the selected fields (and the type's computed values), and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
+
 A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
 Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`); `.AsYouType()` lets the last word match the words it begins, `.WithSnippets()` gives each hit a `Snippet` with its `Matches` and the `Section` (the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` page through the hits:
@@ -162,7 +190,7 @@ var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToLi
 
 A reference holds the referenced entry's ID, title, and URL. To read its fields through `Ref<T>.Entry`, declare an include: `[Include(nameof(BlogPost.Author))]` on the template, or on a component view for a reference inside its component. Each further name goes a level deeper (`[Include("Author", "Company")]`), through plain objects and components too, at most three references deep. Without one, `Entry` throws a `NotIncludedException` that names the include to add, so a template never reads references one at a time by accident (an N+1).
 
-Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author")`, `Site.EntryAsync<Post>(id, ["Author.Company"])`.
+Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author")`, `Site.EntryAsync<Post>(id, ["Author.Company"])`. A path into a component reads that component whole, with the named reference expanded inside it.
 
 ## Built-in components
 

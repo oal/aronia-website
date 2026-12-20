@@ -68,6 +68,10 @@ public sealed partial record Article : IPage<Article>
 
 A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (a list empty) for a reader without access, and in the generated TypeScript and GraphQL it is optional. `where` or `sort` on it from a reader without access is refused as `usage`/`fieldHidden`. It is never indexed for search, full text or vector, whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
 
+An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads and filters only public fields stays publicly cacheable.
+
+Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`); derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
+
 Field visibility is set in code only, never by editors.
 
 The CMS doesn't sign your visitors in: your front end does, with its own accounts, and then tells the Query API which groups the visitor is in. To create a read token, send the visitor header, or wire up a headless front end or Razor, follow [Restrict content](aronia:$restrict-content).
@@ -104,7 +108,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 |---|---|
 | Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are never indexed. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with `withVisitor(null)` on a client that has a read token. |
-| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache never keeps it. Responses read without a token hold public content only. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
+| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache never keeps it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 

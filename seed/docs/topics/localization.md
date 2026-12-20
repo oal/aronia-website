@@ -176,7 +176,7 @@ public sealed partial class MainSite : ISite;
 
 ### Field fallback
 
-`FieldFallback = true` on `[Site]` fills gaps inside a variant that is live: an optional localized field that is null in the served locale shows the first non-null value along the locale's fallback chain. Required fields never fall back, since a live variant has them. It suits a site translated a field at a time. Field fallback applies to Query API reads and to in-process reads, for listed and expanded entries alike; the Authoring API and the admin show each variant's own values.
+`FieldFallback = true` on `[Site]` fills gaps inside a variant that is live: an optional localized field that is null in the served locale shows the first non-null value along the locale's fallback chain. Required fields never fall back, since a live variant has them. It suits a site translated a field at a time. Field fallback applies to Query API reads and to in-process reads, for listed and expanded entries alike; the Authoring API and the admin show each variant's own values. Only fields the read selects count: a value lent by a restricted lender for a selected field makes the response private, while a restricted lender that only has a value for an unselected field does not.
 
 ```csharp
 [Site("main", "en", "nb", FieldFallback = true)]
