@@ -1,0 +1,14 @@
+@* When a docs page was last revised: "Last updated on 8 December 2026", with the date in a <time> for machines. *@
+@using System.Globalization
+
+@if (At is { } at)
+{
+    var date = DateOnly.FromDateTime(at.UtcDateTime);
+    <p class="doc-updated">Last updated on <time datetime="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@DocsReading.FormatDate(date)</time></p>
+}
+
+@code {
+    /// <summary>When the page was last updated, or first published when it has never been revised.</summary>
+    [Parameter]
+    public DateTimeOffset? At { get; set; }
+}

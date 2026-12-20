@@ -201,6 +201,12 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .site-shot figcaption { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 @media (max-width: 560px) { .site-shots { grid-template-columns: minmax(0, 1fr); } }
 
+/* When a docs page was last revised (Components/Docs/LastUpdated.razor), above the pager under the same hairline. */
+.doc-updated { margin: 0; color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
+.doc-foot { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
+.doc-foot .pager { margin-top: 0; padding-top: 0; border-top: 0; }
+.doc-foot .doc-updated + .pager { margin-top: 24px; }
+
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
 .pager a { display: grid; gap: 4px; color: var(--ink); text-decoration: none; font: 650 17px var(--display); padding-block: 6px; }
 .pager a:hover { color: var(--peri); }
