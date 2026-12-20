@@ -98,8 +98,8 @@
     if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   });
 
-  // The agent slide in the admin tour (Components/Sections/AgentDemo.razor): the MCP tools / CLI switch. The panes share
-  // one grid cell and switch by visibility (home.css), so the stage keeps its height.
+  // The agent slide in the admin tour (Components/Sections/AgentDemo.razor): the MCP tools / CLI switch. The inactive
+  // pane is out of layout (home.css), so the open one sets the height under its caption.
   document.querySelectorAll('[data-agent-demo]').forEach((demo) => {
     const tabs = $$('[data-agent-tab]', demo);
     const show = (name) => {
