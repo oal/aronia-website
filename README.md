@@ -78,9 +78,10 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   colours. Without JavaScript, or when it can't be drawn, the source stays. Mermaid itself is committed in
   `wwwroot/scripts/mermaid/` (where `LICENSE.txt` says how to update it), and only pages with a diagram load it. The
   Markdown views keep the fence.
-- Prose tables with four or more columns and a long-text column are rebuilt as record rows by
-  `frontend/scripts/tables.js` (key in a left rail, the long column at the reading measure, other fields as labelled meta);
-  compact tables, tables of three columns or fewer, and every table without scripts keep the table shape. See `DESIGN.md`.
+- Prose tables with four or more columns and a long-text column (the longest column after the first averages 40 or more
+  characters across the body rows) are rebuilt as record rows by `frontend/scripts/tables.js` (key in a left rail, the
+  long column at the reading measure, other fields as labelled meta); compact tables, tables of three columns or fewer,
+  preview pages, and every table without scripts keep the table shape. See `DESIGN.md`.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as

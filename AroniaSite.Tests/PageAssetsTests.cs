@@ -27,6 +27,7 @@ public sealed class PageAssetsTests
     {
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/search.css"], PageAssets.Stylesheets("docPage", []));
         Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/search.js"], PageAssets.Scripts("docPage", []));
+        Assert.Contains("scripts/tables.js", PageAssets.Scripts("docsIndex", []));
     }
 
     [Fact]

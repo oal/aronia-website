@@ -1,22 +1,28 @@
-// The docs' prose tables: a table with four or more columns and a column of long text is rebuilt as record rows (see
+// The docs' prose tables: a table with four or more columns and a long-text column is rebuilt as record rows (see
 // DESIGN.md): the first column is the key in a left rail, the long-text column keeps the reading measure, and the rest
-// are labelled meta beneath it. Compact tables and tables of three columns or fewer stay tables, and so does every table
-// without scripts.
+// are labelled meta beneath it. A column is long-text when its cells average 40 or more characters across the body
+// rows; the longest column after the first is the text column. Compact tables and tables of three columns or fewer stay
+// tables, and so does every table without scripts.
 (function () {
+  // Preview marks editable text with invisible stega characters; leave tables as they are there so the admin's overlay
+  // and the table block's edit mark keep working.
+  if (document.body.textContent.includes('\u2064')) return;
+
   const tables = [...document.querySelectorAll('.prose table')];
   if (!tables.length) return;
 
-  const text = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
+  const clean = (value) => value.replace(/[\u2064\u200b\u200c\u200d\u2060]/g, '');
+  const text = (node) => clean(node.textContent || '').replace(/\s+/g, ' ').trim();
 
-  // Copy a cell's content without its wrapping paragraph, so the record's own spacing applies. A cell with several
-  // blocks keeps them.
-  function appendContent(target, cell) {
+  // Move a cell's content without its wrapping paragraph, so the record's own spacing applies. A cell with several
+  // blocks keeps them; nodes move rather than clone, so scripts that already wired them stay attached.
+  function moveContent(target, cell) {
     const nodes = [...cell.childNodes];
     const meaningful = nodes.filter((node) => node.nodeType !== 3 || node.textContent.trim());
     if (meaningful.length === 1 && meaningful[0].nodeType === 1 && meaningful[0].tagName === 'P') {
-      for (const child of meaningful[0].childNodes) target.append(child.cloneNode(true));
+      target.append(...meaningful[0].childNodes);
     } else {
-      for (const node of nodes) target.append(node.cloneNode(true));
+      target.append(...nodes);
     }
   }
 
@@ -65,32 +71,32 @@
     const labels = headerCells.map(text);
     const meta = labels.map((_, i) => i).filter((i) => i !== 0 && i !== body);
     const records = document.createElement('div');
-    records.className = 'records';
+    records.className = 'prose-records';
     records.setAttribute('role', 'table');
     const name = previousHeading(table);
     if (name) records.setAttribute('aria-label', name);
 
     for (const row of bodyRows) {
       const record = document.createElement('div');
-      record.className = 'record';
+      record.className = 'prose-record';
       record.setAttribute('role', 'row');
 
       const key = document.createElement('div');
-      key.className = 'record-key';
+      key.className = 'prose-record-key';
       key.setAttribute('role', 'rowheader');
-      appendContent(key, row.cells[0]);
+      moveContent(key, row.cells[0]);
 
       const bodyCell = document.createElement('div');
-      bodyCell.className = 'record-body';
+      bodyCell.className = 'prose-record-body';
       bodyCell.setAttribute('role', 'cell');
 
       const desc = document.createElement('div');
-      desc.className = 'record-desc';
-      appendContent(desc, row.cells[body]);
+      desc.className = 'prose-record-desc';
+      moveContent(desc, row.cells[body]);
       bodyCell.append(desc);
 
       const details = document.createElement('dl');
-      details.className = 'record-meta';
+      details.className = 'prose-record-meta';
       for (const i of meta) {
         const item = document.createElement('div');
         item.className = 'm';
@@ -100,7 +106,7 @@
         const value = document.createElement('dd');
         value.className = 'mv';
         if (text(row.cells[i])) {
-          appendContent(value, row.cells[i]);
+          moveContent(value, row.cells[i]);
           breakCode(value);
         } else {
           value.classList.add('mv-empty');
