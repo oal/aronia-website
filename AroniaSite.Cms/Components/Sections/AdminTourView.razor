@@ -39,11 +39,18 @@
                 }
             </ul>
             <div class="tour-stage">
-                <div class="tour-frame" data-frame>
-                    @if (ShotOf(first) is { } src)
-                    {
-                        <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
-                    }
+                <div class="admin-shot-window tour-window">
+                    <div class="admin-shot-bar" aria-hidden="true">
+                        <span class="admin-shot-dots"><i></i><i></i><i></i></span>
+                        <span class="admin-shot-url">example.com/admin</span>
+                        <span></span>
+                    </div>
+                    <div class="tour-frame" data-frame>
+                        @if (ShotOf(first) is { } src)
+                        {
+                            <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
+                        }
+                    </div>
                 </div>
                 <p class="tour-caption" id="@($"{HeadingId}-caption")" role="status" data-caption>@Value.Jobs[0].Text@(" ")@if (Value.Jobs[0].Target is { } target) {<SiteLink Link="target">Read more<span class="vh">: @Value.Jobs[0].Name</span></SiteLink>}</p>
                 <p class="tour-note">@if (Value.Note is not null) {<span @attributes="Edit(t => t.Note)">@Value.Note</span>}<a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a></p>

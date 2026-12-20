@@ -22,10 +22,14 @@
 .js .tour-jobs button[aria-expanded="true"] + .tour-more { grid-template-rows: 1fr; visibility: visible; }
 .tour-stage { min-width: 0; }
 .tour-frame { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; border-radius: 12px; background: #f3f3f9; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .9); }
+/* The live admin in the same browser window as the docs' screenshots (site.css): the frame sits inside its rim. */
+.tour-window { box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 40px 80px -40px rgb(0 0 0 / .9); }
+.tour-window .tour-frame { border-radius: 8px; box-shadow: none; }
 .tour-frame img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
 .tour-frame.live img { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) { .tour-frame.live img { transition: opacity .25s var(--ease), visibility .25s; } }
-.tour-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #f3f3f9; transform: scale(var(--s, 1)); transform-origin: 0 0; }
+/* The iframe's own ground is the rail's colour, so Chrome's rounded corner has nothing light to bleed through. */
+.tour-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: var(--night); transform: scale(var(--s, 1)); transform-origin: 0 0; }
 .tour-frame:not(.live) iframe { visibility: hidden; }
 .tour-caption { display: none; margin: 14px 0 0; color: var(--ink-2); font-size: 16px; }
 .tour-caption a { color: var(--ink); white-space: nowrap; }
