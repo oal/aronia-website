@@ -74,6 +74,7 @@ public static class PageAssets
         }
         if (UsesDocsContent(pageType))
         {
+            scripts.Add("scripts/tables.js");
             scripts.Add("scripts/diagrams.js");
         }
         scripts.Add("scripts/search.js");

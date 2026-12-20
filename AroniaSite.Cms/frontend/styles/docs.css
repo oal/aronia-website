@@ -74,6 +74,34 @@
 .prose table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 15.5px; }
 .prose th, .prose td { text-align: left; padding: 10px 24px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .prose th { color: var(--ink); font-weight: 650; border-bottom-color: var(--rule); }
+.prose th p, .prose td p { margin: 0 0 10px; }
+.prose th > :last-child, .prose td > :last-child { margin-bottom: 0; }
+
+/* A table with four or more columns and a long-text column is rebuilt as record rows by scripts/tables.js: the key in
+   a left rail, the text at the reading measure, and the other columns as labelled meta beneath it, between hairlines.
+   Compact tables and tables of three columns or fewer stay tables, and so does every table without scripts. */
+.prose-records { margin: 0 0 20px; border-top: 1px solid var(--rule); }
+.prose-record { display: grid; grid-template-columns: minmax(0, 14.5rem) minmax(0, 1fr); column-gap: clamp(20px, 3vw, 36px); padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+.prose-record-key { min-width: 0; color: var(--ink); font-size: 15.5px; line-height: 1.45; }
+.prose .prose-record-key code { font: 400 14.5px/1.5 var(--mono); color: var(--peri); overflow-wrap: anywhere; }
+.prose-record-key p { margin: 0; }
+.prose-record-body { min-width: 0; }
+.prose-record-desc { max-width: 46ch; color: var(--ink-2); font-size: 15.5px; line-height: 1.55; }
+.prose-record-desc p { margin: 0 0 10px; }
+.prose-record-desc > :last-child { margin-bottom: 0; }
+.prose-record-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin: 10px 0 0; }
+.prose-record-meta .m { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+.prose-record-meta .ml { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; letter-spacing: .01em; white-space: nowrap; }
+.prose-record-meta .mv { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.4; overflow-wrap: break-word; }
+.prose-record-meta .mv p { margin: 0 0 4px; }
+.prose-record-meta .mv > :last-child { margin-bottom: 0; }
+.prose .prose-record-meta .mv code { font: 400 13px var(--mono); color: var(--peri); overflow-wrap: anywhere; }
+.prose-record-meta .mv-empty { color: var(--ink-3); }
+@media (max-width: 1000px) {
+  .prose-record { grid-template-columns: minmax(0, 1fr); row-gap: 7px; padding: 16px 0 18px; }
+  .prose-record-desc { max-width: none; }
+  .prose-record-meta { gap: 6px 18px; margin-top: 8px; }
+}
 
 .code-block { position: relative; margin: 0 0 24px; }
 .code-block pre { margin: 0; padding: 18px 22px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; font: 14.5px/1.6 var(--mono); }
