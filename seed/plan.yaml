@@ -1092,7 +1092,7 @@ steps:
 
                 It is admin metadata only: it never reaches the Query API, GraphQL, or generated types.
             samples:
-              - key: placeholder-field
+              - key: placeholder
                 fields:
                   file: Article.cs
                   language: csharp
