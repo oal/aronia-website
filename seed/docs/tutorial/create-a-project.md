@@ -77,7 +77,7 @@ Example.Tests/      integration tests on a real Postgres
 Example.AppHost/    the Aspire app model
 web/                the front end (TanStack Start, with npm)
 seed/plan.yaml      the starter content
-aronia.json         environments, codegen, preview and the dev loop
+aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
 .claude/, .mcp.json the agent skill and the MCP server, for coding agents
@@ -92,7 +92,7 @@ Example.Tests/      integration tests on a real Postgres
 Example.AppHost/    the Aspire app model
 web/                the front end (Astro, with npm)
 seed/plan.yaml      the starter content
-aronia.json         environments, codegen, preview and the dev loop
+aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
 .claude/, .mcp.json the agent skill and the MCP server, for coding agents
@@ -111,7 +111,7 @@ Example.Cms/        the host, which renders the site too:
 Example.Tests/      integration tests on a real Postgres
 Example.AppHost/    the Aspire app model
 seed/plan.yaml      the starter content
-aronia.json         environments, preview and the dev loop
+aronia.json         environments and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
 .claude/, .mcp.json the agent skill and the MCP server, for coding agents
@@ -137,11 +137,17 @@ This happens when a stored token from an earlier project on the same port is fou
 
 ### A port is already in use
 
-Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. `dev.pgPort` must be 1 to 65535; an invalid value stops the CLI with `usage`/`badConfig`, and an occupied port reports `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
 
 ### Running two projects at once
 
-`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, pass a different `--pg-port` and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, give it a different `dev.pgPort` in its `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+
+### The host won't start after changing the starter's model
+
+A new project's site and page type have seeded entries. The first model change that removes or renames them leaves live entries for something the model no longer has, so the development host refuses to start. The error says to run `dotnet aronia dev --reset`, which starts from an empty database and then seeds as usual.
+
+`--reset` drops and recreates the project container's `aronia` database in Postgres (the container and its volume stay) or deletes the SQLite database file the host's configuration resolves to (`ConnectionStrings:aronia` from `appsettings.Development.json` then `appsettings.json`, else `Data:Root`, default `data/aronia.db`) with its `-wal` and `-shm` logs; a file outside the project is refused. It loses local users, passkeys, and tokens, which `dotnet aronia reset` keeps; uploaded files stay. On a terminal it asks first, and in a pipe or for an agent the flag is the confirmation. Add `--no-seed` to skip seeding after the reset. Staging and production hosts never suggest resetting.
 
 The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 

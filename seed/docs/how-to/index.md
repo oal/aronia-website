@@ -5,6 +5,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Deploy Aronia to production](aronia:$deploy)
 - [Store uploads in S3 or Azure Blob Storage](aronia:$blob-storage)
 - [Put a CDN in front](aronia:$cdn)
+- [Rebuild a static site when content is published](aronia:$rebuild-static-site)
 - [Sign people in with your identity provider](aronia:$sso)
 - [Serve the site from site-only hosts](aronia:$site-only-hosts)
 - [Back up, restore, and make staging copies](aronia:$backups)

@@ -158,7 +158,7 @@ import { cms } from "./cms";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
-The loader reads as an anonymous visitor. Because preview routes and the revalidation endpoint require live requests, static builds have neither. Trigger a rebuild on publish instead, for example from an `events` [webhook](aronia:$webhooks).
+The loader reads as an anonymous visitor. Its first build asks the change feed for `since=latest` for its starting cursor, so it doesn't replay the log's history, then reads every route; later builds read only what changed since the last cursor. Because preview routes and the revalidation endpoint require live requests, static builds have neither. Trigger a rebuild on publish instead, for example from an `events` [webhook](aronia:$webhooks); [Rebuild a static site when content is published](aronia:$rebuild-static-site) has the steps.
 
 ## TanStack Start
 

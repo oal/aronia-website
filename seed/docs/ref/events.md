@@ -167,16 +167,19 @@ Deleting a user replaces their ID with a pseudonym in the `actor` of their event
 
 ## How filters match
 
-Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters and evaluate them identically:
+Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters and evaluate them identically, except `Kinds`, which only event handlers have:
 
 | Filter | Matches against |
 |---|---|
 | `Events` | Exact type (`entry.published`), prefix (`entry.*`), or `*` for all types. An event must match at least one pattern. |
 | `Sites` | Payload's `site`. Events whose payload names no site pass this filter. |
 | `Types` | Payload's `type`, plus the `type` of each item in `entries` (`changeset.published` includes all published entry types). Events that name no content type pass this filter. |
+| `Kinds` | The manifest kind (`page`, `entry`, `component`, `asset`) of each type the event names, resolved against the current schema when the event is matched (an earlier name from `[RenamedFrom]` counts). With `Types`, an event's type must match both filters. Events that name no content type pass this filter. |
 | `Locales` | Payload's `locale` and `locales`. Events that name no locale pass this filter. |
 
-An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales`.
+An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
+
+An event handler's `Types` keys that the model doesn't have by key or an earlier name log a warning once at startup; the host still starts, because an older host may meet a newer model. `Kinds` must be one of `page`, `entry`, `component`, or `asset`.
 
 A webhook receives only events that occurred after it was created. An event handler starts from the position configured in `StartAt` (see [Event handlers](aronia:$event-handlers)).
 
@@ -272,7 +275,7 @@ An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`
 | `webhook-timestamp` | Attempt timestamp in Unix seconds. |
 | `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
 
-Custom `Headers` configured on a webhook (such as a receiver API key) are sent on every request. Header names cannot start with `webhook-` or equal `Content-Type`.
+Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or with the CLI's repeatable `--header "Name: value"` option (split at the first colon and trimmed; the headers given replace the webhook's existing headers; `--no-headers` on update sends an empty set). Header names cannot start with `webhook-` or equal `Content-Type`. Aronia doesn't print header values, but a value passed on a command line stays in your shell's history.
 
 ## Verify a delivery
 
@@ -353,7 +356,7 @@ Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` 
 | `Kind` | `Kind` | `--kind` | `events` (default) or `revalidate`. |
 | `Events` | `Events` | `--event` | Event types for an `events` webhook: exact type, `prefix.*`, or `*`. Required in the API; defaults to `*` in configuration. Ignored for `revalidate`. |
 | `Sites`, `Types`, `Locales` | Same names | `--site`, `--type`, `--locale` | Filters matched using [How filters match](#how-filters-match). |
-| `Headers` | — | — | Extra request headers (API only). |
+| `Headers` | — | `--header`, `--no-headers` (update) | Extra request headers. The headers given replace the existing set; `--no-headers` sends an empty set. Values are never printed. |
 | `Secret` | `Secret` (required) | — | `whsec_` followed by base64 of at least 24 bytes. Generated when omitted in the API and returned once. |
 | `Include` | `Include` | `--include` | `document` includes the event's document in each delivery. Allowed only on `events` webhooks whose event patterns all match entry events. |
 | `Where` | `Where` (JSON string) | `--where` | Query API `where` filter; only events whose document matches are delivered. Requires `Include`. |

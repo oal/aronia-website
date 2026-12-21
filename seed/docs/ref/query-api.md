@@ -15,7 +15,7 @@ The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/
 | `GET /sites/{site}/singletons/{type}` | Fetch a site singleton (pass `key` for keyed singletons such as menus). |
 | `GET /sites/{site}/tree` | Walk a site's page tree in depth-first pre-order, paged. |
 | `GET /sites/{site}/routes` | List canonical routes with `lastModified` and alternates for sitemaps and static builds. |
-| `GET /feed` | Poll incremental published changes (`upsert` / `remove`) by cursor. |
+| `GET /feed` | Poll incremental published changes (`upsert` / `remove`) by cursor; `since=latest` starts at the end of the log now. |
 | `GET /search` | Full-text, semantic, or hybrid search with optional highlighted snippets. |
 | `GET` / `POST /batch` | Execute up to 10 named queries in a single round trip. |
 | `GET` / `POST /graphql` | Execute read-only [GraphQL](aronia:$graphql) queries on the same engine (`GET /graphql/schema` serves SDL). |
@@ -106,7 +106,9 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 ### Change feed
 
-`GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A cursor read before a test environment reset returns `badCursor` so consumers perform a full resync.
+`GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` is reported only for a locale where the entry was ever published; a locale that never had the entry gets none. When that can't be told, such as for a type the host doesn't know or an entry whose parts can't be read, the `remove` is kept.
+
+Pass `since=latest` to start at the end of the log now: the response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` is the cursor after the last event of transactions that have finished, before every transaction still in flight. Use it on a first build instead of draining the whole log. It works on read-only hosts, including site-only hosts. A cursor read before a test environment reset returns `badCursor` so consumers perform a full resync.
 
 ## Search
 

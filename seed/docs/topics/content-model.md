@@ -25,7 +25,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field, and its own rules (such as `[Pattern]` or `[MaxLength]`) are checked when the singleton is created rather than waiting for publish, because the key can't be changed afterward. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 

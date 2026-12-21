@@ -44,7 +44,7 @@ Files that uploaded stay on the host, so fixing the refused files and running `a
 
 ## The generated skill
 
-Running `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, commands, and safety rules.
+Running `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types and their values in plans, how to change the C# model and the front end when the project has a model, the commands, and the safety rules.
 
 By default, the command writes the skill into `.claude/skills/aronia` next to `aronia.json`. Passing `--user` installs it into `~/.claude/skills/aronia` instead, where every project's sessions read it; agents prefer the user-level copy over a project-level copy. Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
 

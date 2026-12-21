@@ -50,6 +50,14 @@ The API also lists a `publishing` state, but no changeset is ever in it: a publi
 
 Abandoning a changeset and removing an entry from a changeset are procedures in [Work a changeset](aronia:$work-a-changeset).
 
+### Validation
+
+Before publishing, Aronia validates the changeset's whole future published state in phases: entries first, then routes, then scheduled changesets. A phase runs only when the one before it found nothing, because an entry that can't publish would make its routes and children report faults that aren't theirs.
+
+`changesets.validate` returns every problem, instead of stopping at the first. The result has `valid`, the first problem as `problem`, the full list as `problems` (each with the `entry` it belongs to, or `null`, and the problem; at most 100), and `problemCount`, the total count. Within one entry, all field problems are listed together, and route problems are collected for every page and redirect. A publish, including its dry run, still refuses with one problem; for a changeset of more than one entry, the hint points at `dotnet aronia cs validate`. Personal data marked with `[PersonalData]` is withheld from every problem in the list.
+
+The admin's changeset page groups the problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the full list, and when other entries have problems it links to the changeset instead of saying there are none. On the command line, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, and the total count when the list stops at 100. [Work a changeset](aronia:$work-a-changeset) has the steps.
+
 ## Field-level patches
 
 Drafts are stored as **field-level patches**, meaning publishing applies only the fields you actually modified. If a teammate publishes a change to a different field on the same page in the meantime, both edits merge cleanly. If both edits touch the same field, publishing pauses with a conflict marker so you can keep yours, accept theirs, or write a combined value.
