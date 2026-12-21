@@ -29,7 +29,7 @@ Aronia__Sites__main__Indexable=true
 
 For sites using `UrlStrategy.HostPerLocale`, configure origins per locale instead (`Aronia__Sites__main__Locales__en__Origin=https://www.example.com` and `…__nb__Origin=https://www.example.no`).
 
-A host that serves several sites should set an `Origin` for every site in each environment. Outside development, a host serving several sites logs one startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). It still starts, since a host serving only the APIs works without origins, but without them a front end can't pick sites by host name and canonical links and sitemaps have no absolute URLs. A host-per-locale site named under `Aronia:Sites` without every locale's origin is still refused at startup.
+When a host serves multiple sites, set an `Origin` for every site in each environment. Outside development, the host logs a single startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, and canonical links and sitemaps lack absolute URLs. A host-per-locale site configured under `Aronia:Sites` without every locale's origin still fails startup.
 
 ## 3. Trust your reverse proxy
 
@@ -44,7 +44,9 @@ Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ASP.NET Core's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies and trusts `X-Forwarded-For` from any caller, allowing clients that can reach the container to spoof IP addresses and bypass rate limits. Configure `Aronia:ForwardedHeaders` instead.
 :::
 
-Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public host name. Site selection, preview routes, and page cache keys use `Host`. For an Astro front end, set `ARONIA_ALLOWED_HOSTS` in the build environment to the comma-separated public host names (with a port when it isn't the scheme's default); the template's `astro.config.mjs` turns it into Astro's `security.allowedDomains`, which is empty by default. Never set `security.allowedDomains` to `[{}]`: a bare `{}` trusts `X-Forwarded-Host` from any caller, and behind a cache keyed on `Host` one visitor could store another host's page. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware uses the `Host` header for site selection, previews, and the page cache; an unknown host on an indexable site answers `404` with `no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware behavior.
+Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public hostname, because site selection, preview routes, and page cache keys depend on `Host`.
+
+For an Astro front end, set `ARONIA_ALLOWED_HOSTS` in the build environment to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which is empty by default. Never set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware uses the `Host` header for site selection, previews, and the page cache. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for details.
 
 If you also put a CDN in front of the proxy, see [Put a CDN in front](aronia:$cdn) to preserve visitor IP addresses and purge cached pages on publish.
 

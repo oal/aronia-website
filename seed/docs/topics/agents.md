@@ -38,7 +38,9 @@ When stdout is not a terminal, or when you pass `--json`, every CLI command retu
 | `8` | `unauthenticated` | Missing, expired, or revoked token; sign in with `dotnet aronia login`. |
 | `130` | `cancelled` | Interrupted (`Ctrl+C`). |
 
-When a plan references local files, `dotnet aronia apply` uploads them before applying the plan. If the host refuses files as uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the command tries the remaining files, then exits with code `1` and one `usage` problem (whose `reason` is the first refusal's) naming up to ten refused files relative to the plan folder; `details.files` lists every refused file with its `path`, `reason`, and `message`. Files that uploaded stay on the host, so fixing the refused files and applying again uploads only what is missing. Other plan errors still fail immediately.
+When a plan references local files, `dotnet aronia apply` uploads them before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping with exit code `1` and a single `usage` error. That error uses the first refusal's `reason` and lists up to ten refused file paths relative to the plan folder, while `details.files` lists every refused file with its `path`, `reason`, and `message`.
+
+Files that uploaded stay on the host, so fixing the refused files and running `apply` again uploads only what is missing. Other plan errors still fail immediately.
 
 ## The generated skill
 

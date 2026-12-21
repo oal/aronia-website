@@ -29,9 +29,9 @@ Routes are generated strictly from published state. Whenever a published page's 
 
 For manual redirects, such as legacy URLs from a site migration, every model with pages includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). `GET /api/query/v1/sites/{site}/resolve` returns redirects as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) instead of sending an HTTP redirect response.
 
-A redirect's `from` is a path, optionally ending in `/*` for everything under a prefix. A query or fragment in `from` is refused when its draft is published (`fieldInvalid` on `/fields/from`). Leave the query out to redirect every request for the path. A redirect that was already live keeps its route when a schema plan recomputes routes. A target URL in `to` can still contain a query.
+A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. Publishing a draft whose `from` path includes a query string or fragment fails validation (`fieldInvalid` on `/fields/from`); omit the query to redirect every request for that path. Existing live redirects keep their routes when a schema plan recomputes routes. A target URL in `to` can still include a query string.
 
-Redirects belong to their site, so redirects in different sites don't collide or form loops with each other, and two sites can each redirect the same path. Within one site, a second redirect from the same path is `routeTaken`, and a redirect that leads back to its own path directly or through other manual redirects is `redirectLoop`.
+Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that leads back to itself directly or through other manual redirects returns `redirectLoop`.
 
 ## Reserved URL prefixes
 
