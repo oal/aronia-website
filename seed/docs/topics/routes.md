@@ -33,6 +33,8 @@ A redirect's `from` value is a path, optionally ending in `/*` to match everythi
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that leads back to itself directly or through other manual redirects returns `redirectLoop`.
 
+A manual redirect's target is resolved in the locale its `from` path belongs to, and in that locale's fallback chain, not the site's default locale. A target that is live only in that locale or one of its fallbacks is enough, and the redirect goes to the target's URL there. While the redirect is live, a publish that makes the target no longer live anywhere in that locale's fallback chain is refused (`referenced`); removing the target from other locales while it stays live in the chain is allowed.
+
 ## Reserved URL prefixes
 
 When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself.

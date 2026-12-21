@@ -1,4 +1,4 @@
-A **plan** is Aronia's portable YAML format for declaring intended content changes: seeding new environments, running imports, exporting content, and writing test fixtures. Plans apply as a single [changeset](aronia:$changesets), so nothing goes live until every step validates and publishes together.
+A **plan** is Aronia's portable YAML or JSON format for declaring intended content changes: seeding new environments, running imports, exporting content, and writing test fixtures. Plans apply as a single [changeset](aronia:$changesets), so nothing goes live until every step validates and publishes together. For a walk-through of an import, see [Import content](aronia:$import-content).
 
 ```yaml
 version: 1
@@ -61,7 +61,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
-- `@file` paths are relative to the plan's folder.
+- `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
 ## Lists of plain objects
@@ -102,6 +102,7 @@ The entry's first publish records that time as its `firstPublishedAt` and `publi
 - `publishedAt` can't be later than now. To publish something in the future, [schedule its changeset](aronia:$changesets) instead.
 - It needs the `content.backdate` permission, which the `admin` role's `*` does not include. Add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
 - Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An unpublished entry takes a new date only when the plan's own changeset created it. If it sits in the shared draft, the step is refused so it does not change outside the changeset's review. Times are kept to the microsecond.
+- `publishedAt` belongs to the entry, not to one locale. Two `create` steps in one plan that give the same entry different times are refused before any write, naming both steps. Give the entry the same time on every `create` step, or leave it off the others.
 - Only the first publish takes the date. Before it, a preview lists the imported entry as new, and the publish puts it in place.
 - Only the dates readers see change. The event log, change feed, and webhooks still record when the entry actually published here, so front ends and caches pick up imported content as usual.
 
@@ -119,7 +120,11 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 
 Plans can reference local files relative to the plan folder and upload only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, which is the format `export` writes for files in `files/`. A field that takes an asset can instead create one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
-The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error. That error uses the first refusal's `reason` and names up to ten refused files relative to the plan folder, while `details.files` lists every refused file with its `path`, `reason`, and `message`.
+`--files <dir>` on `apply` and `seed` looks up `$asset` and `$blob` paths in that folder instead of the plan's folder, under the same rules: relative paths inside it, no drive, `..`, or symbolic link that resolves out. `$markdown` files stay relative to the plan's folder. The person names the folder on the command line, never the plan.
+
+The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, `imageTooLarge`, or an upload validation problem), the CLI tries the remaining files before stopping prior to `plans.apply` with a single problem of the first refusal's code and reason. The message names up to ten refused files relative to the folder they were looked up in (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
+
+With `--skip-refused-files` on `apply` or `seed`, the plan goes on when a refused file is in an optional field: its field value is left out, with a `skippedFile` warning naming the step, the field (a JSON Pointer into the plan such as `/steps/0/fields/hero`), and the file. A refused file in a required field refuses the plan as before, and nothing is applied. Only refusals of the file itself are skipped; a host that can't be reached, a missing right, or a host without a blob store always stops at once.
 
 Files that uploaded stay on the host, so fixing the refused files and applying again uploads only what is missing. Other errors still fail immediately.
 
@@ -131,6 +136,8 @@ Apply any plan file with [`dotnet aronia apply`](aronia:$cli) (or `dotnet aronia
 dotnet aronia apply seed/plan.yaml --dry-run      # preview every step in a rolled-back transaction
 dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset for review/approval
 ```
+
+A plan is read as JSON when its file name ends in `.json`, and as YAML otherwise. A YAML flow collection must stay on one line, so a JSON object written over several lines goes in a `.json` file. JSON plans may include comments and trailing commas. Both `apply` and `seed` take `--files <dir>` and `--skip-refused-files` (see [Markdown, directives, and assets](#markdown-directives-and-assets)).
 
 When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to detach immediately. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint.
 
@@ -146,7 +153,7 @@ The exception is an agent's dry run of a plan that publishes, which it needs for
 
 ## Exporting back to plans
 
-[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`), ready to apply in another environment:
+[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`), ready to apply in another environment. The exported plan sets `publish: false`, so applying it opens a changeset for review:
 
 ```sh
 dotnet aronia export --type post --with-refs --out export/
