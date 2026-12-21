@@ -70,6 +70,8 @@ The host fails startup if site configuration contains any of these errors:
 - A `PreviewUrl` that is neither an origin nor a URL containing `{token}`
 - Removed keys `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl`
 
+Outside development, a host serving multiple sites logs a single startup warning listing each site or locale with a missing origin (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, and canonical links and sitemaps lack absolute URLs.
+
 `GET /api/authoring/v1/sites` (`sites.list`) returns the resolved configuration for each site, including `preview`. The admin displays the same information under **Settings → Sites**.
 
 ## Identity and OAuth (`Aronia:Identity`)

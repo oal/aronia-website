@@ -54,6 +54,10 @@ The middleware handles the preview routes and the revalidation endpoint, and att
 
 By default, Astro buffers the full page before sending it so reads by components rendered after the page's frontmatter can still add cache tags. Pass `stream: true` to stream the response instead. Declare the locals type in `src/env.d.ts` with `AroniaLocals<Schema>`, as shown in the [JavaScript packages reference](aronia:$js-client).
 
+In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
+
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+
 ### The catch-all page and templates
 
 One page, `src/pages/[...path].astro`, matches every path (`/` too), resolves it, and renders the template for the entry's type:
@@ -158,7 +162,7 @@ The loader reads as an anonymous visitor. Because preview routes and the revalid
 
 ## TanStack Start
 
-`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, and `usePreview`.
+`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
 
 `@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview` and `seoHead`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
@@ -285,9 +289,15 @@ A missing view is a type error. Because content can be newer than the deployed s
 
 `edit` is a function, and Astro can't pass functions to a component that hydrates in the browser (`client:load`). Pass that component the result instead, such as `edit("image")`.
 
+A component view can also read its current page without receiving a prop from the template. In React, call `usePage<Schema>()`, which `PageTemplate` provides (or `PageProvider` when rendering templates yourself). In Astro, call `pageOf(Astro.locals)`, which `resolvePage` and `PageTemplate.astro` set. Both return the full resolved page (`entry`, `route`, `breadcrumbs`), or `null` outside a page.
+
+In preview, text fields on that page carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs `stegaClean`. Because these read from a React hook or Astro locals, pass needed values as props to islands that hydrate in the browser.
+
 ## Several sites in one app
 
 One Astro or TanStack Start app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option, and the adapter picks each request's site: in preview it uses the preview token's site; otherwise it asks the host for the site whose origin or alias matches the request hostname.
+
+Host-based selection requires `Aronia:Sites:{site}:Origin` for every site (and every locale on a `HostPerLocale` site). Outside development, a host serving multiple sites logs a single startup warning naming each missing origin key, while API-only hosts still start. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
 
 The Astro middleware and TanStack Start's `withRequest` and `loadPage` bind the request's client to that site with `forSite`. A page's menus, singletons, and listings then read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
