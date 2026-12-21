@@ -1,4 +1,4 @@
-Remove a site from a [multi-site](aronia:$sites) installation (for example, the help centre from [Add a second site](aronia:$add-a-site)) after you have moved its content elsewhere. Because removing a site deletes everything stored for it, you do it in two stages:
+Remove a site from a [multi-site](aronia:$sites) installation (for example, the help center from [Add a second site](aronia:$add-a-site)) after you have moved its content elsewhere. Because removing a site deletes everything stored for it, you do it in two stages:
 
 1. Take the site down through normal review while it is still in the code.
 2. Remove the site from the code, then apply the `removeSite` step in the [schema plan](aronia:$schema-migrations). If anything was stored for the site, the step is destructive and requires human approval. If nothing was ever stored for it, the step applies automatically.
@@ -21,7 +21,7 @@ dotnet aronia find --site help --status changed
 Unpublish them in one changeset so the whole site goes down together after review. Putting them in one changeset also unpublishes pages together with their live children:
 
 ```sh
-dotnet aronia cs new "Take down the help centre"
+dotnet aronia cs new "Take down the help center"
 dotnet aronia unpublish <entry> --changeset <changeset>   # each of the site's live entries
 dotnet aronia cs review <changeset>
 ```

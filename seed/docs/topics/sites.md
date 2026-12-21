@@ -1,4 +1,4 @@
-One Aronia install can serve several **sites**, such as a shop and its help centre, one brand per market, or a main site and a campaign site. Each site has its own pages, URLs, and settings, while sharing one content model, team, media library, and deploy.
+One Aronia install can serve several **sites**, such as a shop and its help center, one brand per market, or a main site and a campaign site. Each site has its own pages, URLs, and settings, while sharing one content model, team, media library, and deploy.
 
 ## What a site is
 
@@ -8,7 +8,7 @@ A site is a class in your [content model](aronia:$content-model), registered on 
 [Site("main", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Shop")]
 public sealed partial class MainSite : ISite;
 
-[Site("help", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Help centre")]
+[Site("help", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Help center")]
 public sealed partial class HelpSite : ISite;
 ```
 
@@ -35,7 +35,7 @@ Everything else is shared across the install: the content model, users, roles, a
 
 ## Site entries and shared entries
 
-Every entry either belongs to one site or is **shared**. Pages always belong to a site. Other entries, such as authors, tags, or a shared component, can be created without a site so every site can refer to them. For example, one author entry can serve both the shop's journal and the help centre.
+Every entry either belongs to one site or is **shared**. Pages always belong to a site. Other entries, such as authors, tags, or a shared component, can be created without a site so every site can refer to them. For example, one author entry can serve both the shop's journal and the help center.
 
 Add `[AllowedIn<TSite>]` to a type to limit its entries to specific sites. Types with `[AllowedIn]` cannot be shared.
 
@@ -82,7 +82,7 @@ Content model changes and Aronia upgrades ship to every site in an install at on
 
 | Setup | Best for |
 |---|---|
-| Several sites in one install | One organisation's related sites (brands, markets, or sub-sites) managed by the same team, sharing content, and moving on the same model schedule. |
+| Several sites in one install | One organization's related sites (brands, markets, or sub-sites) managed by the same team, sharing content, and moving on the same model schedule. |
 | Separate installs | Unrelated tenants (such as different customers) or teams whose content model must move independently. |
 
 Two settings always apply across every site: assets are served from one origin (`Aronia:Media:BaseUrl`), and approval rules (four-eyes and who may approve) apply alike to every site. You can still limit approval requirements to specific sites with `Aronia:Approvals:Sites`.

@@ -1,4 +1,4 @@
-This guide shows how to add a second site to a single-site project: a help centre at `help.example.com` beside a shop at `www.example.com`, sharing the same install, team, and front end. If you aren't sure whether the second site belongs in this install or a separate one, read [Sites](aronia:$sites) first.
+This guide shows how to add a second site to a single-site project: a help center at `help.example.com` beside a shop at `www.example.com`, sharing the same install, team, and front end. If you aren't sure whether the second site belongs in this install or a separate one, read [Sites](aronia:$sites) first.
 
 You need a project with a working site and front end, such as one made with `dotnet new aronia`.
 
@@ -10,7 +10,7 @@ Add a class for the new site next to the first one. Give both a display label fo
 [Site("main", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Shop")]
 public sealed partial class MainSite : ISite;
 
-[Site("help", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Help centre")]
+[Site("help", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Help center")]
 public sealed partial class HelpSite : ISite;
 ```
 
@@ -87,7 +87,7 @@ Aronia__Sites__help__Aliases__0=help.example.org
 
 In DNS and your reverse proxy, point both host names at the front end (or at the host for a Razor site) and preserve the original `Host` header. Requests with a host name that does not match any site's origin or alias return `404`.
 
-Each site uses its own origin for previews by default, so no extra preview configuration is needed. Set `Aronia:Sites:help:PreviewUrl` only if the help centre's previews run at a different address (see [Live preview](aronia:$preview)).
+Each site uses its own origin for previews by default, so no extra preview configuration is needed. Set `Aronia:Sites:help:PreviewUrl` only if the help center's previews run at a different address (see [Live preview](aronia:$preview)).
 
 ## 4. Start the host
 
@@ -103,7 +103,7 @@ You can see the same details in the admin under **Settings → Sites**, includin
 
 ## 5. Give the site its first page
 
-The new site starts with an empty page tree. Create a root page (a page with no parent) either in the admin by choosing the help centre in the site switcher and opening **Content**, or in your seed plan with `site:` set:
+The new site starts with an empty page tree. Create a root page (a page with no parent) either in the admin by choosing the help center in the site switcher and opening **Content**, or in your seed plan with `site:` set:
 
 ```yaml
 - create: landingPage
@@ -112,7 +112,7 @@ The new site starts with an empty page tree. Create a root page (a page with no 
   locale: en
   fields:
     slug: home
-    heading: Help centre
+    heading: Help center
 ```
 
 Publish the page, and the site becomes reachable at its origin.
@@ -129,7 +129,7 @@ A layout or template that differs per site can inspect which site it is renderin
 
 @if (Request.Site.Scope.Site.Id == "help")
 {
-    <span class="wordmark">Help centre</span>
+    <span class="wordmark">Help center</span>
 }
 ```
 
@@ -198,7 +198,7 @@ Read tokens (`arr_…`), used for members-only content or private sites, are sco
 
 ## 7. Give people access
 
-Users and roles are shared across the install, so existing users keep their access on the new site unless their grants are scoped to a site. To restrict someone to the help centre, add `site=help` to their grant:
+Users and roles are shared across the install, so existing users keep their access on the new site unless their grants are scoped to a site. To restrict someone to the help center, add `site=help` to their grant:
 
 ```sh
 dotnet aronia users invite writer@example.com --grant "editor,site=help"
@@ -208,9 +208,9 @@ Grants limited to a site cannot edit shared entries such as authors or tags. To 
 
 ## Check that it works
 
-- Open each origin: the shop at `http://localhost:5181` and the help centre at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
+- Open each origin: the shop at `http://localhost:5181` and the help center at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
 - Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
 - In the admin, verify that the site switcher lists both sites by their labels, and open a page in each to check that the preview pane loads the matching origin.
-- Run `dotnet aronia cs ls --site help` to list changesets that touch the help centre.
+- Run `dotnet aronia cs ls --site help` to list changesets that touch the help center.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).

@@ -14,7 +14,7 @@ Each entry appears as a card with its title, type, change kind (new, moved, or d
 
 Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
 
-Each entry's card also has small before-and-after pictures of its page. An entry without a page of its own, such as an author, is pictured on a page that shows it, labelled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+Each entry's card also has small before-and-after pictures of its page. An entry without a page of its own, such as an author, is pictured on a page that shows it, labeled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
