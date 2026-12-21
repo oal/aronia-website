@@ -42,7 +42,7 @@ Images, formatted text, links, and lists open over the page, with the same edito
 - **On a computer**, double-click one, or select it and press Enter. Its field opens next to it. Click another region to switch to that field, or anywhere else on the page to close it.
 - **On a phone**, tap one, then **Edit** in the bar. The field opens in a drawer below the page. Drag the handle up for more room, or swipe down to close it.
 
-In a list, **All of …** shows the whole list instead of the one item. Closing a field keeps your changes; they are in the draft already. **Undo changes** reverts what you changed since you opened the field, leaving any edits a colleague saved in the meantime. If something you typed isn't finished, such as half a number, the editor prompts for confirmation before closing the field.
+In a list, **All of …** shows the whole list instead of the one item. Closing a field keeps your changes, because they are already saved to the draft. **Undo changes** reverts what you changed since you opened the field, leaving any edits a colleague saved in the meantime. If something you typed isn't finished, such as half a number, the editor prompts for confirmation before closing the field.
 
 Content that belongs to another entry, such as a shared block, opens in the editor: click it, then **Edit** in the bar.
 

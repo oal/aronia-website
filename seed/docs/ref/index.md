@@ -1,6 +1,23 @@
-Reference pages document Aronia's technical surface. Pages generated from source code note their origin at the top.
+Reference pages document Aronia's APIs, tools, configuration, and content model. Pages generated from source code note their origin at the top.
 
-- **Tools:** the [CLI](aronia:$cli) and the [MCP tools](aronia:$mcp-tools) agents call.
-- **APIs:** the [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), the [Authoring API](aronia:$authoring-api), and the [JavaScript packages](aronia:$js-client) that wrap them.
-- **The host:** [configuration options](aronia:$configuration), [events and webhook payloads](aronia:$events), and [permissions and scopes](aronia:$permissions).
-- **The content model:** [field types and attributes](aronia:$field-types), and the build's diagnostics.
+## Tools
+
+- [CLI](aronia:$cli)
+- [MCP tools](aronia:$mcp-tools) called by agents
+
+## APIs
+
+- [Query API](aronia:$query-api)
+- [GraphQL](aronia:$graphql)
+- [Authoring API](aronia:$authoring-api)
+- [JavaScript packages](aronia:$js-client) wrapping the APIs
+
+## Host
+
+- [Configuration options](aronia:$configuration)
+- [Events and webhook payloads](aronia:$events)
+- [Permissions and scopes](aronia:$permissions)
+
+## Content model
+
+- [Field types and attributes](aronia:$field-types), including build diagnostics

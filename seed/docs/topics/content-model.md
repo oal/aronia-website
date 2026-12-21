@@ -2,7 +2,9 @@ Aronia relies on a small, strict vocabulary: **entry**, **page**, **variant**, *
 
 ## Entries
 
-An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) receive a UUIDv7. Entries created by a [plan](aronia:$plans) receive a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry. That ID never changes and remains identical across every environment populated by a plan or sync. Operations accept paths and URLs as shorthand, but references always store the ID, so moving or renaming a page never breaks links pointing to it.
+An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) get a UUIDv7. Entries created by a [plan](aronia:$plans) get a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry.
+
+An entry's ID never changes and stays the same across every environment populated by a plan or sync. Operations accept paths and URLs as shorthand, but references always store the ID, so moving or renaming a page does not break links pointing to it.
 
 Every entry belongs to a single **content type**, fixed at creation time. Content types are declared as C# records:
 
@@ -17,48 +19,57 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. A type without one is named by its first text field that has a value and that every reader can see, and an asset without a title by its filename.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
 ### Singletons, taxonomies, and plain objects
 
-- **Singletons (`[Singleton]`):** Declare exactly one entry per site (such as `SiteSettings`, which cannot be deleted). Pass `Key` (`[Singleton(Key = "key")]`) for keyed singletons: one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (keyed singleton) and `Redirect` types from `Aronia.Navigation`.
-- **Taxonomies (`ITerm<T>`):** Implement `ITerm<Tag>` instead of `IEntry` on a tag or category type to gain an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
-- **Plain objects:** A regular C# record without `[Component]` (such as `SeoMeta` or `CallToAction`) embeds structured, non-polymorphic fields directly inside an entry or component without needing its own type key.
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`.
+
+A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
+
+A **plain object** is a regular C# record without `[Component]`, such as `SeoMeta` or `CallToAction`. It embeds structured, non-polymorphic fields directly inside an entry or component without needing its own type key.
 
 ### Sharing fields between types
 
 Content types are plain C# records, so three ordinary C# tools let several types share fields or be treated alike. The manifest still lists every content type with all of its fields, wherever they were declared.
 
-- **An abstract base record** shares fields. A content type takes every field property of its base records, at any depth, with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, …): the base's fields first, then its own. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type. Declare each field once in the chain: don't declare a base's field again in a derived record.
+#### Abstract base records
 
-  ```csharp
-  public abstract record Content : IEntry
-  {
-      [Title, MaxLength(120)] public required string Heading { get; init; }
-      public string? Summary { get; init; }
-  }
+An abstract base record shares fields across types. A content type inherits every field property of its base records at any depth, along with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, and so on). The base record's fields come first, followed by the derived type's own fields. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type itself. Declare each field once in the chain; do not redeclare a base record's field in a derived record.
 
-  [Page("article")]
-  public sealed partial record Article : Content, IPage<Article> { /* heading, summary, then its own fields */ }
+```csharp
+public abstract record Content : IEntry
+{
+    [Title, MaxLength(120)] public required string Heading { get; init; }
+    public string? Summary { get; init; }
+}
 
-  [Entry("author")]
-  public sealed partial record Author : Content { /* heading, summary, then its own fields */ }
-  ```
+[Page("article")]
+public sealed partial record Article : Content, IPage<Article> { /* heading, summary, then its own fields */ }
 
-- **A plain object** groups fields that belong together (`SeoMeta`, an address) into one field that any type can hold, addressed by name (`seo.title`). Prefer it to a base record when the fields read as one thing, or when only some types need them.
-- **An interface with properties** treats several types alike. An interface that extends `IEntry` names the allowed targets of a reference (`Refs<ITeaser>` accepts every content type that implements `ITeaser`) and of a typed read in C# (`site.Query<ITeaser>()` lists entries of every such type, each as its own C# type); one that extends `IComponent` names the allowed types of a components field (`Components<ISection>`). The types still declare the fields themselves, or take them from a base record.
+[Entry("author")]
+public sealed partial record Author : Content { /* heading, summary, then its own fields */ }
+```
 
-  ```csharp
-  public interface ITeaser : IEntry
-  {
-      string Heading { get; }
-      string? Summary { get; }
-  }
+#### Plain objects
 
-  // Declare the base above as `Content : ITeaser`, and Article and Author both implement it.
-  ```
+A plain object groups related fields, such as `SeoMeta` or an address, into one field that any type can hold and address by name (`seo.title`). Prefer a plain object over a base record when the fields belong together as one unit, or when only some types need them.
+
+#### Interfaces with properties
+
+An interface with properties lets you treat several types alike. An interface extending `IEntry` defines the allowed targets of a reference (`Refs<ITeaser>` accepts every content type that implements `ITeaser`) and of a typed query in C# (`site.Query<ITeaser>()` lists entries of every matching type, each as its own C# type). An interface extending `IComponent` defines the allowed types of a components field (`Components<ISection>`). Each implementing type still declares the fields itself or inherits them from a base record.
+
+```csharp
+public interface ITeaser : IEntry
+{
+    string Heading { get; }
+    string? Summary { get; }
+}
+
+// Declare the base above as `Content : ITeaser`, and Article and Author both implement it.
+```
 
 ## Pages
 
@@ -73,7 +84,7 @@ Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types c
 
 Every field on a content type is either **localized** (one value per locale) or **invariant** (one shared value across all locales). Fields are invariant unless the type or the field is marked `[Localized]`, and `[Invariant]` opts a field of a localized type out.
 
-An entry consists of one **invariant part** and one **variant** for each locale in which it has been written. Each part has its own published version, shared draft, and [changeset drafts](aronia:$changesets), so publishing the Norwegian variant of a page never touches the English one. An entry is live in a locale when its invariant part and (if the type has localized fields) its variant in that locale are published. Sites declare fallback chains with `[Fallback]`, applied when content is read.
+An entry has one **invariant part** and one **variant** for each locale in which it has been written. Each part has its own published version, shared draft, and [changeset drafts](aronia:$changesets), so publishing the Norwegian variant of a page does not touch the English one. An entry is live in a locale when its invariant part is published and, if the type has localized fields, its variant in that locale is also published. Sites declare fallback chains with `[Fallback]`, which apply when content is read.
 
 [Localization](aronia:$localization) covers sites and locales, localizing components, adding a locale to an entry, publishing and translating variants, and what reads return when content is missing in a locale.
 
@@ -98,7 +109,7 @@ public sealed partial record Hero : ISection
 
 Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
-Each component instance has a stable **key** (a short ID preserved across reorders and versions). Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) rather than array index, so they stay pointed at the right item even when the list is reordered. Concurrent edits to the same list field still conflict at field level; per-component merging isn't supported yet.
+Each component instance has a stable **key**, which is a short ID preserved across reorders and versions. Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) instead of array index, so they stay pointed at the right item even when the list is reordered. Concurrent edits to the same list field still conflict at the field level. Per-component merging is not supported yet.
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
@@ -106,7 +117,7 @@ Rich text fields can embed components as well: `RichText<T>` permits components 
 Mark a component type with `[Component("banner", Standalone = true)]` to let it also live as its own reusable entry (such as a site-wide banner edited in one place). Use `components.extract` and `components.inline` to convert between embedded and shared components.
 :::
 
-A shared component is placed through a `Component<T>` or `Components<T>` field, never a `Ref<T>`: references point to entries of entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared one (`IsShared`, `SharedEntryId`), and reading it gives the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` never returns it. Content that should have its own URL or be referenced directly (an author, a downloadable report) belongs in an entry or page type, referenced with `Ref<T>`.
+Place a shared component through a `Component<T>` or `Components<T>` field, not a `Ref<T>`. References only point to entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared component (setting `IsShared` and `SharedEntryId`), and reading it returns the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` does not return it. Content that needs its own URL or direct references (such as an author or a downloadable report) belongs in an entry or page type referenced with `Ref<T>`.
 
 A components list holds components only. To place an entry among a page's sections, such as a featured article, give the list a component that references it: a teaser with a `Ref<Article>` and the fields that frame it (a heading, a layout).
 
@@ -123,13 +134,15 @@ public sealed partial record ArticleTeaser : ISection
 
 `Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
-**Required references stay valid in published content.** A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
+A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
 Every reference across every published version and draft is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
 
 ## Assets
 
-An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `File`) or a custom type: a type marked `[Asset("key")]` that implements `IImage`, `IVideo`, `IAudio`, or `IFile` and has one `[Invariant] AssetBlob? Blob`. Its binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
+An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `File`) or a custom asset type. A custom asset type is marked with `[Asset("key")]`, implements `IImage`, `IVideo`, `IAudio`, or `IFile`, and has one `[Invariant] AssetBlob? Blob` property.
+
+An asset's binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
 ## Validation rules come from code
 
@@ -153,8 +166,10 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 [Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a **[schema plan](aronia:$schema-migrations)**:
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a [schema plan](aronia:$schema-migrations).
 
-- **Non-destructive steps** (such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`) apply automatically at startup.
-- **Destructive steps** (pruning a removed field or type with stored data) hold the whole plan, including its additions and renames. The host starts in `schemaPending`: reads keep working against the previous schema while writes pause. Apply the plan explicitly with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply with `--plan <hash>` in staging and production.
-- **Unapplicable steps** stop the host from starting.
+Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
+
+Destructive steps, such as pruning a removed field or type with stored data, hold the entire plan, including its additions and renames. The host starts in `schemaPending`, where reads continue against the previous schema and writes pause. Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+
+Unapplicable steps stop the host from starting.

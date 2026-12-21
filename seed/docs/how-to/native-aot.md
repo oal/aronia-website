@@ -1,6 +1,6 @@
-An Aronia host whose front end runs elsewhere (Astro, TanStack Start, or anything that reads the [APIs](aronia:$apis)) can be published as a native binary with .NET's native AOT. The host starts in a fraction of the time, uses less memory, and needs no .NET runtime in its container.
+If your front end runs outside the Aronia host (for example, Astro, TanStack Start, or another client of the [APIs](aronia:$apis)), you can publish the host as a native binary with .NET native AOT. A native binary starts faster, uses less memory, and needs no .NET runtime in its container.
 
-It is optional: an ordinary publish is the default, and the better choice when none of that matters to you. The native build is slower, needs a C toolchain, and is stricter about the code you add.
+Native AOT is optional. Standard publishing is the default and is usually the better choice unless startup time, memory, or image size matters for your deployment. A native build takes longer, requires a C toolchain, and restricts reflection in your own code.
 
 :::callout{tone=note title="Version"}
 Native AOT needs Aronia 0.1.0-preview.9 or later.
@@ -8,23 +8,23 @@ Native AOT needs Aronia 0.1.0-preview.9 or later.
 
 ## Check that your host can use it
 
-| | |
+| Support | Components |
 |---|---|
 | Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Postgres`, `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
-| Doesn't work | A site rendered in the host with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core), `Aronia.EntityFrameworkCore`. Both depend on reflection |
+| Doesn't work | In-host sites rendered with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core) (`Aronia.EntityFrameworkCore`), because both depend on reflection |
 
-Your own code and the other packages you reference have to work under native AOT too:
+Your own code and any other packages you reference must also work under native AOT:
 
-- Serialize JSON through a source-generated `JsonSerializerContext`, as a [job's input](aronia:$jobs) already does. Reflection-based serialization is off.
-- Avoid finding or creating types by reflection at runtime.
+- Serialize JSON through a source-generated `JsonSerializerContext`, as a [job's input](aronia:$jobs) already does. Reflection-based serialization is disabled.
+- Avoid finding or creating types with reflection at runtime.
 
-Aronia's end-to-end tests run a native host on Linux x64. They don't exercise S3, Azure Blob Storage, or vector search, so try those yourself before you rely on them. Other platforms may work, but aren't tested.
+Aronia's end-to-end tests run a native host on Linux x64. They do not exercise S3, Azure Blob Storage, or vector search, so test those yourself before relying on them. Other platforms may work, but are not tested.
 
-For a host that can't use it, [ReadyToRun](aronia:$small-server) gives some of the startup gain without these limits.
+If your host cannot use native AOT, [ReadyToRun](aronia:$small-server) gives part of the startup improvement without these limits.
 
 ## Turn it on
 
-Set `PublishAot` in the host's project file, with the platform you deploy to:
+Set `PublishAot` in the host's project file, along with the platform you deploy to:
 
 ```xml
 <!-- Your CMS host .csproj (e.g. MySite.Cms/MySite.Cms.csproj) -->
@@ -36,28 +36,29 @@ Set `PublishAot` in the host's project file, with the platform you deploy to:
 </PropertyGroup>
 ```
 
-`dotnet run` and `dotnet aronia dev` still run the host on the ordinary .NET runtime, with reflection-based JSON already off so a missing JSON context surfaces during development. Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off. The repository's own sample gates AOT behind a conditional `$(ExampleAot)` property rather than hard-coding it.
+`dotnet run` and `dotnet aronia dev` still run the host on the standard .NET runtime. Reflection-based JSON serialization stays disabled there, so a missing JSON context fails during development. Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off. In the repository's sample, AOT is gated behind a conditional `$(ExampleAot)` property instead of being enabled unconditionally.
 
 ### Update the lock file
 
-Run `dotnet restore` and commit the updated `packages.lock.json`. It now pins the native compiler to the version bundled with your SDK, which matters in two cases:
+Run `dotnet restore` and commit the updated `packages.lock.json`. The lock file pins the native compiler to the version bundled with your SDK. Keep two things in mind:
 
-- **You build in locked mode** (projects from the template do when `ContinuousIntegrationBuild` is set). Restore with the same SDK version the build uses, and pin that version in the build's SDK image instead of the moving `10.0` tag. After an SDK update, restore again and commit the result.
-- **Your SDK comes from a Linux distribution's packages.** It may supply its own copies of the compiler packages, which then don't match the ones on nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props`, delete `microsoft.dotnet.ilcompiler` and `microsoft.net.illink.tasks` from `~/.nuget/packages`, and run `dotnet restore --force-evaluate`.
+If you build in locked mode (projects from the template do when `ContinuousIntegrationBuild` is set), restore with the same SDK version that your CI build uses. Pin that exact version in the build's SDK image instead of using the moving `10.0` tag. After an SDK update, run `dotnet restore` again and commit the lock file.
+
+If your SDK comes from a Linux distribution's packages, it may supply its own copies of the compiler packages that do not match nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props`, delete `microsoft.dotnet.ilcompiler` and `microsoft.net.illink.tasks` from `~/.nuget/packages`, and run `dotnet restore --force-evaluate`.
 
 ## Publish it
 
-Publish on the operating system and processor architecture you deploy to, with the C toolchain installed (clang and the zlib headers on Debian and Ubuntu):
+Publish on the operating system and processor architecture you deploy to, with the C toolchain installed (`clang` and the `zlib` headers on Debian and Ubuntu):
 
 ```sh
 dotnet publish Example.Cms -c Release -o out
 ```
 
-The binary is for the machine you publish on, so omit `-r`: it would also apply to the model project and fail a locked restore there.
+The binary targets the machine you publish on, so omit `-r`. Passing `-r` also applies to the model project and causes a locked restore to fail there.
 
-Read the warnings. Any warning starting with `IL` flags code that might fail in the native binary even though it compiled. Template projects treat warnings as errors, so it stops the build or publish; keep it that way.
+Check the build warnings. Any warning starting with `IL` flags code that compiled but might fail in the native binary. Template projects treat these warnings as errors and stop the build or publish; keep that setting enabled.
 
-In a container, build on the SDK image and run on `runtime-deps`, which has the system libraries but no .NET:
+In a container, build on the SDK image and run on `runtime-deps`, which includes the system libraries without .NET:
 
 ```dockerfile
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -79,7 +80,7 @@ EXPOSE 8080
 ENTRYPOINT ["./Example.Cms"]
 ```
 
-Keep build output out of the image's build with a `.dockerignore`:
+Keep build output out of the Docker build context with a `.dockerignore` file:
 
 ```text
 **/bin
@@ -87,9 +88,9 @@ Keep build output out of the image's build with a `.dockerignore`:
 web/node_modules
 ```
 
-On an ARM machine, such as a Mac with Apple silicon, build with `--platform linux/amd64` for an x64 server. The `.dbg` file holds the native debug symbols; store it somewhere if you want readable crash dumps.
+On an ARM machine such as an Apple silicon Mac, build with `--platform linux/amd64` when targeting an x64 server. The `.dbg` file holds native debug symbols; store it outside the runtime image if you want readable crash dumps.
 
-Configuration, volumes, and roles are the same as for any host: see [Deploy Aronia to production](aronia:$deploy). Only the host's commands change, since there is no `.dll` to run:
+Configuration, volumes, and roles work the same way as on a standard host; see [Deploy Aronia to production](aronia:$deploy). Only host CLI invocations change, because there is no `.dll` file to pass to `dotnet`:
 
 ```sh
 docker exec <cms container> ./Example.Cms recovery-link admin@example.com
@@ -99,6 +100,6 @@ docker exec <cms container> ./Example.Cms recovery-link admin@example.com
 
 1. `GET /health/ready` returns `200`.
 2. Sign in at `/admin`, open an entry that has an image, and publish a change.
-3. Run every custom job and event handler once. They are the code most likely to behave differently.
+3. Run every custom job and event handler once, because they are the code most likely to behave differently under AOT.
 
-In general, a native host starts substantially faster, uses less idle memory, and ships in a smaller container image because no .NET runtime is included. Exact figures depend on your content model, GC settings, and traffic, so measure on your own workload after publishing. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.
+A native host starts faster, uses less idle memory, and ships in a smaller container image without the .NET runtime. Actual numbers depend on your content model, GC settings, and traffic, so measure your own workload after publishing. See [Run Aronia on a small server](aronia:$small-server) for settings that lower memory usage further.

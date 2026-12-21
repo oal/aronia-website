@@ -9,42 +9,45 @@ Restrict an entry so only signed-in visitors, or visitors in particular groups, 
 
 ## Set an entry's visibility
 
-Editors set visibility in the admin: the editor's Details tab shows who can read the entry (its own visibility, its type's minimum, and what it inherits and from which page), and **Change…** picks everyone, signed-in visitors, or some of the model's groups. An asset's visibility is set the same way, from its card in the media library. The tree marks restricted pages with a lock.
+In the admin, open the editor's **Details** tab to see who can read the entry: its own visibility, its type's minimum, and what it inherits from ancestor pages. Select **Change…** to allow everyone, signed-in visitors, or specific groups from your model. You set an asset's visibility the same way from its card in the media library. Restricted pages show a lock icon in the page tree.
 
-Everywhere else it is the `entries.setVisibility` operation, which takes the entry and a list of names: `["public"]`, `["signedIn"]`, or groups. From the CLI, run it by name:
+Outside the admin, use the `entries.setVisibility` operation with the entry ID and a list of targets (`["public"]`, `["signedIn"]`, or group names). From the CLI:
 
 ```sh
 dotnet aronia op entries.setVisibility entry=0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90 visibility=members,staff --dry-run
 ```
 
-Agents call the MCP tool `set_entry_visibility`. `entries.create` takes a `visibility` too, and so do a [plan](aronia:$plans)'s `create` and `set` steps (`visibility: [members]`).
+Agents call the `set_entry_visibility` MCP tool. You can also pass `visibility` to `entries.create` and to `create` or `set` steps in a [plan](aronia:$plans) (`visibility: [members]`).
 
-A visibility change is drafted like a move:
+Visibility changes follow the same drafting rules as moves.
 
-- **In a changeset** (or by an agent, in its own changeset) the change is recorded there, reviewed with the rest, and applies when the changeset publishes. Changeset review shows it as its own row, and highlights a widening.
-- **In the shared draft** a change to a live entry applies on the site at once, through publishing, so it purges the cache like a publish. An entry that isn't live takes it when it first publishes.
+In a changeset (including an agent's changeset), the change is recorded in the changeset, reviewed with the other changes, and applied when the changeset publishes. Changeset review displays it as a separate row and highlights any widening.
 
-The dry run lists the pages whose effective visibility changes. Those pages are the entry and the pages under it. Narrowing applies without extra confirmation. **Widening** lets anyone read something they couldn't before. Widening needs the dry run's confirm token. Moving a page under a more public parent also widens it. So `entries.move` lists the same pages. It requires confirmation the same way.
+In the shared draft, changing visibility on a live entry applies on the site immediately by publishing and purging the cache. On an entry that is not live yet, the new visibility applies when the entry first publishes.
 
-Changing visibility needs the permission `content.visibility`. The built-in `editor` and `admin` roles have it, `author` and `viewer` don't. The `content:write` scope covers it, so an agent can propose a change in its changeset for a person to review. Without the permission, the admin shows the visibility read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only where its limits reach, and a widening needs it where the page will be after the publish.
+A dry run lists every page whose effective visibility changes, which includes the entry and its child pages. Narrowing visibility applies without extra confirmation.
+
+**Widening** lets visitors read content they could not read before, so it requires the dry run's confirm token. Moving a page under a more public parent also widens its visibility, so `entries.move` lists affected pages and requires confirmation the same way.
+
+Changing visibility requires the `content.visibility` permission. The built-in `editor` and `admin` roles have it; `author` and `viewer` do not. The `content:write` scope covers it, so an agent can propose a change in its changeset for human review. Without this permission, the admin shows visibility as read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only within its scope, and widening requires the permission at the page's destination.
 
 ### Publishing check
 
-Publishing checks one more rule: a required reference's target must be readable by everyone who can read the entry that refers to it. Publishing an entry with a required reference to a more restricted entry, or narrowing an entry that live entries require, is refused as `validation`/`referenceRestricted`. Optional references are allowed, and read as `null` for readers who can't see the target.
+Publishing checks one more rule: a required reference's target must be readable by everyone who can read the entry that refers to it. Publishing an entry with a required reference to a more restricted entry, or narrowing an entry that live entries require, is refused as `validation`/`referenceRestricted`. Optional references are allowed, and read as `null` for readers who cannot see the target.
 
 ## Let readers in
 
-The CMS doesn't sign your visitors in: your front end does, with its own accounts, and then tells the Query API which groups the visitor is in.
+Your front end signs visitors in with its own account system, then tells the Query API which groups each visitor belongs to.
 
 ### Read tokens
 
-A read token (`arr_…`) reads one site on the Query API, and includes the groups it can access. It reads `public` and `signedIn` content, and the content of its groups. Creating one needs `tokens.manage`; from the CLI, sign in with `dotnet aronia login --admin`, then:
+A read token (`arr_…`) reads one site on the Query API and includes the groups it can access. It can read `public` content, `signedIn` content, and content for its configured groups. Creating a read token requires `tokens.manage`. From the CLI, sign in with `dotnet aronia login --admin`, then run:
 
 ```sh
 dotnet aronia op tokens.create kind=read name=web site=main groups=members,staff
 ```
 
-The secret is shown once. Keep it on the server: never send it to a browser.
+The secret is shown once. Keep it on the server and do not send it to a browser.
 
 ### The visitor header
 
@@ -61,16 +64,16 @@ A preview token ignores the header and sees every visibility, except fields with
 
 ### Headless front ends
 
-`@aronia-cms/client` sends the header automatically. Give a request a `visitor`, or make a client for one with `withVisitor`: a signed-in visitor is `{ groups: [...] }` (empty for one in no group), and `null` is an anonymous visitor.
+`@aronia-cms/client` sends `Aronia-Visitor-Groups` automatically when you pass a `visitor` to a request or create a scoped client with `withVisitor`. Pass `{ groups: [...] }` for a signed-in visitor (use an empty array if they belong to no groups), or `null` for an anonymous visitor:
 
 ```ts
 const member = cms.withVisitor({ groups: ["members"] });
 const anonymous = cms.withVisitor(null);
 ```
 
-The header goes only with a token. Without a visitor, a client with a read token reads with all of the token's groups, so always pass one when rendering for a visitor.
+The header is sent only when the client has a token. Without a `visitor`, a client using a read token reads with all of the token's groups, so always pass `visitor` when rendering for a visitor.
 
-The Astro and TanStack Start adapters fail closed: without a visitor, a request reads as an anonymous visitor. In Astro, give `aroniaMiddleware` a `visitor` hook that reads your own sign-in, never a request header:
+The Astro and TanStack Start adapters fail closed: without a `visitor`, requests read as an anonymous visitor. In Astro, pass `aroniaMiddleware` a `visitor` hook that reads your own sign-in state instead of trusting a request header:
 
 ```ts
 import { aroniaMiddleware } from "@aronia-cms/astro";
@@ -85,7 +88,7 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-A signed-in visitor's requests skip the page cache and are `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build. In TanStack Start, pass `{ visitor }` to `loadPage`.
+A signed-in visitor's requests skip the page cache and return `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build. In TanStack Start, pass `{ visitor }` to `loadPage`.
 
 ### Razor
 
@@ -109,10 +112,10 @@ builder.AddAronia(cms => cms
     }));
 ```
 
-The groups you return must be ones the model declares. A page read with them is never stored by a shared cache, and pages vary by `Cookie`.
+The groups you return must be declared in the model. Responses read with visitor groups are not stored by a shared cache, and pages vary by `Cookie`.
 
 ## Check it worked
 
-1. Run the change with `--dry-run` first, and read the list of pages whose effective visibility changes.
-2. In the admin, open the entry's Details tab. It shows its own visibility, its type's minimum, and what it inherits and from which page.
+1. Run the change with `--dry-run` first, and check the list of pages whose effective visibility changes.
+2. In the admin, open the entry's **Details** tab. It shows the entry's own visibility, its type's minimum, and what it inherits and from which page.
 3. Read the entry as a visitor who is not in the group, and as a visitor who is. The first read is refused as `restricted`; see [Members-only content](aronia:$visibility) for the response. The second read returns the entry.

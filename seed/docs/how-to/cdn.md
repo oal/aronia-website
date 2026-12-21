@@ -1,12 +1,12 @@
-A CDN in front of your site serves most visits from the edge, so the host and its database see only the requests a cache can't serve. Aronia is built for this. Every public response includes `Cache-Control` and cache tags, and every publish names the tags it changed, so the CDN can cache pages until they change and drop only those.
+Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia response includes `Cache-Control` and cache tags, and every publish sends a webhook listing the changed tags so the CDN can purge only affected pages.
 
-This guide covers what Aronia sends, which requests the CDN must pass through untouched, purging by tag when content is published, and keeping visitors' real IP addresses behind the CDN. The examples use Cloudflare, as this site does, but the same steps apply to any CDN that purges by tag.
+This guide covers the cache headers Aronia sends, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. Examples use Cloudflare, as this site does, though the same steps apply to any CDN that supports tag purging.
 
 ## What Aronia sends
 
-Every response Aronia builds from published content specifies how long a shared cache can keep it, and which content it was built from.
+Every response built from published content includes headers specifying cache lifetime and the content items it depends on.
 
-**Pages of an `Aronia.Razor` site:**
+### `Aronia.Razor` pages
 
 | Response | `Cache-Control` |
 |---|---|
@@ -19,9 +19,11 @@ Every response Aronia builds from published content specifies how long a shared 
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
 
-A `private` or `no-store` that your own code or template sets is kept.
+Any `private` or `no-store` header set by your own code or template is preserved.
 
-**The Query API** (`/api/query/v1`), which headless front ends read:
+### Query API
+
+Responses from `/api/query/v1`, which headless front ends read:
 
 | Response | `Cache-Control` |
 |---|---|
@@ -30,15 +32,19 @@ A `private` or `no-store` that your own code or template sets is kept.
 | A preview read (a preview token) | `private, no-store` |
 | The change feed | `no-store` |
 
-It also sends a strong `ETag` (`If-None-Match` gets `304`) and `Vary: Authorization`. Set the shared lifetimes with `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`, in seconds.
+The Query API also sends a strong `ETag` (`If-None-Match` returns `304`) and `Vary: Authorization`. Configure shared cache lifetimes in seconds using `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`.
 
-**Assets** (`/api/query/v1/assets/…`): an asset URL with its version (`?v=`) is `public, max-age=31536000, immutable`, because a new file gets a new URL. Every URL Aronia writes includes `?v=`. Without `v`, it is `public, max-age=60, s-maxage=300`. Restricted assets are `private`. When an AVIF render isn't ready, the response is WebP with `no-store`, so no cache keeps it in place of the AVIF.
+### Assets
 
-**The CMS's own pages and APIs** return `no-store`: the admin's pages, the Authoring API, the sign-in and OAuth pages (`/auth`, `/oauth`), and the preview routes under `/__aronia/preview`. Versioned static files and blob downloads are the exceptions; they are immutable or private.
+Asset URLs under `/api/query/v1/assets/…` that include a version parameter (`?v=`) return `public, max-age=31536000, immutable` because a new file receives a new URL. Every asset URL Aronia generates includes `?v=`. Requests without `v` return `public, max-age=60, s-maxage=300`, and restricted assets return `private`. If an AVIF render is not ready yet, the host serves WebP with `no-store` so the CDN does not cache WebP in place of AVIF.
+
+### CMS pages and APIs
+
+The admin UI, Authoring API, sign-in and OAuth pages (`/auth`, `/oauth`), and preview routes under `/__aronia/preview` all return `no-store`. Versioned static files and blob downloads are the exceptions and return `immutable` or `private`.
 
 ### Cache tags
 
-Responses include their cache tags in the `Cache-Tag` header, separated by commas. A page that read an entry has its `e:{id}` tag, a listing has `l:{site}:{type}:{locale}`, and so on (the full list is in [Query API](aronia:$query-api)). A response with more than `Aronia:Cache:MaxTags` tags (200) includes only `s:{site}`, which represents the whole site.
+Responses list their cache tags as a comma-separated string in the tag header. A page reading an entry includes `e:{id}`, a listing includes `l:{site}:{type}:{locale}`, and so on (see [Query API](aronia:$query-api) for the full list). If a response exceeds `Aronia:Cache:MaxTags` tags (200 by default), it sends only the site-wide tag `s:{site}`.
 
 Name the header your CDN reads with `Aronia:Cache:TagHeader`:
 
@@ -51,11 +57,11 @@ Aronia__Cache__TagHeader=Edge-Cache-Tag
 Aronia__Cache__TagHeader=Surrogate-Key
 ```
 
-Aronia always separates tags with commas. Fastly's `Surrogate-Key` expects spaces, so with Fastly, replace the commas with spaces at the edge before it reads the header.
+Aronia always separates tags with commas. Fastly's `Surrogate-Key` expects space-separated values, so configure Fastly to replace commas with spaces at the edge before reading the header.
 
 ## 1. Choose a lifetime
 
-Razor pages default to a year at the edge (`s-maxage=31536000`), on the assumption that a publish purges them. Set up purging (step 3) before you put a CDN in front. Until then, or if your CDN can't purge by tag, shorten the lifetime so edits show up after a few minutes:
+Razor pages default to a one-year edge lifetime (`s-maxage=31536000`), which assumes your CDN purges pages on publish. Set up tag purging (step 3) before putting a CDN in front. Until purging is configured, or if your CDN cannot purge by tag, shorten `s-maxage` so edits appear within a few minutes:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -63,27 +69,27 @@ builder.AddAronia(cms => cms
     .AddRazorSite<App>(site => site.CacheControl = "public, max-age=0, s-maxage=300, stale-while-revalidate=60"));
 ```
 
-`max-age=0` keeps browsers asking the CDN, so a purge reaches visitors at once. Keep it.
+Keep `max-age=0` so browsers always revalidate with the CDN and see purged updates immediately.
 
 ## 2. Pass private requests through
 
-A CDN that honors `Cache-Control` never stores a `private` or `no-store` response. That isn't enough on its own, for two reasons:
+A CDN that respects `Cache-Control` will not store `private` or `no-store` responses. Even so, relying on `Cache-Control` alone can fail in two ways:
 
-- A rule that overrides the origin's lifetime ("cache everything for an hour") would also cache the admin and sign-in pages.
-- Many CDNs, Cloudflare included, ignore `Vary: Cookie` and `Vary: Authorization`. A page cached for an anonymous visitor would then be served to someone in preview or signed in, without asking the host.
+- A CDN rule that overrides origin lifetimes (such as "cache everything for an hour") will also cache admin and sign-in pages.
+- Many CDNs, including Cloudflare, ignore `Vary: Cookie` and `Vary: Authorization`. A page cached for an anonymous visitor could then be served to a signed-in user or a preview session.
 
-So set the CDN to respect the origin's `Cache-Control`, and to bypass its cache entirely for:
+Configure the CDN to honor origin `Cache-Control` headers and bypass the cache completely for:
 
-- **The CMS's own paths:** `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Give the CMS its own hostname (`cms.example.com`) and exclude it from the CDN, or bypass these paths.
-- **Preview:** any request with a cookie whose name starts with `aronia_preview`, or with an `aronia_slot` query parameter.
-- **Signed-in visitors:** if your site shows members-only content, any request with your own sign-in cookie.
-- **Token reads:** any Query API request with an `Authorization` header, if the CDN sits in front of the Query API.
+- **CMS paths:** `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Alternatively, host the CMS on its own hostname (such as `cms.example.com`) and exclude that hostname from the CDN.
+- **Preview requests:** Any request carrying a cookie starting with `aronia_preview` or an `aronia_slot` query parameter.
+- **Signed-in visitors:** Any request with your application's sign-in cookie, if your site serves members-only content.
+- **Authenticated Query API requests:** Any Query API request with an `Authorization` header, if the CDN sits in front of the Query API.
 
-This site uses two Cloudflare Cache Rules: one makes the site's pages eligible for cache and respects the origin's lifetime, and one bypasses the cache for the paths and cookies above.
+This site uses two Cloudflare Cache Rules: one enables caching on site pages while respecting origin lifetimes, and the second bypasses the cache for the paths and cookies listed above.
 
 ## 3. Purge by tag on publish
 
-Every publish (and a schema change or `content.reset`) sends a signed [revalidate webhook](aronia:$webhooks) with the tags it changed (its body is in [Events and webhook payloads](aronia:$events)):
+Publishing changes, updating the schema, or running `content.reset` sends a signed [revalidate webhook](aronia:$webhooks) containing the affected cache tags (see [Events and webhook payloads](aronia:$events) for the payload schema):
 
 ```json
 {
@@ -98,9 +104,9 @@ Every publish (and a schema change or `content.reset`) sends a signed [revalidat
 }
 ```
 
-One publish is one message. A publish with more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250) arrives in several parts. A receiver verifies the signature (Standard Webhooks: `webhook-id`, `webhook-timestamp`, `webhook-signature`), purges the tags at the CDN, and returns `2xx`. Anything else is retried with backoff, so a purge that fails or hits a rate limit should return an error so Aronia retries it later.
+Each publish produces one message, though publishes affecting more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250 by default) are split across multiple parts. Your receiver verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`), purges those tags at the CDN, and returns `2xx`. Any non-`2xx` response triggers retries with backoff, so return an error if the CDN purge fails or hits a rate limit.
 
-Where the webhook goes depends on what renders your pages. The diagram shows a Razor site. With a headless front end, the front end is the receiver, and the CDN fetches the page from it instead of from Aronia.
+Where you handle the webhook depends on your architecture. The diagram below shows a Razor site. For a headless front end, the front end itself receives the webhook, and the CDN fetches pages from the front end rather than directly from Aronia.
 
 ```mermaid
 sequenceDiagram
@@ -125,7 +131,7 @@ sequenceDiagram
 
 ### A Razor site
 
-The host renders the pages, so nothing in your app receives the webhook. Point it at a small receiver that calls the CDN's purge API. This site runs one as a Cloudflare Worker, [`deploy/cloudflare/purge-worker.js`](https://github.com/oal/aronia-website/blob/main/deploy/cloudflare/purge-worker.js). Its core:
+In a Razor site, the Aronia host renders pages directly, so your app has no separate front-end server to receive webhooks. Point the webhook at a small receiver that calls your CDN's purge API. This site uses a Cloudflare Worker ([`deploy/cloudflare/purge-worker.js`](https://github.com/oal/aronia-website/blob/main/deploy/cloudflare/purge-worker.js)):
 
 ```js
 export default {
@@ -156,9 +162,9 @@ export default {
 };
 ```
 
-`verify` checks the Standard Webhooks signature with the Web Crypto API; the full file has it. The Worker needs the webhook's secret, a Cloudflare API token with the Cache Purge permission on the zone, and the zone's ID.
+The `verify` helper (included in the full file) validates the Standard Webhooks signature using the Web Crypto API. The Worker requires the webhook secret, a Cloudflare API token with Cache Purge permission for the zone, and the zone ID.
 
-Then declare the webhook in the host's configuration, with a secret you generate (`echo "whsec_$(openssl rand -base64 32)"`) and also give the Worker:
+Declare the webhook in the host's configuration using a secret you generate (`echo "whsec_$(openssl rand -base64 32)"`) and store the same secret in the Worker:
 
 ```text
 Aronia__Webhooks__Endpoints__cdn__Url=https://aronia-purge.example.workers.dev
@@ -172,11 +178,11 @@ Or create it with the CLI, which prints the secret once:
 dotnet aronia webhooks create cdn --kind revalidate --url https://aronia-purge.example.workers.dev
 ```
 
-Publish something and check the delivery with `dotnet aronia webhooks deliveries <id>`. The first 2 KB of the receiver's response are stored on each delivery.
+Publish a change and inspect the delivery log with `dotnet aronia webhooks deliveries <id>`. Each delivery record stores the first 2 KB of the receiver's response.
 
 ### A headless front end
 
-The front end renders the pages and sets their `Cache-Control` and `Cache-Tag` from what they read. Its adapter already receives the revalidate webhook at `/__aronia/revalidate` (see [Deploy to production](aronia:$deploy)). Give the adapter a `purge` function that calls your CDN. With the CDN as the cache, turn off the adapter's in-memory page cache with `cache: null`:
+In a headless setup, the front end renders pages and sets `Cache-Control` and `Cache-Tag` headers from Query API responses. The Aronia adapter already handles the revalidate webhook at `/__aronia/revalidate` (see [Deploy Aronia to production](aronia:$deploy)). Pass a `purge` callback to call your CDN's purge API, and disable the adapter's in-memory cache with `cache: null` since the CDN is handling caching:
 
 ```ts
 // src/middleware.ts (Astro)
@@ -197,13 +203,13 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-`aroniaHandler` from `@aronia-cms/tanstack-start/server` takes the same `cache` and `purge` options (`tagHeader` and `cacheControl` are passed to `loadPage` / `renderPage`). See [JavaScript packages](aronia:$js-client).
+`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts the same `cache` and `purge` options (`tagHeader` and `cacheControl` are passed to `loadPage` or `renderPage`). See [JavaScript packages](aronia:$js-client).
 
 ## 4. Keep the visitor's real IP address
 
-Rate limits and sign-in throttles count requests per client IP address. Behind a CDN, every request arrives from one of the CDN's addresses, so the host must take the visitor's address from `X-Forwarded-For`, and only from hops it trusts.
+Rate limits and sign-in throttles track requests per client IP address. Because every request through a CDN arrives from a CDN edge IP, configure the host to read the visitor's real IP from `X-Forwarded-For` only from trusted hops.
 
-**If the CDN connects to the host directly,** list the CDN's published address ranges as trusted networks:
+If the CDN connects directly to the Aronia host, add the CDN's published IP ranges to `KnownNetworks`:
 
 ```text
 Aronia__ForwardedHeaders__KnownNetworks__0=173.245.48.0/20
@@ -211,7 +217,7 @@ Aronia__ForwardedHeaders__KnownNetworks__1=103.21.244.0/22
 # … every range the CDN publishes
 ```
 
-**If a reverse proxy sits between the CDN and the host** (CDN, then Traefik or nginx, then Kestrel), the proxy appends the CDN's address to `X-Forwarded-For`, and the host reads only the last entry by default. Trust both hops, the proxy's network and the CDN's ranges, and let the host read two entries:
+If a reverse proxy sits between the CDN and the host (for example, CDN -> Traefik or nginx -> Kestrel), the proxy appends the CDN IP to `X-Forwarded-For`, and the host reads only the rightmost entry by default. Add both the proxy's network and the CDN's IP ranges to `KnownNetworks`, and set `ForwardLimit` to `2`:
 
 ```text
 # the proxy
@@ -226,16 +232,16 @@ Aronia__ForwardedHeaders__KnownNetworks__1=173.245.48.0/20
 builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardLimit = 2);
 ```
 
-The host walks `X-Forwarded-For` from the right and stops at the first address it doesn't trust, so a visitor can't put a fake address in front. Keep the CDN's ranges up to date when it publishes new ones. Don't use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts any caller (see [Deploy to production](aronia:$deploy)).
+The host reads `X-Forwarded-For` from right to left and stops at the first untrusted address, preventing visitors from spoofing earlier headers. Keep your CDN IP list updated when the provider publishes new ranges. Never set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts headers from any caller (see [Deploy Aronia to production](aronia:$deploy)).
 
-If you skip this step, the site still works, but every visitor shares the rate limits of the address the host sees.
+Without this setup, the site still serves traffic, but all visitors share rate limits under the proxy or CDN IP address.
 
 ## Serve assets from their own host name (optional)
 
-Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve them from a dedicated CDN hostname, point that hostname at the CMS through the CDN and set `Aronia:Media:BaseUrl`. When the site and the CMS use separate hostnames, configure the CDN to override the origin `Host` header with the CMS's hostname. An unrecognized hostname reaches only the site:
+Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve assets from a dedicated CDN hostname, point that hostname at the CMS through your CDN and set `Aronia:Media:BaseUrl`. If the site and CMS use separate hostnames, configure the CDN to rewrite the origin `Host` header to the CMS hostname, because unrecognized hostnames only route to the public site:
 
 ```text
 Aronia__Media__BaseUrl=https://media.example.com
 ```
 
-Every asset URL Aronia writes then starts with that origin. Versioned asset URLs are immutable, so the CDN can keep them for a year without purging.
+All asset URLs generated by Aronia will then start with that origin. Because versioned asset URLs are immutable, the CDN can cache them for a year without purging.

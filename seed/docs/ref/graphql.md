@@ -1,4 +1,4 @@
-GraphQL is an alternate query syntax on top of the [Query API](aronia:$query-api) engine, not a separate runtime. Every GraphQL query compiles to the same execution plan as a REST request, honoring identical visibility rules, limits, and cache tags.
+GraphQL is a query syntax built on the [Query API](aronia:$query-api) engine. Every GraphQL query compiles to the same execution plan as a REST request and enforces the same visibility rules, limits, and cache tags.
 
 ```graphql
 query Post($path: String!) {
@@ -24,11 +24,13 @@ query Post($path: String!) {
 
 ## Endpoints and HTTP contract
 
-- `GET /api/query/v1/graphql` executes queries over cacheable HTTP GET using query parameters (`id` or `documentId` for trusted documents, `query` for ad-hoc queries, plus optional `operationName`, `variables` as JSON, and `extensions` as JSON).
-- `POST /api/query/v1/graphql` accepts a JSON body (`{ "documentId": "…", "variables": { … } }` or `{ "query": "…", "operationName": "…", "variables": { … } }`). `POST` responses are not cached by shared caches.
-- `GET /api/query/v1/graphql/schema` serves the current schema SDL (`application/graphql`) with an `ETag` matching the applied manifest hash.
+| Endpoint | Method | Behavior |
+|---|---|---|
+| `/api/query/v1/graphql` | `GET` | Executes queries over cacheable HTTP GET. Accepts `id` or `documentId` for trusted documents, `query` for ad-hoc queries, and optional `operationName`, `variables` (JSON), and `extensions` (JSON). |
+| `/api/query/v1/graphql` | `POST` | Accepts a JSON body: `{ "documentId": "…", "variables": { … } }` or `{ "query": "…", "operationName": "…", "variables": { … } }`. Shared caches do not cache `POST` responses. |
+| `/api/query/v1/graphql/schema` | `GET` | Serves the current schema SDL (`application/graphql`) with an `ETag` matching the applied manifest hash. |
 
-Responses use `application/graphql-response+json` (or `application/json` when the client accepts only `application/json`). Under `application/graphql-response+json`, requests that fail before execution (parse, validation, variable coercion, or complexity errors) return HTTP `400`. Field-level problems return HTTP `200` with `errors[].extensions` containing Aronia's structured `code`, `reason`, `status`, and `hint`.
+Responses use `application/graphql-response+json`, or `application/json` if the client accepts only `application/json`. Under `application/graphql-response+json`, requests that fail before execution return HTTP `400`. Pre-execution failures cover parse, validation, variable coercion, and complexity errors. Field-level problems return HTTP `200` with `errors[].extensions` containing Aronia's `code`, `reason`, `status`, and `hint`.
 
 ## Root query fields
 
@@ -43,7 +45,7 @@ The generated `Query` type mirrors the REST Query API:
 | `<singletonType>(site, key, locale)` | `<Type>` | Fetch a site singleton. Keyed singletons such as `menu` take a required `key: String!`; unkeyed ones have no `key` argument. |
 | `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). |
 | `search(site, locale, q!, types, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields (`FTS`, `SEMANTIC`, `HYBRID`); pass `prefix: true` for search-as-you-type. Select `hits { node snippet { text section matches { start end } } }` for excerpts. |
-| `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by the values of one field, largest first (e.g. `postCounts`). `by` is an enum per type (`PostCountBy`) of its countable fields: `[Filterable]` references, lists, enums, and booleans. `items { count value }`, where `value` is a `CountedEntry`, `CountedString`, `CountedNumber`, or `CountedBoolean`; `more` says whether `first` (default 50, at most 500) left some out. |
+| `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). `by` is a per-type enum (`PostCountBy`) of countable fields (`[Filterable]` references, lists, enums, and booleans). Returns `items { count value }`, where `value` is `CountedEntry`, `CountedString`, `CountedNumber`, or `CountedBoolean`, plus `more` indicating whether `first` (default 50, max 500) omitted any values. |
 
 Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query. `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`. Neither has `totalCount`.
 
@@ -51,17 +53,17 @@ Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo
 
 ## Schema generation
 
-Building your model project writes the GraphQL SDL to `aronia.graphql` alongside `aronia.schema.json`:
+Building the model project writes the GraphQL SDL to `aronia.graphql` alongside `aronia.schema.json`:
 
 - Every entry, page, and asset type implements `Entry` (`id`, `locale`, `sys`).
 - Component interfaces become GraphQL unions; reference interfaces become GraphQL interfaces implementing `Entry`.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
-- Computed values are output fields beside the type's fields and return their stored published values. They are public stored fields, not restricted by the visibility of the fields they derive from.
+- Computed values become output fields beside the type's fields and return their stored published values. They are public stored fields and are not restricted by the visibility of the fields they derive from.
 
 ## Trusted documents
 
-In production, the GraphQL endpoint accepts **trusted documents** by default. Extract query documents from your front end with [`dotnet aronia codegen`](aronia:$cli) (`--graphql-documents`), register them during deployment with [`dotnet aronia graphql register`](aronia:$cli), and execute them by their lowercase hex SHA-256 hash over cacheable HTTP GET:
+In production, the GraphQL endpoint accepts only **trusted documents** by default. Extract query documents from the front end with [`dotnet aronia codegen`](aronia:$cli) (`--graphql-documents`), then register them during deployment with [`dotnet aronia graphql register`](aronia:$cli). Callers execute registered documents over cacheable HTTP GET using their lowercase hex SHA-256 hash:
 
 ```http
 GET /api/query/v1/graphql?id=<sha256>&variables={"path":"/blog/hello"}
@@ -73,13 +75,14 @@ Run `dotnet aronia graphql ls` to validate every registered document against the
 
 ## Ad-hoc queries and introspection
 
-- **Development:** Ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled automatically.
-- **Staging and production:** Introspection is always disabled (`refused`/`introspectionOff`; use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema`). Ad-hoc queries are disabled by default (`refused`/`adHocDocumentsOff`), and can be opted into per site for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
+In `development`, ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled automatically.
+
+In `staging` and `production`, introspection is always disabled and returns `refused`/`introspectionOff`. Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead. Ad-hoc queries are also disabled by default (`refused`/`adHocDocumentsOff`), though a site can enable them for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
 
 ## Caching and limits
 
-GraphQL responses follow the same caching contract as REST: strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization`, `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, as in REST.
+GraphQL responses follow the same caching contract as REST. They return a strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization`, `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`. As in REST, a listing or count whose `where`, `sort`, or `by` uses a field with visibility restrictions is `private` for an admitted reader.
 
-To protect the host from abusive queries, documents are bounded before and after variable binding (defaults under `Aronia:GraphQL`): 16,384 characters, 4,000 tokens/syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, 10 root fields, and a post-variable cost budget of 10,000.
+Documents are bounded before and after variable binding using defaults under [`Aronia:GraphQL`](aronia:$configuration): 16,384 characters, 4,000 tokens, 4,000 syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, 10 root fields, and a post-variable cost budget of 10,000.
 
 GraphQL is strictly read-only. All content writes go through the [Authoring API](aronia:$apis).

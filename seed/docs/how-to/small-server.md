@@ -1,6 +1,6 @@
-An Aronia host and its Postgres database can run comfortably in a few hundred megabytes of RAM, or even less. Out of the box, however, .NET, Npgsql, and Postgres assume memory is plentiful. This guide walks through the settings that bring both down to a small server, what each setting changes, and the trade-offs involved.
+An Aronia host and its Postgres database can run in a few hundred megabytes of RAM or less. By default, .NET, Npgsql, and Postgres assume memory is plentiful. This guide shows the settings that reduce memory usage on a small server, what each setting changes, and the trade-offs.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. That is what makes a small host practical: most visitors never touch it.
+Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. Because most visitors hit the cache, a small host can handle normal traffic.
 
 If one process serves your site, a SQLite file can replace Postgres altogether: see [Keep a small site in SQLite](aronia:$sqlite).
 
@@ -8,15 +8,15 @@ If one process serves your site, a SQLite file can replace Postgres altogether: 
 
 Actual memory use depends on your content model, traffic, and image sizes, and Aronia's memory defaults have improved since early previews. Measure with your own site (see [Verify under load](#verify-under-load)) or run the repository's `perf.sh` benchmark. As a rough guide for a small site (around 20 pages, mostly reads):
 
-- With the settings below applied, a read-only site fits comfortably in a small container alongside Postgres.
+- With the settings below applied, a read-only site fits in a small container alongside Postgres.
 - Publishing and large photo uploads set the peak, so budget extra headroom or swap (see [Images](#images)).
 - If you run a separate Node.js front end, budget memory for that process separately (an in-process Razor front end shares the host's memory budget).
 
 ## Switch to the workstation garbage collector and conserve memory
 
-These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows aggressively for throughput. The workstation collector maintains one heap and returns memory to the OS much sooner, and `ConserveMemory` makes it compact rather than grow.
+These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows for throughput. The workstation collector maintains one heap and returns memory to the OS sooner, while `ConserveMemory` tells it to compact instead of growing.
 
-A container's memory limit alone doesn't do the same: with Postgres beside it on two cores and 576 MB for the host, the host ended a round of everyday work at 187 MB with these settings and 292 MB without.
+A container memory limit alone does not have the same effect. On a two-core machine with Postgres alongside it and a 576 MB host limit, everyday traffic left the host at 187 MB with these settings versus 292 MB without them.
 
 Projects made from the template set both starting in 0.1.0-preview.10. For an older project, add them to the host's `.csproj` file:
 
@@ -35,7 +35,7 @@ Single requests are as fast with these settings. Many readers at once are slower
 
 ## Cap the connection pool
 
-By default, the host can open 6 Postgres connections per processor, at least 10 and at most 65: on a 2-core server that is 12, 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint, which it keeps until the connection closes; idle connections close after a minute. Under traffic bursts, a large pool can still push Postgres past its memory limit and trigger an OOM kill.
+By default, the host can open 6 Postgres connections per processor, with a minimum of 10 and a maximum of 65. On a 2-core server that is 12 connections: 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint until the connection closes (idle connections close after a minute). Under traffic bursts, a large pool can push Postgres past its memory limit and trigger an OOM kill.
 
 Set `Maximum Pool Size` in your connection string. The host treats that number as its total budget, reserving roughly a quarter for operations (at least 2) and the rest for reads:
 
@@ -69,11 +69,11 @@ Postgres's defaults assume it can claim a substantial share of the machine. Thes
 | `jit` | `off` | JIT compilation adds memory overhead without helping small queries. |
 | `effective_cache_size` | `64MB` | Planner hint reflecting how much the OS caches. |
 
-Set `max_connections` higher than the host's pool plus its `LISTEN` connection, its `ClaimConnections` pool (3 by default), a few slots for maintenance (`psql`, backups), and Postgres's superuser reserve (3 by default). With a pool size of 6, `20` leaves comfortable headroom.
+Set `max_connections` above the sum of the host's pool, its `LISTEN` connection, its `ClaimConnections` pool (3 by default), a few maintenance slots (`psql`, backups), and Postgres's superuser reserve (3 by default). With a pool size of 6, `20` leaves enough headroom.
 
 ## Return memory after image transforms
 
-Image transforms run through libvips, which allocates memory via glibc's `malloc`. By default, glibc keeps an allocation arena per thread and retains memory after a burst of transforms, leaving host memory stuck near its peak. Set:
+Image transforms run through libvips, which allocates memory via glibc's `malloc`. By default, glibc keeps an allocation arena per thread and holds onto memory after a burst of transforms, so host memory stays near its peak. Set:
 
 ```text
 MALLOC_ARENA_MAX=2
@@ -134,7 +134,7 @@ If your front end runs outside the host, you can go further and [publish a nativ
 
 ## Optional runtime knobs
 
-These settings squeeze out a little more headroom at the margins:
+These settings save a small amount of memory if needed:
 
 - `DOTNET_TieredPGO=0` disables dynamic profile-guided optimization, avoiding the memory cost of instrumented code and profile data.
 - `DOTNET_GCHeapHardLimit` sets a hard cap on the managed heap in hexadecimal bytes (`0x2000000` = 32 MB). Without it, the GC allows the heap to grow to 75% of the container's memory limit.

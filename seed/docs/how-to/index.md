@@ -1,4 +1,4 @@
-How-to guides are practical recipes for specific tasks. They assume familiarity with the [tutorial](aronia:$tutorial) and focus on actionable steps. Read the [topic guides](aronia:$topics) when you want the architecture and design rationale behind a feature.
+How-to guides give step-by-step instructions for specific tasks. They assume you have finished the [tutorial](aronia:$tutorial). To read about how a feature works and why it is designed that way, see the [topic guides](aronia:$topics).
 
 ## Deploy and operate
 

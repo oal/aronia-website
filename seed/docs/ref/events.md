@@ -1,30 +1,30 @@
-Every change in Aronia appends an event to the event log, in the same transaction as the change. [Event handlers](aronia:$event-handlers) read the log in your own C# code, and [webhooks](aronia:$webhooks) deliver it over HTTP. This page lists every event type, its payload, how filters match events, and the exact bodies, headers, and signatures of webhook deliveries.
+Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists every event type, its payload, filter matching rules, and webhook delivery bodies, headers, and signatures.
 
 `dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's label, retention class, and document source.
 
 ## The event record
 
-Each event in the log is an `EventRecord` (namespace `Aronia.Events`):
+Each event in the log is an `EventRecord` in namespace `Aronia.Events`:
 
 | Field | JSON | What it holds |
 |---|---|---|
-| `Id` | `id` | The event's ID (a UUIDv7). An event handler's idempotency key and a webhook's message ID are derived from it. |
-| `Type` | `type` | The event type, `{area}.{verb}`, such as `entry.published`. |
-| `Retention` | | `Draft` (kept 90 days, `Aronia:Retention:DraftEvents`) or `Audit` (kept for good). |
-| `EntryId` | `entryId` | The entry the event is about, or null. |
-| `ChangesetId` | `changesetId` | The changeset the event belongs to, or null. For a draft event, null means the shared draft. |
-| `Actor` | `actor` | Who acted: `{ "kind": "user" \| "service" \| "system", "id", "client" }`. A change made by a job an event handler queued also has `origin`, the handler's name. |
-| `Payload` | `payload` | The type's payload, below. |
-| `CacheTags` | `cacheTags` | The cache tags the change purges, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`). Empty for events that change nothing a reader sees. |
-| `At` | `at` | When it happened, in UTC (RFC 3339, `2027-03-01T09:00:00Z`). |
+| `Id` | `id` | Event ID (UUIDv7). Event handler idempotency keys and webhook message IDs are derived from it. |
+| `Type` | `type` | Event type in `{area}.{verb}` format, such as `entry.published`. |
+| `Retention` | — | `Draft` (kept 90 days, configured by `Aronia:Retention:DraftEvents`) or `Audit` (kept permanently). |
+| `EntryId` | `entryId` | Entry the event is about, or `null`. |
+| `ChangesetId` | `changesetId` | Changeset the event belongs to, or `null`. For a draft event, `null` means the shared draft. |
+| `Actor` | `actor` | Who acted: `{ "kind": "user" \| "service" \| "system", "id", "client" }`. Changes made by a job that an event handler queued also include `origin` (the handler's name). |
+| `Payload` | `payload` | Event-specific payload documented below. |
+| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`). Empty when the event changes nothing visible to readers. |
+| `At` | `at` | UTC timestamp in RFC 3339 format (`2027-03-01T09:00:00Z`). |
 
-An event handler gets a `LoggedEvent`: the record as `e.Event`, plus its place in the log (`Position`, `TxId`). `e.Payload<T>()` reads the payload as one of the records below; for any other contract, `e.Payload(jsonTypeInfo)` reads it with your own source-generated context, and `e.Event.Payload` is the raw `JsonObject`.
+An event handler receives a `LoggedEvent`, which holds the record in `e.Event` along with its log position (`Position`, `TxId`). Call `e.Payload<T>()` to read the payload as one of the record types below, `e.Payload(jsonTypeInfo)` to read it with a custom source-generated context, or access `e.Event.Payload` as a raw `JsonObject`.
 
-Payloads are a public contract: members are added over time, never renamed or removed. Read them tolerantly (ignore members you don't know).
+Payloads are a public contract. New members may be added over time, while existing members are never renamed or removed. Consumers should ignore unknown members.
 
 ## Event types
 
-The document column says which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events (those with a document column) allow `include`, `where`, and `select`.
+The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events (those with a Document column) allow `include`, `where`, and `select`.
 
 ### Entries and drafts
 
@@ -100,82 +100,93 @@ The document column says which document a delivery includes when its webhook has
 | `user.recovered` | A user recovered their account through a recovery link. | Audit | `UserSignedUpPayload` |
 | `user.recoveryLinkMade` | An administrator made a recovery link. | Audit | `UserRecoveryLinkPayload` |
 
-None of these contain a secret.
+None of these payloads contain secrets.
 
 ## Payloads
 
-Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (the fields that aren't localized). The records in `Aronia.Events` are read with `e.Payload<T>()`; the others live alongside their operations, in the namespace given.
+Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Records in `Aronia.Events` are read with `e.Payload<T>()`; the others live alongside their operations in the namespace listed.
 
 ### Entry payloads (`Aronia.Events`)
 
-- **`EntryCreatedPayload`**: `type`, `site`, `parent` (the tree parent, or null), `locale`.
-- **`DraftSavedPayload`**: `locale`, `revision`, `changedFields` (the fields the draft changes relative to its base), `fields` (the top-level fields this write changed).
-- **`VariantCreatedPayload`**: `locale`, `from` (the locale it was copied from, or null).
-- **`EntryPublishedPayload`**: `type`, `site`, `parts` (each `{ locale, version, number, changedFields }`), `locales` (where the entry is live now), `routes` (each `{ site, locale, path }`), `moved` (IDs of entries whose URLs moved with it).
-- **`EntryUnpublishedPayload`**: `type`, `site`, `parts` (the locales unpublished, null for the invariant part), `locales` (where it is still live).
-- **`EntryLifecyclePayload`**: `type`, `site`.
-- **`DraftRebasedPayload`**: `locale`, `revision`, `dropped` (fields that left the draft), `conflicts` (fields that got a conflict marker), `viewChanged`.
-- **`EntryMovedPayload`**: `type`, `site`, `parent` (null for a root), `routes`, `moved`.
-- **`EntryVisibilityChangedPayload`**: `type`, `site`, `visibility` (the entry's own: `["public"]`, `["signedIn"]`, or group names), `effective` (requirements that must all hold, each a list of names any one of which admits a reader; empty for public).
-- **`CheckpointSavedPayload`**: `locale`, `version`, `number`, `reason`, `note`.
-- **`DraftDiscardedPayload`**: `locale`, `changedFields`, `checkpoint` (the checkpoint holding the discarded draft).
-- **`LeaseTakenOverPayload`**: `locale`, `from` (the actor who held the lease), `since`. The event's actor is the new holder.
+| Record | Fields |
+|---|---|
+| `EntryCreatedPayload` | `type`, `site`, `parent` (tree parent ID, or `null`), `locale` |
+| `DraftSavedPayload` | `locale`, `revision`, `changedFields` (fields the draft changes relative to its base), `fields` (top-level fields changed by this write) |
+| `VariantCreatedPayload` | `locale`, `from` (source locale, or `null`) |
+| `EntryPublishedPayload` | `type`, `site`, `parts` (each `{ locale, version, number, changedFields }`), `locales` (where the entry is live now), `routes` (each `{ site, locale, path }`), `moved` (IDs of entries whose URLs moved with it) |
+| `EntryUnpublishedPayload` | `type`, `site`, `parts` (unpublished locales, `null` for the invariant part), `locales` (where it is still live) |
+| `EntryLifecyclePayload` | `type`, `site` |
+| `DraftRebasedPayload` | `locale`, `revision`, `dropped` (fields removed from the draft), `conflicts` (fields given conflict markers), `viewChanged` |
+| `EntryMovedPayload` | `type`, `site`, `parent` (`null` for a root), `routes`, `moved` |
+| `EntryVisibilityChangedPayload` | `type`, `site`, `visibility` (entry's own: `["public"]`, `["signedIn"]`, or group names), `effective` (requirements that must all hold, each a list of names any one of which admits a reader; `[]` for public) |
+| `CheckpointSavedPayload` | `locale`, `version`, `number`, `reason`, `note` |
+| `DraftDiscardedPayload` | `locale`, `changedFields`, `checkpoint` (checkpoint holding the discarded draft) |
+| `LeaseTakenOverPayload` | `locale`, `from` (previous lease holder), `since`. The event's `actor` is the new holder. |
 
 ### Changeset payloads
 
-- **`ChangesetPayload`** (`Aronia.Events`): `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (the owning actor and client). An agent's changeset has an empty title.
-- **`ChangesetEntryPayload`** (`Aronia.Events`): `entry`, `parts` (locales, null for the invariant part), `from` (`published` or `shared`, what the parts were forked from; null on removal).
-- **`ChangesetChangePayload`** (`Aronia.Events`): `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale`.
-- **`ChangesetPublishedPayload`** (`Aronia.Events`): `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), the locales unpublished, the entry's lifecycle (`active` or `deleted`), and where it is live now.
-- **`ChangesetFailedPayload`** (`Aronia.Events`): `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries.
-- **`ChangesetReviewPayload`** (`Aronia.Operations.Changesets`): `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner`.
+| Record | Namespace | Fields |
+|---|---|---|
+| `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
+| `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal) |
+| `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
+| `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
+| `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
+| `ChangesetReviewPayload` | `Aronia.Operations.Changesets` | `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner` |
 
 ### Schema, environment and system payloads
 
-- **`SchemaPlanApprovedPayload`** (`Aronia.Operations.Schema`): `planHash`, `fromHash`, `toHash`, `method`.
-- **`SchemaAppliedPayload`** (`Aronia.Events`): `revision`, `fromHash`, `toHash`, `steps` (the plan's steps).
-- **`OperationRefusedPayload`** (`Aronia.Events`): `operation` (its name, such as `entries.publish`), `reason`.
-- **`GraphQLDocumentsPayload`** (`Aronia.Operations.GraphQL`): `ids`, `operations`.
-- **`EnvironmentAdoptedPayload`** (`Aronia.Operations`): `id`, `name`, `kind` (the new identity), `previousId`, `previousName`, `previousKind`, and what adopting turned off: `webhooksDisabled`, `deliveriesDropped`, `jobRunsFailed`, `recoveryRequestsCleared`, `tokensRevoked`, `connectionsRevoked`, `sessionsEnded`, `clientSecretsCleared`, `linksExpired` (all zero on a production host).
-- **`SyncAppliedPayload`** (`Aronia.Sync`): `source`, `direction`, `step`, `sourceId`, `changeset`, `written`, `conflicts`, `cursor`.
-- **`ContentResetPayload`** (`Aronia.Operations`): `entries` (how many were deleted), `syncSources`, `deliveriesDropped`.
+| Record | Namespace | Fields |
+|---|---|---|
+| `SchemaPlanApprovedPayload` | `Aronia.Operations.Schema` | `planHash`, `fromHash`, `toHash`, `method` |
+| `SchemaAppliedPayload` | `Aronia.Events` | `revision`, `fromHash`, `toHash`, `steps` (the plan's steps) |
+| `OperationRefusedPayload` | `Aronia.Events` | `operation` (such as `entries.publish`), `reason` |
+| `GraphQLDocumentsPayload` | `Aronia.Operations.GraphQL` | `ids`, `operations` |
+| `EnvironmentAdoptedPayload` | `Aronia.Operations` | `id`, `name`, `kind` (new identity), `previousId`, `previousName`, `previousKind`, and cleanup counts (`webhooksDisabled`, `deliveriesDropped`, `jobRunsFailed`, `recoveryRequestsCleared`, `tokensRevoked`, `connectionsRevoked`, `sessionsEnded`, `clientSecretsCleared`, `linksExpired`; all zero on a production host) |
+| `SyncAppliedPayload` | `Aronia.Sync` | `source`, `direction`, `step`, `sourceId`, `changeset`, `written`, `conflicts`, `cursor` |
+| `ContentResetPayload` | `Aronia.Operations` | `entries` (how many were deleted), `syncSources`, `deliveriesDropped` |
 
 ### People, token and client payloads
 
-- **`TokenPayload`** (`Aronia.Operations.Tokens`): `token`, `kind`, `name`, `user`, `client`, `scopes`, `site`.
-- **`AuthorizationPayload`** (`Aronia.Operations.Users`): `authorization`, `user`, `clientId`, `client`, `scopes`, `audience`.
-- **`ClientPayload`** (`Aronia.Operations.Tokens`): `client`, `kind`, `name`, `roles`, `scopes`, `redirectUris`.
-- **`UserInvitedPayload`** (`Aronia.Operations.Users`): `user`, `email`, `roles`, `expiresAt`, `delivery` (`link` when the link was handed to the inviter, null when it was emailed).
-- **`UserSignedUpPayload`** (`Aronia.Operations.Users`): `user`, `method` (how they sign in now), `revokedOthers` (on recovery: whether their other passkeys and sign-ins were ended).
-- **`UserProvisionedPayload`** (`Aronia.Operations.Users`): `user`, `provider`.
-- **`UserPasskeyPayload`** (`Aronia.Operations.Users`): `user`, `passkey`, `name`.
-- **`UserRolesChangedPayload`** (`Aronia.Operations.Users`): `user`, `source` (`assigned` or `provider:{name}`), `roles`, `added`, `removed`, and `grants` (with their limits) when a grant before or after is limited.
-- **`UserPreferencesChangedPayload`** (`Aronia.Operations.Users`): `user`, `language`.
-- **`UserDisabledPayload`** (`Aronia.Operations.Users`): `user`, `tokens`, `connections`, `sessions` (how many were revoked with it).
-- **`UserPayload`** (`Aronia.Operations.Users`): `user`.
-- **`UserRecoveryLinkPayload`** (`Aronia.Operations.Users`): `user`, `delivery` (`email` or `link`), `expiresAt`.
+| Record | Namespace | Fields |
+|---|---|---|
+| `TokenPayload` | `Aronia.Operations.Tokens` | `token`, `kind`, `name`, `user`, `client`, `scopes`, `site` |
+| `AuthorizationPayload` | `Aronia.Operations.Users` | `authorization`, `user`, `clientId`, `client`, `scopes`, `audience` |
+| `ClientPayload` | `Aronia.Operations.Tokens` | `client`, `kind`, `name`, `roles`, `scopes`, `redirectUris` |
+| `UserInvitedPayload` | `Aronia.Operations.Users` | `user`, `email`, `roles`, `expiresAt`, `delivery` (`link` when handed to the inviter, `null` when emailed) |
+| `UserSignedUpPayload` | `Aronia.Operations.Users` | `user`, `method` (sign-in method), `revokedOthers` (on recovery: whether other passkeys and sign-ins were ended) |
+| `UserProvisionedPayload` | `Aronia.Operations.Users` | `user`, `provider` |
+| `UserPasskeyPayload` | `Aronia.Operations.Users` | `user`, `passkey`, `name` |
+| `UserRolesChangedPayload` | `Aronia.Operations.Users` | `user`, `source` (`assigned` or `provider:{name}`), `roles`, `added`, `removed`, and `grants` (with their limits) when a grant before or after is limited |
+| `UserPreferencesChangedPayload` | `Aronia.Operations.Users` | `user`, `language` |
+| `UserDisabledPayload` | `Aronia.Operations.Users` | `user`, `tokens`, `connections`, `sessions` (revoked counts) |
+| `UserPayload` | `Aronia.Operations.Users` | `user` |
+| `UserRecoveryLinkPayload` | `Aronia.Operations.Users` | `user`, `delivery` (`email` or `link`), `expiresAt` |
 
-Deleting a user replaces their ID with a pseudonym in the actor of their events and in the payloads that name them.
+Deleting a user replaces their ID with a pseudonym in the `actor` of their events and in payloads that reference them.
 
 ## How filters match
 
-Event handlers (`EventHandlerDefinition`) and webhooks take the same filters, and match them the same way:
+Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters and evaluate them identically:
 
-- **Events:** an exact type (`entry.published`), a prefix (`entry.*`), or `*` for every type. An event must match one of them.
-- **Sites:** the event's site is the payload's `site`. An event whose payload names no site passes.
-- **Types:** the event's content types are the payload's `type`, plus the `type` of each item in `entries` (a `changeset.published` names the types of every entry it published). An event that names no content type passes.
-- **Locales:** the event's locales are the payload's `locale` and `locales`. An event that names no locale passes.
+| Filter | Matches against |
+|---|---|
+| `Events` | Exact type (`entry.published`), prefix (`entry.*`), or `*` for all types. An event must match at least one pattern. |
+| `Sites` | Payload's `site`. Events whose payload names no site pass this filter. |
+| `Types` | Payload's `type`, plus the `type` of each item in `entries` (`changeset.published` includes all published entry types). Events that name no content type pass this filter. |
+| `Locales` | Payload's `locale` and `locales`. Events that name no locale pass this filter. |
 
-An empty filter matches everything, so a filter narrows only events that include the field it checks. For example, a webhook for `*` with `Types = ["article"]` still receives every user event, every token event, and every changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to the event types you want as well as filtering them.
+An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales`.
 
-A webhook gets only events that happened after it was created. An event handler starts where its `StartAt` says (see [Event handlers](aronia:$event-handlers)).
+A webhook receives only events that occurred after it was created. An event handler starts from the position configured in `StartAt` (see [Event handlers](aronia:$event-handlers)).
 
 ## Changeset publishes
 
-Every publish of a changeset writes one event per changed entry (`entry.published`, `entry.unpublished`, `entry.deleted`, `entry.restored`, `entry.moved`, `entry.visibilityChanged`), each with the changeset's `changesetId`, and then one `changeset.published` that lists every entry and includes the cache tags of the whole publish. Publishing one entry directly (`entries.publish`) writes its entry events with no `changesetId`.
+Publishing a changeset writes one event per changed entry (`entry.published`, `entry.unpublished`, `entry.deleted`, `entry.restored`, `entry.moved`, `entry.visibilityChanged`) with the changeset's `changesetId`, followed by one `changeset.published` event listing all entries and all cache tags for the publish. Publishing a single entry directly (`entries.publish`) writes entry events without a `changesetId`.
 
-- **Events webhooks and event handlers** get each entry event and the `changeset.published` event, as their filters match them.
-- **Revalidate webhooks** skip entry events that have a `changesetId`, and send the `changeset.published` event's tags instead, so one publish is one revalidation (in parts, if it has many tags).
+Events webhooks and event handlers receive each matching entry event and the `changeset.published` event.
+
+Revalidate webhooks skip entry events that have a `changesetId` and send the `changeset.published` event's tags instead, so one publish triggers one revalidation (split into parts if it exceeds the tag limit).
 
 ## Webhook deliveries
 
@@ -210,25 +221,27 @@ Each matching event is one delivery, with message ID `msg_{event id without hyph
 }
 ```
 
-`timestamp` is the event's time. `data` holds the event record and, for an entry event, `visibility`: the entry's effective visibility when the event was dispatched. `visibility` is a list of requirements that must all hold, where each requirement is a list of names any one of which admits a reader. It is `[]` for public, or `null` when the entry no longer exists. A receiver that builds a public index can drop anything that isn't `[]`.
+`timestamp` is the event's time. `data` holds the event record and, for entry events, `visibility`. `visibility` is the entry's effective visibility when the event was dispatched, represented as a list of requirements that must all hold, where each requirement is a list of names any one of which admits a reader. It is `[]` for public entries, or `null` when the entry no longer exists. A receiver building a public index can drop any event whose `visibility` is not `[]`.
 
 ### Documents in deliveries
 
-A webhook with `include: document` gets one delivery per event and locale, with message ID `msg_{event id}_{locale}` (the event ID without hyphens). Its `data` adds:
+A webhook with `include: document` gets one delivery per event and locale, with message ID `msg_{event id}_{locale}` (using the event ID without hyphens). Its `data` object adds these fields:
 
-- `locale`: the locale of this delivery. An event that names locales is sent for those (the webhook's `Locales` filter applies); one that names none is sent for every locale of the entry's site.
-- `document`: `{ "source": "published" | "draft", "layer", "version", "locale", "body" }`, or null. `layer` is `shared` or the changeset's ID for a draft, null for a published document. `body` is the document as the Query API returns it, shaped by the webhook's `select`.
-- `documentReason`, when an entry event whose type has a document includes none: `documentGone` (there is no document in that source and locale anymore) or `documentWithheld` (the webhook's reader can't read it).
+| Field | Value |
+|---|---|
+| `locale` | The locale of this delivery. Events that name locales are sent for those locales (subject to the webhook's `Locales` filter); events that name none are sent for every locale of the entry's site. |
+| `document` | `{ "source": "published" \| "draft", "layer", "version", "locale", "body" }`, or `null`. `layer` is `shared` or the changeset's ID for a draft, and `null` for a published document. `body` is the document in Query API format, shaped by the webhook's `select`. |
+| `documentReason` | Included when an entry event whose type has a document includes none: `documentGone` (no document exists in that source and locale anymore) or `documentWithheld` (the webhook's reader cannot read it). |
 
-The document is read when the event is dispatched, with the permissions of the user who last created or updated the webhook, so fields they can't see are omitted. A webhook declared in configuration reads as the system. With `where`, an event whose document doesn't match isn't delivered; an event without a document to check (an unpublish, a delete) is delivered with IDs only, so the receiver can remove what it holds.
+The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted. Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
 
-A `where` the Query API would refuse, such as a number compared with a text field, is refused when you create or update a webhook, and stops the host from starting when it is in configuration. A webhook stored earlier with a `where` that is refused now sends its events with IDs only, with a warning.
+A `where` filter that the Query API would refuse (such as comparing a number to a text field) is rejected when creating or updating a webhook, and prevents the host from starting when set in configuration. If an existing stored webhook has a `where` filter that is now rejected, it delivers its events with IDs only and logs a warning.
 
-With `visibility: public`, a delivery includes only what an anonymous reader can read. Drafts are never included, and fields with a visibility restriction are omitted from `body`. An event about an entry the public can't read goes out with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
+With `visibility: public`, deliveries include only what an anonymous reader can read. Drafts are never included, and fields with a visibility restriction are omitted from `body`. An event about an entry the public cannot read is sent with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
 
 ### Revalidate webhooks
 
-A revalidate webhook gets every event that includes cache tags (a direct publish, a changeset publish, a schema change, a content reset), except the entry events of a changeset publish. It ignores the `Events`, `Sites`, `Types`, and `Locales` filters. Its type is always `aronia.revalidate`:
+A revalidate webhook receives every event that includes cache tags (direct publishes, changeset publishes, schema changes, and content resets), except the individual entry events of a changeset publish. It ignores `Events`, `Sites`, `Types`, and `Locales` filters. Its type is always `aronia.revalidate`:
 
 ```json
 {
@@ -243,11 +256,11 @@ A revalidate webhook gets every event that includes cache tags (a direct publish
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (the event ID without hyphens). An event sent in one delivery has no `_{part}`. The front-end adapters' `/__aronia/revalidate` route, `createRevalidateHandler` from `@aronia-cms/client`, verifies these and purges the tags (see [Headless front ends](aronia:$headless)).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (using the event ID without hyphens). Single-part deliveries omit `_{part}`. For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
 
 ### Test messages
 
-`dotnet aronia webhooks test <id>` sends `{ "type": "webhook.test", "timestamp", "data": { "webhook", "name" } }` to either kind, signed the same way.
+`dotnet aronia webhooks test <id>` sends `{ "type": "webhook.test", "timestamp", "data": { "webhook", "name" } }` to either kind of webhook, signed the same way.
 
 ## Headers
 
@@ -255,15 +268,15 @@ An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) 
 |---|---|
 | `Content-Type` | `application/json; charset=utf-8` |
 | `User-Agent` | `Aronia-Webhooks/1.0` |
-| `webhook-id` | The message ID. The same on every retry and redelivery, so a receiver can drop duplicates. |
-| `webhook-timestamp` | The time of this attempt, in Unix seconds. |
-| `webhook-signature` | `v1,` and the base64 signature. Receivers should accept any of several space-separated signatures. |
+| `webhook-id` | Message ID. Remains identical across retries and redeliveries so receivers can deduplicate. |
+| `webhook-timestamp` | Attempt timestamp in Unix seconds. |
+| `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
 
-A webhook's own `Headers` (an API key the receiver wants, say) are added to each request. They can't be named `webhook-*` or `Content-Type`.
+Custom `Headers` configured on a webhook (such as a receiver API key) are sent on every request. Header names cannot start with `webhook-` or equal `Content-Type`.
 
 ## Verify a delivery
 
-The signature is HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{body}`, keyed by the secret's bytes: the base64 after the `whsec_` prefix, decoded. Check it over the raw body, before parsing it, and reject a `webhook-timestamp` more than five minutes from now, so an old message can't be replayed. Any Standard Webhooks library does both.
+The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix. Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks. Any Standard Webhooks library handles both checks.
 
 In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, the timestamp (within 300 seconds by default, `toleranceSeconds` to change it), and the signature with Web Crypto, and throws `WebhookVerificationError` otherwise:
 
@@ -323,29 +336,29 @@ A project that references Aronia can call `Aronia.Webhooks.WebhookSignature.Veri
 
 ## Retries and backoff
 
-Any `2xx` response is a success; anything else, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), is a failed attempt. Redirects aren't followed. The first 2 KB of each response are kept with the delivery (`dotnet aronia webhooks deliveries <id>`).
+Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
 
-After a failed attempt the delivery waits 30 seconds, doubling with each attempt (60, 120, 240 …, at most 6 hours), give or take 10%. After `Aronia:Webhooks:MaxAttempts` attempts (default 8) it is dead. `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) sends a delivery again, a dead one too, with the same message ID. A webhook whose consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours) is disabled.
+After a failed attempt, the retry delay starts at 30 seconds and doubles with each attempt (60, 120, 240 seconds, up to 6 hours) with ±10% jitter. Once attempts reach `Aronia:Webhooks:MaxAttempts` (default 8), the delivery is marked dead. Calling `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) resends any delivery, including a dead one, using the same message ID. If consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours), the webhook is disabled.
 
-Delivery is at least once, and messages can arrive out of order when an earlier one is being retried. Use `webhook-id` to drop duplicates and the event's `at` to order them.
+Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
 
 ## Endpoint options
 
-A webhook is created through `webhooks.create` (the CLI's `dotnet aronia webhooks create`, the admin's System → Webhooks), or declared in configuration under `Aronia:Webhooks:Endpoints:{name}`. A webhook from configuration is created or updated at startup, removed when it leaves the configuration, and read-only through the API.
+Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` or **System → Webhooks** in the admin) or declared in configuration under `Aronia:Webhooks:Endpoints:{name}`. Configured webhooks are created or updated at startup, deleted when removed from configuration, and read-only through the API.
 
-| Option | Configuration | CLI | What it does |
+| Option | Configuration | CLI | Behavior |
 |---|---|---|---|
-| Name | The key `{name}` | `<name>` | Unique, at most 100 characters. |
-| `Url` | `Url` | `--url` | Where deliveries go. Outside `development` it must be `https` and can't be a private or loopback address, unless `Aronia:Webhooks:AllowPrivateTargets` allows it. |
-| `Kind` | `Kind` | `--kind` | `events` (the default) or `revalidate`. |
-| `Events` | `Events` | `--event` | The event types an `events` webhook gets: exact, `prefix.*`, or `*`. Required through the API; `*` when omitted from configuration. Ignored for `revalidate`. |
-| `Sites`, `Types`, `Locales` | Same names | `--site`, `--type`, `--locale` | Filters, matched as in [How filters match](#how-filters-match). |
-| `Headers` | | | Extra request headers, through the API only. |
-| `Secret` | `Secret` (required) | | `whsec_` and the base64 of at least 24 bytes. Generated when omitted through the API, and returned once. |
-| `Include` | `Include` | `--include` | `document`: each delivery includes the document its event is about. Only for an `events` webhook whose event patterns all match entry events. |
-| `Where` | `Where` (JSON as a string) | `--where` | The Query API's `where`: only events whose document matches are delivered. Needs `Include`. |
-| `Select` | `Select` | `--select` | The Query API's `select` for the document's `body`. Needs `Include`. |
-| `Visibility` | `Visibility` | | `public`: deliver only what an anonymous reader can read. Needs `Include`. Through the API, set it with `dotnet aronia op webhooks.create`. |
+| Name | `{name}` key | `<name>` | Unique, at most 100 characters. |
+| `Url` | `Url` | `--url` | Delivery target URL. Outside `development`, must use `https` and cannot target private or loopback addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled. |
+| `Kind` | `Kind` | `--kind` | `events` (default) or `revalidate`. |
+| `Events` | `Events` | `--event` | Event types for an `events` webhook: exact type, `prefix.*`, or `*`. Required in the API; defaults to `*` in configuration. Ignored for `revalidate`. |
+| `Sites`, `Types`, `Locales` | Same names | `--site`, `--type`, `--locale` | Filters matched using [How filters match](#how-filters-match). |
+| `Headers` | — | — | Extra request headers (API only). |
+| `Secret` | `Secret` (required) | — | `whsec_` followed by base64 of at least 24 bytes. Generated when omitted in the API and returned once. |
+| `Include` | `Include` | `--include` | `document` includes the event's document in each delivery. Allowed only on `events` webhooks whose event patterns all match entry events. |
+| `Where` | `Where` (JSON string) | `--where` | Query API `where` filter; only events whose document matches are delivered. Requires `Include`. |
+| `Select` | `Select` | `--select` | Query API `select` expression for the document's `body`. Requires `Include`. |
+| `Visibility` | `Visibility` | — | `public` delivers only fields readable by anonymous visitors. Requires `Include`. Set via `dotnet aronia op webhooks.create` in the API. |
 
 A configured webhook in `appsettings.json`:
 

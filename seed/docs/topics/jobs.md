@@ -1,6 +1,6 @@
-A **job** is your own code that the worker runs in the background: on a schedule, when code queues it (usually an [event handler](aronia:$event-handlers)), or manually from the CLI or the admin. Each run is recorded with its input, attempts, and result or error. A failing run is retried, a run that takes too long is stopped, and two runs with the same concurrency key never run at once. Slow or outbound work belongs in a job: HTTP calls, emails, syncs with other systems.
+A **job** runs your own code in the background on the worker. A job can run on a schedule, when code queues it (usually from an [event handler](aronia:$event-handlers)), or manually from the CLI or the admin. Each run records its input, attempts, and result or error. Failing runs are retried, runs that exceed their timeout are stopped, and two runs with the same concurrency key do not run at the same time. Slow or outbound work, such as HTTP calls, emails, and external syncs, belongs in a job.
 
-## Define a job
+## Defining a job
 
 A job implements `IJob` and declares itself in a static `Definition`. `RunAsync` returns a small JSON summary, recorded with the run, or null:
 
@@ -92,9 +92,9 @@ A schedule is either:
 - a five-field cron expression in UTC: `minute hour day-of-month month day-of-week`, with `*`, lists (`1,15`), ranges (`1-5`), and steps (`*/15`). Day of week is 0 to 6 from Sunday, and 7 is Sunday too. When both day fields are restricted, either can match, as in cron. `"30 3 * * *"` is 03:30 UTC every day.
 - an interval: a whole number and `s`, `m`, `h`, or `d` (`30s`, `5m`, `2h`, `1d`), counted from when the previous slot was taken.
 
-Each due slot queues one run, however many replicas run the worker: the first to take the slot queues it. A worker that was down queues one run for the slots it missed, not one for each.
+Each due slot queues one run, regardless of how many worker replicas are running. The first replica to take the slot queues it. A worker that was down queues one run for the slots it missed, rather than one for each slot.
 
-## Queue a run from code
+## Queuing a run from code
 
 An event handler queues runs through `context.Jobs`. The run is inserted in the handler's transaction, which also moves its place in the event log, so it is queued exactly once per event:
 
@@ -114,7 +114,9 @@ public sealed class OnArticlePublished : IEventHandler
 }
 ```
 
-Anywhere else, inject `IJobQueue`: it queues the run in its own transaction and wakes the worker. `QueueAsync<TJob, TInput>(input, options, ct)` queues a job with input, `QueueAsync<TJob>(options, ct)` one without. The input is checked against the job's contract first (an `ArgumentException` when it doesn't fit), and a job that isn't registered throws. Both return a `QueuedJobRun`: the run's ID (`Run`), the job's name, and `Existing`, true when an earlier run was returned instead of a new one.
+Outside event handlers, inject `IJobQueue`, which queues the run in its own transaction and wakes the worker. Call `QueueAsync<TJob, TInput>(input, options, ct)` for a job with input, or `QueueAsync<TJob>(options, ct)` for one without.
+
+The input is checked against the job's contract first and throws an `ArgumentException` if it does not match. An unregistered job also throws. Both methods return a `QueuedJobRun` containing the run's ID (`Run`), the job's name, and `Existing` (which is `true` when an earlier run was returned instead of a new one).
 
 `JobQueueOptions` controls the run:
 
@@ -128,13 +130,15 @@ Pick `Key` when the latest request is all that matters (rebuild an index once, h
 
 ## What a run gets
 
-`RunAsync` gets a `JobContext`:
+`RunAsync` receives a `JobContext`:
 
-- `Run`: the run's record. `Run.Id` is the same on every attempt; `Run.Attempts` is this attempt's number (1 the first time); `Run.Trigger` is `schedule`, `manual`, or `code`; `Run.Input`, `Run.Key`, `Run.ConcurrencyKey`, and `Run.NotBefore` are as queued.
-- `Clock`: the host's `TimeProvider`.
-- `Services`: the run's scope.
-- `HeartbeatAsync(ct)`: extends the run's lease. The scheduler sends a heartbeat automatically every third of the lease, so call it only between long batches if you want to.
-- `ExecuteAsync(operation, ct, idempotencyKey)`: runs an [operation](aronia:$apis) as the job.
+| Member | Description |
+|---|---|
+| `Run` | The run's record. `Run.Id` is the same on every attempt, `Run.Attempts` is the attempt number (starting at `1`), and `Run.Trigger` is `schedule`, `manual`, or `code`. Also provides `Run.Input`, `Run.Key`, `Run.ConcurrencyKey`, and `Run.NotBefore`. |
+| `Clock` | The host's `TimeProvider`. |
+| `Services` | The dependency injection scope for this run. |
+| `HeartbeatAsync(ct)` | Extends the run's lease. The scheduler sends a heartbeat automatically every third of the lease, so you only need to call this between long batches if you want an extra extension. |
+| `ExecuteAsync(operation, ct, idempotencyKey)` | Runs an [operation](aronia:$apis) as the job. |
 
 ### Change content from a job
 
@@ -164,25 +168,27 @@ The events these writes cause name the job as their actor. When an event handler
 
 ## Retries, timeouts and leases
 
-- **A failed attempt** is one that throws or runs past `Timeout`. If the run has attempts left, it is queued again after 30 seconds, doubling with each attempt (30 s, 60 s, 120 s …), with the same ID and input. After `MaxAttempts` attempts it fails, with the last error on the run.
-- **A lease** holds a running run (`Aronia:Jobs:Lease`, 1 minute), extended by the heartbeats. When a worker dies mid-run, its lease expires and another worker picks up the run as its next attempt. A worker that loses its lease cancels its own attempt.
-- **Concurrency:** a run waits while another run with its concurrency key is running. Each worker runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4).
+An attempt fails if it throws an exception or runs past `Timeout`. When attempts remain, the run is queued again with the same ID and input after a 30-second delay that doubles with each attempt (30 s, 60 s, 120 s, and so on). After `MaxAttempts` attempts, the run fails permanently and records the last error.
 
-Because a job can execute more than once for a single run, make its side effects safe to repeat, and pass the run's ID as an idempotency key when the external system supports one.
+A lease holds an active run (`Aronia:Jobs:Lease`, 1 minute by default) and is extended by heartbeats. If a worker dies mid-run, its lease expires and another worker picks up the run as its next attempt. A worker that loses its lease cancels its own attempt.
+
+A run waits while another run with the same concurrency key is running. Each worker runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default).
+
+Because a job can execute more than once for a single run, make its side effects safe to repeat. Pass the run's ID as an idempotency key when the external system supports one.
 
 ## Where jobs run
 
 Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on by default. A host with both roles (the default) runs them itself. A deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything.
 
-Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. Otherwise each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
+Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. Otherwise, each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
 
-A web-only host still accepts `jobs.run` and queues from code; a worker runs what they queue.
+A web-only host still accepts `jobs.run` and queues from code; a worker runs what it queues.
 
 ### Restored databases
 
-A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`: no schedule comes due, and queued runs wait. Outside production, adopting fails every queued and running run and clears the stored inputs, since they were the other environment's work. See [Environment sync](aronia:$sync).
+A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. Outside production, adopting marks every queued and running run as failed and clears the stored inputs so work from the other environment does not run. See [Environment sync](aronia:$sync).
 
-## Run a job by hand
+## Running jobs manually
 
 From the [CLI](aronia:$cli):
 
@@ -217,9 +223,9 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 | `users.recovery` | `5m` | Sends the recovery links users requested (with `Aronia.Identity`). |
 | `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused (with `Aronia.Identity`). |
 
-## Test a job
+## Testing jobs
 
-The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, from the clock at that moment, so queue once before advancing `host.Clock`:
+The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
 
 ```csharp
 var scheduler = host.Services.GetRequiredService<JobScheduler>();

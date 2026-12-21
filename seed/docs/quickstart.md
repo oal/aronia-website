@@ -1,4 +1,4 @@
-This quickstart gives you a working blog in about a minute: posts with photos, categories, tags, search, an RSS feed, and the admin UI to edit them. To learn how a site like it is built, follow [the tutorial](aronia:$tutorial) instead.
+This quickstart gives you a working blog in about a minute, with posts, photos, categories, tags, search, an RSS feed, and the admin UI to edit them. To build a site from scratch, follow [the tutorial](aronia:$tutorial).
 
 :::variant{for=razor}
 ```sh
@@ -9,7 +9,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You need the .NET 10 SDK, with no Docker, Node.js, or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5180`.
+Requires the .NET 10 SDK. You do not need Docker, Node.js, or a database server. When the terminal prints `Running`, open the blog at `http://localhost:5180`.
 :::
 
 :::variant{for=astro}
@@ -21,7 +21,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You need the .NET 10 SDK and Node.js 22 or later, with no Docker or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
+Requires the .NET 10 SDK and Node.js 22 or later. You do not need Docker or a database server. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
 :::
 
 :::variant{for=tanstack}
@@ -33,7 +33,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-You need the .NET 10 SDK and Node.js 22 or later, with no Docker or database server required. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
+Requires the .NET 10 SDK and Node.js 22 or later. You do not need Docker or a database server. When the terminal prints `Running`, open the blog at `http://localhost:5181`.
 :::
 
 Content is stored in [a SQLite file](aronia:$sqlite). For most production sites, use PostgreSQL instead by omitting `--storage sqlite` with Docker or Podman running.

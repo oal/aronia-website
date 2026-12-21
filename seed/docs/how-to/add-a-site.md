@@ -1,10 +1,10 @@
-This guide adds a second site to a single-site project: a help centre at `help.example.com` beside a shop at `www.example.com`, using the same install, team, and front end. Read [Sites](aronia:$sites) first if you aren't sure the second site belongs in this install rather than a separate one.
+This guide shows how to add a second site to a single-site project: a help centre at `help.example.com` beside a shop at `www.example.com`, sharing the same install, team, and front end. If you aren't sure whether the second site belongs in this install or a separate one, read [Sites](aronia:$sites) first.
 
 You need a project with a working site and front end, such as one made with `dotnet new aronia`.
 
 ## 1. Declare the site in the model
 
-Add a class for the site next to the first one. Give both a label, the name the admin shows:
+Add a class for the new site next to the first one. Give both a display label for the admin:
 
 ```csharp
 [Site("main", "en", "nb", UrlStrategy = UrlStrategy.LocalePrefixExceptDefault), Display("Shop")]
@@ -14,9 +14,9 @@ public sealed partial class MainSite : ISite;
 public sealed partial class HelpSite : ISite;
 ```
 
-Choose the ID with care: it never changes, and grants, plans, configuration, and the APIs name the site by it. To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
+Choose the site ID carefully because it cannot be changed later. Grants, plans, configuration, and the APIs all refer to the site by this ID. To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
 
-Every type can be used in every site unless it says otherwise. Limit the types that belong to one site with `[AllowedIn<…>]`, so that the admin offers them only there and the host refuses them elsewhere:
+Every content type is available in every site by default. Add `[AllowedIn<…>]` to types that belong to only one site so the admin hides them from other sites and the host rejects them there:
 
 ```csharp
 [Page("guide"), Localized, AllowedIn<HelpSite>, Display("Guide")]
@@ -26,13 +26,13 @@ public sealed partial record Guide : IPage<Guide> { /* … */ }
 public sealed partial record SiteSettings : IEntry<SiteSettings> { /* … */ }
 ```
 
-Types that aren't pages, singletons, or redirects and have no `[AllowedIn]`, such as authors and tags, can be shared: one entry, used by both sites.
+Types without `[AllowedIn]` that are not pages, singletons, or redirects (such as authors and tags) can be shared across both sites as a single entry.
 
-Build the model project, and commit the rewritten `aronia.schema.json` and `aronia.graphql` with the change. For a headless front end, regenerate its types (`dotnet aronia codegen`, which `dotnet aronia dev` runs for you): the schema now has two sites, and `SiteId` is `"main" | "help"`.
+Build the model project and commit the updated `aronia.schema.json` and `aronia.graphql` files. If you use a headless front end, regenerate its TypeScript types with `dotnet aronia codegen` (`dotnet aronia dev` does this automatically). The schema now lists both sites, and `SiteId` becomes `"main" | "help"`.
 
 ## 2. Register it on the host
 
-Add the site in `Program.cs`, beside the first:
+Register the new site in `Program.cs` next to the existing one:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -45,7 +45,7 @@ builder.AddAronia(cms => cms
 
 ## 3. Give each site its addresses
 
-A front end tells the sites apart by host name, so each site needs an origin in every environment. `dotnet aronia dev` sets a site's origin only for a model with one site, and Aspire's `WithAronia` only for the site you name, so set both in `appsettings.Development.json`. Names under `localhost`, such as `help.localhost`, reach your own machine in browsers:
+A front end distinguishes sites by host name, so each site needs its own origin in every environment. Because `dotnet aronia dev` sets an origin only when a model has one site, and Aspire's `WithAronia` sets it only for the site you specify, configure both sites in `appsettings.Development.json`. Subdomains under `localhost`, such as `help.localhost`, resolve to your local machine in browsers:
 
 :::variant{for=razor}
 ```json
@@ -59,7 +59,7 @@ A front end tells the sites apart by host name, so each site needs an origin in 
 }
 ```
 
-The Razor site runs in the host, so both origins are on the host's port.
+The Razor site runs in the host, so both origins use the host's port.
 :::
 
 :::variant{for=headless}
@@ -74,10 +74,10 @@ The Razor site runs in the host, so both origins are on the host's port.
 }
 ```
 
-Both origins are on the front end's port (`dev.webPort` in `aronia.json`), since one app serves both sites.
+Both origins use the front end's port (`dev.webPort` in `aronia.json`) because one app serves both sites.
 :::
 
-In production, set the same keys in the environment:
+In production, set the same keys in environment variables:
 
 ```sh
 Aronia__Sites__main__Origin=https://www.example.com
@@ -85,25 +85,25 @@ Aronia__Sites__help__Origin=https://help.example.com
 Aronia__Sites__help__Aliases__0=help.example.org
 ```
 
-Point both host names at the front end (for a Razor site, at the host) in your DNS and proxy, and keep the original `Host` header through the proxy: a host name that is no site's origin or alias gets a 404.
+In DNS and your reverse proxy, point both host names at the front end (or at the host for a Razor site) and preserve the original `Host` header. Requests with a host name that does not match any site's origin or alias return `404`.
 
-Each site is previewed at its own origin, so preview needs nothing more. Set `Aronia:Sites:help:PreviewUrl` only if the help centre's previews run somewhere else (see [Live preview](aronia:$preview)).
+Each site uses its own origin for previews by default, so no extra preview configuration is needed. Set `Aronia:Sites:help:PreviewUrl` only if the help centre's previews run at a different address (see [Live preview](aronia:$preview)).
 
 ## 4. Start the host
 
-On start, the [schema plan](aronia:$schema-migrations) has an `addSite` step. It is safe, so it applies on its own, in every environment. If the new site brings a locale no other site had, shared entries of types without variants get their documents in it at the same time.
+When the host starts, the [schema plan](aronia:$schema-migrations) generates an `addSite` step. Because it is non-destructive, it applies automatically in every environment. If the new site introduces a locale that no existing site has, shared entries of types without variants get documents for that locale at the same time.
 
-Check what the host made of the configuration:
+Check how the host resolved the configuration:
 
 ```sh
 dotnet aronia doctor   # lists where each site is previewed
 ```
 
-The admin shows the same under **Settings → Sites**: each site's label, locales, origin, aliases, and preview address, or a warning naming the key to set.
+You can see the same details in the admin under **Settings → Sites**, including each site's label, locales, origin, aliases, and preview address, along with warnings for any missing keys.
 
 ## 5. Give the site its first page
 
-The new site has an empty tree. Create its root page, a page without a parent, in the admin (pick the help centre in the site switcher, then **Content**) or in your seed plan, with `site:` naming it:
+The new site starts with an empty page tree. Create a root page (a page with no parent) either in the admin by choosing the help centre in the site switcher and opening **Content**, or in your seed plan with `site:` set:
 
 ```yaml
 - create: landingPage
@@ -115,14 +115,14 @@ The new site has an empty tree. Create its root page, a page without a parent, i
     heading: Help centre
 ```
 
-Publish it, and the site answers at its origin.
+Publish the page, and the site becomes reachable at its origin.
 
 ## 6. Serve both sites from the front end
 
 :::variant{for=razor}
-`AddRazorSite<App>()` already serves every site the host serves: a request's host name picks the site, and a preview shows the site its token is for. Pages are sent with `Vary: Host`. Add a template for each new page type (`ARN0034` names a type without one).
+`AddRazorSite<App>()` serves every site registered on the host. Each request selects a site by its host name, or by the preview token during a preview. Responses include `Vary: Host`. Add a Razor template for each new page type; missing templates report diagnostic `ARN0034`.
 
-A layout or template that differs per site can ask which site it renders:
+A layout or template that differs per site can inspect which site it is rendering:
 
 ```razor
 @inject SiteRequest Request
@@ -133,11 +133,11 @@ A layout or template that differs per site can ask which site it renders:
 }
 ```
 
-Menus, singletons, and listings read through `SiteRequest` are the request's site's already. To render only one site in this host, set `options.Site` in `AddRazorSite`. On [site-only hosts](aronia:$site-only-hosts), route both host names to them.
+Menus, singletons, and listings read through `SiteRequest` automatically scope to the current site. To restrict a host to a single site, set `options.Site` in `AddRazorSite`. If you run [site-only hosts](aronia:$site-only-hosts), route both host names to them.
 :::
 
 :::variant{for=tanstack}
-Create the client without a `site`, as the starter does. With two sites in the schema it has none of its own (`cms.siteId` is `null`), and `loadPage` and `withRequest` pick each request's site: the preview token's in preview, else the site whose origin is the request's host name. The client your server functions get is bound to that site, so menus, singletons, and listings read it without naming it:
+Create the client without a `site` option, as the starter does. With multiple sites in the schema, `cms.siteId` is `null`, and `loadPage` and `withRequest` resolve the site per request from the preview token or the request's host name. The client passed to your server functions is bound to that site, so menus, singletons, and listings read from it automatically:
 
 ```ts
 export const siteChrome = createServerFn({ method: "GET" })
@@ -151,9 +151,9 @@ export const siteChrome = createServerFn({ method: "GET" })
   );
 ```
 
-A singleton of a type the site doesn't allow (`[AllowedIn]`) is refused with `unknownType`, so read the main site's settings only when `client.siteId === "main"`.
+Reading a singleton whose type is excluded from the current site by `[AllowedIn]` fails with `unknownType`. Only read the main site's settings when `client.siteId === "main"`.
 
-Server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, take a client for the request's site from `clientForRequest`:
+For server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, get a site-bound client with `clientForRequest`:
 
 ```ts
 import { clientForRequest } from "@aronia-cms/tanstack-start/server";
@@ -164,7 +164,7 @@ export async function robotsResponse(request: Request): Promise<Response> {
 }
 ```
 
-A GraphQL document follows the request's site when it declares `$site` and passes it on; the bound client fills it in:
+A GraphQL document uses the request's site when it declares a `$site` variable and passes it to the query; the bound client supplies the value:
 
 ```graphql
 query ArticleDetails($id: ID!, $site: String, $locale: String) {
@@ -172,11 +172,11 @@ query ArticleDetails($id: ID!, $site: String, $locale: String) {
 }
 ```
 
-Pages whose site the request picked are sent with `Vary: Host`, and the page cache keeps one per site. To serve only one site from this app, pass `site` in the adapter's options.
+Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. To pin the app to a single site, pass `site` in the adapter options.
 :::
 
 :::variant{for=astro}
-Create the client without a `site`, as the starter does. With two sites in the schema it has none of its own (`cms.siteId` is `null`), and the middleware picks each request's site: the preview token's in preview, else the site whose origin is the request's host name. `Astro.locals.aronia.client` is bound to that site, so menus, singletons, and listings read it without naming it:
+Create the client without a `site` option, as the starter does. With multiple sites in the schema, `cms.siteId` is `null`, and the middleware resolves the site per request from the preview token or the request's host name. `Astro.locals.aronia.client` is bound to that site, so menus, singletons, and listings read from it automatically:
 
 ```astro
 ---
@@ -187,30 +187,30 @@ const isHelp = client.siteId === "help";
 ---
 ```
 
-A singleton of a type the site doesn't allow (`[AllowedIn]`) is refused with `unknownType`, so read the main site's settings only when `client.siteId === "main"`. Endpoints such as `/sitemap.xml` take the same client from `Astro.locals.aronia.client`.
+Reading a singleton whose type is excluded from the current site by `[AllowedIn]` fails with `unknownType`, so only read the main site's settings when `client.siteId === "main"`. Endpoints such as `/sitemap.xml` use the same `Astro.locals.aronia.client` instance.
 
-Pages whose site the request picked are sent with `Vary: Host`, and the page cache keeps one per site. A prerendered page has no request to pick from: it reads the middleware's `site` option, else the client's own, so prerender only in an app pinned to one site. To serve only one site from this app, pass `site` to `aroniaMiddleware`.
+Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. Prerendered pages have no incoming request, so they fall back to the middleware's `site` option or the client's `site` option; only prerender pages in an app pinned to a single site. To serve one site from this app, pass `site` to `aroniaMiddleware`.
 :::
 
-A front end on another framework picks the site the same way, with `siteOfRequest(cms, request, { preview })` from `@aronia-cms/preview`, and reads through `cms.forSite(site)`. See the [JavaScript packages reference](aronia:$js-client).
+For other frameworks, resolve the site with `siteOfRequest(cms, request, { preview })` from `@aronia-cms/preview` and create a site-scoped client with `cms.forSite(site)`. See the [JavaScript packages reference](aronia:$js-client).
 
-A front end that reads with a read token (`arr_…`), for members-only content or a private site, reads only that token's site: read tokens are for one site.
+Read tokens (`arr_…`), used for members-only content or private sites, are scoped to a single site, so a front end using one can read only that site.
 
 ## 7. Give people access
 
-People and roles are the install's, so everyone already in it can work on the new site as far as their grants reach. A grant without a site limit covers both sites. To let someone work on the help centre only, limit their grant to it:
+Users and roles are shared across the install, so existing users keep their access on the new site unless their grants are scoped to a site. To restrict someone to the help centre, add `site=help` to their grant:
 
 ```sh
 dotnet aronia users invite writer@example.com --grant "editor,site=help"
 ```
 
-A grant limited to a site never changes shared entries, such as the authors both sites use. Give a grant without a site limit for those, such as `--grant "editor,types=author|tag"`. See [Permissions and scopes](aronia:$permissions).
+Grants limited to a site cannot edit shared entries such as authors or tags. To allow editing shared types, add an unscoped grant such as `--grant "editor,types=author|tag"`. See [Permissions and scopes](aronia:$permissions).
 
 ## Check that it works
 
-- Open each origin: the shop at `http://localhost:5181` and the help centre at `http://help.localhost:5181` (on the host's port for Razor). Each shows its own pages.
-- `curl -sI http://help.localhost:5181/` shows `Vary: Host` among the headers.
-- In the admin, the site switcher lists both sites by their labels. Open a page of each: the preview pane shows it on its own site.
-- `dotnet aronia cs ls --site help` lists the changesets that touch the help centre.
+- Open each origin: the shop at `http://localhost:5181` and the help centre at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
+- Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
+- In the admin, verify that the site switcher lists both sites by their labels, and open a page in each to check that the preview pane loads the matching origin.
+- Run `dotnet aronia cs ls --site help` to list changesets that touch the help centre.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).

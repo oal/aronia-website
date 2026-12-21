@@ -50,9 +50,9 @@ function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaC
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | (required) | The host's base URL, such as `https://cms.example.com`. Without one, `createClient` throws a `TypeError`. |
-| `site` | The schema's only site, when `schema` is given | The site queries read unless they name one (`cms.siteId`). Without it (and without a one-site `schema`), a query that names no site throws a `TypeError` that points at `forSite`. Leave it out in an app that serves [several sites](aronia:$sites): the adapters then pick each request's site. |
+| `site` | The schema's only site, when `schema` is given | The default site for queries that do not specify one (`cms.siteId`). Without it and without a single-site `schema`, a query without a site throws a `TypeError` pointing to `forSite`. Omit this option in an app that serves [several sites](aronia:$sites) so the adapters select each request's site. |
 | `token` | none | A read token (`arr_…`). Optional for a public site. |
-| `visitor` | none | The visitor reads are for: `{ groups: [...] }` for a signed-in visitor, `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only with a token. Without it, the token reads with all its groups. |
+| `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only when `token` is set. Without it, the token reads with all its groups. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. |
@@ -71,7 +71,7 @@ Every method accepts the query's options alongside the request options: `signal`
 
 | Method | Returns | Notes |
 |---|---|---|
-| `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }` or `{ kind: "redirect", location, status, locale }` | What is published at a path. Redirects are returned, not followed. Nothing there throws an `AroniaError` with code `not_found`. `locale` is required on a site with a host per locale. |
+| `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }` or `{ kind: "redirect", location, status, locale }` | What is published at a path. Redirects are returned instead of being followed. Nothing at that path throws an `AroniaError` with code `not_found`. `locale` is required on a site with a host per locale. |
 | `resolveUrl(url, { select })` | The same | Resolves a full URL; the host picks the site by its hostnames. An unknown host throws `not_found` with reason `host`. |
 | `entries(type, { site, locale, where, sort, limit, cursor, select, count })` | `{ items, next, total? }` | A listing of one type, or of several in one sort and one cursor (`["article", "news"]`). `where` and `sort` take `[Filterable]` and `[Sortable]` fields and the system fields; `sort` takes up to four keys, `-` first for descending. `limit` is 1 to 500 (default 50). `count: "exact"` adds `total`. |
 | `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
@@ -128,9 +128,9 @@ graphql<TResult, TVariables>(
 
 `document` is a typed document from gql.tada or GraphQL Codegen, a parsed document, or its text. `variables` is required when the document declares a required variable.
 
-With `trustedDocuments` on, the client sends the document's ID, found in `documents` by operation name. An ID the host doesn't know is sent again once as text, which a development host runs and a production host refuses. When the documents module is stale (its text for an operation differs from the document's), a trusted call throws a `TypeError`. Sent as text, it warns once.
+With `trustedDocuments` enabled, the client looks up the document's ID in `documents` by operation name and sends the ID. If the host does not recognize the ID, the client retries once by sending the query text, which a development host runs and a production host refuses. If the `documents` module is stale (its text for an operation differs from the passed document), a trusted call throws a `TypeError`, while an ad-hoc text call warns once.
 
-A client bound to a site (`forSite`, or `createClient`'s `site`) fills in a `$site` variable that the document's operation declares and the call doesn't give (an explicit value, `null` included, stays). Declare `$site` and pass it to the root fields (`entry(id: $id, site: $site)`) so a document follows the request's site.
+A client bound to a site (`forSite`, or `site` in `createClient`) fills in a `$site` variable when the operation declares it and the call omits it. An explicit value, including `null`, is kept. Declare `$site` and pass it to the root fields (`entry(id: $id, site: $site)`) so a document follows the request's site.
 
 A root field's problem is in `errors` with that field `null` in `data`. A request that runs nothing (an invalid document, a refused token, an ad-hoc document refused) throws an `AroniaError`, and a restricted read throws a `RestrictedError`, as REST does.
 
@@ -164,7 +164,7 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 | `extensions` | Members beyond the documented ones (`stepUp`, `approvalPath`, `contentHash`). |
 | `cacheTags` | The failed response's cache tags. A `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. |
 
-- A network failure has code `unavailable` and reason `unreachable`; a timeout, reason `timeout`.
+- A network failure has code `unavailable` and reason `unreachable`. A timeout has code `unavailable` and reason `timeout`.
 - A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (such as a proxy's error page) gets the code for its status, such as `unavailable` for a 502, 503, or 504, with no reason.
 - A read of live content the reader isn't admitted to throws a `RestrictedError` subclass. It adds `visibility` (what admits a reader) and `signedIn`: `false` means ask the visitor to sign in (`401`), and `true` means they are not allowed to read it (`403`).
 - Calls the client can refuse before sending (no site, a `select` without the schema, a field that isn't in the type, a batch of more than 10) throw a `TypeError`.
@@ -177,7 +177,7 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 
 | Function | What it returns |
 |---|---|
-| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own: a query alone (`?after=…`, for an older page of a paged list) goes after the page's path, and a path or a whole URL works too. |
+| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own URL: pass a query string (`?after=…`, for an older page of a paged list) to append to the page's path, or pass a path or full URL. |
 | `alternateLinks(entry, { baseUrl, site, xDefault })` | The `hreflang` links: the entry's own locale and every locale it has a path in, plus `x-default` when `xDefault` names one. |
 | `sitemap(routes, { baseUrl, site, locale })` | A sitemaps.org XML sitemap with `xhtml:link` alternates. It needs absolute URLs: without an origin it throws a `TypeError`. With a host per locale, `locale` keeps one origin's routes. |
 | `routesByLocale(routes)` | The routes grouped by locale. |
@@ -218,7 +218,7 @@ The image helpers build URLs within the host's unsigned transform policy: a pres
 
 ### Revalidation webhooks
 
-The receiving end of the [revalidation webhook](aronia:$webhooks), Standard Webhooks signatures checked with Web Crypto:
+Handles incoming [revalidation webhooks](aronia:$webhooks) and checks Standard Webhooks signatures using Web Crypto:
 
 | Function | What it does |
 |---|---|
@@ -228,7 +228,7 @@ The receiving end of the [revalidation webhook](aronia:$webhooks), Standard Webh
 | `parseRevalidation(body)` | Reads a verified body as an `aronia.revalidate` message: its `data.tags` are the cache tags to purge. |
 | `signWebhook(secret, id, timestamp, body)` | Signs a message, for tests. |
 
-`purge` receives the tags and the payload: purge an in-process cache, a CDN's purge-by-tag API, or both. The secret is the webhook's `whsec_…` value.
+`purge` receives the tags and the payload so you can purge an in-process cache, a CDN's purge-by-tag API, or both. `secret` is the webhook's `whsec_…` value.
 
 ### Page cache
 
@@ -306,7 +306,7 @@ The rich-text document types (`RichText<C>`, its nodes and marks), pure renderer
 | `escapeText`, `escapeAttr` | HTML escaping. |
 | `emptyRichText()`, `isEmptyRichText(doc)` | An empty document, and whether one is empty. |
 
-`links` (`{ locale, origins }`, the page's locale and `cms.site().origins`) sends internal links into another locale to that locale's origin, on a site with a host per locale.
+On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to direct internal links for another locale to that locale's origin.
 
 ### Markdown
 
@@ -357,7 +357,7 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 ### Editable attributes
 
-Structural elements (an image, a list) contain no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by the component's key in a list (`sections[k:7Hq2].headline`), without one in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
+Structural elements (an image, a list) contain no text to mark. `editableAttributes(entry, field, active)` returns `{ "data-aronia": "{id}:{locale}:{field}" }` when `active`, and `{}` otherwise. `editableComponentAttributes(entry, field, component, path, active)` addresses a component's field: by component key in a list (`sections[k:7Hq2].headline`), without a key in a field that holds a single component (`factBox.title`), or on its own entry when the component is shared.
 
 `componentEdit(of, field, key, sys, active)` returns the `edit` a component's view gets. `of` is the entry, or the `edit` of the component around this one; `key` is `null` for a field's only component; `sys` is the component's. `edit("headline")` returns the attributes, and `edit.scope` and `edit.active` say where the fields are addressed and whether the page is in preview.
 
@@ -378,7 +378,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 `basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
 
-To read a request in preview, `previewTokenOfRequest(request)` returns its token unchecked, and `previewSessionOfRequest(request, { baseUrl })` checks it with the host and returns `{ token, session }` or `null`. The session names its site, its stack (`changesets`, `shared`), `expiresAt`, and `adminOrigin` when the page runs in the admin's pane. A compare token also sets `published` (reads currently published content) or `versions` (`{ changeset, side }`, a published changeset's version overlay). Both are optional, and adapters handle them automatically.
+`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically.
 
 ### Which site a request is for
 
@@ -391,7 +391,7 @@ To read a request in preview, `previewTokenOfRequest(request)` returns its token
 5. the site the host is an alias of, by what `resolve?url=` answers for the host's root (kept a minute per host);
 6. on a probe host (`localhost`, an IP address), or where the first site isn't indexable, the first site.
 
-A host that is no site's otherwise throws `not_found` with the reason `host`, so a proxy that rewrites `Host` shows up. `perRequest` is true when the site came from steps 3 to 6: pages then vary on `Host`. The served sites are read through `cms.sites()`, which the client keeps a minute.
+If no site matches, it throws `not_found` with the reason `host`, which surfaces proxies that rewrite `Host`. `perRequest` is `true` when the site came from steps 3 to 6, so responses vary on `Host`. The served sites come from `cms.sites()`, which the client caches for one minute.
 
 ### Bridge and overlay
 
@@ -402,7 +402,7 @@ These run in the browser:
 
 ### Slots
 
-Two admin tabs can preview different stacks of the same site. Each preview pane names a slot, and every request its frame makes names it: fetches with the `aronia-preview-slot` header, full-page loads with the `aronia_slot` query parameter, the stream with `?slot=`. A browser keeps at most eight slots' cookies (`MAX_PREVIEW_SLOTS`). The bridge and the overlay install this themselves; for your own code:
+Two admin tabs can preview different stacks of the same site. Each preview pane has a slot, and every request from its frame names that slot: fetches send the `aronia-preview-slot` header, full-page loads send the `aronia_slot` query parameter, and the stream uses `?slot=`. A browser keeps cookies for at most eight slots (`MAX_PREVIEW_SLOTS`). The bridge and overlay configure slot transport themselves. For your own code:
 
 - `installSlotTransport(document?)` makes the frame's same-origin fetches, links, and forms name its slot.
 - `reloadPreview(document?)` reloads the page with the slot in its URL.
@@ -449,7 +449,7 @@ export const onRequest = aroniaMiddleware(cms);
 function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?: AroniaMiddlewareOptions): MiddlewareHandler;
 ```
 
-The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request it puts the client, bound to the request's preview token and a tag collector, in `Astro.locals.aronia`, and sets the response's `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
+The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -480,7 +480,7 @@ declare namespace App {
 }
 ```
 
-`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session, or `null`), and `tags`. When the app serves several sites and the site was picked by the request, the response gets `Vary: Host`. A request on a host that is no site's leaves `client` unbound and sets `unknownHost`; `resolvePage` then answers `404` with `no-store`. `aroniaOf(Astro.locals)` returns them, or throws a `TypeError` naming the missing middleware.
+`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session or `null`), and `tags`. When the app serves several sites and the site was picked per request, the response gets `Vary: Host`. If the request's host matches no site, `client` remains unbound and `unknownHost` is set, causing `resolvePage` to return `404` with `no-store`. `aroniaOf(Astro.locals)` returns these locals, or throws a `TypeError` naming the missing middleware.
 
 ### Pages and templates
 
@@ -505,7 +505,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </html>
 ```
 
-It returns `{ kind: "page", page, preview, site, client }`, or a response to return: `redirect` (the redirect's status and `Location`), `notFound` (an empty `404`, which Astro renders with `src/pages/404.astro`), or `restricted` (with the `RestrictedError` and a `401` or `403`). `site` is `cms.site()`, or `null` when it couldn't be read.
+It returns `{ kind: "page", page, preview, site, client }`, or a non-page result with a `response` to return: `redirect` (the redirect status and `Location`), `notFound` (an empty `404`, which Astro renders with `src/pages/404.astro`), or `restricted` (with the `RestrictedError` and a `401` or `403`). `site` is `cms.site()`, or `null` when it could not be read.
 
 - `defineTemplates<Schema>()({ article: { component: ArticlePage, head, jsonLd } })` declares the registry. A page type without a template is a type error unless the registry has a `fallback`. With the page's `select` as a second type argument, each template's entry is typed as that select returns it.
 - `templateFor(templates, type)` returns a page type's template.
@@ -546,7 +546,7 @@ export const collections = { pages: defineCollection({ loader: aroniaLoader({ cl
 npm install @aronia-cms/tanstack-start @aronia-cms/client
 ```
 
-The package has two halves. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all but `PreviewBridge`) and adds `AroniaPreview` and `seoHead`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers: import it only from server functions and `src/server.ts`.
+The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`) and adds `AroniaPreview` and `seoHead`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`.
 
 ### `aroniaHandler` options
 
@@ -576,10 +576,10 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` and `Cache-Control`. Several server functions in one page load share the request's tags.
 - `pathInput(path)` validates a path sent to a server function.
-- `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page's server function, by the same rule without preview: for server routes such as `/sitemap.xml` and `/robots.txt` in an app that serves several sites.
-- A request on a host that is no site's (in an app serving several, on an indexable site) is a not-found in `loadPage`.
+- `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites.
+- A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
 
-TanStack Start writes an error thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw an `AroniaError` with the same `status`, `code`, and `reason`, a general message, and no `detail`, `hint`, `fix`, `fieldErrors`, or `extensions`. A `RestrictedError` passes unchanged, and development shows everything. Await reads inside the function, since one returned as an unawaited promise is thrown as it is.
+TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.
 
 ```ts
 // src/server/page.ts
@@ -604,7 +604,7 @@ Both take these options:
 | `visitor` | none | The signed-in visitor's groups, or `null`. When omitted, the page is read as a signed-out visitor and cached publicly. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check. |
 
-TanStack Start streams the page, so marks aren't stripped from attributes and the head automatically: clean a value you write there with `stegaClean`.
+TanStack Start streams the page, so stega marks are not automatically stripped from attributes or `<head>`. Clean values written there with `stegaClean`.
 
 ### Components
 

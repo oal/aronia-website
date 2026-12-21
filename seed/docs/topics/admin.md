@@ -14,10 +14,16 @@ The screenshots in these pages come from the admin running on demonstration cont
 
 ### Several sites
 
-When the host serves [more than one site](aronia:$sites), the site switcher offers each site by its label, and **All sites** for someone whose access reaches several. The choice is kept per browser tab. Home, the Changesets list, and search follow it; the media library, People, System, and a changeset's own page cover every site. Pages, menus, and site settings belong to one site, so under All sites Content shows no tree: it shows a card per site, with its root page and how many changesets touching it wait for review, and **Open** chooses that site for the whole admin. Beside the cards, Content lists only assets and the types whose entries may be shared, such as authors. Changesets can span sites, and the list names the sites each one touches. The editor previews an entry on its own site's preview address. A shared entry, such as an author, previews through a page that uses it, and is marked *Shared*; for someone whose grant is limited to one site it opens read-only, as **Shared across sites**.
+When the host serves [more than one site](aronia:$sites), the site switcher lists each site by its label. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
 
-The pages listed at the end of this one cover each part of the admin in turn. Two go beyond the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host, makes changes you describe in plain language.
+Home, the Changesets list, and search follow the selected site. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
+
+Pages, menus, and site settings belong to one site, so under **All sites**, **Content** shows a card per site instead of a page tree. Each card shows the site's root page, how many changesets touching it wait for review, and an **Open** button that switches the whole admin to that site. Beside the cards, **Content** lists only assets and types whose entries can be shared across sites, such as authors.
+
+The editor previews an entry at its own site's preview address. A shared entry, such as an author, previews through a page that uses it and is marked *Shared*. If your grant is limited to one site, shared entries open read-only as **Shared across sites**.
+
+The other pages in this section cover each part of the admin in turn. Two pages cover tools outside the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host, makes changes you describe in plain language.
 
 ## Languages and accessibility
 
-The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project; the source generator validates resource keys at compile time (`ARN0031`/`ARN0032`).
+The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project. The source generator validates resource keys at compile time (`ARN0031`/`ARN0032`).

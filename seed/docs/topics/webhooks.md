@@ -2,10 +2,12 @@ Webhooks deliver signed HTTP `POST` notifications whenever events commit to Aron
 
 ## Two webhook kinds
 
-- **`events` (default):** Delivers matching lifecycle events (such as `entry.published`, `entry.*`, `changeset.published`, or `*`), optionally filtered by site, content type, and locale. Run `dotnet aronia webhooks events` to list every available event type.
-- **`revalidate`:** Delivers the affected cache tags on every publish (and on a schema change or `content.reset`), batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default 250). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages.
+| Kind | Purpose |
+|---|---|
+| `events` (default) | Delivers matching lifecycle events (such as `entry.published`, `entry.*`, `changeset.published`, or `*`), optionally filtered by site, content type, and locale. Run `dotnet aronia webhooks events` to list every available event type. |
+| `revalidate` | Delivers affected cache tags on every publish, schema change, or `content.reset`, batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages. |
 
-The [events reference](aronia:$events) lists every event type with its payload, and shows the exact body each kind delivers.
+The [events reference](aronia:$events) lists every event type with its payload and shows the exact body each kind delivers.
 
 Manage webhooks from `/admin` → System → Webhooks, through the [CLI](aronia:$cli), or declaratively in configuration under `Aronia:Webhooks:Endpoints`:
 
@@ -17,7 +19,7 @@ dotnet aronia webhooks create revalidate \
 
 ## Document payloads
 
-Entry-event webhooks can include the full affected entry document at delivery time rather than forcing the receiver to call back into the CMS:
+Entry-event webhooks can embed the full affected entry document at delivery time so the receiver does not have to call back into the CMS:
 
 ```sh
 dotnet aronia webhooks create search-sync \
@@ -45,13 +47,13 @@ Aronia signs every delivery following the [Standard Webhooks](https://www.standa
 | `webhook-timestamp` | Unix timestamp in seconds. |
 | `webhook-signature` | `v1,<base64>`, computed as HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{body}` using the raw secret bytes (the base64 portion after `whsec_`). |
 
-The signing secret is printed once when a webhook is created. Always verify both the signature and that `webhook-timestamp` falls within a short tolerance window (such as 5 minutes) to reject replayed requests. The [events reference](aronia:$events) has verification code for C# and JavaScript (`verifyWebhook` from `@aronia-cms/client`).
+The signing secret is printed once when a webhook is created. Always verify both the signature and that `webhook-timestamp` falls within a short tolerance window (such as 5 minutes) to reject replayed requests. See the [events reference](aronia:$events) for C# and JavaScript verification examples (`verifyWebhook` from `@aronia-cms/client`).
 
 ## Retries, failures, and safety
 
-Webhooks read from the append-only event log in the worker role, providing at-least-once delivery with exponential backoff up to `Aronia:Webhooks:MaxAttempts` (default 8) and a per-request timeout of `Aronia:Webhooks:Timeout` (default 10 seconds).
+The worker role reads from the append-only event log and delivers webhooks at least once with exponential backoff. By default, it retries up to `Aronia:Webhooks:MaxAttempts` (`8`) with a per-request timeout of `Aronia:Webhooks:Timeout` (`10` seconds).
 
-If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default 20) spanning `Aronia:Webhooks:FailurePeriod` (default 24 hours), Aronia automatically disables it. Inspect failed deliveries with `dotnet aronia webhooks deliveries <id>`, test connectivity with `dotnet aronia webhooks test <id>`, redeliver a failed message with `dotnet aronia op webhooks.redeliver`, and re-enable via `dotnet aronia webhooks update <id> --enabled true`.
+If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default `20`) spanning `Aronia:Webhooks:FailurePeriod` (default `24 hours`), Aronia disables it automatically. From the CLI, you can inspect failed deliveries (`dotnet aronia webhooks deliveries <id>`), test connectivity (`dotnet aronia webhooks test <id>`), redeliver a failed message (`dotnet aronia op webhooks.redeliver`), and re-enable the endpoint (`dotnet aronia webhooks update <id> --enabled true`).
 
 Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled.
 

@@ -1,4 +1,4 @@
-Aronia has full-text search built in, with no external search cluster, on both PostgreSQL and [SQLite storage](aronia:$sqlite). On PostgreSQL you can add semantic and hybrid vector search, powered by `pgvector` and `Microsoft.Extensions.AI`.
+Aronia includes built-in full-text search on both PostgreSQL and [SQLite storage](aronia:$sqlite), with no external search cluster. On PostgreSQL, you can also enable semantic and hybrid vector search using `pgvector` and `Microsoft.Extensions.AI`.
 
 ## Marking fields as searchable
 
@@ -19,7 +19,7 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the search index in the database, following the language rules of each locale.
+When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
 ## Full-text search and snippets
 
@@ -29,16 +29,20 @@ Query published content through the [Query API](aronia:$query-api) (`GET /api/qu
 GET /api/query/v1/search?site=main&locale=en&q="field-level"+merge+-draft&type=article&snippet=true
 ```
 
-- `q` supports web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms (1–256 characters).
-- Results come best match first (PostgreSQL ranks them with `ts_rank_cd`), honor visitor visibility rules, and support `select` projection and cursor pagination. Search reads a single locale with no cross-locale fallback.
-- Passing `prefix=true` (or `prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
-- Passing `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
-- For editors and agents searching unpublished work, `dotnet aronia search <words>` (Authoring API `entries.search`) searches across drafts and unpublished entries in the active changeset or shared draft, filtered by the caller's permissions.
-- On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules. Word forms work in 28 languages, stop words only in English.
+The `q` parameter (1–256 characters) accepts web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms.
+
+Results are ranked best match first (using `ts_rank_cd` on PostgreSQL) and honor visitor visibility rules. Search reads a single locale with no cross-locale fallback, and supports `select` projection and cursor pagination. On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules; word forms work in 28 languages, while stop words apply only in English.
+
+Two optional query parameters control matching and excerpts:
+
+- `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
+- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
+
+To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions.
 
 ## Semantic and hybrid vector search
 
-Add the `Aronia.Search.Vector` package to enable meaning-based (`mode=semantic`) and combined (`mode=hybrid`, reciprocal-rank fusion of full-text and vector results) search on PostgreSQL with the `pgvector` extension:
+Add the `Aronia.Search.Vector` package to enable semantic (`mode=semantic`) and hybrid (`mode=hybrid`) search on PostgreSQL with the `pgvector` extension. Hybrid mode combines full-text and vector results using reciprocal-rank fusion.
 
 ```csharp
 builder.AddAronia(cms => cms

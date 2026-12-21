@@ -1,17 +1,17 @@
-An image's URL takes transform parameters: `?w=640&fmt=webp` asks the host for a 640-pixel WebP. A small set of transforms is served to anyone who asks, so the variants a cache has to hold stay few. Anything outside that set, such as a crop to an arbitrary height or a PNG, is served only with a signature, `sig`, that your server makes with the host's media signing key. This guide covers what needs a signature, how to make one, and how to manage the key.
+Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 640-pixel WebP image. A fixed set of transforms is served without signing so caches hold fewer variants. Anything outside that set, such as an arbitrary height crop or a PNG output, requires a `sig` query parameter signed with the host's media signing key. This guide covers what requires a signature, how to generate one, and how to manage the key.
 
 ## You may not need to sign anything
 
-Aronia's own image helpers never sign. Razor's `<Picture>`, `imageUrl`, `imageSrcSet`, and `pictureOf` from `@aronia-cms/client`, and the `<Image>` components build their URLs from presets and width buckets only, which need no signature.
+Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>`, the `imageUrl`, `imageSrcSet`, and `pictureOf` helpers from `@aronia-cms/client`, and the `<Image>` components build URLs using only presets and width buckets, which do not need a signature.
 
-If the transform you want is the same each time, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it:
+If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it:
 
 ```csharp
 [ImagePreset("social", Width = 1200, Height = 630, Fit = ImageFit.Cover)]
 public sealed partial class SiteModel : IContentModel;
 ```
 
-A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`), so it needs no key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs when the transform varies with each use and can't be named ahead of time: a crop whose size comes from content, a focal point chosen per page, or a PNG for a tool that needs one.
+A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`) without a signing key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs only when a transform varies dynamically and cannot be named ahead of time, such as a crop sized from content fields, a per-page focal point, or a PNG export.
 
 ## What needs a signature
 
@@ -25,9 +25,9 @@ A preset defines its own height, fit, and formats, and anyone can request it by 
 | | `fp` (a focal point `x,y`, both from `0` to `1`) |
 | | `fmt=png` |
 
-Unsigned transforms are never larger than the image itself; signed ones can enlarge it. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
+Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature returns `403` with the problem `refused`, reason `signatureRequired`. A parameter that doesn't parse (a `fit` of `stretch`, an unknown parameter, or a parameter given twice) returns `400` `usage`, reason `badTransform`, whether signed or not.
+A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). An invalid parameter (such as `fit=stretch`, an unknown parameter, or a duplicate parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not.
 
 ### Read the policy
 
@@ -56,38 +56,38 @@ A transform outside the unsigned set without a valid signature returns `403` wit
 }
 ```
 
-The top level is what an unsigned URL can request; `signed` is what a signed one can add.
+The top-level fields show what an unsigned URL can request; `signed` shows what a signed URL adds.
 
 ## How a signature is made
 
-An image's URL, as the Query API returns it in the asset's `url`, looks like this:
+An image's `url` field from the Query API looks like this:
 
 ```text
 /api/query/v1/assets/0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f/harbour.jpg?v=4f1c2a8e0b7d
 ```
 
-`v` names the file's current version (the first 12 hex digits of its SHA-256). To sign a transform of it:
+`v` identifies the file's current version (the first 12 hex digits of its SHA-256). To sign a transform:
 
-1. **Take the parameters.** Every query parameter of the URL with the transform's added: `v` and the transform parameters. Omit `sig`, as well as `access` and `preview` if present (they authorize a restricted asset or preview, and are checked separately from the signature).
-2. **Sort them by name**, comparing names as ordinal strings, and write each as `name=value`, joined with `&`. Write the values as they are, not percent-encoded: a focal point is `fp=0.5,0.3`.
-3. **Prefix the asset's ID**, in lowercase with hyphens, followed by `?`:
+1. Take `v` and all transform query parameters. Omit `sig`, as well as `access` and `preview` if present (they authorize restricted or preview assets and are checked separately).
+2. Sort the remaining parameters by name using ordinal string comparison, and format each as `name=value` joined by `&`. Do not percent-encode the values here (for example, write a focal point as `fp=0.5,0.3`).
+3. Prefix the lowercase, hyphenated asset ID and `?`:
    ```text
    0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f?fit=cover&fmt=webp&h=500&v=4f1c2a8e0b7d&w=500
    ```
-4. **Compute HMAC-SHA256** of that string's UTF-8 bytes with the signing key (the bytes of the base64 key, not the base64 text).
-5. **Keep the first 16 bytes** of the result and encode them as base64url without padding: 22 characters.
-6. **Add it to the URL as `sig`**, with the other parameters percent-encoded as usual:
+4. Compute the HMAC-SHA256 of the UTF-8 bytes of that string using the raw bytes of the base64 signing key (not the base64 text itself).
+5. Take the first 16 bytes of the digest and encode them as unpadded base64url (22 characters).
+6. Add the signature to the URL as `sig`, with all query parameter values percent-encoded as usual:
    ```text
    /api/query/v1/assets/0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f/harbour.jpg?v=4f1c2a8e0b7d&w=500&h=500&fit=cover&fmt=webp&sig=…
    ```
 
-The order of the parameters in the URL doesn't matter; the host sorts them again. Because `v` is signed, a new file gives the asset a new URL, and its old signed URLs stop working with it: build signed URLs from the asset's current `url` each time you render.
+Parameter order in the final URL does not matter because the host sorts them before verifying. Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
 
-A signed transform with `v` is served as immutable for a year, like an unsigned one, and is rendered once and kept in the host's transform cache.
+Like unsigned transforms, a signed transform with `v` is served as immutable for one year, rendered once, and stored in the host's transform cache.
 
 ## Sign in C#
 
-In the Aronia host, use the host's own key and signer: `AssetServer.SigningKeyAsync` returns the key, configured or kept in the database, and `ImageTransform.Sign` makes the signature. This service adds a signed transform to an asset's URL:
+Inside an Aronia host, use the host's built-in key and signer. `AssetServer.SigningKeyAsync` returns the signing key (from configuration or the database), and `ImageTransform.Sign` computes the signature. This service adds a signed transform to an asset's URL:
 
 ```csharp
 using System.Text;
@@ -134,7 +134,7 @@ Register it with `builder.Services.AddSingleton<SignedImages>()`, and call it wh
 var src = await images.UrlAsync(Entry.Hero, new Dictionary<string, string> { ["w"] = "500", ["h"] = "500", ["fit"] = "cover", ["fmt"] = "webp" });
 ```
 
-Outside the host, with the key from configuration, the signature is a few lines:
+Outside the host, using the signing key from configuration, you can compute the signature directly:
 
 ```csharp
 using System.Security.Cryptography;
@@ -153,7 +153,7 @@ static string Sign(byte[] key, Guid assetId, IEnumerable<KeyValuePair<string, st
 
 ## Sign in JavaScript
 
-Sign on the server only: code that runs in the browser would expose the key. In a front end's server code on Node, with the key in your own environment variable (here `ARONIA_MEDIA_SIGNING_KEY`, the same value as the host's `Aronia:Media:SigningKey`):
+Always sign URLs on the server, because signing in browser code would expose the key. In server-side Node code, store the same value as `Aronia:Media:SigningKey` in an environment variable (here `ARONIA_MEDIA_SIGNING_KEY`):
 
 ```ts
 import { createHmac } from "node:crypto";
@@ -182,24 +182,24 @@ export function signedImageUrl(asset: AssetStub | null | undefined, transform: R
 const src = signedImageUrl(page.fields.hero, { w: 500, h: 500, fit: "cover", fmt: "webp" });
 ```
 
-`URLSearchParams` decodes the values it reads and encodes the ones it writes, so the signature is made over the values as they are, as the host checks it. The asset's `url` is relative unless the host sets `Aronia:Media:BaseUrl`; the function keeps it as it came.
+`URLSearchParams` decodes values when reading and percent-encodes them when writing, so the signature is computed over raw values as the host expects. The asset's `url` is relative unless the host sets `Aronia:Media:BaseUrl`, and this function preserves whichever format it receives.
 
 ## The signing key
 
-`Aronia:Media:SigningKey` is the key, as base64. Use at least 32 random bytes:
+`Aronia:Media:SigningKey` is the base64-encoded key. Use at least 32 random bytes:
 
 ```sh
 openssl rand -base64 32
 ```
 
-When it isn't set, the host generates a 32-byte key once and stores it in the database (`system_keys`, as `media.signing`), so every replica of the host shares it without configuration. That works as long as only the host signs, through `AssetServer`. A signer outside the host, such as a JavaScript front end, can't read that key: set `Aronia:Media:SigningKey` yourself, and give the signer the same value.
+If you do not set `Aronia:Media:SigningKey`, the host generates a 32-byte key once and stores it in the database (`system_keys`, under `media.signing`) so all host replicas share it automatically. That works when only the host signs URLs through `AssetServer`. External signers such as a JavaScript front end cannot read the database key, so set `Aronia:Media:SigningKey` explicitly and give the external signer the same value.
 
-When you set it, set the same value on every replica, and keep it in a secret store, not in `appsettings.json`. Each process reads the key once, when it first needs it, so a change takes effect when the replicas restart.
+Set the same `Aronia:Media:SigningKey` value on every replica, and keep it in a secret store instead of `appsettings.json`. Each process reads the key once when first needed, so changes take effect when the replicas restart.
 
-The key also signs other URLs the host gives out: preview asset URLs and the URLs of restricted assets. Changing it, including setting it for the first time on a host that used the stored key, has these effects:
+The key also signs preview asset URLs and restricted asset URLs. Rotating the key (including setting `Aronia:Media:SigningKey` for the first time on a host that previously used the database-stored key) has these effects:
 
-- Signed transform URLs made with the old key return `403` from then on. Copies already in a browser's or CDN's cache keep being served until they expire, which for URLs with `v` can be a year. Pages containing signed URLs must be re-rendered: revalidate or republish them.
-- Preview URLs' asset links stop working: open the preview again.
-- Restricted asset URLs already handed out stop working before their expiration; readers get new ones on their next read.
+- Existing signed transform URLs return `403`. Copies already in browser or CDN caches keep being served until they expire, which can be up to a year for URLs with `v`. Revalidate or republish pages containing signed URLs so they render with new signatures.
+- Existing preview asset URLs stop working until you reopen the preview.
+- Existing restricted asset URLs stop working before their expiration; readers receive new URLs on their next read.
 
-There is no grace period with two keys, so change it when you can re-render the pages containing signed URLs.
+There is no grace period with two active keys, so change the key when you can re-render pages containing signed URLs.

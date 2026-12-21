@@ -86,7 +86,7 @@ Each test host then gets its own SQLite file, and no container starts. Projects 
 You don't run a database for the tests. `Aronia.Testing` does this:
 
 1. **One server per test run.** On first use it starts a `docker.io/library/postgres:18` container through Testcontainers, tuned for tests (`fsync`, `synchronous_commit`, and `full_page_writes` off), shared by every test in the process.
-2. **A template database per content model.** The template is migrated and has your model's schema plan applied by the same startup code a host runs. It is built once per test run for each manifest hash, the first time a test needs it. It is keyed by the model alone, so tests whose `configure` differs (other sites, say) share the template the first of them built: keep `configure` deterministic.
+2. **A template database per content model.** Startup runs migrations and applies your model's schema plan to this template once per test run for each manifest hash. Because the template is keyed by the model alone, tests with different `configure` callbacks (such as different sites) share the template built by the first test, so keep `configure` deterministic.
 3. **A cloned database per test.** Each `StartAsync` clones the template (`CREATE DATABASE … TEMPLATE`), which takes milliseconds. Tests run in parallel with no shared state, and disposing the host drops its database.
 
 These environment variables change that:
@@ -100,7 +100,7 @@ These environment variables change that:
 | `ARONIA_TEST_HOST_NETWORK` | `1` or `true` (anything else is false): whether the container runs on the host's network (see below). |
 | `ARONIA_TEST_LOG` | A file the hosts append their warnings and errors to, to find the cause of a test's `500`. |
 
-The pgvector server is a second shared server, started only when a test asks for it with `server: await AroniaPostgres.GetVectorAsync()`. The shared server stays plain PostgreSQL, as databases without pgvector are.
+The pgvector server is a second shared server, started only when a test requests `server: await AroniaPostgres.GetVectorAsync()`. The default shared server remains plain PostgreSQL.
 
 ### Podman
 
@@ -159,7 +159,7 @@ Assert.Equal(["About"], children.Select(c => c.Entry.Heading));
 
 ## Control time and scheduled publishing
 
-Every timestamp comes from `host.Clock`, a `FakeTimeProvider`. Advance it to test anything that depends on time. The host runs the `web` role only, so nothing publishes on its own: after advancing the clock, run the scheduled publisher yourself. Here a changeset changes the published front page from the plan above an hour from now:
+Every timestamp comes from `host.Clock`, a `FakeTimeProvider`. Advance it to test time-dependent behavior. Because the test host runs only the `web` role, background schedules do not run automatically; run the scheduled publisher directly after advancing the clock. In this example, a changeset updates the published front page one hour later:
 
 ```csharp
 using Aronia.Operations.Changesets;
@@ -203,18 +203,18 @@ Assert.Equal("succeeded", (string?)job["runs"]![0]!["state"]);
 
 `RunEventHandlersAsync("pages.published")` runs one handler by name and returns how many events were handled. A test host's handlers start at the point where the host started, so they see only the events the test makes.
 
-`RunEventHandlersAsync` calls `WaitForEventsAsync()` first. Event consumers read only below the oldest transaction still open on the server, and in a parallel test run another test's open transaction can hold this database's new events back for a moment. `WaitForEventsAsync()` waits until every event committed so far is readable; call it yourself before running any other event consumer once and asserting what it did.
+`RunEventHandlersAsync` calls `WaitForEventsAsync()` first. Event consumers read only up to the oldest open transaction on the server, so in a parallel test run another test's open transaction can briefly delay visibility of newly committed events. `WaitForEventsAsync()` waits until every event committed so far is readable. Call it before running any other event consumer directly and asserting its output.
 
 The search index is updated on the worker too. Run `host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct)` (from `Aronia.Search`) before testing a search.
 
 ## Restart the host or start a replica
 
-- `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database. The new host owns the database, so dispose it rather than the old one.
+- `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database. The new host owns the database, so dispose the new host instead of the old one.
 - `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host alongside the CMS. Dispose the replica before the first host.
 
 ## Test sign-in
 
-`Aronia.Testing` also covers sign-in without leaving the machine:
+`Aronia.Testing` includes local helpers for testing sign-in:
 
 - `FakeOidcProvider.StartAsync()` runs a small OpenID Connect provider on a loopback port that signs its `User` (a `FakeOidcUser`) in at once. Pass its `HostConfiguration` (for `Aronia:Identity:Oidc`) or `ProviderConfiguration(name)` (for `Aronia:Identity:Providers:{name}`) as the host's configuration. `FakeOidcUser.Claims` adds ID token claims, such as groups for role mapping.
 - `SoftwarePasskey` is a software WebAuthn authenticator, so the host runs the real passkey ceremony.
@@ -241,18 +241,18 @@ public async Task A_published_page_is_rendered_by_its_template()
 }
 ```
 
-Configure the host as production does when it matters to the test, for example with `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. Any custom endpoints a test needs, such as [page endpoints](aronia:$razor-sites), must be mapped by the test host too: register a class implementing `IAroniaEndpoints` (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`), and `MapAronia()` maps it. Static assets from `MapStaticAssets()` aren't served by the test host.
+Configure production settings when the test depends on them, such as `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. To test custom endpoints such as [page endpoints](aronia:$razor-sites), register an `IAroniaEndpoints` implementation (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`); `MapAronia()` will then map it. Static assets from `MapStaticAssets()` are not served by the test host.
 
-Code that reads the site rather than renders it, such as a search over the docs, can be tested on a `SiteReader` from `SiteReaders`, as in [Read it back](#read-it-back). This site's own tests do that for its docs search.
+Code that reads content instead of rendering HTML, such as a docs search helper, can be tested with a `SiteReader` from `SiteReaders` (see [Read it back](#read-it-back)).
 
 ## End-to-end tests with `@aronia-cms/testing`
 
-`@aronia-cms/testing` runs [Playwright](https://playwright.dev) tests against a running host and front end. Tests run in parallel against one host without seeing each other's drafts, and published content changes only where a test publishes on purpose:
+`@aronia-cms/testing` runs [Playwright](https://playwright.dev) tests against a running host and front end. Tests run in parallel against one host without seeing each other's drafts, and published content changes only when a test publishes on purpose:
 
-- **Global setup** applies a seed plan. Its IDs are deterministic, so applying it again repairs what drifted and otherwise changes nothing.
-- **Each worker gets its own changeset** and a preview token for it. Every test's browser context includes the token as the `aronia_preview` cookie, the one the preview handshake sets, so the site shows the worker's drafts over published content and no other worker's.
-- **The `cms` fixture** writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
-- **A published sandbox** per worker covers tests that need content that is actually published: a page under a parent you choose, deleted when the worker ends.
+- Global setup applies a seed plan. Its IDs are deterministic, so running it again repairs any drift without changing other entries.
+- Each worker gets its own changeset and a preview token for it. Every browser context in the test carries the token in the `aronia_preview` cookie (the same cookie set by the preview handshake), so the site displays the worker's drafts over published content without exposing other workers' drafts.
+- The `cms` fixture writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
+- Each worker gets a published sandbox under a parent page you choose, for tests that need published content. The sandbox is deleted when the worker exits.
 
 ```sh
 npm install -D @aronia-cms/testing @playwright/test
@@ -339,7 +339,7 @@ test("published state comes from the worker's sandbox", async ({ cms, sandbox, p
 - `cms.create(type, fields, options)` drafts an entry in the worker's changeset, or with `published: true` publishes it in the sandbox (under its root unless `parent` says otherwise). `cms.update(id, fields, options)` changes an entry in the changeset; field names are checked against the schema.
 - `cms.query` is a Query API client that reads through the worker's preview token: what the test's browser sees. `cms.authoring` is the Authoring API client, for any other operation.
 - `test.use({ aroniaPreview: false })` turns the preview cookie off, so the browser sees published content only.
-- Sandbox pages are published, so they appear in every worker's listings. A test that counts a listing should filter by its own sandbox (`sandbox.root` or `sandbox.name`) rather than expect the whole site's.
+- Sandbox pages are published, so they appear in every worker's listings. A test that counts a listing should filter by its own sandbox (`sandbox.root` or `sandbox.name`) instead of asserting against the whole site.
 
 When a worker ends, its sandbox is deleted, its changeset abandoned, and its preview token revoked. A worker that crashes before then leaves them behind; the next run's global setup abandons other runs' worker changesets older than two hours and deletes the sandboxes they recorded. Pass `leftovers: false` to `aroniaGlobalSetup` to skip that, or `leftovers: { olderThanMs }` to change the age.
 

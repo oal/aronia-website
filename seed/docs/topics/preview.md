@@ -1,4 +1,4 @@
-Preview shows the real site with drafts that aren't published yet: a changeset's, several changesets stacked, or the shared draft. In the admin's preview pane it goes further, and clicking content on the page jumps straight to its field in the editor. It works the same on a [Razor site](aronia:$razor-sites) and on a [headless front end](aronia:$headless); only which layer serves the preview routes differs.
+Preview renders the live site with unpublished drafts overlaid: a single changeset, several changesets stacked, or the shared draft. Inside the admin's preview pane, clicking content on the page also opens its field in the editor. Preview works the same on a [Razor site](aronia:$razor-sites) and on a [headless front end](aronia:$headless); only which layer serves the preview routes differs.
 
 ## Preview links and tokens
 
@@ -8,7 +8,7 @@ A preview link opens the site's preview route with a preview token in the URL's 
 https://www.example.com/__aronia/preview?path=/#token=arp_…
 ```
 
-Servers never see a fragment. The route responds with a small bootstrap page whose script posts the token back; the route checks it with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so no shared cache keeps a draft.
+Servers never see a URL fragment. Instead, the route responds with a small bootstrap page whose script posts the token back to the server. The route checks the token with the host, sets an HttpOnly cookie that expires with the token, and redirects to `path`. Every request with that cookie reads in preview, and `/__aronia/preview/exit` clears it. Preview responses are `private, no-store`, so shared caches do not store drafts.
 
 ```mermaid
 sequenceDiagram
@@ -59,11 +59,15 @@ Each site has a **preview address** in each environment. By default, it is the s
 
 With a host per locale, each locale can have its own address (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`). A Razor site rendered by the host with no origin set previews on the CMS's own address. A site with neither a preview address nor an origin has no preview, and the admin says so where it would offer one.
 
-The host builds every preview link from that address: `preview.createToken` returns the ready `url`, and the admin, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open it. Nothing else stores a copy, so a site's preview moves with one setting. A host with [several sites](aronia:$sites) previews each one on its own front end. The admin's Content Security Policy frames every site's preview origin and nothing else. See [Configuration](aronia:$configuration) for the accepted URL forms.
+The host builds every preview link from that address. `preview.createToken` returns the ready `url`, and the admin, MCP's `preview_link`, `dotnet aronia cs preview`, and the assistant all open it. Nothing else stores a copy, so changing one setting moves previews for the site.
+
+A host with [several sites](aronia:$sites) previews each one on its own front end. The admin's Content Security Policy allows framing only the configured preview origins. See [Configuration](aronia:$configuration) for the accepted URL forms.
 
 ## The preview badge and the bridge
 
-In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, and TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. Inside the admin, in the preview pane and the [full-screen preview](aronia:$admin-preview), the badge is omitted: the admin shows the draft and its own way to exit.
+In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, while TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview.
+
+Inside the admin's preview pane and [full-screen preview](aronia:$admin-preview), the badge is omitted because the admin shows the draft status and its own exit controls.
 
 | Front end | What to add |
 |---|---|
@@ -90,7 +94,13 @@ For structure (an image, a list, or a section with no text to mark), add a `data
 }
 ```
 
-In a template, `Edit(p => …)` addresses the page's entry; in a component view, `Edit(c => …)` addresses the component, wherever it is placed; and `Edit(entry, e => …)` addresses an entry that was read, such as a listing's item or a singleton. Outside preview they return null, and Razor writes no attribute.
+Use the `Edit` helper for the entry or component being rendered:
+
+- `Edit(p => …)` in a template addresses the page's entry.
+- `Edit(c => …)` in a component view addresses the component, wherever it is placed.
+- `Edit(entry, e => …)` addresses an entry that was read separately, such as a listing item or a singleton.
+
+Outside preview, they return `null` and Razor writes no attribute.
 
 ```tsx
 const editable = useEditable();          // Astro: editableFor(Astro.locals.aronia.preview)
@@ -117,7 +127,9 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 }
 ```
 
-Rich text takes the same: `<RichTextView Field>` in Razor, and `<RichText of field>` in React and Astro. Without the field, embedded components are displayed without click-to-edit. [Headless front ends](aronia:$headless) has more on views. If you render a component field without a list, `editable.component(entry, field, component, path)` gives the same addresses. It doesn't take rich-text fields: their components need `of` and `field` on `RichText`.
+Rich text works the same way: pass `Field` to `<RichTextView>` in Razor, or `of` and `field` to `<RichText>` in React and Astro. Without them, embedded components are displayed without click-to-edit. See [Headless front ends](aronia:$headless) for more on views.
+
+If you render a component field without a list, `editable.component(entry, field, component, path)` builds the same addresses. It does not accept rich-text fields; rich-text components require `of` and `field` on `RichText`.
 
 ### Shared components
 
@@ -125,7 +137,9 @@ A shared component's fields belong to its own entry, so clicking one opens that 
 
 ## Stega marks
 
-A front end asks for marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read; a marked response says `Aronia-Stega: on` and varies by the header. Marks are for the admin's pane, which reads them: a preview opened in its own tab has plain text. Set `Aronia:Preview:Stega` to `false` to have the host ignore the header (the default is `true`), or pass `stega: false` to an adapter whose front end can't take marked strings.
+A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read. A marked response includes `Aronia-Stega: on` and varies by the header.
+
+Marks are for the admin's preview pane, so a preview opened in its own browser tab has plain text. Set `Aronia:Preview:Stega` to `false` (default `true`) to have the host ignore the header, or pass `stega: false` to an adapter whose front end cannot handle marked strings.
 
 A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters):
 
@@ -144,7 +158,9 @@ Razor pages, and Astro pages buffered in full (without `stream`), keep marks onl
 
 ## Slots
 
-Two admin tabs can preview different stacks of the same site. Each preview pane names a slot, and every request its frame makes names it (fetches with the `aronia-preview-slot` header, full-page loads with the `aronia_slot` query parameter), so each tab reads with its own token. A browser keeps at most eight slots' cookies. The badge and the overlay install this themselves; the [JavaScript packages reference](aronia:$js-client) lists the helpers for your own code.
+Two admin tabs can preview different stacks of the same site at the same time. Each preview pane names a slot, and every request its frame makes includes that slot: fetches send the `aronia-preview-slot` header, and full-page loads pass the `aronia_slot` query parameter. This lets each tab read with its own token.
+
+A browser keeps at most eight slots' cookies. The badge and the overlay set this up automatically. See the [JavaScript packages reference](aronia:$js-client) for the helpers if you write your own preview code.
 
 ## Comparing a changeset
 
@@ -167,4 +183,4 @@ The review page also shows small before-and-after previews of each page. These a
 | Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |
 | Cookies | `Secure` unless `RazorSiteOptions.SecurePreviewCookies` is `false` | `Secure` unless the adapter's `secureCookie` is `false` |
 
-The preview cookie is `Secure`, `SameSite=None`, and `Partitioned`, which the admin's pane needs when it frames the site from another origin; turned off, it is `SameSite=Lax`. Browsers treat `http://localhost` as secure, so turn it off only for a development host on plain HTTP under another name. A site that sends its own `frame-ancestors` header must allow the admin's origin, which a Razor page finds in `Request.Preview.AdminOrigin`.
+The preview cookie uses `Secure`, `SameSite=None`, and `Partitioned`, which the admin's pane needs when it frames the site from another origin. When `Secure` is turned off, the cookie uses `SameSite=Lax`. Browsers treat `http://localhost` as secure, so turn `Secure` off only for a development host running on plain HTTP under another hostname. A site that sends its own `frame-ancestors` header must allow the admin's origin, which a Razor page finds in `Request.Preview.AdminOrigin`.

@@ -37,7 +37,7 @@ A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs
 
 ## Lists of plain objects
 
-An item in a list of plain objects (such as `IReadOnlyList<LinkItem>`) is written as `{ key, fields }`, like a component without a type. Put its fields under `fields`, never on the item itself. `key` is optional on new items; if omitted, Aronia generates one. Like a component's key, it must be unique within the entry's part across every list and component in that part.
+An item in a list of plain objects (such as `IReadOnlyList<LinkItem>`) is written as `{ key, fields }`, like a component without a type. Put its fields under `fields`, never on the item itself. `key` is optional on new items. If omitted, Aronia generates one. Like a component's key, it must be unique within the entry's part across every list and component in that part.
 
 ```yaml
 - set: { $key: home }
@@ -68,12 +68,12 @@ When you import content that was already published somewhere else, give its `cre
     heading: Launch notes
 ```
 
-The entry's first publish records that time as its `firstPublishedAt` and `publishedAt` instead of the moment the plan publishes, so listings sorted by `publishedAt` show the imported posts in their original order rather than all at the time of the import. Later publishes record their own time; `firstPublishedAt` keeps the original.
+The entry's first publish records that time as its `firstPublishedAt` and `publishedAt` instead of the moment the plan publishes, so listings sorted by `publishedAt` show the imported posts in their original order rather than all at the time of the import. Later publishes record their own time, while `firstPublishedAt` keeps the original.
 
 - `publishedAt` can't be later than now. To publish something in the future, [schedule its changeset](aronia:$changesets) instead.
-- It needs the `content.backdate` permission, which the `admin` role's `*` doesn't include: add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
-- Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An unpublished entry takes a new date only when the plan's own changeset created it; if it sits in the shared draft, the step is refused so it does not change outside the changeset's review. Times are kept to the microsecond.
-- Only the first publish takes the date. Before it, a preview lists the imported entry as new; the publish puts it in place.
+- It needs the `content.backdate` permission, which the `admin` role's `*` does not include. Add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
+- Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An unpublished entry takes a new date only when the plan's own changeset created it. If it sits in the shared draft, the step is refused so it does not change outside the changeset's review. Times are kept to the microsecond.
+- Only the first publish takes the date. Before it, a preview lists the imported entry as new, and the publish puts it in place.
 - Only the dates readers see change. The event log, change feed, and webhooks still record when the entry actually published here, so front ends and caches pick up imported content as usual.
 
 `entries.create` in the Authoring API takes the same `publishedAt` field, a content migration's steps need the same permission, and [environment sync](aronia:$sync) preserves each entry's first publish date the same way.
@@ -103,7 +103,9 @@ When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Ar
 
 Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
-A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`. The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). To check a large plan before publishing, apply it with `--no-publish`, run `dotnet aronia cs validate` on its changeset, and then publish it.
+A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`.
+
+The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). To check a large plan before publishing, apply it with `--no-publish`, run `dotnet aronia cs validate` on its changeset, and then publish it.
 
 ## Exporting back to plans
 
