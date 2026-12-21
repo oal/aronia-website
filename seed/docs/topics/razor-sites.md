@@ -213,7 +213,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 |---|---|
 | `<SiteHead />` | Goes in `App.razor`'s `<head>`. Writes what `<PageHead>` says, Blazor's `PageTitle` and `HeadContent`, and the structured data. |
 | `<PageView DefaultLayout="…" />` | Goes in `App.razor`'s `<body>`. Renders the page's template (or the 404, error, or app page) in its layout, and in preview the overlay. |
-| `<PageHead Title Description Canonical NoIndex XDefault>` | The page's title, description, canonical URL, `hreflang` alternates, and `noindex` where search engines shouldn't have it (a preview, any environment but production, a 404). `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. Its child content adds more tags (Open Graph, a feed link). The last one rendered counts. |
+| `<PageHead Title Description Canonical NoIndex XDefault Image>` | The page's title, description, canonical URL, `hreflang` alternates, and `noindex` where search engines shouldn't have it (a preview, any environment but production, a 404). `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. `Image` is the page's [share image](#share-images). Its child content adds more tags (the rest of Open Graph, a feed link). The last one rendered counts. |
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
@@ -238,6 +238,20 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 `NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages: a component that inherits one is picked up automatically. `NotFoundTemplate.Gone` indicates whether something was once published at the path. `ErrorTemplate.TraceId` is the identifier recorded in the host's log. The error page is shown outside development and should not read content, as reading might be what failed.
 
 Structured data is on by default: every page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
+
+### Share images
+
+`ShareImageOf(source, preset)` makes the image that a link to the page shows, and `PageHead` writes its tags:
+
+```razor
+<PageHead Description="@Entry.Summary" Image="@ShareImageOf(Entry.Hero, "card")" />
+```
+
+- **The image** is the preset as a JPEG, or as a PNG when the preset lists PNG but not JPEG, because not every reader of these tags takes AVIF or WebP. Without a preset it is the whole image as a JPEG, in the largest of the host's widths up to 1200 that the file fills.
+- **It is null**, and no tags are written, when the field is empty, for an SVG or another file the host doesn't transform, and for a preset with neither JPEG nor PNG. A preset name the model doesn't have throws.
+- **The tags** are `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card`. The URL is absolute on the site's origin (`Aronia:Sites:{site}:Origin`). A site without an origin gets no share image tags, in development too.
+
+Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 
 ## Page endpoints
 
