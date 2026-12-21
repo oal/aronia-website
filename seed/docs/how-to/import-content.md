@@ -104,13 +104,13 @@ To check a large import before publishing, apply it with `--no-publish`, validat
 
 ## Handle refused files
 
-Before applying the steps, the CLI uploads every `$asset` and `$blob` file whose blob the host does not already hold. If the host refuses some uploads (`badUpload`, `uploadTooLarge`, `imageTooLarge`, or an upload validation problem), the CLI still tries the remaining files. It then stops before `plans.apply` with one problem that uses the first refusal's code and reason. The message names up to ten refused files, relative to the folder they were looked up in (the plan's folder or the `--files` folder), and `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
+Before applying the steps, the CLI uploads every `$asset` and `$blob` file whose blob the host does not already hold. If the host refuses some uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI still tries the remaining files. It then stops before `plans.apply` with one `usage` error that uses the first refusal's reason. The message names up to ten refused files, relative to the folder they were looked up in (the plan's folder or the `--files` folder), and `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
 
-With `--skip-refused-files`, the plan applies instead when a refused file is in an optional field:
+With `--skip-refused-files`, the plan applies without the refused files where each one is the whole value of an optional field (inside components and plain objects too) or an item of a reference list:
 
-- The field value holding the refused file is left out. The result includes a `skippedFile` warning for each affected field and file, with the field's JSON Pointer (`/steps/<index>/fields/...`) and the file. Its message names the step, field, and file. The CLI prints warnings on stderr in text output, and JSON output includes them in `meta.warnings`.
-- A refused file in a required field refuses the plan as before, applies nothing, and names the refused files.
-- Only refusals of the file itself are skipped. A host that cannot be reached, a missing permission, or a host without a blob store stops the command at once.
+- The field or the list item is left out, and a `set` step keeps the value the entry already has. The result includes a `skippedFile` warning for each one, with its JSON Pointer (`/steps/<index>/fields/...`) and the file. Its message names the step, place, and file. The CLI prints warnings on stderr in text output, and JSON output includes them in `meta.warnings`.
+- The plan is refused as before, and nothing is applied, where leaving the file out would lose more than the file: a required field, the last item of a required list, the own file of an asset the plan creates, or a file inside rich text. `details.notSkippable` lists those places.
+- Only refusals of the file itself are skipped. A host that cannot be reached or cannot store files, a missing permission, a rate limit, or a host without a blob store stops the command at once.
 
 ## Fix a file and apply again
 
