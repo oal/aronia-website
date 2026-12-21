@@ -94,6 +94,45 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public async Task Children_carry_the_tags_of_the_pages_shown_not_of_every_docs_page()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        var howto = await host.CreateAsync(new DocPage { Heading = "How-to guides" }, slug: "how-to", parent: docs.Entry.Id, site: "main");
+        var routes = await host.CreateAsync(new DocPage { Heading = "Routes", Summary = "Addresses." }, slug: "routes", parent: topics.Entry.Id, site: "main");
+        var agents = await host.CreateAsync(new DocPage { Heading = "Agents", Summary = "Ways to work." }, slug: "agents", parent: topics.Entry.Id, site: "main");
+        var cdn = await host.CreateAsync(new DocPage { Heading = "CDN", Summary = "Caching." }, slug: "cdn", parent: howto.Entry.Id, site: "main");
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, howto.Entry.Id, routes.Entry.Id, agents.Entry.Id, cdn.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        async Task<(IReadOnlyList<string?> Summaries, IReadOnlyList<string> Tags)> ReadAsync(Guid parent)
+        {
+            var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+            var children = await DocsReading.ChildrenAsync(site, parent, Ct);
+            return ([.. children.Select(c => c.Summary)], site.CacheTags);
+        }
+
+        // Every docs publish purges the list's tag, so a Markdown view must not carry it. The tree's tag stays: a page added below purges it.
+        var (none, leafTags) = await ReadAsync(agents.Entry.Id);
+        Assert.Empty(none);
+        Assert.DoesNotContain("l:main:docPage:en", leafTags);
+        Assert.Contains("r:main:en", leafTags);
+        Assert.DoesNotContain($"e:{routes.Entry.Id}", leafTags);
+
+        // A page with others under it carries theirs, whose summaries it shows, and no other page's.
+        var (shown, tags) = await ReadAsync(topics.Entry.Id);
+        Assert.Equal(["Addresses.", "Ways to work."], shown);
+        Assert.DoesNotContain("l:main:docPage:en", tags);
+        Assert.Contains("r:main:en", tags);
+        Assert.Contains($"e:{routes.Entry.Id}", tags);
+        Assert.Contains($"e:{agents.Entry.Id}", tags);
+        Assert.DoesNotContain($"e:{cdn.Entry.Id}", tags);
+    }
+
+    [Fact]
     public async Task Recently_updated_lists_the_newest_guides_without_the_kind_pages()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
