@@ -36,6 +36,20 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
 
 If publishing requires approval, publishing without human approval is refused with `approvalRequired`. See [Drafts and changesets](aronia:$changesets) for the approval rules.
 
+## Validate a changeset
+
+Run `dotnet aronia cs validate` before publishing, especially when a changeset touches several entries:
+
+```sh
+dotnet aronia cs validate
+```
+
+Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns every problem in that phase.
+
+Plain-text output prints one line per problem with the entry's ID and type, capped at 100 problems with the total count. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), and `problemCount`.
+
+`dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`.
+
 ## Schedule a changeset
 
 Schedule a changeset for a future timestamp:
@@ -79,5 +93,6 @@ Drafts also capture checkpoints as you edit, protecting work in progress from ac
 
 - After `dotnet aronia cs preview`, the preview link shows the site with the changeset applied.
 - After `dotnet aronia cs publish`, the changeset is `published` and its changes are live.
+- After `dotnet aronia cs validate`, the result is `valid` or lists every problem from the first failing phase.
 - After `dotnet aronia cs unschedule`, the changeset takes edits again, in `approved` or `open`.
 - `dotnet aronia history <ref>` lists the past versions of the entry.

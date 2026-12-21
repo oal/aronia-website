@@ -10,9 +10,13 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor and preserves any existing query string.
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
+
+## Check for problems
+
+The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems, linking each one to its field, locale, and component. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
 
 ## Write mode
 

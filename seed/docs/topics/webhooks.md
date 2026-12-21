@@ -17,6 +17,17 @@ dotnet aronia webhooks create revalidate \
   --url https://www.example.com/__aronia/revalidate
 ```
 
+To send a receiver's API key or other custom headers, pass repeatable `--header "Name: value"` options (each value is split at the first colon and trimmed). Passing `--header` replaces any existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. Aronia never prints header values, though values passed on the command line remain in your shell history. Webhooks declared in configuration cannot set custom headers.
+
+```sh
+dotnet aronia webhooks create site-rebuild \
+  --url https://builds.example.com/hooks/aronia \
+  --event changeset.published \
+  --header "Authorization: Bearer $BUILD_HOOK_TOKEN"
+```
+
+[Rebuild a static site when content is published](aronia:$rebuild-static-site) shows this webhook in a full setup.
+
 ## Document payloads
 
 Entry-event webhooks can embed the full affected entry document at delivery time so the receiver does not have to call back into the CMS:

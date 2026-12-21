@@ -92,7 +92,7 @@ Every method accepts the query's options alongside the request options: `signal`
 | `tree({ site, root, depth, locale, select, maxNodes })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. If the tree changes while it pages, it starts over once. |
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
 | `search(q, { site, type, locale, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
-| `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor. Never cached; can't be batched. |
+| `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
 | `site(id?)` | The site | Its locales, URL strategy, `origin`, `origins` per locale, and whether it is `indexable`. Cached for 60 seconds per client, site, and token; when a refresh fails with a network error, a `5xx`, or a `429`, the last response is reused for up to 24 hours. |
 | `sites()` | `{ items }` | The served sites the request can read, cached the same way. |
 | `batch(queries)` | Each name's result or problem, and `meta.cacheTags` | Up to 10 named queries from `q` in one round trip. A failed sub-query holds its problem: test it with `isProblem`, or `unwrap` it to throw. |
@@ -310,19 +310,19 @@ The rich-text document types (`RichText<C>`, its nodes and marks), pure renderer
 
 | Function | What it does |
 |---|---|
-| `toHtml(doc, { components, links })` | Renders a document to an HTML string without a DOM. Text is escaped; a link with an unsafe scheme renders as its text. `components` renders each embedded component type to HTML; a component without a renderer renders nothing. |
+| `toHtml(doc, { components, links })` | Renders a document to an HTML string without a DOM. Text is escaped; a link with an unsafe scheme renders as its text. `components` renders each embedded component type to HTML; a component without a renderer renders nothing. Internal links use their resolved `url` when present (falling back to `ref.sys.url` on older hosts) and omit `target` and `rel`. |
 | `toPlainText(doc, { component })` | The text without markup: blocks separated by a blank line, list items and table rows by a line break, table cells by a tab. For meta descriptions, search, and agents. |
 | `fromMarkdown(markdown, { maxNodes, keys })` | Parses Markdown into a document: `{ doc, unsupported, issues }`. |
 | `toMarkdown(doc, { component, internalLinks, keyOf })` | Writes a document as Markdown that `fromMarkdown` reads back as the same document. |
-| `linkHref(mark, links?)`, `isSafeHref(href)` | A link mark's URL, and whether a URL is `https`, `http`, `mailto`, `tel`, or relative. |
+| `linkHref(mark, links?)`, `isSafeHref(href)` | Returns a link mark's URL (an internal link's resolved `url`, falling back to `ref.sys.url`), and checks whether a URL uses `https`, `http`, `mailto`, `tel`, or a relative path. |
 | `escapeText`, `escapeAttr` | HTML escaping. |
 | `emptyRichText()`, `isEmptyRichText(doc)` | An empty document, and whether one is empty. |
 
-On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to direct internal links for another locale to that locale's origin.
+On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to resolve cross-locale internal links to the target locale's origin. Both `toHtml` and `linkHref` prefer the server's resolved `url` (including query and anchor) and fall back to `ref.sys.url` for documents from older hosts. `url` is ignored on input, and links omit `target` and `rel`; customize the link mark (for example, via React's `marks` option) if you need them.
 
 ### Markdown
 
-`fromMarkdown` reads the same subset of GitHub Flavored Markdown as the host's `{ "$markdown": "…" }` input: ATX headings, paragraphs, hard breaks, nested bullet and ordered lists, block quotes, fenced code with a language, thematic breaks, pipe tables, bold, italic, strike, inline code, links with titles, and autolinks. `[text](aronia:<id>)` is an internal link; `[text](aronia:$key)` is one by a plan's key, resolved only when `keys` maps the key to an entry ID.
+`fromMarkdown` reads the same subset of GitHub Flavored Markdown as the host's `{ "$markdown": "…" }` input: ATX headings, paragraphs, hard breaks, nested bullet and ordered lists, block quotes, fenced code with a language, thematic breaks, pipe tables, bold, italic, strike, inline code, links with titles, and autolinks. `[text](aronia:<id>?<query>#<anchor>)` is an internal link with an optional query and anchor. `[text](aronia:$key)` and `[text](aronia:$key#anchor)` link by plan key when `keys` maps that key to an entry ID. Because plan keys may contain `?`, key links support only anchors; links with a query must use `aronia:<id>`.
 
 What rich text can't express is kept as text and reported in `unsupported` by kind (`directive`, `html`, `image`, `keyLink`, `nesting`, `tableAlignment`, `unsafeLink`), and in `issues` with its line and column. A document over `maxNodes` (default `MARKDOWN_MAX_NODES`, 50,000) throws `MarkdownTooLargeError`.
 
@@ -341,7 +341,7 @@ The body is **Markdown** too.
 
 `toMarkdown` writes a component as a directive when Markdown can represent it: its key, fields that are one-line strings, numbers, or booleans, and a body. Anything else (a shared component, a list, an object) is omitted unless `component` renders it.
 
-Internal links are written by their URL. Pass `internalLinks: "ref"` to write `aronia:<id>` instead, or `aronia:$key` where `keyOf` knows the entry's key. Underline, subscript, superscript, heading IDs, and table cell spans are omitted.
+Internal links are written as URLs (using the resolved `url`, or `ref.sys.url` on older hosts). Pass `internalLinks: "ref"` to write `aronia:<id>?<query>#<anchor>` instead, or `aronia:$key` (with optional `#anchor`) when `keyOf` returns a key; links with a query stay in the ID form. Underline, subscript, superscript, heading IDs, and table cell spans are omitted.
 
 ## `@aronia-cms/preview`
 
@@ -553,7 +553,7 @@ The package also re-exports `createTagCache`, `pictureOf`, `pageOf`, `Restricted
 
 ### Content layer loader
 
-`aroniaLoader({ client, site, types, locale, concurrency })` from `@aronia-cms/astro/loader` loads a static build's pages into a content collection. The first build reads every route and resolves each, `concurrency` at a time (default 8); later builds read only the change feed since the last one. Each entry is `{ path, locale, id, type, page }`, keyed by `pageKey(id, locale)`. It reads as a signed-out visitor.
+`aroniaLoader({ client, site, types, locale, concurrency })` from `@aronia-cms/astro/loader` loads a static build's pages into a content collection. The first build requests `since=latest` from the change feed to get a starting cursor, then reads every route and resolves each page, `concurrency` at a time (default 8). Against an older host that does not support `latest`, the loader falls back to draining the feed from the start. Later builds read only the change feed since the last cursor. Each entry is `{ path, locale, id, type, page }`, keyed by `pageKey(id, locale)`. It reads as a signed-out visitor.
 
 ```ts
 // src/content.config.ts

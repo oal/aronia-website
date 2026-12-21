@@ -209,7 +209,7 @@ steps:
           fields:
             title: Front ends
             text: Render in-process with Razor or go headless with JavaScript frameworks, and test what you render.
-            links: [ { $key: front-ends }, { $key: razor-sites }, { $key: headless }, { $key: js-client }, { $key: signed-image-urls }, { $key: testing }, { $key: aspire } ]
+            links: [ { $key: front-ends }, { $key: razor-sites }, { $key: headless }, { $key: rebuild-static-site }, { $key: js-client }, { $key: signed-image-urls }, { $key: testing }, { $key: aspire } ]
         - key: apis
           fields:
             title: The APIs
@@ -451,6 +451,18 @@ steps:
       summary: "Cache pages at the edge with the headers Aronia sends, purge them by tag on publish, and keep visitors' real IP addresses."
       group: "Deploy and operate"
       body: { $markdown: "@docs/how-to/cdn.md" }
+
+  - create: docPage
+    key: rebuild-static-site
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: rebuild-a-static-site
+      heading: Rebuild a static site when content is published
+      summary: "Connect an event webhook on changeset.published to your build trigger, so a static site rebuilds after content changes."
+      group: "Deploy and operate"
+      body: { $markdown: "@docs/how-to/rebuild-a-static-site.md" }
 
   - create: docPage
     key: testing

@@ -21,7 +21,7 @@ The kind column shows the field's `kind` in `aronia.schema.json`. The JSON colum
 | `Slug` | `slug` | `"hello-world"` | Lowercase letters and digits separated by single hyphens, checked on publish validation. Every page has a built-in `slug` field. |
 | `GeoPoint` | `geo` | `{ "lat": 59.9, "lng": 10.7 }` | Latitude -90 to 90, longitude -180 to 180. |
 | `JsonElement` | `json` | Any JSON | Untyped JSON with no schema, validation, or generated front-end type. Triggers warning `ARN0023`; prefer a plain record. |
-| `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. |
+| `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Internal links carry optional `anchor` and `query` attributes, and reads add a resolved `url` beside `ref`; see [Rich-text links](#rich-text-links). |
 | `RichText<T>` | `richText` with `components` | The same | Also embeds components matching `T` (a component type or an interface implemented by multiple components). |
 | `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`) or a relative path. Reads add `url` (for internal links, the target's current URL with query and anchor) and return a reference stub in `ref`. In C#, a read link exposes `Kind`, `EntryId`, `Anchor`, `Query`, `Href`, `Url`, `Title`, and `UrlLocale`. |
 | `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. |
@@ -60,6 +60,12 @@ A plain object is a non-generic class or record declared in the model's source t
 
 Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. Inside a list of plain objects, the build reads only editor attributes, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
 
+### Rich-text links
+
+An internal rich-text link stores its target in `ref`, with optional `anchor` and `query` strings. Leading `#` or `?` prefixes are stripped, and empty values are omitted rather than stored as `null`. On reads, the host adds `url` beside `ref` with the target's current URL plus the link's query and anchor (or `null` if the target has no URL). `ref.sys.url` remains the target's bare URL, and `url` is ignored on writes.
+
+Older hosts do not return `url` and reject links with `anchor` or `query`, so upgrade the host before writing them. Renderers prefer `url` when present and fall back to `ref.sys.url`. External links keep their query and anchor in `href`. Links have no `target` or `rel` attribute; front ends control link behavior by customizing the link renderer.
+
 ## Type attributes
 
 Content types are classes or records with a public or internal parameterless constructor (`ARN0016`). Each carries exactly one of `[Page]`, `[Entry]`, `[Component]`, or `[Asset]` and implements the matching interface (`ARN0011`).
@@ -70,7 +76,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[Entry("key", Plural = …)]` | A type implementing `IEntry`, not `IPage` or an asset interface | Declares a content type without a route. Implement `ITerm<Self>` instead of `IEntry` for a taxonomy term with a built-in `parent` reference. |
 | `[Component("key", Standalone = …, Plural = …)]` | A type implementing `IComponent`, not `IEntry` | Declares a component type. Setting `Standalone = true` allows it to exist as a shared entry as well. |
 | `[Asset("key", Plural = …)]` | A type implementing exactly one of `IImage`, `IVideo`, `IAudio`, or `IFile` | Declares an asset type whose content is a file. It has one `AssetBlob` field named `Blob`, conventionally `[Invariant] public AssetBlob? Blob { get; init; }`. The built-in `Image`, `Video`, `Audio`, and `File` types cover common cases. |
-| `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | Allows one entry per site, which cannot be deleted. With `Key`, allows one entry per site and key value; the key field must be a required, invariant text field (`ARN0026`). |
+| `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | Allows one entry per site, which cannot be deleted. With `Key`, allows one entry per site and key value; the key field must be a required, invariant text field (`ARN0026`), and its validation rules run on create rather than waiting for publish. |
 | `[Localized]` | Entry, page, asset, and standalone component types | Marks the type's fields as localized unless overridden with `[Invariant]`. Not allowed on embedded component types (`ARN0021`). |
 | `[Display("Name", Description = …)]` | Content, component, and asset types | Sets the label and help text in the admin. `Group`, `Order`, and `Placeholder` belong on fields (`ARN0030`). |
 | `[ChildTypes<T1, …>]` | Tree pages | Restricts child page types (up to 4 per attribute; repeatable). A marker interface expands to every implementing page type. Without tree rules, any page type can be a child. |

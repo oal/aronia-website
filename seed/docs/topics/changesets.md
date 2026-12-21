@@ -50,6 +50,16 @@ The API also lists a `publishing` state, but no changeset is ever in it: a publi
 
 Abandoning a changeset and removing an entry from a changeset are procedures in [Work a changeset](aronia:$work-a-changeset).
 
+### Validation
+
+Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
+
+`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. Fields marked `[PersonalData]` are withheld from all problem details.
+
+Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
+
+In the admin, the changeset page groups problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+
 ## Field-level patches
 
 Drafts are stored as **field-level patches**, meaning publishing applies only the fields you actually modified. If a teammate publishes a change to a different field on the same page in the meantime, both edits merge cleanly. If both edits touch the same field, publishing pauses with a conflict marker so you can keep yours, accept theirs, or write a combined value.

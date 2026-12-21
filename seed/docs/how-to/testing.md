@@ -52,6 +52,9 @@ The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the conte
 | `configuration` | none | Extra configuration keys, such as `["Aronia:Roles"] = "web,worker"`. |
 | `listen` | `false` | Listen on a real loopback port (`host.Address`) instead of serving in memory, for clients in other processes such as the CLI. |
 | `server` | the shared server | The PostgreSQL server to create the database on; `await AroniaPostgres.GetVectorAsync()` for vector search. A test that names a server runs on PostgreSQL, also after `AroniaSqlite.UseInTests()`. |
+| `contentRoot` | the test's own folder | The folder whose appsettings files the host reads. |
+
+The test host validates `Aronia:Sites:{id}` settings like a real host, with one exception: it ignores site addresses from appsettings files for sites the test does not register. This lets a referenced host project copy its `appsettings.Development.json` to the test output without breaking tests that serve a different site. Sites named in the test's own `configuration` argument are still rejected if unregistered, so typos there fail the test.
 
 The host runs with `Aronia:Environment` set to `development` and gives you:
 
