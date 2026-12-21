@@ -37,7 +37,7 @@ A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs
 
 ## Values in plans
 
-A field's value in a plan depends on its kind, as listed in [Field types and attributes](aronia:$field-types). Plan apply resolves `$key`, `$asset`, `$blob`, and `@file` values before it calls `entries.create` or `entries.update`, so those operations receive the resolved value.
+Each field's value in a plan matches its kind in [Field types and attributes](aronia:$field-types). Applying a plan resolves `$key`, `$asset`, `$blob`, and `@file` references before calling `entries.create` or `entries.update`.
 
 | Kind | Value in a plan |
 |---|---|
@@ -49,18 +49,18 @@ A field's value in a plan depends on its kind, as listed in [Field types and att
 | `list` | `[ … ]` of the item's value; items can't be `null` |
 | `richText` | `{ "$markdown": "…" }`, `{ "$markdown": "@texts/a.md" }`, or the document itself |
 | `link` | `{ "kind": "internal", "ref": { "$key": "about" }, "anchor": "team", "query": "a=1" }` or `{ "kind": "external", "href": "https://…" }` |
-| `ref` | `{ "$key": "kari" }`, `{ "id": "…" }`, or the ID as a string. Not `{ "$id": … }` |
-| `refs` | `[ … ]` of those |
-| `asset` | as `ref`, or `{ "$asset": "@files/hero.jpg", "alt": "…" }`, which creates the asset too |
-| `blob` (only in an asset entry) | `{ "$blob": "@files/hero.jpg" }`, or `{ "sha256": "…", "name": "hero.jpg" }`. Not `$asset` |
+| `ref` | `{ "$key": "kari" }`, `{ "id": "…" }`, or the ID as a string (not `{ "$id": … }`) |
+| `refs` | `[ … ]` of `ref` values |
+| `asset` | Same as `ref`, or `{ "$asset": "@files/hero.jpg", "alt": "…" }` to create the asset inline |
+| `blob` (asset entries only) | `{ "$blob": "@files/hero.jpg" }`, or `{ "sha256": "…", "name": "hero.jpg" }` (not `$asset`) |
 | `object` | `{ … }`, with its fields by key |
 | `objects` | `[ { "key"?, "fields": { … } } ]` |
-| `component` | `{ "type": "quote", "key"?, "fields": { … } }`; a shared one `{ "type": "quote", "key"?, "ref": { "$key": "q1" } }` |
-| `components` | `[ … ]` of those |
+| `component` | `{ "type": "quote", "key"?, "fields": { … } }`, or `{ "type": "quote", "key"?, "ref": { "$key": "q1" } }` for a shared component |
+| `components` | `[ … ]` of `component` values |
 | `json` | Any JSON, such as `{ "key": "value" }` or `[ 1, 2 ]` |
 
-- Component and plain-object item keys are 1 to 16 letters, digits, `-`, and `_`, start with a letter or digit, and are unique across every list and component of the entry's part, not only within one list. Leave a key out to have Aronia generate one.
-- `$key` works forward and backward within one plan.
+- Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
+- `$key` references work forward and backward within a plan.
 - `@file` paths are relative to the plan's folder.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
@@ -109,7 +109,7 @@ The entry's first publish records that time as its `firstPublishedAt` and `publi
 
 ## Markdown, directives, and assets
 
-Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives, and internal links can point to another plan entry with `aronia:$<key>` or to an anchor on it with `aronia:$<key>#<anchor>`. A link with a query, or to an existing entry without a plan key, uses `aronia:<id>?<query>#<anchor>`; a query always uses the ID form because a plan key may contain `?`, and a key link is split only at `#`.
+Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives. Internal links can target another plan entry with `aronia:$<key>` or `aronia:$<key>#<anchor>`. Links with a query string, or links to an existing entry without a plan key, use `aronia:<id>?<query>#<anchor>` because plan keys may contain `?` and key links split only on `#`.
 
 ```text
 :::callout{tone=tip title="Good to know"}
@@ -134,7 +134,9 @@ dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset f
 
 When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to detach immediately. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint.
 
-Applying a plan that doesn't publish also reports fields left incomplete. After all steps run, Aronia reads the final state of every entry and locale the plan wrote and returns `requiredMissing` and enforced-when-publishing field problems once for each, at the path `/steps/{index}{pointer}` of the last step that wrote that entry and locale. A later step that fills a field leaves no warning. A plan that publishes skips these warnings, because publishing refuses incomplete content. A result lists at most 100 warnings and closes with a `moreWarnings` warning whose `count` is the rest; when a large plan runs in chunks, each chunk reports its own warnings. The CLI prints warnings on stderr, and JSON puts them in `meta.warnings`.
+Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports `requiredMissing` and publish-time field validation problems once per field, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
+
+Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, each chunk reports its own warnings. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
 
 Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
@@ -152,7 +154,7 @@ dotnet aronia export --type post --with-refs --out export/
 
 Add `--published-at` to write each published entry's first publish time (the earliest of its locales') into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have a `publishedAt` keep it.
 
-Rich text internal links export as key links when the plan has a key for the target: `aronia:$key`, with `#anchor` when the link has an anchor. A link with a query, or to an entry the plan has no key for, exports as `aronia:<id>?<query>#<anchor>`.
+Rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
 Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op.

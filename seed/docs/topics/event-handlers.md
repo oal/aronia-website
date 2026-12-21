@@ -41,7 +41,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 |---|---|---|
 | `Name` | (required) | 1 to 100 characters without spaces. Its cursor is stored under the name, so renaming a handler makes a new one. |
 | `Events` | (required) | Event types: exact (`entry.published`), a prefix (`entry.*`), or `*`. |
-| `Sites`, `Types`, `Kinds`, `Locales` | empty (all) | Filters. `Types` names content type keys; `Kinds` names manifest kinds (`page`, `entry`, `component`, `asset`). An event that names no site, content type, or locale passes them; `Types` and `Kinds` together narrow. See the [events reference](aronia:$events). |
+| `Sites`, `Types`, `Kinds`, `Locales` | empty (all) | Filters. `Types` matches content type keys; `Kinds` matches manifest kinds (`page`, `entry`, `component`, `asset`). Events without a site, content type, or locale pass the corresponding filter; setting both `Types` and `Kinds` requires a match on both. See the [events reference](aronia:$events). |
 | `StartAt` | `HandlerStart.End` | Where a new handler starts reading the log (below). |
 | `MaxAttempts` | 5 | Attempts at a failing event before it is parked. |
 | `OnFailure` | `HandlerFailureMode.Park` | `Park` moves on after the last attempt; `Block` retries until the event succeeds or is skipped. |
@@ -50,7 +50,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 | `RunsWhenRestored` | `false` | Whether it runs on a restored database before it is adopted (below). |
 | `Description` | `""` | Shown by `dotnet aronia handlers ls` and in the admin. |
 
-`Kinds` is resolved against the current schema each time an event is matched, so a type added while the host runs is followed. For example, the starter's page handler filters with `Kinds = ["page"]` so it covers every page type, including types added later. At startup the host logs one warning for each `Types` key the model doesn't have by key or an earlier name; this is a warning, not a refusal, because an older host may meet a newer model. `handlers.list` and the admin's event handler cards show each handler's kinds.
+`Kinds` is resolved against the current schema at match time, so new types added later are matched automatically. For example, the starter's page handler uses `Kinds = ["page"]` to cover every page type, including ones added later. At startup, the host logs a warning for any `Types` key not present in the model (including `[RenamedFrom]` names) and still starts, so an older host can run against a newer model. `handlers.list` and the admin's event handler cards display each handler's kinds.
 
 You can configure the event-handler loop under `Aronia:EventHandlers` in [Configuration](aronia:$configuration). Its settings are `Enabled`, `Interval` (how often it checks for events when nothing wakes it, 5 seconds by default), `BatchSize` (100), and `SlowAfter` (5 seconds).
 

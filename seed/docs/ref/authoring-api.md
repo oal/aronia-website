@@ -255,7 +255,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional first field values in its draft. Creating a keyed singleton checks its key field's own rules now (`validation`/`fieldInvalid` on `/fields/{key}`) instead of waiting for publish. |
+| `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
 | `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. |
 | `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
 | `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant. |
@@ -302,7 +302,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), parts (`before`, `after`, and `current` version IDs, or draft `revision` when open), `changedAgain` (who republished a part since, and when), `beforeMissing` (replaced version is not in this database), and page (`path`, plus `previousPath` after a move). Published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
 | `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
-| `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's whole future published state in phases (entries, routes, scheduled changesets) and return every problem: `valid`, `problem` (the first), `problems` (each `{ entry, problem }`, at most 100), `problemCount`, and `contentHash`. |
+| `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's projected published state in phases (entries, routes, scheduled changesets). Returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`. |
 | `POST /changesets/{changeset}/request-review` | `changesets.requestReview` | `content:write` | Ask for a review. |
 | `POST /changesets/{changeset}/approve` | `changesets.approve` | `content:publish` | Approve the changeset as it is; only a person in a session on the host's pages. |
 | `POST /changesets/{changeset}/reject` | `changesets.reject` | `content:publish` | Send a changeset under review back to open, with a comment. |
@@ -311,7 +311,9 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /changesets/{changeset}/unschedule` | `changesets.unschedule` | `content:publish` | Take a scheduled or failed changeset off the schedule: back to approved if its approval still counts, otherwise to open. |
 | `POST /changesets/{changeset}/abandon` | `changesets.abandon` | `content:write` | Abandon a changeset: discard its drafts and remove the entries created in it. |
 
-`changesets.validate` does not stop at the first problem. It returns every problem found in the first validation phase that has problems, with the entry each belongs to, and stops the `problems` list at 100 while `problemCount` is the full count. Within one entry, all field problems are listed together; route problems are collected for every page and redirect. A publish, including its dry run, still refuses with one problem, whose hint points a changeset of more than one entry at `changesets.validate`. Personal data is withheld from every problem in the list. The CLI's `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, and the total count when the list stops at 100.
+`changesets.validate` returns every problem from the first failing validation phase instead of stopping at the first error. Each item in `problems` pairs the problem with its `entry` (or `null`); the list is capped at 100 items, while `problemCount` holds the total. Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. Personal data is withheld from every problem.
+
+`changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 
 ### Schema, plans, and sites
 
@@ -321,7 +323,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
-| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when the plan says so. A plan that doesn't publish also returns field warnings for entries and locales it left incomplete; a plan that publishes skips them. |
+| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |

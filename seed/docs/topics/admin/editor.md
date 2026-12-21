@@ -10,13 +10,13 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog takes an optional anchor and keeps an existing query.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor and preserves any existing query string.
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
 
 ## Check for problems
 
-The **Problems** panel runs validation for the entry's changeset (or a publish dry run for the shared draft). In a changeset, one validation returns every problem in the changeset, and **Check for problems** shows this entry's problems from that list, each linked to its field, locale, and component. When the changeset can't publish but this entry has no problem of its own, the panel says that other entries have problems and links to the changeset. It never reports no problems while the changeset is invalid.
+The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems, linking each one to its field, locale, and component. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
 
 ## Write mode
 

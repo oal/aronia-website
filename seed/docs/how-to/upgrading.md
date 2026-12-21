@@ -71,7 +71,7 @@ When the host starts on the new version, it runs the system migrations before it
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
-Deploy the host before anything that writes a shape an older host doesn't know. For example, an older host refuses a rich-text internal link with `anchor` or `query`, and doesn't send the resolved `url` beside `ref`; update the host first, then the front ends and tools that use them.
+Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
 Deploy in this order:
 

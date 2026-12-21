@@ -52,11 +52,13 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 ### Validation
 
-Before publishing, Aronia validates the changeset's whole future published state in phases: entries first, then routes, then scheduled changesets. A phase runs only when the one before it found nothing, because an entry that can't publish would make its routes and children report faults that aren't theirs.
+Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
 
-`changesets.validate` returns every problem, instead of stopping at the first. The result has `valid`, the first problem as `problem`, the full list as `problems` (each with the `entry` it belongs to, or `null`, and the problem; at most 100), and `problemCount`, the total count. Within one entry, all field problems are listed together, and route problems are collected for every page and redirect. A publish, including its dry run, still refuses with one problem; for a changeset of more than one entry, the hint points at `dotnet aronia cs validate`. Personal data marked with `[PersonalData]` is withheld from every problem in the list.
+`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. Fields marked `[PersonalData]` are withheld from all problem details.
 
-The admin's changeset page groups the problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the full list, and when other entries have problems it links to the changeset instead of saying there are none. On the command line, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, and the total count when the list stops at 100. [Work a changeset](aronia:$work-a-changeset) has the steps.
+Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
+
+In the admin, the changeset page groups problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 

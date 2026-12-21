@@ -30,7 +30,9 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Additive changes apply automatically, while removals ask for confirmation. [The content model](aronia:$content-model) lists every rule you can express.
 
-`aronia dev` watches the manifest too. When a model with one site changes that site to another single site (a rename), it stops and restarts the host with the new site's origin and preview address and prints a note saying why; when it no longer has exactly one site (a second site is added or the site is removed), it restarts with no site environment variables. A Razor site or `--no-web` uses the host's own address for both. For the Aspire AppHost, `WithAronia` sets the site at launch and doesn't follow the manifest, so update `site:` in the AppHost's `WithAronia(...)` call and restart the AppHost after changing a site. If a change removes or renames the starter's seeded site or type, see [Troubleshooting](aronia:$create-a-project) for `aronia dev --reset`.
+`aronia dev` also watches the manifest for site changes. If you rename a single site, it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note. If you add a second site or remove the only one, it restarts without site environment variables.
+
+Aspire's `WithAronia(...)` sets the site at launch and does not watch the manifest, so update `site:` in the AppHost and restart it after changing a site. If a change removes or renames the starter's seeded site or page type, see [Troubleshooting](aronia:$create-a-project) for `aronia dev --reset`.
 
 :::variant{for=headless}
 The host restarts right away, and there is nothing extra to register in the model. Your front-end types update at the same time because `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen` manually.

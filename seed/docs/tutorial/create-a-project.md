@@ -137,18 +137,23 @@ This happens when a stored token from an earlier project on the same port is fou
 
 ### A port is already in use
 
-Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. `dev.pgPort` must be 1 to 65535; an invalid value stops the CLI with `usage`/`badConfig`, and an occupied port reports `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` if out of range); an occupied port returns `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
 
 ### Running two projects at once
 
-`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, give it a different `dev.pgPort` in its `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, set a different `dev.pgPort` in `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+
+The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
 ### The host won't start after changing the starter's model
 
-A new project's site and page type have seeded entries. The first model change that removes or renames them leaves live entries for something the model no longer has, so the development host refuses to start. The error says to run `dotnet aronia dev --reset`, which starts from an empty database and then seeds as usual.
+A new project seeds entries for its starter site and page type. If your first model change removes or renames either of them, the database still holds live entries for the old model and the development host refuses to start. Run `dotnet aronia dev --reset` to start from an empty database and seed again.
 
-`--reset` drops and recreates the project container's `aronia` database in Postgres (the container and its volume stay) or deletes the SQLite database file the host's configuration resolves to (`ConnectionStrings:aronia` from `appsettings.Development.json` then `appsettings.json`, else `Data:Root`, default `data/aronia.db`) with its `-wal` and `-shm` logs; a file outside the project is refused. It loses local users, passkeys, and tokens, which `dotnet aronia reset` keeps; uploaded files stay. On a terminal it asks first, and in a pipe or for an agent the flag is the confirmation. Add `--no-seed` to skip seeding after the reset. Staging and production hosts never suggest resetting.
+`--reset` works differently depending on storage:
 
-The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
+- **Postgres:** drops and recreates the `aronia` database in the project's container. The container and its volume stay.
+- **SQLite:** deletes the database file resolved by the host's configuration (`ConnectionStrings:aronia` from `appsettings.Development.json`, then `appsettings.json`, then `Data:Root`, defaulting to `data/aronia.db`) along with its `-wal` and `-shm` files. Files outside the project folder are refused.
+
+Resetting removes local users, passkeys, and tokens (which `dotnet aronia reset` keeps), while uploaded files stay. In an interactive terminal, `--reset` asks for confirmation first; in a pipe or from an agent, the flag itself confirms. Pass `--no-seed` to skip seeding after the reset. Staging and production hosts never suggest resetting.
 
 Next, you will [add a custom content type](aronia:$model-a-content-type) to the model.

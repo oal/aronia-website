@@ -167,19 +167,19 @@ Deleting a user replaces their ID with a pseudonym in the `actor` of their event
 
 ## How filters match
 
-Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters and evaluate them identically, except `Kinds`, which only event handlers have:
+Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters and evaluate them identically, except `Kinds` applies only to event handlers:
 
 | Filter | Matches against |
 |---|---|
 | `Events` | Exact type (`entry.published`), prefix (`entry.*`), or `*` for all types. An event must match at least one pattern. |
 | `Sites` | Payload's `site`. Events whose payload names no site pass this filter. |
 | `Types` | Payload's `type`, plus the `type` of each item in `entries` (`changeset.published` includes all published entry types). Events that name no content type pass this filter. |
-| `Kinds` | The manifest kind (`page`, `entry`, `component`, `asset`) of each type the event names, resolved against the current schema when the event is matched (an earlier name from `[RenamedFrom]` counts). With `Types`, an event's type must match both filters. Events that name no content type pass this filter. |
+| `Kinds` | Manifest kind (`page`, `entry`, `component`, `asset`) of each type named by the event, resolved against the current schema at match time (including `[RenamedFrom]` aliases). When combined with `Types`, the type must match both filters. Events that name no content type pass. |
 | `Locales` | Payload's `locale` and `locales`. Events that name no locale pass this filter. |
 
 An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
 
-An event handler's `Types` keys that the model doesn't have by key or an earlier name log a warning once at startup; the host still starts, because an older host may meet a newer model. `Kinds` must be one of `page`, `entry`, `component`, or `asset`.
+If an event handler's `Types` filter lists a key not found in the model (including `[RenamedFrom]` names), the host logs one warning at startup and still starts, allowing an older host to run against a newer model. `Kinds` values must be `page`, `entry`, `component`, or `asset`.
 
 A webhook receives only events that occurred after it was created. An event handler starts from the position configured in `StartAt` (see [Event handlers](aronia:$event-handlers)).
 
@@ -275,7 +275,7 @@ An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`
 | `webhook-timestamp` | Attempt timestamp in Unix seconds. |
 | `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
 
-Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or with the CLI's repeatable `--header "Name: value"` option (split at the first colon and trimmed; the headers given replace the webhook's existing headers; `--no-headers` on update sends an empty set). Header names cannot start with `webhook-` or equal `Content-Type`. Aronia doesn't print header values, but a value passed on a command line stays in your shell's history.
+Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them. Header names cannot start with `webhook-` or equal `Content-Type`. Aronia never prints header values, though values passed on the command line remain in your shell history.
 
 ## Verify a delivery
 

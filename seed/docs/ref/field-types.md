@@ -62,9 +62,9 @@ Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]
 
 ### Rich-text links
 
-An internal rich-text link stores its target in `ref`, with optional `anchor` and `query` strings. Neither takes a `#` or `?` prefix: a leading `#` or `?` is stripped, and an empty value is omitted rather than stored as `null`. Reads add `url` beside `ref`: the target's current URL with the link's query and anchor, or `null` when the target has no URL. `ref.sys.url` stays the target's own URL without them. `url` is ignored on input.
+An internal rich-text link stores its target in `ref`, with optional `anchor` and `query` strings. Leading `#` or `?` prefixes are stripped, and empty values are omitted rather than stored as `null`. On reads, the host adds `url` beside `ref` with the target's current URL plus the link's query and anchor (or `null` if the target has no URL). `ref.sys.url` remains the target's bare URL, and `url` is ignored on writes.
 
-A host from an older version doesn't send `url` and refuses a link that carries `anchor` or `query`, so upgrade the host before writing them. Renderers use `url` when present and fall back to `ref.sys.url` on an older host's read. External links keep their query and anchor in `href`. Links have no `target` or `rel` attribute; opening another window is the front end's choice, and renderers let a site replace the link mark.
+Older hosts do not return `url` and reject links with `anchor` or `query`, so upgrade the host before writing them. Renderers prefer `url` when present and fall back to `ref.sys.url`. External links keep their query and anchor in `href`. Links have no `target` or `rel` attribute; front ends control link behavior by customizing the link renderer.
 
 ## Type attributes
 
@@ -76,7 +76,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[Entry("key", Plural = …)]` | A type implementing `IEntry`, not `IPage` or an asset interface | Declares a content type without a route. Implement `ITerm<Self>` instead of `IEntry` for a taxonomy term with a built-in `parent` reference. |
 | `[Component("key", Standalone = …, Plural = …)]` | A type implementing `IComponent`, not `IEntry` | Declares a component type. Setting `Standalone = true` allows it to exist as a shared entry as well. |
 | `[Asset("key", Plural = …)]` | A type implementing exactly one of `IImage`, `IVideo`, `IAudio`, or `IFile` | Declares an asset type whose content is a file. It has one `AssetBlob` field named `Blob`, conventionally `[Invariant] public AssetBlob? Blob { get; init; }`. The built-in `Image`, `Video`, `Audio`, and `File` types cover common cases. |
-| `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | Allows one entry per site, which cannot be deleted. With `Key`, allows one entry per site and key value; the key field must be a required, invariant text field (`ARN0026`), and its field rules are checked when the singleton is created, not left to publish. |
+| `[Singleton]`, `[Singleton(Key = "…")]` | Entry and page types | Allows one entry per site, which cannot be deleted. With `Key`, allows one entry per site and key value; the key field must be a required, invariant text field (`ARN0026`), and its validation rules run on create rather than waiting for publish. |
 | `[Localized]` | Entry, page, asset, and standalone component types | Marks the type's fields as localized unless overridden with `[Invariant]`. Not allowed on embedded component types (`ARN0021`). |
 | `[Display("Name", Description = …)]` | Content, component, and asset types | Sets the label and help text in the admin. `Group`, `Order`, and `Placeholder` belong on fields (`ARN0030`). |
 | `[ChildTypes<T1, …>]` | Tree pages | Restricts child page types (up to 4 per attribute; repeatable). A marker interface expands to every implementing page type. Without tree rules, any page type can be a child. |
