@@ -178,10 +178,13 @@ Public responses include a strong `ETag` (`If-None-Match` returns `304`), `Cache
 Every response emits **cache tags** in the configured header (`Cache-Tag` by default) and in `meta.cacheTags`:
 
 - `e:{id}` for entries whose fields were returned (including expanded references and shared components)
-- `l:{site}:{type}:{locale}` for listings and search
+- `l:{site}:{type}:{locale}` for listings and search, and for singleton reads (so a page that showed no singleton is purged when one is first published)
 - `r:{site}:{locale}` for route sets, trees, and resolve misses
 - `a:{anchorId}` for pages mounted under a route anchor
-- `s:{site}` for singletons, or as a fallback when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200)
+- `s:{site}` for singletons, and as a site catch-all tag when a response exceeds the tag budget
+- `x:{site}` when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200), meaning its tags were collapsed
+
+Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` so the first publish of that type purges it.
 
 Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
 

@@ -1,5 +1,7 @@
 Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.json`, environment variables with `__` separators, and user secrets) under the `Aronia` section. Configuration is validated at startup so invalid settings stop the host immediately instead of failing silently in production.
 
+Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, identity, admin, assistant, rate limits, forwarded headers, site origins, and any module's own `IValidateOptions<T>` registered with `ValidateOnStart()`). Their failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example, logged as one critical message without a stack trace, and the process exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally. A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
+
 ## Core host (`Aronia`)
 
 | Key | Default | Purpose |
@@ -155,6 +157,19 @@ All configured limits on a grant apply together, and limited grants confer only 
 | `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (hash collisions only make limits stricter). |
 | `Aronia:RateLimits:PrefixFactor` | `16` | Default multiplier applied to `PerNetwork` to compute a network prefix's limit (IPv4 `/24`, IPv6 `/48`). |
 
+Configure the trusted proxies with addresses or CIDR networks, for example:
+
+```text
+Aronia__ForwardedHeaders__KnownProxies__0=10.0.0.10
+Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
+```
+
+With either list set, the host runs ASP.NET Core's forwarded-headers middleware first and applies `X-Forwarded-For` and `X-Forwarded-Proto` only from those addresses. An entry that isn't an IP address or CIDR network fails the startup configuration report. Do not use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts forwarding headers from any caller.
+
+Outside development, the first request that carries an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender's address and `Aronia:ForwardedHeaders:KnownProxies` with an example. This runs on every endpoint, whether or not rate limits are enabled, and is not repeated, so a visitor can't fill the log. A request from a known proxy has its headers applied and removed, so it logs nothing. Development hosts log no warning.
+
+A loopback request that still carries `X-Forwarded-For` or `Forwarded` is never exempt from rate limits. When the limiter first refuses an anonymous Query API reader, the host logs one warning naming the address and how to fix a front end's server-side rendering: add its CIDR range to `Aronia:RateLimits:ExemptNetworks`, or give it a read token. The warning isn't repeated. Invalid `ExemptNetworks` entries and non-positive `Window`, `MaxKeys`, `OverflowBuckets`, or `PrefixFactor` values are reported at startup (a per-policy limit at or below zero means no limit).
+
 ### Default rate-limit policies
 
 Default request limits per window (`Aronia:RateLimits:Window`):
@@ -191,7 +206,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Aronia:Query:BatchConcurrency`, `OverlayLimit`, `TreeBudget` | `4`, `200`, `2000` | Concurrency for batched sub-queries, max overlapping entries merged in preview stacks, and hidden-page scan budget in trees. |
 | `Aronia:Query:PreviewStreamsPerToken`, `PreviewStreams` | `4`, `200` | SSE `/preview/stream` connection limits per token and per replica. |
 | `Aronia:Cache:TagHeader` | `"Cache-Tag"` | Response header containing cache tags (for example `Surrogate-Key` for Fastly). |
-| `Aronia:Cache:MaxTags` | `200` | Maximum tags per response before collapsing to `s:{site}`. |
+| `Aronia:Cache:MaxTags` | `200` | Maximum tags per response before collapsing to `s:{site}` and `x:{site}`. |
 | `Aronia:Cache:SharedMaxAge`, `StaleWhileRevalidate` | `60`, `300` | `s-maxage` and `stale-while-revalidate` seconds for public Query API responses. |
 | `Aronia:Preview:Stega` | `true` | Allow `Aronia-Stega: 1` click-to-edit markers on preview reads. |
 | `Aronia:GraphQL:Sites:{site}:AdHoc` | `false` | Permit ad-hoc [GraphQL](aronia:$graphql) queries outside `development` when presenting a read or preview token. |

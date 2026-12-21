@@ -70,7 +70,7 @@ If a query URL exceeds `batchGetLimit` (4,000 characters by default), the client
 
 Every read returns the cache tags of the entries it read, and a rendered page includes the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched.
 
-For headless front ends, publishing sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags to `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN if you configure its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. See [Headless front ends](aronia:$headless) for details on the page cache and endpoint.
+For headless front ends, publishing sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags to `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN if you configure its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. Pages whose tags exceed the budget carry `s:{site}` and `x:{site}`, and every publish that can change a site's content sends `x:{site}`, so collapsed pages are purged too. See [Headless front ends](aronia:$headless) for the page cache (bounded by 1,000 pages or 64 MiB of bodies) and endpoint.
 
 Razor sites render each request from the database, so the host itself never serves a stale page. Public pages are sent with a long `s-maxage` for a CDN, which should be purged by tag on publish. If nothing purges the CDN, shorten `s-maxage` with `RazorSiteOptions.CacheControl`.
 

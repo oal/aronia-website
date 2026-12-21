@@ -54,7 +54,7 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
 
-`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. Fields marked `[PersonalData]` are withheld from all problem details.
+`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Fields marked `[PersonalData]` are withheld from all problem details.
 
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
 

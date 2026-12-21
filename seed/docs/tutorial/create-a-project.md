@@ -152,8 +152,8 @@ A new project seeds entries for its starter site and page type. If your first mo
 `--reset` works differently depending on storage:
 
 - **Postgres:** drops and recreates the `aronia` database in the project's container. The container and its volume stay.
-- **SQLite:** deletes the database file resolved by the host's configuration (`ConnectionStrings:aronia` from `appsettings.Development.json`, then `appsettings.json`, then `Data:Root`, defaulting to `data/aronia.db`) along with its `-wal` and `-shm` files. Files outside the project folder are refused.
+- **SQLite:** deletes the database file the host's configuration names, along with its `-wal` and `-shm` logs. The file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. A file that does not exist yet is already empty, so there is nothing to delete. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
-Resetting removes local users, passkeys, and tokens (which `dotnet aronia reset` keeps), while uploaded files stay. In an interactive terminal, `--reset` asks for confirmation first; in a pipe or from an agent, the flag itself confirms. Pass `--no-seed` to skip seeding after the reset. Staging and production hosts never suggest resetting.
+Resetting removes local users, passkeys, and tokens (which `dotnet aronia reset` keeps), while uploaded files stay. In an interactive terminal, `--reset` asks for confirmation before it changes anything, including starting Postgres; in a pipe or from an agent, the flag itself confirms. Pass `--no-seed` to skip seeding after the reset. Staging and production hosts never suggest resetting.
 
 Next, you will [add a custom content type](aronia:$model-a-content-type) to the model.

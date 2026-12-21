@@ -44,7 +44,14 @@ The admin UI, Authoring API, sign-in and OAuth pages (`/auth`, `/oauth`), and pr
 
 ### Cache tags
 
-Responses list their cache tags as a comma-separated string in the tag header. A page reading an entry includes `e:{id}`, a listing includes `l:{site}:{type}:{locale}`, and so on (see [Query API](aronia:$query-api) for the full list). If a response exceeds `Aronia:Cache:MaxTags` tags (200 by default), it sends only the site-wide tag `s:{site}`.
+Responses list their cache tags as a comma-separated string in the tag header. A page reading an entry includes `e:{id}`, a listing includes `l:{site}:{type}:{locale}`, and so on (see [Query API](aronia:$query-api) for the full list).
+
+A response over `Aronia:Cache:MaxTags` tags (200 by default) sends `s:{site}` and `x:{site}` instead of the full list. Both are purgeable tags, but they differ in scope:
+
+- `s:{site}` is the site-wide catch-all tag. Treat it as purging every page of that site.
+- `x:{site}` is an exact tag that names a response whose tags were collapsed over the budget. Every publish, visibility change, schema change, and `content.reset` that can change the site's content emits `x:{site}`, so purging `x:{site}` removes collapsed pages without purging the rest of the site.
+
+Keeping `x:{site}` as an ordinary tag rather than expanding it to `purge_everything` lets a CDN with tag limits still purge a large page. If your purge API counts tags, keep both tags in the request.
 
 Name the header your CDN reads with `Aronia:Cache:TagHeader`:
 
@@ -96,7 +103,7 @@ Publishing changes, updating the schema, or running `content.reset` sends a sign
   "type": "aronia.revalidate",
   "timestamp": "2027-03-01T09:30:00Z",
   "data": {
-    "tags": [ "e:0195…", "l:main:page:en", "r:main:en" ],
+    "tags": [ "e:0195…", "l:main:page:en", "r:main:en", "x:main" ],
     "event": { "id": "0195…", "type": "changeset.published", "at": "2027-03-01T09:30:00Z" },
     "part": 1,
     "parts": 1
@@ -147,7 +154,8 @@ export default {
     // webhook.test and anything else without tags: nothing to purge.
     if (message.type !== "aronia.revalidate" || tags.length === 0) return new Response("ok");
 
-    // Cloudflare purges at most 100 tags per request on some plans; s:{site} means the whole site.
+    // Cloudflare purges at most 100 tags per request on some plans; s:{site} means the whole site, and x:{site} is
+    // an ordinary exact tag that purges only pages whose tags were collapsed over the budget.
     const everything = tags.length > 100 || tags.some((tag) => tag.startsWith("s:"));
     const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${env.ZONE_ID}/purge_cache`, {
       method: "POST",
