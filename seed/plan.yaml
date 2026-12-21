@@ -12,8 +12,8 @@ steps:
     locale: en
     fields:
       slug: home
-      heading: Aronia — Content management built for people and agents
-      summary: Aronia is an open-source CMS for .NET, on PostgreSQL or SQLite. Render pages directly in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
+      heading: "Aronia: Content management for people and agents"
+      summary: Aronia is an open-source .NET CMS on PostgreSQL or SQLite. Render pages in Razor or go headless with any front end, while AI agents help build and manage your site under your team's rules.
       sections:
         - type: adminTour
           key: tour
@@ -81,23 +81,23 @@ steps:
         - type: recordDemo
           key: record
           fields:
-            heading: Write a C# record. Get a CMS.
+            heading: Define content types as C# records
             anchor: model
-            text: A content type is one record in your project. The form, the API, the types, and the rules all come from it, for editors, front ends, and agents alike.
+            text: Each content type is a C# record in your project. Aronia generates the editor form, the APIs, the front-end types, and the validation rules from that single definition.
             action: { label: How the content model works, target: { kind: internal, ref: { $key: content-model } } }
             rulesHeading: Fields can also carry privacy and access rules.
             rulesText:
-              $markdown: "No plugin or separate policy: attributes on the model decide what leaves the host during a sync and who reads a field through the API and the site."
+              $markdown: "Attributes on your C# model control what leaves the host during a sync and who can read each field through the API and the site, without plugins or separate policy files."
             personalDataHeading: Personal information is scrubbed at the source.
             personalDataText:
-              $markdown: "`[PersonalData]` marks emails, phone numbers, and other values holding personal information. `dotnet aronia sync pull --scrub` replaces them before data leaves the host. Optional fields become `null` and required ones use a valid placeholder; the analyzer then checks the scrubbed value against `[Format]` and `[Unique]`."
+              $markdown: "`[PersonalData]` marks emails, phone numbers, and other fields holding personal information. `dotnet aronia sync pull --scrub` replaces those values before data leaves the host. Optional fields become `null`, and required fields get a valid placeholder. The analyzer checks each scrubbed value against `[Format]` and `[Unique]`."
             personalDataNote:
-              $markdown: "Outside development, `Aronia:Sync:RequireScrub` is on by default: an unscrubbed read is refused unless the host turns it off and explicitly grants `sync.readPersonalData`."
+              $markdown: "Outside development, `Aronia:Sync:RequireScrub` is on by default. Unscrubbed reads are refused unless the host disables it and grants `sync.readPersonalData`."
             membersHeading: Members-only fields are omitted, not blanked.
             membersText:
-              $markdown: "`[Visibility(\"members\")]` on a nullable field hides it from readers outside the group. They get the entry without the field, never `null`, and a hidden value is never indexed for search. `[Visibility(Visibility.Nobody)]` keeps a field for authoring only."
+              $markdown: "`[Visibility(\"members\")]` on a nullable field hides it from readers outside that group. Those readers receive the entry with the field omitted instead of `null`, and hidden values are excluded from search indexing. `[Visibility(Visibility.Nobody)]` keeps a field for authoring only."
             membersNote:
-              $markdown: "Visibility applies to published reads only; drafts never reach visitors. Widening a field's visibility is a destructive schema change and needs approval."
+              $markdown: "Visibility applies to published reads only, since drafts do not reach visitors. Widening a field's visibility counts as a destructive schema change and requires approval."
         - type: operations
           key: operations
           fields:
@@ -105,11 +105,11 @@ steps:
             anchor: agents
             text:
               $markdown: |
-                Each action here is defined once, and the admin, the CLI, the MCP tools, and the HTTP API all run it. An agent gets the same checks as your editors, and never more than its permissions allow.
+                Each operation is defined once and shared by the admin, the CLI, the MCP tools, and the HTTP API. Agents go through the same validation checks and permission limits as your editors.
 
-                Agents work in [changesets](aronia:$changesets) of their own, and in production they need a person's approval to publish.
+                Agents work in their own [changesets](aronia:$changesets), and in production they need a person's approval to publish.
 
-                [Connect](aronia:$agents) Claude Code, Codex, Cursor, Gemini CLI, or any MCP client. Or turn on the [assistant in the admin](aronia:$admin-assistant), with the AI provider you choose.
+                [Connect](aronia:$agents) Claude Code, Codex, Cursor, Gemini CLI, or any MCP client, or enable the [assistant in the admin](aronia:$admin-assistant) with your preferred AI provider.
             items:
               - { key: op-edit, fields: { action: Edit a field, tool: update_entry, command: aronia set } }
               - { key: op-translate, fields: { action: Add a language, tool: add_locale, command: aronia locale add } }
@@ -340,7 +340,7 @@ steps:
     fields:
       slug: add-a-site
       heading: Add a second site
-      summary: "Declare a second site, give it its addresses, and serve both sites from one Razor, Astro, or TanStack Start front end, with preview for each."
+      summary: "Declare a second site, configure its URLs, and serve both sites with preview from one Razor, Astro, or TanStack Start front end."
       group: "Develop"
       body: { $markdown: "@docs/how-to/add-a-site.md" }
 
@@ -556,7 +556,7 @@ steps:
     fields:
       slug: restrict-content
       heading: Restrict content
-      summary: "Set an entry's visibility in the admin, CLI, or MCP, create a read token, and tell the Query API which groups each visitor is in from a headless front end or Razor."
+      summary: "Set entry visibility in the admin, CLI, or MCP, create a read token, and pass visitor groups to the Query API from Razor or a headless front end."
       group: "Develop"
       body: { $markdown: "@docs/how-to/restrict-content.md" }
 
@@ -759,7 +759,7 @@ steps:
     fields:
       slug: jobs
       heading: Background jobs
-      summary: "Run custom code on the worker—on a schedule, queued from an event handler, or triggered manually—with retries, timeouts, and execution history."
+      summary: "Run custom code on the worker on a schedule, from an event handler, or manually, with retries, timeouts, and execution history."
       group: "APIs and the host"
       body: { $markdown: "@docs/topics/jobs.md" }
 

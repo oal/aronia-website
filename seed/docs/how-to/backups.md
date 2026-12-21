@@ -1,24 +1,24 @@
-An Aronia deployment keeps its state in two places: the database and the blob store. This guide covers what to back up, how to restore it, and how to make a copy of production for staging, either from a backup or with environment sync.
+An Aronia deployment stores its state in two places: the database and the blob store. This guide shows what to back up, how to restore a backup, and how to create a staging copy from production using either a database dump or environment sync.
 
-The commands here are for PostgreSQL. A site on SQLite makes its own copies of the database, and restores them another way: see [Keep a small site in SQLite](aronia:$sqlite). The blob store, restored mode, and staging copies work the same for both.
+The database commands below target PostgreSQL. If you use SQLite, see [Keep a small site in SQLite](aronia:$sqlite) for database backup and restore commands. Blob storage, restored mode, and staging copies work the same way on both.
 
 ## What to back up
 
 | What | Where it lives | Why |
 |---|---|---|
 | The PostgreSQL database | Your database server | Content, drafts, history, changesets, the schema, users, passkeys, tokens, webhooks, jobs, the event log, and the search index. |
-| The blob store | The S3 bucket, Azure container, or folder you configured | Uploaded files and cached image transforms. The database refers to them but doesn't contain them. |
+| The blob store | The S3 bucket, Azure container, or folder you configured | Uploaded files and cached image transforms. The database refers to them but does not contain them. |
 | Configuration secrets | Your deployment's environment or secret store | Values Aronia reads from configuration and never writes to the database. |
 
-The database holds more than content. Everything Aronia keeps lives in one PostgreSQL schema, `aronia` by default, including keys you might expect to find elsewhere:
+Everything Aronia stores lives in one PostgreSQL schema (`aronia` by default), including keys you might expect to find elsewhere:
 
-- The ASP.NET Core Data Protection key ring (`data_protection_keys`), which protects sign-in cookies and form tokens. If you moved it elsewhere with a `PersistKeysTo…` call, back that up too.
-- The keys that sign pagination cursors and image transform URLs (`system_keys`), unless you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey`.
-- The signing secrets of webhooks created through the API or CLI.
+- The ASP.NET Core Data Protection key ring (`data_protection_keys`), which protects sign-in cookies and form tokens. If you configured a different store with `PersistKeysTo…`, back that up as well.
+- Signing keys for pagination cursors and image transform URLs (`system_keys`), unless you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey`.
+- Signing secrets for webhooks created via the API or CLI.
 
-Back up the whole database rather than only the `aronia` schema, so your own tables (if you keep any alongside Aronia's) are included.
+Back up the entire database rather than just the `aronia` schema so your own tables (if you keep any alongside Aronia's) are included.
 
-Keep these configuration secrets in your secret store (see the [Configuration reference](aronia:$configuration)):
+Keep the following configuration secrets in your secret store (see the [Configuration reference](aronia:$configuration)):
 
 - the connection string
 - blob store credentials (`Aronia:Blobs:S3`, `Aronia:Blobs:Azure`)
@@ -32,48 +32,48 @@ Keep these configuration secrets in your secret store (see the [Configuration re
 
 ## Back up the database
 
-`pg_dump` takes a consistent snapshot while the host keeps running. The custom format is compressed and lets `pg_restore` restore it selectively:
+Use `pg_dump` to take a consistent snapshot while the host is running. The custom format compresses the dump and supports selective restores with `pg_restore`:
 
 ```sh
 pg_dump --format=custom --file=aronia-$(date +%F).dump "postgresql://aronia:…@db.example.com/aronia"
 ```
 
-With Postgres in a container, run it there:
+If PostgreSQL runs in a container, run `pg_dump` inside it:
 
 ```sh
 docker exec <postgres container> pg_dump -U aronia -d aronia --format=custom > aronia-$(date +%F).dump
 ```
 
-Use the `pg_dump` of the server's major version (18) or newer. A managed database's snapshots or point-in-time recovery work just as well, since they cover the whole database.
+Use `pg_dump` version 18 or newer to match the server's major version. Managed database snapshots and point-in-time recovery also work because they capture the entire database.
 
 ## Back up the blob store
 
-Copy the blob store after the database dump, not before. A file uploaded between the two is then in the copy even if the dump doesn't need it, while the other order can leave the dump referring to a file the copy lacks.
+Copy the blob store after taking the database dump, not before. That way, any file uploaded between the two steps is present in the blob copy, whereas copying blobs first can leave the database pointing to a file missing from the backup.
 
-Keep blob backups at least as long as database backups. The `blobs.collect` job deletes unreferenced files older than `Aronia:Media:BlobGracePeriod` (one day by default, counted from the last time the file was uploaded). Without matching retention, an older database backup can refer to files the live store no longer has. Bucket versioning in S3, or soft delete in Azure, covers this without separate copies.
+Keep blob backups at least as long as database backups. The `blobs.collect` job deletes unreferenced files older than `Aronia:Media:BlobGracePeriod` (one day by default, measured from the last upload). Without matching retention, restoring an older database backup can reference blobs that have since been deleted. S3 bucket versioning or Azure soft delete covers this without separate file copies.
 
-For files on disk, back up the folder you passed to `UseFileSystemBlobs` (with Docker, the volume mounted there).
+For local disk storage, back up the directory passed to `UseFileSystemBlobs` (or the mounted volume in Docker).
 
 ## Restore
 
-Restore into an empty database, then start the host:
+Restore the dump into an empty database before starting the host:
 
 ```sh
 createdb -h db.example.com -U postgres --owner=aronia aronia_restored
 pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.example.com/aronia_restored" aronia-2026-12-14.dump
 ```
 
-`--owner` and `--role` assign the database and restored tables to the user the host connects as (`aronia` here). `--no-owner` drops the owners recorded in the dump, which matters when usernames differ between servers. If you use vector search, the target server needs the pgvector extension. If site-only hosts connect as a read-only user, run its grants again (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here), while `--no-owner` strips original ownership from the dump so restores work across servers with different usernames. If you use vector search, ensure the target database has the `pgvector` extension enabled. If site-only hosts connect as a read-only user, re-apply its grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
-Then restore the blob store to the location the host is configured with, and start the host. At startup it runs any system migrations the backup lacks and applies the schema plan, as on any start. If the backup came from a newer version of Aronia than the host you're starting, startup refuses it unless `Aronia:Storage:AllowNewerDatabase` is set (see [Configuration](aronia:$configuration)).
+Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan. If the backup came from a newer version of Aronia than the host binary, startup fails unless `Aronia:Storage:AllowNewerDatabase` is enabled (see [Configuration](aronia:$configuration)).
 
-A restore into the same environment, such as production after a failure, is a recovery: the host carries on as before, webhooks and jobs included. Purge your CDN afterward, because the restored content might differ from what it cached.
+Restoring into the original environment, such as recovering production after an outage, resumes normal operation immediately (including webhooks and jobs). Purge your CDN afterward so visitors do not receive stale cached pages.
 
 ## Copy production to staging from a backup
 
-Each database remembers which environment it belongs to. The first host to start against a new database stamps it with its `Aronia:Environment` (`development`, `test`, `staging`, or `production`) and `Aronia:EnvironmentName` (lowercase letters, digits, and dashes; the kind when unset). A host whose name or kind differs from the stamp finds the database **restored** and logs a warning naming both.
+Every database records the environment it belongs to. On first startup against a new database, the host stamps it with `Aronia:Environment` (`development`, `test`, `staging`, or `production`) and `Aronia:EnvironmentName` (lowercase letters, digits, and dashes; defaults to the environment kind). When a host starts against a database whose stamp does not match its own identity, it enters **restored** mode and logs a warning naming both identities.
 
-So restoring a production dump into staging needs nothing special, as long as the staging host is configured as staging:
+You can restore a production dump directly into staging as long as the staging host is configured with a staging identity:
 
 ```text
 Aronia__Environment=staging
@@ -82,72 +82,72 @@ Aronia__Identity__Issuer=https://cms.staging.example.com
 Aronia__Sites__main__Origin=https://staging.example.com
 ```
 
-Site origins and the issuer come from configuration, never from the database, so nothing in the copy points to production's hostnames. Configured webhooks (`Aronia:Webhooks:Endpoints`) come from staging's configuration too.
+Because site origins and the identity issuer live in configuration rather than the database, nothing in the restored database points to production hostnames. Webhooks declared under `Aronia:Webhooks:Endpoints` also come from staging's configuration.
 
 :::callout{tone=warning title="Set the environment on every non-production host"}
-A host without `Aronia:Environment`, whose ASP.NET Core environment isn't `Development`, `Staging`, `Test`, or `Testing`, counts as production. A production host never holds work back: it reports the database as restored and goes on sending webhooks and email. Check the setting before starting a host on a copy of production.
+A host without `Aronia:Environment` whose ASP.NET Core environment is not `Development`, `Staging`, `Test`, or `Testing` is treated as production. Production hosts never enter restored mode: they log a warning about the mismatched stamp and continue sending webhooks and emails. Verify `Aronia:Environment` before starting any non-production host on a copy of production.
 :::
 
 ### What restored mode holds back
 
-Until you adopt the copy, a non-production host on it runs in restored mode:
+Until you adopt the copy, a non-production host runs in restored mode:
 
-- Webhooks (configured and created through the API) send nothing.
-- Jobs are neither queued nor run. A job you run by hand is queued and waits.
-- Event handlers wait, unless their definition sets `RunsWhenRestored = true`.
-- Email isn't sent: invitations by email are refused, and recovery requests wait.
-- The embedding provider isn't called, so vector searches rank by full text alone.
+- Webhooks (both configured and API-created) send nothing.
+- Jobs are neither queued nor run. Any job triggered manually stays queued.
+- Event handlers wait unless their definition sets `RunsWhenRestored = true`.
+- Email is disabled: email invitations are rejected, and recovery requests wait.
+- The embedding provider is not called, so vector searches rank by full text alone.
 - Environment sync's blob fall-through fetches nothing, and `sync files` is refused.
 
-Content, the Query API, publishing, scheduled publishing, plan runs, and the full-text search index work as usual, since they touch only this database.
+Content reads, the Query API, publishing, scheduled publishing, plan runs, and full-text search continue working normally because they only touch the local database.
 
-Readiness turns unhealthy once a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). `dotnet aronia doctor` reports it under "outbox". A load balancer that gates on `/health/ready` takes the copy out after the first publish, so adopt promptly or point the probe at `/health/live`. `dotnet aronia env status` shows the database's identity alongside the host's, and `dotnet aronia doctor` warns while the copy is restored.
+Readiness (`/health/ready`) becomes unhealthy if a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default), which `dotnet aronia doctor` reports under "outbox". A load balancer gating on `/health/ready` will remove the instance after its first publish, so either adopt the copy promptly or point the probe at `/health/live`. Run `dotnet aronia env status` to compare the database stamp with the host's identity, or `dotnet aronia doctor` to check for restored-mode warnings.
 
-Restored mode holds back outbound work, not sign-ins. Until the copy is adopted, it accepts production's tokens and sessions, so keep it where only production users can reach it.
+Restored mode blocks outbound work, not authentication. Until you adopt the copy, it still accepts production tokens and sessions, so restrict network access to authorized users.
 
 ### Sign in to the copy
 
-Adopting needs the `settings.manage` permission (the `admin` role has it) and a token with the `admin` scope. Production's passkeys don't work on staging's domain, so the simplest way in is a recovery link printed on the staging server, with the host command from [Deploy Aronia to production](aronia:$deploy):
+Adopting a database requires the `settings.manage` permission (included in `admin`) and a token with the `admin` scope. Because production passkeys are bound to the production domain, print a recovery link on the staging server using the host command from [Deploy Aronia to production](aronia:$deploy):
 
 ```sh
 docker exec <staging cms container> dotnet MySite.Cms.dll recovery-link you@example.com
 ```
 
-Open the link, register a passkey for the staging domain, and sign the CLI in with the admin scope:
+Open the printed link, register a passkey on the staging domain, and sign in with the CLI using the admin scope:
 
 ```sh
 dotnet aronia login --env staging --admin
 ```
 
-You can also sign in with a personal access token from production that has the `admin` scope (`dotnet aronia login --env staging --token -`), since the copy accepts it until it is adopted. Revoke it on staging once you have signed in another way.
+Alternatively, you can sign in with a production personal access token that has the `admin` scope (`dotnet aronia login --env staging --token -`), since restored copies accept production tokens until adopted. Revoke that token on staging after signing in another way.
 
 ### Adopt the copy
 
-`dotnet aronia env adopt` stamps the database with the host's name, kind, and a new ID, and turns outbound work on. On a non-production host, it first disables and clears what came with the copy:
+Run `dotnet aronia env adopt` to stamp the database with the host's identity, generate a new environment ID, and resume outbound work. On non-production hosts, adoption first clears and disables state copied from production:
 
-- Webhooks created through the API are disabled, since their URLs were production's. Check each one, then turn it back on with `dotnet aronia webhooks update <id> --enabled true`.
-- Deliveries not yet sent are dropped. The webhook consumer and every outbound handler (those without `RunsWhenRestored`) move to the end of the event log, with recorded failures cleared and queued job inputs wiped, so nothing from before adoption goes out.
-- Queued and running job runs fail, and pending recovery requests are cleared.
-- The credentials that came with the copy are revoked: every API token, OAuth connection, and session, every service client's secret, and every invitation and recovery link not yet used. The token making the call stays, with its connection and session, so you aren't locked out. Passkeys and passwords stay, so users can sign in again.
+- API-created webhooks are disabled because their URLs belong to production. Review each webhook and re-enable the ones you want with `dotnet aronia webhooks update <id> --enabled true`.
+- Pending webhook deliveries are dropped. The webhook consumer and all outbound handlers (those without `RunsWhenRestored`) advance to the end of the event log, recorded failures are cleared, and queued job inputs are wiped so no pre-adoption work runs.
+- Queued and running job runs are marked failed, and pending recovery requests are cleared.
+- Copied credentials are revoked, including API tokens, OAuth connections, sessions, service client secrets, and unused invitations or recovery links. The token, connection, and session used to run `adopt` remain active so you stay signed in. Passkeys and passwords remain intact so users can sign in again.
 
-Pass `--keep-credentials` to keep the credentials, for a copy that the same users and services should keep using.
+Pass `--keep-credentials` if the same users and services should retain their copied tokens and sessions.
 
-Adopting outside production requires confirmation. In a terminal, the CLI prompts for confirmation; in a script, run a dry run first to see the counts and get a confirmation token:
+Adopting outside production requires confirmation. Interactive terminals prompt directly; in scripts, run a dry run first to inspect counts and get a confirmation token:
 
 ```sh
 dotnet aronia env adopt --env staging --dry-run
 dotnet aronia env adopt --env staging --confirm <token>
 ```
 
-On a production host, adopting only stamps the database again and turns nothing off: its webhooks, jobs, and credentials are production's own.
+Running `adopt` on a production host only updates the database stamp and leaves webhooks, jobs, and credentials untouched.
 
 ### Personal data
 
-A restored dump holds everything production holds, personal data included: entry fields marked `[PersonalData]`, and the user accounts with their email addresses. Aronia doesn't scrub a restored database. If staging shouldn't hold that data, don't restore a dump there; pull the content with environment sync instead.
+A database dump contains all production data, including `[PersonalData]` fields and user accounts with email addresses. Aronia does not scrub restored dumps. If staging must not contain personal data, use environment sync instead of restoring a dump.
 
-## Or copy content with environment sync
+## Copy content with environment sync
 
-[Environment sync](aronia:$sync) copies content rather than the database. A staging host with its own database pulls content through production's change feed:
+[Environment sync](aronia:$sync) copies content without copying users, secrets, or infrastructure state. A staging host with its own database pulls content from production's change feed:
 
 ```sh
 dotnet aronia sync pull --env staging --from production --scrub
@@ -155,9 +155,9 @@ dotnet aronia sync pull --env staging --from production --scrub
 
 Compared with restoring a dump:
 
-- `--scrub` has the source replace every `[PersonalData]` value before it leaves production. Outside development, `Aronia:Sync:RequireScrub` is on by default, and an unscrubbed read also needs the `sync.readPersonalData` permission, which `admin` doesn't include.
-- Users, tokens, identity, and secrets are never part of the feed, so staging keeps its own users and nothing needs adopting.
-- Files are fetched from production when first needed, rather than copied up front. `dotnet aronia sync files --env staging --from production` fetches all of them at once.
-- Later pulls are incremental, from where the last one stopped.
+- `--scrub` instructs production to redact `[PersonalData]` values before sending them. Outside development, `Aronia:Sync:RequireScrub` is enabled by default, and unscrubbed reads also require the `sync.readPersonalData` permission (not included in `admin`).
+- Users, tokens, identity records, and secrets are excluded from the feed, so staging keeps its own users and requires no adoption step.
+- Blobs are downloaded on demand when first requested instead of upfront. Run `dotnet aronia sync files --env staging --from production` to fetch all files immediately.
+- Subsequent pulls are incremental, resuming from where the previous pull stopped.
 
-A dump is the right tool for disaster recovery and for reproducing a problem exactly. Sync is the better tool for keeping staging's content fresh.
+Use a database dump for disaster recovery and reproducing exact database state. Use environment sync to keep staging content up to date.

@@ -10,7 +10,7 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor supporting inline typed components (`RichText<T>`) and internal links that survive page moves.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves.
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
 
@@ -25,7 +25,7 @@ Types marked `[WriteMode]` open as one document instead of a form beside the pre
 4. **Preview, problems, and details:** tabs beside the document. Preview in the header shows or hides them.
 :::
 
-Fields without a group flow down the page in the model's order: the text written in place, a list of components built as blocks, a picture where an image goes. Grouped fields sit as chips under the title. Nothing about the layout is configured apart from the model, so a field moves between the flow and the chips with its `Group`. See [Turn on write mode](aronia:$write-mode).
+Fields without a `Group` appear down the page in the model's order: text fields edit in place, component lists render as blocks, and image fields show the picture. Grouped fields appear as chips under the title. The layout comes from the content model, so adding or removing a field's `Group` moves it between the page flow and the chips. See [Turn on write mode](aronia:$write-mode).
 
 In a document, the `/` menu also reaches other places: typing `/ban` in the text can add a banner to the page's sections, and **Back to where you were** (Esc) returns to the same spot in the text.
 
@@ -43,7 +43,7 @@ To view the full site, open the [full-screen preview](aronia:$admin-preview). Th
 
 ## Autosave and history
 
-Edits autosave as field-level patches and periodically capture immutable draft checkpoints (every 10 minutes by default, plus on explicit saves, review requests, and discards). Editors can compare versions side by side and restore an earlier version (in full or field by field) into a draft.
+Edits autosave as field-level patches. Aronia also captures immutable draft checkpoints every 10 minutes by default, as well as on explicit saves, review requests, and discards. Editors can compare versions side by side and restore an earlier version into a draft, either in full or field by field.
 
 ## Edit leases
 

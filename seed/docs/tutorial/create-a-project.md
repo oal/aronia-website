@@ -1,8 +1,10 @@
-Aronia is a library you host inside your own ASP.NET Core app, with Postgres as its only external dependency (a small site can use [a SQLite file](aronia:$sqlite) instead). The project template wires up everything else: a content model, a host, a front end, and starter content.
+Aronia runs as a library inside your own ASP.NET Core app. Its only external dependency is Postgres, though a small site can use [a SQLite file](aronia:$sqlite) instead. The project template sets up the content model, the host, the front end, and starter content.
 
 ## Install the template
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. Razor renders inside the host and does not need Node.js. Every project includes `.mcp.json`, which connects coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. Razor renders inside the host and does not need Node.js.
+
+Every project includes `.mcp.json` to connect coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
 
 The project starts with one page type and two pages. Pass `--starter blog` for a full starter blog to explore instead, or `--storage sqlite` to store content in [a SQLite file](aronia:$sqlite) instead of Postgres. This tutorial uses neither:
 
@@ -36,23 +38,23 @@ dotnet tool restore
 ## Start the dev loop
 
 :::variant{for=headless}
-One command brings up the full local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, starter content seeding, TypeScript codegen in watch mode, and the front-end dev server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, starter content seeding, TypeScript codegen in watch mode, and the front-end dev server.
 
 ```sh
 dotnet aronia dev        # or: aspire run
 ```
 
-The host listens on `http://localhost:5180` (with the admin UI at `/admin`), and the front end runs on `http://localhost:5181`. Open the front end in your browser. The starter page you see is seeded from `seed/plan.yaml`.
+The host listens on `http://localhost:5180`, with the admin UI at `/admin`. The front end runs on `http://localhost:5181`. Open the front end in your browser to see the starter page seeded from `seed/plan.yaml`.
 :::
 
 :::variant{for=razor}
-One command brings up the full local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, and starter content seeding. The host renders the site itself, so there is no separate front-end server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, and starter content seeding. The host renders the site itself, so there is no separate front-end server.
 
 ```sh
 dotnet aronia dev        # or: aspire run
 ```
 
-The host listens on `http://localhost:5180`: the site at `/` and the admin UI at `/admin`. Open the site in your browser. The starter page you see is seeded from `seed/plan.yaml`.
+The host listens on `http://localhost:5180`, with the site at `/` and the admin UI at `/admin`. Open the site in your browser to see the starter page seeded from `seed/plan.yaml`.
 :::
 
 ## Check the setup
@@ -63,7 +65,7 @@ Leave `aronia dev` running and open a second terminal to verify that everything 
 dotnet aronia doctor
 ```
 
-You don't need to sign in locally. Against a development host, the CLI authenticates automatically as the local developer on first use, with no password required.
+You don't need to sign in locally. Against a development host, the CLI authenticates as the local developer on first use without a password.
 
 ## Project layout
 
@@ -129,8 +131,18 @@ The template does not initialize a Git repository, so run `git init` first. Comm
 
 ## Troubleshooting
 
-- **The CLI reports that it signed in again.** A stored token from an earlier project on the same port was detected. On a local development host, the CLI replaces it automatically, so no action is needed.
-- **A port is already in use.** Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
-- **Running two projects at once.** `dotnet aronia dev` names each project's Postgres container after its folder. For a second project, pass a different `--pg-port` and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end). The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
+### The CLI reports that it signed in again
+
+This happens when a stored token from an earlier project on the same port is found. On a local development host, the CLI replaces it automatically, so no action is needed.
+
+### A port is already in use
+
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, pass `--pg-port` to `dotnet aronia dev`.
+
+### Running two projects at once
+
+`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, pass a different `--pg-port` and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+
+The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
 Next, you will [add a custom content type](aronia:$model-a-content-type) to the model.

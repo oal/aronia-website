@@ -1,13 +1,13 @@
-In Aronia, your C# [content model](aronia:$content-model) is the single source of truth for your schema. The database stores content and a history of applied manifests (`schema_revisions`), never a mutable copy of your content types. Changing the model works like database migrations, with built-in expand/contract safety so separately deployed front ends and rolling replicas do not break.
+In Aronia, your C# [content model](aronia:$content-model) defines the schema. The database stores content and a history of applied manifests (`schema_revisions`), not a separate mutable copy of your content types. Model changes work like database migrations with expand/contract steps so separately deployed front ends and rolling replicas keep running during updates.
 
 ## From C# build to schema plan
 
-Building your model project runs Aronia's source generator and writes `aronia.schema.json` (and `aronia.graphql`) next to your model project. Commit both files to git so schema changes are reviewed in pull requests alongside the C# types.
+Building your model project runs Aronia's source generator and writes `aronia.schema.json` and `aronia.graphql` next to the project file. Commit both files to git so pull requests show schema changes alongside the C# types.
 
-When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Every step in the plan is classified along two axes:
+When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Each step in the plan is classified in two ways:
 
-- **Data safety:** non-destructive (safe to apply automatically) vs destructive (`prune` steps that delete stored field values or types, plus `alterType`/`alterField` steps that widen visibility; pruning a group isn't destructive).
-- **Consumer compatibility:** `consumerSafe` vs `consumerBreaking` (whether front ends built against the previous manifest keep working).
+- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, and `alterType` or `alterField` steps that widen visibility. Pruning a group is non-destructive.
+- **Consumer compatibility:** A step is either `consumerSafe` or `consumerBreaking`, depending on whether front ends built against the previous manifest keep working.
 
 Inspect the current status and pending plan at any time:
 
@@ -22,26 +22,26 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 
 | Model change | Plan step | Behavior |
 |---|---|---|
-| Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` / `[Sortable]` fields. |
-| Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again: the plan step says so. Give the field a default, or backfill it with a `ContentMigration<T>`. |
-| Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key remains served as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. An enum member has no alias: responses have the new member and filters take only that, so the step is consumer-breaking, and an older replica can't start beside it. Removing `[RenamedFrom]` contracts the alias and rewrites drafts/documents. |
-| Retire a field or type | `retire` | Add `[Retired]`. Data stays intact and readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. |
-| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` looks like this too: an `addField` for the new key and a `prune` for the old one. The plan holds it as destructive, and the step's description points to `[RenamedFrom]`. |
+| Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` and `[Sortable]` fields. |
+| Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again; the plan step warns about this. Give the field a default, or backfill it with a `ContentMigration<T>`. |
+| Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
+| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. |
+| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
-| Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. The plan is refused when a page would collide with another (`routeTaken`) or land at a reserved address (`addressReserved`), and with `breaksScheduled` when a scheduled changeset's page would: collide, land at a reserved address, or lack a value the new pattern needs. |
-| Change a site's URL strategy or default locale | `alterSite` | Recomputes every route of the site, drafts' routes included, and records automatic redirects from the old URLs, in one transaction over the whole site. Breaking for front ends that build URLs themselves. |
-| Add a site | `addSite` | Non-destructive, consumer-safe. Records the site; its routes come as its pages are published. When it brings a locale no other site had, shared entries of types without variants get their documents there at once. See [Add a second site](aronia:$add-a-site). |
-| Remove a site | `removeSite` | Refused while any of its entries is live, a scheduled changeset holds one, or an entry outside the site refers to one. Otherwise **destructive**: deletes the site's entries with their drafts and history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site). |
-| Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes, and entries of types without variants (such as settings) are live in the new locale at once. Removing a locale can't be applied (see [Localization](aronia:$localization)). |
+| Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. Refused if a live page would collide (`routeTaken`) or land at a reserved address (`addressReserved`). Also refused with `breaksScheduled` if a scheduled changeset's page would collide, land at a reserved address, or lack a value the new pattern needs. |
+| Change a site's URL strategy or default locale | `alterSite` | Recomputes every route of the site (including drafts' routes) and records automatic redirects from the old URLs in one transaction. Breaking for front ends that build URLs themselves. |
+| Add a site | `addSite` | Non-destructive, consumer-safe. Records the site; routes are created as pages are published. If the new site brings a locale no other site had, shared entries of types without variants get their documents there immediately. See [Add a second site](aronia:$add-a-site). |
+| Remove a site | `removeSite` | Refused while any of its entries is live, a scheduled changeset holds one, or an entry outside the site refers to one. Otherwise **destructive**: deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site). |
+| Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
-Immutable published versions are never rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
 
 ## Applying plans and rolling deploys
 
 In development, a non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (including its non-destructive steps) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
 
-In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step is never applied automatically, and none of its steps apply until it is approved:
+In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step is held until approved:
 
 1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`). The Query API continues serving the previous applied schema, while authoring writes pause (`503 schemaPending`).
 2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
@@ -50,7 +50,7 @@ In staging and production, a non-destructive plan applies automatically on start
 
 In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
 
-During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. While a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready; a replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
+During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 
 ## Content migrations
 
@@ -79,7 +79,7 @@ Run it through the operation catalog:
 dotnet aronia op migrations.run migration=2026-12-trim-author-names publish=false
 ```
 
-Content migrations never mutate published history directly or bypass validation. Instead, they generate deterministic [plan](aronia:$plans) steps into a named migration [changeset](aronia:$changesets), running in resumable chunks when touching more entries than `Aronia:Plans:DryRunStepLimit`. You can diff, preview, approve, and publish that changeset like any other.
+Content migrations do not mutate published history directly or bypass validation. They generate deterministic [plan](aronia:$plans) steps inside a named migration [changeset](aronia:$changesets), which you can diff, preview, approve, and publish like any other changeset. When a migration touches more entries than `Aronia:Plans:DryRunStepLimit`, it runs in resumable chunks.
 
 Migrations read entries leniently so newly required fields read as `null` or default while being backfilled. Once published, the migration ID is recorded in `content_migrations` so it cannot run twice.
 
@@ -89,9 +89,9 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 
 | Check | Codes | What it catches |
 |---|---|---|
-| Model rules | `ARN0001`, `ARN0002`, `ARN0005`, `ARN0009`, `ARN0010`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), constraints that don't fit a field (`ARN0013`), `[Title]` on anything other than a stored text field including `[Computed]` or get-only ones (`ARN0014`), reserved field keys such as `slug` on a page or `id` on any entry type (`ARN0015`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others. |
-| Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (silence intentionally unrendered types with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
-| Query checks | `ARN0038` | A typed read (`Site.Query<T>()`) that filters without `[Filterable]`, sorts without `[Sortable]` (or on a decimal), counts by a field that cannot be counted, or uses an operator the field's kind does not take (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by a constant string, such as `OrderByDescending("publishedAt")`. |
-| Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to a page or entry type that isn't a singleton, or to a standalone component type. |
+| Model rules | `ARN0001`, `ARN0002`, `ARN0005`, `ARN0009`, `ARN0010`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), mismatched field constraints (`ARN0013`), `[Title]` on anything other than a stored text field including `[Computed]` or get-only properties (`ARN0014`), reserved field keys such as `slug` on a page or `id` on any entry type (`ARN0015`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others. |
+| Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
+| Query checks | `ARN0038` | Invalid typed reads (`Site.Query<T>()`): filtering without `[Filterable]`, sorting without `[Sortable]` or on a decimal, counting by an uncountable field, or using an operator the field's kind does not accept (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by constant strings, such as `OrderByDescending("publishedAt")`. |
+| Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to non-singleton page or entry types, and to standalone component types. |
 
-The analyzers check the model in isolation. Changes that only make sense against stored data, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan when it compares the model with the schema applied in the database.
+The analyzers check the model in isolation. Changes that depend on stored data, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan when it compares the model with the schema applied in the database.

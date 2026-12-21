@@ -2,7 +2,7 @@ Aronia includes built-in tools to move content between environments: pulling fre
 
 ## Environment sync (`pull` and `push`)
 
-Because entries carry permanent UUIDs (UUIDv7 for authored entries, deterministic UUIDv5 for [plans](aronia:$plans)), environments can synchronize incrementally through Aronia's change feed rather than dumping and overwriting entire databases.
+Entries carry permanent UUIDs: UUIDv7 for authored entries and deterministic UUIDv5 for [plans](aronia:$plans). Because IDs stay fixed across environments, Aronia syncs incrementally through its change feed instead of dumping and overwriting entire databases.
 
 ### Pulling content from a source environment
 
@@ -29,10 +29,9 @@ Pull incremental changes since the last checkpoint into the target environment:
 dotnet aronia sync pull --env staging --from production --scrub
 ```
 
-- Changes land in a sync [changeset](aronia:$changesets) and publish when complete (or wait for human approval if the target's approval policy requires it).
-- If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`.
-- Pass `--reset` to re-read from the start of the source's feed (for example after the source was restored).
-- Entries new to the target keep the date they were first published at the source, so listings sorted by `publishedAt` match in both environments. This needs the `content.backdate` permission on the target, without grant limits (the local developer has it; `admin` does not). Without it, copies are dated when they publish on the target. The same rule applies to `push`.
+Pulled changes land in a sync [changeset](aronia:$changesets) and publish when complete, or wait for human approval if the target's approval policy requires it. If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
+
+Entries new to the target keep the date they were first published at the source so listings sorted by `publishedAt` match in both environments. This requires the `content.backdate` permission on the target without grant limits (the local developer has it; `admin` does not). Without `content.backdate`, copied entries are dated when they publish on the target. The same rule applies to `push`.
 
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 
@@ -64,22 +63,27 @@ public sealed partial record Person : IEntry
 }
 ```
 
-- When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they ever leave the host: optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder` (with `{hash}` expanding deterministically per entry and field so `[Unique]` constraints still pass).
-- The model analyzer (`ARN0029`) verifies at build time that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
-- Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`, refusing unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is never implied by `*` on `admin`).
+When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
+
+At build time, the model analyzer (`ARN0029`) verifies that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
+
+Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
 
 ## Restoring production databases safely
 
-On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**:
+On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**.
 
-- Restored mode pauses outbound work so a staging restore never emails live users or triggers production webhooks. This holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). Email recovery requests are held and then dropped when the copy is adopted, and emailed invitations are refused.
-- A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
-- Check status with `dotnet aronia env status`.
-- Once ready to activate the copy under its new identity, run:
-  ```sh
-  dotnet aronia env adopt --env staging
-  ```
-  Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials (except the token running `adopt`; pass `--keep-credentials` to keep them).
+Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
+
+A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
+
+Check status with `dotnet aronia env status`. Once ready to activate the copy under its new identity, run:
+
+```sh
+dotnet aronia env adopt --env staging
+```
+
+Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials except the token running `adopt` (pass `--keep-credentials` to keep them).
 
 ## Resetting test environments
 

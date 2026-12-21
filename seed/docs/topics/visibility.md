@@ -1,6 +1,6 @@
-Published content is public by default: anyone can read it on the [Query API](aronia:$query-api) and on the site. To keep some of it for signed-in visitors, or for groups of them such as members or staff, give entries a visibility. The Query API then excludes restricted content for readers who can't access it, across every read path: REST, batches, GraphQL, search, trees, routes, and typed reads in .NET.
+Published content is public by default on both the site and the [Query API](aronia:$query-api). To keep some of it for signed-in visitors, or for groups of them such as members or staff, give entries a visibility. The Query API then excludes restricted content for readers who can't access it across every read path: REST, batches, GraphQL, search, trees, routes, and typed reads in .NET.
 
-Visibility controls who can read *published* content on the site. It doesn't change who can edit it; that is handled by [permissions](aronia:$permissions). Drafts are never public either way: only a preview token reads them.
+Visibility controls who can read *published* content on the site, not who can edit it (that is handled by [permissions](aronia:$permissions)). Drafts are never public; reading them requires a preview token.
 
 ## Who may read an entry
 
@@ -14,10 +14,10 @@ An entry's own visibility is one of:
 
 `public` can't be combined with anything else, and `signedIn` combined with a group counts as `signedIn` alone.
 
-An entry's *effective* visibility, which is what readers are checked against, adds two things to its own:
+An entry's *effective* visibility, which readers are checked against, combines its own visibility with two inherited rules:
 
-- **Its type's minimum.** `[Visibility]` on a content type sets the least restricted visibility its entries can have. An entry can narrow it, never widen it.
-- **Its ancestors.** A tree page must admit a reader at every level: its own visibility, and every page above it. A page created under a members-only section is members-only without anyone setting it, and a page can never be more public than its parent. Entries outside the tree, such as a collection mounted on a page or shared entries, don't inherit.
+- `[Visibility]` on a content type sets the least restricted visibility its entries can have. An entry can narrow it, not widen it.
+- A tree page must admit a reader at every level: its own visibility and every page above it. A page created under a members-only section is members-only without anyone setting it, and a page cannot be more public than its parent. Entries outside the tree, such as a collection mounted on a page or shared entries, do not inherit visibility.
 
 For example, a page set to `staff` under a section set to `members` can be read only by a visitor in both groups. In the Authoring API, `sys.visibility` is an entry's own visibility as a list of names (for example, `["members", "staff"]`), while `sys.effectiveVisibility` is a list of requirements that must all hold. Each requirement is a list of names where any one admits a reader (for example, `[["members"], ["staff"]]`).
 
@@ -49,7 +49,7 @@ public sealed partial record Report : IPage<Report>
 
 ## Fields only some readers get
 
-`[Visibility]` on a field of an entry type restricts that field only. A reader without access gets the entry without the field: it is omitted, never `null`, so a hidden field can't be mistaken for an empty one. Use `Visibility.Nobody` for a field that is for authoring only and never reaches the Query API, not even in a preview.
+`[Visibility]` on a field of an entry type restricts that field only. A reader without access gets the entry without the field: it is omitted rather than `null`, so a hidden field can't be mistaken for an empty one. Use `Visibility.Nobody` for an authoring-only field that should not reach the Query API, even in a preview.
 
 ```csharp
 [Page("article")]
@@ -66,24 +66,24 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (a list empty) for a reader without access, and in the generated TypeScript and GraphQL it is optional. `where`, `sort`, or a count's `by` on it from a reader without access is refused as `usage`/`fieldHidden`. It is never indexed for search, full text or vector, whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is not indexed for search (full text or vector), whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
-Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`); derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
+Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`). Derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
 
-Field visibility is set in code only, never by editors.
+Field visibility is set in code only, not by editors.
 
 The CMS doesn't sign your visitors in: your front end does, with its own accounts, and then tells the Query API which groups the visitor is in. To create a read token, send the visitor header, or wire up a headless front end or Razor, follow [Restrict content](aronia:$restrict-content).
 
 ## When a reader isn't admitted
 
-Reading a restricted page directly, by path, URL, or ID, returns the problem reason `restricted`, so a front end can ask the visitor to sign in instead of showing a 404. The visitor had the URL already, so little is revealed:
+Reading a restricted page directly, by path, URL, or ID, returns the problem reason `restricted`. Because the visitor already requested that URL, returning `restricted` lets your front end prompt for sign-in instead of showing a 404:
 
 - `401` with the code `unauthenticated`, for a signed-out reader (no token, or the header says `public`);
 - `403` with the code `refused`, for a signed-in reader who doesn't meet the visibility requirement.
 
-The problem's `visibility` says what the page needs, as requirements, and the response is `Cache-Control: no-store`. In GraphQL it is an error with `extensions.code: "restricted"`. A singleton the reader can't access returns `not_found`, and a fallback route or a redirect from an old path leads to the page, which then returns `restricted`.
+The problem's `visibility` says what the page needs, as requirements, and the response is `Cache-Control: no-store`. In GraphQL it is an error with `extensions.code: "restricted"`. A singleton the reader can't access returns `not_found`. A fallback route or a redirect from an old path leads to the page, which then returns `restricted`.
 
 Everywhere else restricted content is absent: listings, search, trees, routes, and breadcrumbs exclude it, and references to it are `null`.
 
@@ -96,7 +96,7 @@ In the front-end libraries:
 
 ## Restricted files
 
-An asset's file follows the asset's visibility. A restricted asset's URL includes an `&access=…` signature covering the file. The signature expires at the end of the hour after the one it was read in, so a URL stays the same across reads within the hour and a leaked one stops working within two hours. Only readers who can access the asset get the signed URL; everyone else gets `null`. The image helpers in `@aronia-cms/client`, the Astro components, and Razor's `<Picture>` keep the signature when adding their parameters, so front ends do not need to sign anything.
+An asset's file follows the asset's visibility. A restricted asset's URL includes an `&access=…` signature covering the file. The signature expires at the end of the hour after the one it was read in, so a URL stays the same across reads within the hour and expires within two hours. Only readers who can access the asset get the signed URL; everyone else gets `null`. The image helpers in `@aronia-cms/client`, the Astro components, and Razor's `<Picture>` keep the signature when adding their parameters, so front ends do not need to sign anything.
 
 The plain URL of a restricted file, or one with a wrong or expired signature, is refused as `refused`/`signatureRequired` (`403`), for the file and every transform of it. A signed file is served `private`.
 
@@ -106,15 +106,15 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 | Surface | Behavior |
 |---|---|
-| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are never indexed. |
+| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are not indexed. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with `withVisitor(null)` on a client that has a read token. |
-| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache never keeps it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
+| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 
 ## Changing the model
 
-A [schema plan](aronia:$schema-migrations) never makes content more public without asking:
+A [schema plan](aronia:$schema-migrations) requires confirmation before making restricted content more public:
 
 - Widening a type's `[Visibility]` minimum, or widening or removing a field's `[Visibility]`, is a **destructive** step because more readers get the content. It requires `dotnet aronia schema apply --allow-destructive` in development, and reviewer approval outside development. Narrowing applies like any other change, though narrowing a field isn't consumer-safe because front ends must handle it missing.
 - Removing a group is refused while entries name it.

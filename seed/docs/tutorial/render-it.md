@@ -76,7 +76,7 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=razor}
-You already have: the stub from the previous part inherits `PageTemplate<BlogPost>`, which registers it automatically. The `ARN0034` build check catches missing templates, just like TypeScript's typecheck does for headless front ends.
+You already registered the template in the previous part by inheriting `PageTemplate<BlogPost>`. The `ARN0034` build check catches missing templates, just as TypeScript's typecheck does for headless front ends.
 :::
 
 ## Write the template
@@ -105,7 +105,7 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 :::
 
 :::variant{for=astro}
-Inside a template, `entry.fields` is typed from your C# model: a `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Pass `Astro.locals.aronia.preview` to `editableFor` so clicking fields in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.astro`:
+Inside a template, `entry.fields` is typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Pass `Astro.locals.aronia.preview` to `editableFor` so clicking fields in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.astro`:
 
 ```astro
 ---
@@ -128,7 +128,7 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 :::
 
 :::variant{for=razor}
-Inside a template, `Entry` is your C# record itself: `Entry.PublishedOn` is a `DateOnly` and `Entry.Body` is `RichText`, with no codegen in between. `Edit(...)` marks a field so that clicking it in the admin's preview opens it in the editor. Replace the stub in `Example.Cms/Templates/PostTemplate.razor`:
+Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `DateOnly` and `Entry.Body` is `RichText`, with no codegen step. `Edit(...)` marks a field so that clicking it in the admin's preview opens it in the editor. Replace the stub in `Example.Cms/Templates/PostTemplate.razor`:
 
 ```razor
 @inherits PageTemplate<BlogPost>

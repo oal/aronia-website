@@ -4,7 +4,7 @@ Every write in Aronia lands in a draft before going live. Aronia supports two dr
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It fits quick, everyday updates.
 
-To keep editors from accidentally overwriting each other in the admin UI, opening an entry acquires a renewable **edit lease** that renews every 30 seconds and expires after 2 minutes. Leases are advisory by default: they show a warning and allow one-click takeover. Set `Aronia:Leases:Blocking: true` to make them strictly blocking.
+To keep editors from accidentally overwriting each other in the admin UI, opening an entry acquires a renewable **edit lease** that renews every 30 seconds and expires after 2 minutes. Leases are advisory by default: they show a warning and allow one-click takeover. Set `Aronia:Leases:Blocking: true` to make them blocking.
 
 ## Changesets
 
@@ -68,9 +68,9 @@ flowchart TD
 
 ## Isolated changesets for agents
 
-When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into its own isolated changeset by default, never into the shared draft or live content. You can review the diff, browse a [live preview](aronia:$preview), compare its pages before and after [in the admin](aronia:$admin-review), and choose to publish or abandon it.
+When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into an isolated changeset by default. They do not touch the shared draft or live content. You can review the diff, browse a [live preview](aronia:$preview), compare its pages before and after [in the admin](aronia:$admin-review), and choose to publish or abandon it.
 
-When publishing requires approval, publishing (or scheduling) a changeset without human approval is refused with `approvalRequired`: request a review with `dotnet aronia cs review` and have a reviewer approve it. A publish without a changeset is refused where approval would be required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
+When publishing requires approval, publishing or scheduling a changeset without human approval is refused with `approvalRequired`. Request a review with `dotnet aronia cs review` and have a reviewer approve it. Publishing directly without a changeset is also refused wherever approval is required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
 
 | Setting | Effect |
 |---|---|

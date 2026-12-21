@@ -2,7 +2,7 @@ Assets in Aronia are full content entries with binary files stored as immutable,
 
 ## Asset types
 
-Aronia ships four built-in asset types in the `Aronia.Assets` namespace (`Image`, `Video`, `Audio`, and `File`), included automatically in your schema manifest whenever a content field references one (`Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata such as `Alt`, `Title`, and `Caption`.
+Aronia includes four built-in asset types in the `Aronia.Assets` namespace: `Image`, `Video`, `Audio`, and `File`. They are added to your schema manifest automatically whenever a content field references one (such as `Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata such as `Alt`, `Title`, and `Caption`.
 
 You can also declare custom asset types by applying `[Asset("key")]` and implementing `IImage`, `IVideo`, `IAudio`, or `IFile` when you need extra metadata such as photographer credits or licensing terms:
 
@@ -42,7 +42,7 @@ Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia
 
 Editors can set a focal point (`x` and `y` from `0` to `1`) on an image's `Blob` in the admin UI. `cover` crops use it automatically so subjects stay centered across aspect ratios.
 
-Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is saturated, Aronia serves WebP immediately with `Cache-Control: no-store` and `Aronia-Transform-Fallback: webp`, and a background job pregenerates the AVIF variant.
+Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is reached, Aronia serves WebP immediately with `Cache-Control: no-store` and `Aronia-Transform-Fallback: webp`, and a background job generates the AVIF variant for later requests.
 
 Inspect the active transform policy and limits at `GET /api/query/v1/media/policy`. For memory-constrained hosts, see [Run Aronia on a small server](aronia:$small-server).
 
@@ -56,4 +56,4 @@ Configure blob storage in `Program.cs`:
 | S3 or S3-compatible (R2, MinIO, Spaces) | Install `Aronia.Blobs.S3`, call `cms.UseS3Blobs()`, and configure `Aronia:Blobs:S3`. |
 | Azure Blob Storage | Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` with Managed Identity (`ServiceUri` and `DefaultAzureCredential`) or a `ConnectionString`. |
 
-Built-in background jobs garbage-collect unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) since they were last uploaded. They also prune unused cached image transforms after `Aronia:Media:TransformCacheRetention` (default 30 days).
+Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove unused cached image transforms after `Aronia:Media:TransformCacheRetention` (default 30 days).

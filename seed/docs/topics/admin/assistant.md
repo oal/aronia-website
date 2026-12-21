@@ -25,15 +25,15 @@ Here is the assistant panel after a turn, shown with sample content:
 
 Nothing the assistant does is live until a person publishes it.
 
-- **A changeset per conversation.** The first change creates a changeset you own, named after your request. It appears as a card at the top of the panel, with **Open** for its review page and **Preview** for the site with its changes. Choose **Work in it** to see the changes in the form and the preview as they land.
-- **Or one you choose.** Before you send the first message, **Work in** lets you pick an open changeset instead. The assistant then becomes one of its authors: the changeset requires the approvals configured for agent work, and the assistant's first edit invalidates any existing approval.
-- **New conversation** starts over. If the assistant's changeset has unpublished changes, you choose whether to keep it or abandon it.
+By default, the assistant creates a new changeset for each conversation on its first write, owned by you and named after your request. A card at the top of the panel shows **Open** for its review page and **Preview** for the site with its changes. Choose **Work in it** to see the changes in the form and the preview as they land.
 
-You publish the changeset from [Changesets](aronia:$changesets), under the same approval rules as any other.
+Before you send the first message, **Work in** lets you pick an open changeset instead. The assistant then becomes one of its authors: the changeset requires the approvals configured for agent work, and the assistant's first edit invalidates any existing approval.
+
+**New conversation** starts over. If the assistant's changeset has unpublished changes, you choose whether to keep it or abandon it. You publish the changeset from [Changesets](aronia:$changesets), under the same approval rules as any other.
 
 ## When it asks you first
 
-Deleting an entry, or a move that widens who can read a page, requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**. The confirmation prompt expires after 10 minutes; after that, ask again.
+Deleting an entry, or a move that widens who can read a page, requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**. The confirmation prompt expires after 10 minutes. If it expires, ask again.
 
 ## What it can and can't do
 
@@ -53,11 +53,11 @@ In the [full-screen preview](aronia:$admin-preview), and next to the preview pan
 
 What you have typed on the page is saved first, so the assistant reads the latest text. If it can't be saved, nothing is sent until you resolve the issue.
 
-In the full-screen preview, the page follows the assistant to its changeset so you see the changes appear. It then shows that changeset over *published* content; unpublished changes in the shared draft are not shown. **Show the shared drafts** takes you back.
+In the full-screen preview, the page follows the assistant to its changeset so you see the changes appear. It then shows that changeset over *published* content, so unpublished changes in the shared draft are not shown. **Show the shared drafts** takes you back.
 
 ## Privacy and limits
 
-- **The conversation is stored in your browser tab**, not on the server. It is gone when you close the tab or sign out.
-- **Your messages and the content it reads go to the AI provider your host uses.** Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. This is best effort: titles, search results, and comparisons between versions can still contain personal data.
-- **A daily budget** may apply. The panel then shows how much you have left; it resets at midnight UTC.
-- **One response at a time.** If the assistant is already responding in another tab, wait for it to finish or stop it there.
+- The conversation is stored in your browser tab, not on the server. It is gone when you close the tab or sign out.
+- Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. This exclusion is best effort: titles, search results, and comparisons between versions can still contain personal data.
+- A daily budget may apply. When one is set, the panel shows how much you have left and resets at midnight UTC.
+- Only one response can run at a time. If the assistant is already responding in another tab, wait for it to finish or stop it there.

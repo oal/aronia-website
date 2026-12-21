@@ -1,15 +1,15 @@
-The Authoring API is the HTTP API every tool that changes content goes through: the admin, the [CLI](aronia:$cli), the stdio [MCP server](aronia:$mcp-tools), and your own scripts. This page covers authentication, how a request is formed, every endpoint, field patches, idempotency keys, dry runs and confirm tokens, the problem format with its codes and reasons, paging, and rate limits. For how it relates to the Query API, read [APIs](aronia:$apis) first.
+The Authoring API is the HTTP API used by every tool that changes content, including the admin, the [CLI](aronia:$cli), the stdio [MCP server](aronia:$mcp-tools), and custom scripts. This page covers authentication, request and response formats, endpoints, field patches, idempotency keys, dry runs and confirm tokens, error problems and reasons, paging, and rate limits. For how it compares to the Query API, see [APIs](aronia:$apis).
 
 ## Base path and discovery
 
-Every endpoint is under `/api/authoring/v1`. Each one is an operation of the **operation catalog**, the list of actions the domain core defines (`entries.update`, `changesets.publish`, …). The HTTP routes, the OpenAPI document, the CLI's commands, and the MCP tools are generated from it, and every request runs through the same operation executor with the same checks. The catalog includes operations the host declares itself.
+Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes, the OpenAPI document, CLI commands, and MCP tools are all generated from this catalog, and every request runs through the same operation executor and authorization checks.
 
 | Endpoint | Token | Returns |
 |---|---|---|
 | `GET /api/authoring/v1/openapi.json` | None | The OpenAPI 3.1 document of the host's catalog. |
 | `GET /api/authoring/v1/operations` | Any | `{ "items": [ … ], "next": null }`: every operation, described as below. |
 | `GET /api/authoring/v1/operations/{name}` | Any | One operation (`not_found`/`operation` for an unknown name). |
-| `GET /api/authoring/v1/meta` | Any | The host and the caller: `version`, `environment`, `catalogHash`, `schemaHash`, `schemaApplied`, `schemaPending`, `restored`, the `actor` (`kind`, `id`, `name`, `client`, `agent`, `token`), its `scopes` and effective `permissions`, and `features`. |
+| `GET /api/authoring/v1/meta` | Any | Host and caller details: `version`, `environment`, `catalogHash`, `schemaHash`, `schemaApplied`, `schemaPending`, `restored`, `actor` (`kind`, `id`, `name`, `client`, `agent`, `token`), `scopes`, effective `permissions`, and `features`. |
 | `POST /api/authoring/v1/auth/local` | None | The local developer's personal access token, in a `development` environment over loopback only (see [Security](aronia:$security)). |
 
 An operation's description contains:
@@ -33,42 +33,44 @@ dotnet aronia op entries.update --input '{…}'     # run any operation
 
 ## Authentication
 
-Every endpoint but `openapi.json` and `auth/local` needs a bearer token:
+Every endpoint except `openapi.json` and `auth/local` requires a bearer token:
 
 ```http
 Authorization: Bearer aru_…
 ```
 
-| Token | Prefix | Where it comes from |
+| Token | Prefix | Source |
 |---|---|---|
-| Personal access token | `aru_` | `tokens.create`, with scopes (the creating token's when none are given) and an expiration (90 days by default, at most a year). |
-| Service token | `ars_` | `tokens.create` with `kind: "service"` and roles, for automation that can't use OAuth client credentials. Needs `tokens.manage`. |
-| OAuth access token | `aro_` | Aronia's OAuth server: the CLI's browser or device sign-in, a service client's client credentials (`arcs_` secret), or the admin's session (session-bound tokens valid for at most 15 minutes). A token issued for the remote MCP server (`/mcp`) isn't accepted here, or the other way around. |
+| Personal access token | `aru_` | `tokens.create`, with scopes (defaults to the creating token's scopes when omitted) and an expiration (90 days by default, at most one year). |
+| Service token | `ars_` | `tokens.create` with `kind: "service"` and roles, for automation that cannot use OAuth client credentials. Requires `tokens.manage`. |
+| OAuth access token | `aro_` | Issued by Aronia's OAuth server via CLI browser or device sign-in, a service client's `arcs_` secret, or an admin session. Session-bound tokens are valid for at most 15 minutes. Tokens issued for the remote MCP server (`/mcp`) are not accepted here, and vice versa. |
 
-The Authoring API never accepts the Query API's read (`arr_`) and preview (`arp_`) tokens: they fail with `unauthenticated`/`invalidToken`. In a `development` environment, `Aronia:Authoring:DevelopmentToken` is accepted too, from loopback only, and signs in as the local developer; with it, the `Aronia-Client` header names the client and `Aronia-Agent: true` marks it as an agent. [Security](aronia:$security) covers the sign-in flows.
+The Authoring API rejects Query API read (`arr_`) and preview (`arp_`) tokens with `unauthenticated`/`invalidToken`. In a `development` environment, it also accepts `Aronia:Authoring:DevelopmentToken` from loopback addresses to sign in as the local developer. When using that token, `Aronia-Client` names the client and `Aronia-Agent: true` marks it as an agent. See [Security](aronia:$security) for sign-in flows.
 
-What a token can do is the intersection of the user's grants and the token's scopes. Each operation needs one scope, listed in the [catalog](#operations) below, and the permissions its description lists ([Permissions and scopes](aronia:$permissions) maps one to the other):
+What a token can do is the intersection of the user's grants and the token's scopes. Each operation requires one scope, listed in the [catalog](#operations) below, and the permissions listed in its description ([Permissions and scopes](aronia:$permissions) maps permissions to scopes):
 
 | Scope | Covers |
 |---|---|
-| `content:read` | Reading content, and your own tokens, connections, passkeys, and preferences. |
+| `content:read` | Reading content, and the caller's own tokens, connections, passkeys, and preferences. |
 | `content:write` | Writing drafts, changesets, uploads, and plans. |
 | `content:publish` | Publishing, unpublishing, moving, scheduling, and approving or rejecting changesets. |
 | `content:delete` | Deleting and restoring entries. |
 | `schema:apply` | Applying and approving the schema plan. |
 | `admin` | Users, clients, webhooks, jobs, event handlers, trusted GraphQL documents, and the environment. |
 
-A missing scope returns `refused`/`missingScope`, and a missing permission returns `refused`/`missingPermission`. A refusal is final: the problem says so, and agents are told not to reach the same result another way.
+A missing scope returns `refused`/`missingScope`, and a missing permission returns `refused`/`missingPermission`. Refusals are final: the problem payload states this, and agents are instructed not to bypass them by another path.
 
 ## Requests
 
-Each endpoint has a method and a path from the catalog. The operation's input is gathered from three places:
+Each endpoint has a method and a path from the catalog. Operation inputs are bound from three sources:
 
-- **The path.** Route values (`{entry}`, `{changeset}`) bind to the input property of the same name. An entry can be identified by its ID, `id:locale`, or a page's published path or URL with its slashes escaped (`/entries/%2Fabout`).
-- **The query string.** Any other input property, as `name=value`. An array takes comma-separated values or the parameter repeated; `null` is the literal `null`. `GET` endpoints take their whole input this way.
-- **The body.** A JSON object with `Content-Type: application/json` (an empty body is `{}`). `POST /uploads` alone takes `multipart/form-data`.
+| Source | How inputs bind |
+|---|---|
+| Path | Route parameters (`{entry}`, `{changeset}`) bind to the matching input property. Entries can be identified by ID, `id:locale`, or a page's published path or URL with escaped slashes (`/entries/%2Fabout`). |
+| Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
+| Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
 
-A property given in the path and the body must have the same value, and one in the query string can't also be in the path or body; otherwise, and for a property the operation doesn't have, the call is refused (`usage`/`badInput`). `dryRun` and `confirmToken` in the query string are read by the API itself, never bound to the input.
+If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
 
 ```http
 PATCH /api/authoring/v1/entries/0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90?dryRun=true
@@ -81,7 +83,7 @@ If-Match: "7"
 
 ### Responses
 
-A successful request returns the operation's success status (`200`, or `201` for one that creates something, with a `Location` header) and its result as JSON. Responses include `Cache-Control: no-store` (except `uploads.file`, which sends the file's own private cache header and a `sandbox` policy), `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`.
+A successful request returns the operation's success status (`200`, or `201` with a `Location` header when creating a resource) and a JSON body. Responses include `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. The exception is `uploads.file`, which sends the file's private cache header and a `sandbox` policy.
 
 | Header | When |
 |---|---|
@@ -90,14 +92,14 @@ A successful request returns the operation's success status (`200`, or `201` for
 | `Aronia-Dry-Run: true` | The call was a dry run. |
 | `Aronia-Confirm-Token`, `Aronia-Confirm-Token-Expires` | A dry run issued a [confirm token](#dry-runs-and-confirm-tokens). |
 | `Aronia-Idempotent-Replay: true` | The result was replayed for an [idempotency key](#idempotency-keys). |
-| `Aronia-Repeated: true` | The confirm token was used already; this is the first call's result. |
+| `Aronia-Repeated: true` | The confirm token was already used; this is the first call's result. |
 | `RateLimit-Policy`, `RateLimit` | The [rate limits](#rate-limits) that applied. |
 
-Values round-trip: whatever a read returns (reference stubs, resolved links, shared components) can be sent back unchanged, and a write that changes nothing makes no new version.
+Read values round-trip: reference stubs, resolved links, and shared components returned by a read can be sent back unchanged, and a write that changes nothing creates no new version.
 
 ### Write targets
 
-A write to an entry goes to the **shared draft** or to a [changeset](aronia:$changesets): `changeset` names a changeset (the entry's parts are forked into it on first write), and `target: "shared"` names the shared draft. Not both. With neither, a person's write goes to the shared draft and an agent's to its own per-client changeset. The result's `target` says where it went.
+An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
 ### Long-running operations
 
@@ -107,11 +109,13 @@ Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`
 
 ### Paging
 
-Lists return `{ "items": [ … ], "next": … }`. Pass `next` back unchanged, with the same other parameters, as `cursor` (as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`) to get the next page; `next` is `null` on the last one. `limit` sets the page size, up to the maximum the operation's schema gives (100 for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `changesets.diff` pages its entries the same way.
+List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way.
+
+`limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`.
 
 ## Field patches
 
-`PATCH /entries/{entry}` (`entries.update`) changes the fields of an entry's draft:
+`PATCH /entries/{entry}` (`entries.update`) updates fields of an entry's draft:
 
 ```json
 {
@@ -127,33 +131,35 @@ Lists return `{ "items": [ … ], "next": … }`. Pass `next` back unchanged, wi
 }
 ```
 
-- **`set`** takes values by path: a field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), and that item's fields, as deep as they go (`sections[k:faq].items[k:q1].answer`). The paths a write result or a diff reports can be set back. A rich-text field takes a document or `{ "$markdown": "…" }`, a reference takes an entry ID, and a list is replaced in full.
-- **`unset`** restores paths to their defaults.
-- **`ops`** change one item of a list, in order, after `set`: `insert` (at the end without `after` or `before`), `move`, and `remove` by key. A list counts as one field for merging and conflicts.
-- **`locale`** names the variant localized fields go to (the site's default locale when omitted); invariant fields go to the invariant part, so one patch can change both. Writing to a locale the entry has no variant in creates it. See [Localization](aronia:$localization).
-- **`baseRevision`** (or `If-Match: "7"`) is the revision the caller last read. The patch still applies when the draft moved on since, unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict`, with both values in the problem's `fields`.
+| Property | Behavior |
+|---|---|
+| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document or `{ "$markdown": "…" }`, references accept an entry ID, and lists are replaced in full. |
+| `unset` | Restores the listed paths to their default values. |
+| `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
+| `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
+| `baseRevision` | Revision last read by the caller (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
-`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant`, or a locale): omitted fields reset to their defaults, and it needs the exact current revision (`conflict`/`revisionMismatch` otherwise). Changeset operations that take `version` read `If-Match` as the changeset's row version, and approving or publishing also takes the `contentHash` you reviewed (`conflict`/`contentChanged` when the changeset's content moved on since).
+`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults, and the request must send the exact current revision or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
 
 ## Idempotency keys
 
-Send `Idempotency-Key` on any write, a value of 1 to 255 printable characters (a UUID per request). For 24 hours, a retry from the same actor with the same key and the same input returns the stored result without running the operation again, with `Aronia-Idempotent-Replay: true`.
+Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, typically a UUID per request. For 24 hours, retries from the same actor with the same key and input return the stored result with `Aronia-Idempotent-Replay: true` without running the operation again.
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
 
-Send writes with a key when you retry them: a `503` `unavailable`/`databaseUnavailable` (with `Retry-After`) means the connection may have dropped while the write committed.
+Include an idempotency key when retrying writes, because a `503` `unavailable`/`databaseUnavailable` response (with `Retry-After`) means the connection may have dropped after the write committed.
 
 ## Dry runs and confirm tokens
 
-Every write takes `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run runs the real operation inside a database transaction and rolls it back, so the result is exactly what the call would do, with nothing kept. Any value other than `true`, `1`, `false`, or `0` is refused rather than executed.
+Every write accepts `?dryRun=true` (or `?dryRun`, or the `Aronia-Dry-Run: true` header). A dry run executes the real operation inside a database transaction and rolls it back, returning the exact result without persisting changes. Any value other than `true`, `1`, `false`, or `0` is refused instead of executed.
 
-A dry run returns a **confirm token** (`Aronia-Confirm-Token`, valid 10 minutes, its expiration in `Aronia-Confirm-Token-Expires`) when the operation changes published content, is destructive or external, or requires confirmation. A publishing operation recorded in a changeset changes nothing published, so it gets no token. Repeat the call with the token in the `Aronia-Confirm-Token` header (or `?confirmToken=`) to run what you inspected:
+When an operation changes published content, is destructive or external, or requires confirmation, a dry run returns a **confirm token** in `Aronia-Confirm-Token` along with its expiration in `Aronia-Confirm-Token-Expires` (valid for 10 minutes). Publishing operations recorded in a changeset do not change published content immediately, so they do not issue a token. Repeat the request with the token in `Aronia-Confirm-Token` (or `?confirmToken=`) to execute the previewed change:
 
-- The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown one returns `usage`/`badConfirmToken`.
-- It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale`: run the dry run again.
+- The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
+- It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
 
-A call that requires a token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
+A call that requires a confirm token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
 
 Every client needs a confirm token to:
 
@@ -166,14 +172,14 @@ Every client needs a confirm token to:
 
 Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
 
-Applying a schema plan with destructive steps needs `allowDestructive: true`. Outside development, it also needs a person's approval of that plan (`schema.approve`), with the apply naming its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval of another plan it returns `conflict`/`approvalStale`. (The `destructiveSteps` reason's hint below still mentions a confirm token; the approval is what the host checks.) Confirmations guard against mistakes; scopes, grants, and approvals are the boundaries.
+Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. While the `destructiveSteps` reason's hint below still mentions a confirm token, the host checks for this approval instead. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
 
 ```sh
 curl -X POST "$HOST/api/authoring/v1/entries/$ID/publish?dryRun=true" -H "Authorization: Bearer $TOKEN" -i
 curl -X POST "$HOST/api/authoring/v1/entries/$ID/publish" -H "Authorization: Bearer $TOKEN" -H "Aronia-Confirm-Token: $CONFIRM"
 ```
 
-Where an environment needs a person's approval to publish, publishing an unapproved changeset is `refused`/`approvalRequired`; request a review and have a person approve it. See [Review and publish](aronia:$review-and-publish).
+Where an environment requires a person's approval to publish, publishing an unapproved changeset returns `refused`/`approvalRequired`. Request a review and have a person approve it; see [Review and publish](aronia:$review-and-publish).
 
 ## Problems
 
@@ -230,7 +236,7 @@ An unknown path returns `404` `not_found`/`endpoint`, and a path that only suppo
 
 ## Rate limits
 
-When rate limits are on (`Aronia:RateLimits:Enabled`, on outside `development`), the Authoring API's requests count per fixed window (one minute by default) against the caller: a request with a valid Authoring API token against its actor (the user, or the token) and its client, and any other request against its network (an IPv4 address or an IPv6 /64, and the wider prefix it is in). The defaults are 1,200 requests per actor, 12,000 per client, and 300 per network in a window.
+When rate limits are enabled (`Aronia:RateLimits:Enabled`, on by default outside `development`), requests are counted per fixed window, which defaults to one minute. Requests with a valid Authoring API token count against both their actor (user or token) and client. All other requests count against their network (an IPv4 address or IPv6 `/64`) and its wider prefix. The defaults are 1,200 requests per actor, 12,000 per client, and 300 per network per window.
 
 Responses include the active limits using the IETF draft's structured fields:
 
@@ -243,7 +249,7 @@ Once a limit is exceeded, the API returns `429` `rate_limited`/`tooManyRequests`
 
 ## Operations
 
-Every operation of the built-in catalog, with its method and path under `/api/authoring/v1` and the scope it needs. `GET /operations/{name}` describes its input and result.
+Every operation in the built-in catalog is listed below with its HTTP method and path under `/api/authoring/v1` and required scope. Call `GET /operations/{name}` for its input and result schemas.
 
 ### Entries
 
@@ -289,11 +295,11 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
-| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, the client an author wrote through (`authorClient=aronia-assistant` for the [admin assistant](aronia:$admin-assistant)'s), or the site they touch (`site`: changesets with a draft, a structural change, or a version of an entry of that site). Each item names the sites its entries belong to in `sites`, empty when it holds only shared entries. |
+| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (use `aronia-assistant` for the [admin assistant](aronia:$admin-assistant)), or `site` (changesets with a draft, structural change, or entry version in that site). Each item lists affected site IDs in `sites`, or `[]` when holding only shared entries. |
 | `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, entries, and the `sites` they belong to. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
-| `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), its parts (`before`, `after`, and `current` version IDs, or the draft `revision` when open), `changedAgain` (who republished a part since, and when), `beforeMissing` (the replaced version isn't in this database), and its page (`path`, plus `previousPath` after a move). For published changesets, also returns `publishedBy` and when it was published. Abandoned changesets return `conflict`/`changesetNotOpen`. |
+| `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), parts (`before`, `after`, and `current` version IDs, or draft `revision` when open), `changedAgain` (who republished a part since, and when), `beforeMissing` (replaced version is not in this database), and page (`path`, plus `previousPath` after a move). Published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
 | `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's whole future published state. |
@@ -315,12 +321,12 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when the plan says so. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
-| `GET /runs` | `runs.list` | `content:read` | List your runs. |
+| `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run to stop after its current chunk. |
-| `GET /sites` | `sites.list` | `content:read` | List the sites the host serves: each one's `id`, `label` (from `[Display]`) and `labels` (its translations), locales and URL strategy, and from this environment's configuration its `origin`, `aliases`, `indexable`, and `preview`, the address it is previewed at with `{token}` where the token goes (null without one; `previews` per locale with a host per locale). |
+| `GET /sites` | `sites.list` | `content:read` | List sites served by the host: `id`, `label` (from `[Display]`), `labels` (translations), locales, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, and `preview` with `{token}`, or `null` without one; `previews` per locale for `HostPerLocale` sites). |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, with `url`, the site's preview address with the token in it (left out when the site has no preview address). Pass `changesets` (optionally with `shared`), or use one of two other mutually exclusive forms (`usage`/`badInput` if combined): `published: true` reads currently published content as a preview, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). |
 
 ### Uploads
 
@@ -334,22 +340,22 @@ Every operation of the built-in catalog, with its method and path under `/api/au
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `GET /access` | `access.mine` | `content:read` | What you can do here: your scopes and permissions. |
+| `GET /access` | `access.mine` | `content:read` | Return the caller's scopes and effective permissions. |
 | `GET /roles` | `roles.list` | `content:read` | List the built-in and configured roles. |
 | `POST /tokens` | `tokens.create` | `content:read` | Create a personal access, service, or read token. |
-| `GET /tokens` | `tokens.list` | `content:read` | List your tokens. |
+| `GET /tokens` | `tokens.list` | `content:read` | List the caller's tokens. |
 | `POST /tokens/{token}/revoke` | `tokens.revoke` | `content:read` | Revoke a token. |
-| `GET /connections` | `connections.list` | `content:read` | List the apps you signed in to (MCP hosts, the CLI). |
+| `GET /connections` | `connections.list` | `content:read` | List the user's connected apps (MCP hosts, the CLI). |
 | `POST /connections/{connection}/revoke` | `connections.revoke` | `content:read` | Revoke a connection and its tokens. |
 | `POST /clients` | `clients.create` | `admin` | Register a service client for client credentials. |
 | `GET /clients` | `clients.list` | `admin` | List the registered OAuth clients. |
 | `POST /clients/{client}/rotate-secret` | `clients.rotateSecret` | `admin` | Give a service client a new secret. |
 | `POST /clients/{client}/delete` | `clients.delete` | `admin` | Remove a registered client. |
-| `GET /passkeys` | `passkeys.list` | `content:read` | List your passkeys and other sign-in methods. |
+| `GET /passkeys` | `passkeys.list` | `content:read` | List the user's passkeys and other sign-in methods. |
 | `POST /passkeys/options` | `passkeys.beginRegistration` | `content:read` | Start registering a passkey; only a person. |
 | `POST /passkeys` | `passkeys.register` | `content:read` | Finish registering a passkey. |
-| `POST /passkeys/{passkey}/delete` | `passkeys.delete` | `content:read` | Remove one of your passkeys. |
-| `PUT /users/me/preferences` | `users.setPreferences` | `content:read` | Set your own preferences, such as your language. |
+| `POST /passkeys/{passkey}/delete` | `passkeys.delete` | `content:read` | Remove one of the user's passkeys. |
+| `PUT /users/me/preferences` | `users.setPreferences` | `content:read` | Set the user's preferences, such as language. |
 | `POST /users` | `users.invite` | `admin` | Invite someone by email. |
 | `GET /users` | `users.list` | `admin` | List the users. |
 | `GET /users/{user}` | `users.get` | `admin` | Read a user. |
@@ -455,12 +461,12 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `ownUser` | An administrator can't disable or delete their own user, or take roles.manage away from themselves (nobody could undo it). | Ask another administrator. |
 | `lastRoleManager` | The change (new roles, disabling, or deleting) would take roles.manage from the last who can give roles back: nobody else who has signed in holds it through stored roles, and no configuration grant gives it to someone who isn't disabled. | Give a person who has signed in a role that grants roles.manage first, or grant one in configuration (`Aronia:Access:Grants`). |
 | `approvalRequired` | This environment's policy needs a person's approval first: of the changeset (bound to its content hash) to publish or schedule it, or of the schema plan (bound to its hash) to apply destructive steps. | Request a review (`changesets.requestReview`) and have a person approve it on the approval page; don't look for another way to publish. |
-| `personRequired` | Only the person can do this: approving (and changing passkeys) needs a first-party session on the host's pages, which a token with API scopes alone (personal, OAuth, service, or agent) isn't; an agent can't change its person's preferences. | Open the approval page in a browser (`aronia cs approve opens it`) and approve there; set preferences yourself. |
+| `personRequired` | Only a person can do this: approving (and changing passkeys) requires a first-party session on the host's pages rather than an API token (personal, OAuth, service, or agent); an agent cannot change its user's preferences. | Open the approval page in a browser (`aronia cs approve` opens it) and approve there; set preferences directly. |
 | `stepUpRequired` | Approving, changing passkeys, running a destructive job, or minting a token or a client secret from a session needs a recent step-up in the session: a passkey with user verification, or the identity provider's multi-factor sign-in. | Confirm it's you on the step-up page (the problem's stepUp link), then try again. |
 | `authorCannotApprove` | Four-eyes is on: whoever wrote to the changeset (themselves or through an agent) can't approve it. | Ask a colleague who didn't write to it to approve. |
 | `adHocDocumentsOff` | Ad-hoc GraphQL documents are accepted in development; elsewhere only with a read or preview token on a site that enables them (trusted documents come with M9-B2). | Send a read token for a site with `Aronia:GraphQL:Sites:{site}:AdHoc` on, or use the REST endpoints. |
 | `introspectionOff` | GraphQL introspection is only enabled in development. | Read the committed `aronia.graphql` next to `aronia.schema.json` (or `GET /api/query/v1/graphql/schema`). |
-| `lastSignInMethod` | Removing the passkey would leave you no way to sign in here: no other passkey, no password, and no identity provider. | Add another passkey first; or remove it anyway (allowLastSignInMethod) and sign in again through a recovery link or a new invitation. |
+| `lastSignInMethod` | Removing the passkey would leave the user with no way to sign in: no other passkey, no password, and no identity provider. | Add another passkey first, or remove it anyway (`allowLastSignInMethod`) and sign in again through a recovery link or a new invitation. |
 | `serviceClient` | A service client acting with its own access token can't create tokens or clients: they would outlive its secret's rotation and its deletion. | Sign in as a person, or use a service token, for that. |
 | `userRequired` | Preferences belong to a stored user: a service token or client, Aronia itself, or an identity without a user (the local developer before it signs in on the host's pages) has none. | Set them as a person signed in to the host (the local developer: sign in on the host's pages once). |
 | `draftLeased` | Someone else holds the edit lease on the part (an open form), and this environment makes edit leases blocking (`Aronia:Leases:Blocking`): only the holder writes to it. | Wait until they close it (a lease lapses two minutes after its last renewal), or take it over with `drafts.lease` and takeOver: true. |
@@ -483,7 +489,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `gone` | The path was published once; what was there isn't live anymore. | Remove links to it, or publish the entry again. |
 | `singleton` | The site has no singleton of the type (and key) yet. | Create it with `entries.create`. |
 | `run` | No run has the ID, or it belongs to another actor. | Use the run ID the long-running operation returned. |
-| `token` | No token has the ID, or it belongs to another actor. | List your tokens with `tokens.list`. |
+| `token` | No token has the ID, or it belongs to another actor. | List tokens with `tokens.list`. |
 | `migration` | No content migration with the ID is registered in the host. | Register it with AddContentMigration, or check the ID. |
 | `component` | The entry has no component with the key in that field. | Read the entry and use a key it returns. |
 | `job` | The host declares no job with the name. | List the jobs with `jobs.list` (`aronia jobs ls`). |
@@ -496,8 +502,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `asset` | The asset isn't published, has no file, or its file changed since the URL was made. | Read the asset again for its current URL; publish it to serve it. |
 | `draft` | The entry has no draft in that layer, so there is nothing to checkpoint. | Change the entry first, or name the changeset that holds its draft. |
 | `user` | There is no user with the ID. | List the users with `users.list` (`aronia users ls`). |
-| `passkey` | You have no passkey with the ID. | List your passkeys with `passkeys.list` (the account page). |
-| `connection` | There is no connection with the ID, or it is another user's. | List your connections with `connections.list` (`aronia connections ls`). |
+| `passkey` | The user has no passkey with that ID. | List passkeys with `passkeys.list` (the account page). |
+| `connection` | There is no connection with the ID, or it belongs to another user. | List connections with `connections.list` (`aronia connections ls`). |
 | `client` | There is no registered OAuth client with the ID. | List the registered clients with `clients.list` (`aronia clients ls`). |
 | `syncSource` | No sync source of the name is configured. | Add it under `Aronia:Sync:Sources:{name}` (Url and Token, a read-only token of the source) on this environment's host. |
 | `trustedDocument` | No trusted GraphQL document is registered with the ID (the SHA-256 of its text). | Register the front end's documents (aronia graphql register, `graphql.registerDocuments`) before deploying it. |

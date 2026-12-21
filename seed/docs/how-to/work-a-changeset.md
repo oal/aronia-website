@@ -26,7 +26,7 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia cs preview          # generate a link showing the site with this changeset applied
    ```
 
-2. Check the preview link. It shows the site with this changeset applied.
+2. Open the preview link to review the site with the changeset applied.
 
 3. Publish every change in one transaction:
 
@@ -44,7 +44,7 @@ Schedule a changeset for a future timestamp:
 dotnet aronia cs schedule --at 2027-03-01T09:00:00Z
 ```
 
-Aronia validates it against the projected published state at that time, accounting for any earlier scheduled changesets, so conflicts surface when you schedule rather than when the release goes live.
+Aronia validates the changeset against the projected published state at that timestamp, accounting for any earlier scheduled changesets. This surfaces conflicts when you schedule instead of when the release goes live.
 
 To take a scheduled changeset back, unschedule it:
 
@@ -56,20 +56,24 @@ Unscheduling returns the changeset to `approved` if it still has a valid approva
 
 ## Abandon a changeset
 
-Abandoning can't be undone: unlike other writes, it leaves no checkpoint to restore. Both users and agents must confirm it. On a terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation; elsewhere, run it with `--dry-run`, then again with the `--confirm <token>` it prints. The token is bound to the changeset as it was, so an edit made in between causes the call to fail with `approvalStale`, requiring a new dry run. Over the [Authoring API](aronia:$apis), `changesets.abandon` without a token returns `needs_confirmation`. A scheduled changeset must be unscheduled first. The admin also prompts for confirmation before abandoning a changeset.
+Abandoning a changeset cannot be undone and leaves no checkpoint to restore, so both users and agents must confirm it. A scheduled changeset must be unscheduled first.
+
+In an interactive terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation. In non-interactive scripts or agents, run `--dry-run` first and pass the printed token to `--confirm <token>`. Because the token is bound to the changeset's current state, any edit made in between causes confirmation to fail with `approvalStale` and requires a new dry run. Over the [Authoring API](aronia:$apis), calling `changesets.abandon` without a token returns `needs_confirmation`. The admin also prompts for confirmation before abandoning a changeset.
 
 1. Run `dotnet aronia cs abandon --dry-run` to see what will be removed.
 2. Run `dotnet aronia cs abandon --confirm <token>` with the token the dry run printed.
 
 ## Remove an entry from a changeset
 
-`changesets.removeEntry` (the admin's **Remove** on a changeset's page) takes an entry's drafts and structural changes out of a changeset. An entry created in the changeset exists nowhere else, so removing it removes the entry. That is refused while other drafts in the changeset refer to it (`referenced`), or while pages created in the changeset sit under it (`draftedChildren`, which names those pages): remove them first, or move them under another page. Aronia never removes them along with it. Abandoning the changeset removes everything created in it at once.
+`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts and structural changes from a changeset. If the entry was created inside the changeset, it exists nowhere else, so removing it deletes the entry.
+
+Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages created in the changeset sit under it (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
 
 ## Inspect version history and restore a version
 
 Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft (whole or per `--field`).
 
-Drafts also capture checkpoints as you edit (automatically every 10 minutes via `Aronia:History:AutosaveInterval`, plus on explicit saves, review requests, and discards), protecting work in progress from accidental overwrites.
+Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites. Checkpoints are saved automatically every 10 minutes (`Aronia:History:AutosaveInterval`), as well as on explicit saves, review requests, and discards.
 
 ## How to check it worked
 

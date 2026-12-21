@@ -17,7 +17,7 @@ Both servers act as an agent, so a write that names no `changeset` and no `targe
 
 ### Remote server authentication
 
-`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow it to register (a Client ID Metadata Document, or dynamic registration), sign the user in, and show the consent page. A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page. A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
 
 The consent page offers `content:read` (always), `content:write`, `content:publish`, and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
 
@@ -31,14 +31,14 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 ### Stdio server authentication
 
-`dotnet aronia mcp` talks to the environment that `--env` names (default: `ARONIA_ENV`, else `local`, else the only one in `aronia.json`). It signs in with, in order:
+`dotnet aronia mcp` connects to the environment named by `--env` (default: `ARONIA_ENV`, else `local`, else the only environment in `aronia.json`). It selects credentials in this order:
 
 1. `ARONIA_TOKEN`, when it is set.
 2. The agent token stored for the environment (`dotnet aronia login --agent`).
 3. On a development host reached over loopback, the local developer identity.
 4. Otherwise, a new agent token minted with the user's stored sign-in (`dotnet aronia login`), then stored.
 
-Without any of these, the server still starts: `initialize` adds the sign-in problem and its hint to the server's instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
+Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
 `--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
 
@@ -54,12 +54,29 @@ To run it from a `.mcp.json` next to `aronia.json`:
 
 ## Calling conventions
 
-- **Entry references.** An argument of type *entry ref* takes an entry ID, `id@version`, or `id:locale`. A page can also be named by its published path or URL (`/blog/hello`, `https://www.example.com/blog/hello`), which is replaced by the page's ID before the input is bound.
-- **Write targets.** Write tools take `changeset` (a changeset ID) and `target` (`"shared"` for the shared draft). With neither, the write goes to the agent's per-client changeset. The result's `target` says where it went.
-- **Rich text.** A rich-text field takes a ProseMirror-shaped document or `{ "$markdown": "…" }`, at most 200,000 characters of Markdown, with nothing else in the object. A directive writes a component (`:::callout{tone=tip} … :::`). This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, `set` and inserted items in `update_entry`. File references (`@texts/hello.md`) work only in [plans](aronia:$plans).
-- **Results.** A result is one text content block holding JSON. The tools declare no output schema. A write's result names the entry it wrote (`entry: { id, type, locale, sys }`) alongside its `changes`, and `get_entry` reads the rest.
-- **Problems.** A refusal or error is a result with `isError: true` and `{ "error": { … } }` holding `code`, `reason`, `message`, `hint`, and, where applicable, a `fix`, with the same codes and reasons as the Authoring API. The remote server adds the field-level `errors`, the stdio server the problem's `details`. An unknown tool name is a protocol error on the stdio server and an `isError` result on the remote one.
-- **Paging.** Tools that page return `next`. Pass it back as `cursor` (as `after` for `list_changesets`, and as `diffCursor` for `get_changeset`) with the same other arguments.
+### Entry references
+
+An argument of type *entry ref* takes an entry ID, `id@version`, or `id:locale`. A page can also be named by its published path or URL (`/blog/hello`, `https://www.example.com/blog/hello`), which is replaced by the page's ID before the input is bound.
+
+### Write targets
+
+Write tools take `changeset` (a changeset ID) and `target` (`"shared"` for the shared draft). With neither, the write goes to the agent's per-client changeset. The result's `target` says where it went.
+
+### Rich text
+
+A rich-text field takes a ProseMirror-shaped document or `{ "$markdown": "…" }`, at most 200,000 characters of Markdown, with nothing else in the object. A directive writes a component (`:::callout{tone=tip} … :::`). This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, and `set` and inserted items in `update_entry`. File references (`@texts/hello.md`) work only in [plans](aronia:$plans).
+
+### Results
+
+A result is one text content block holding JSON. The tools declare no output schema. A write's result names the entry it wrote (`entry: { id, type, locale, sys }`) alongside its `changes`, and `get_entry` reads the rest.
+
+### Problems
+
+A refusal or error is a result with `isError: true` and `{ "error": { … } }` holding `code`, `reason`, `message`, `hint`, and, where applicable, a `fix`, with the same codes and reasons as the Authoring API. The remote server adds field-level `errors`, and the stdio server adds the problem's `details`. An unknown tool name is a protocol error on the stdio server and an `isError` result on the remote server.
+
+### Paging
+
+Tools that page return `next`. Pass it back as `cursor` (or as `after` for `list_changesets`, and `diffCursor` for `get_changeset`) with the same other arguments.
 
 ### Annotations
 
@@ -83,17 +100,19 @@ Every write tool mapped from an operation also takes two arguments in addition t
 | `dryRun` | boolean | Run it and roll it back: the result is `{ "dryRun": true, "confirmToken": …, "result": … }`, and nothing is kept. |
 | `confirmToken` | string | The `confirmToken` from this tool's dry run, once the user agreed. Single use, valid for 10 minutes, bound to the input. |
 
-A call to a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects), without `dryRun` or `confirmToken`, first runs the dry run. Then:
+When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
-2. If the MCP host supports elicitation, the server asks the user through form elicitation: a message with the operation, the environment, and the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If they confirm, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
-3. Otherwise the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if they agree.
+2. If the MCP host supports elicitation, the server asks the user through form elicitation. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
+3. Otherwise, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
 
-Other writes run directly. If one turns out to need confirmation (`set_entry_visibility` making an entry more public, say), the server runs the same flow.
+Other writes run directly. If one turns out to need confirmation (such as `set_entry_visibility` making an entry more public), the server runs the same flow.
 
-**Approvals.** Where publishing needs a person's approval (by default, an agent publishing in production), the agent can't approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (it declares `elicitation.url`), the server asks it to open that page for the user.
+### Approvals
 
-The result's `approval` object says what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host can't open URLs, so the agent should give the user the link. A person approves on that page after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user.
+
+The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host cannot open URLs, so the agent should give the user the link. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -107,11 +126,11 @@ These composite tools are built by the servers, not declared on operations.
 
 ### `whoami`
 
-Who the agent is signed in as. Takes no arguments. On the remote server: `actor` (`kind`, `id`, `name`, `client`, `agent`), `scopes`, `permissions`, `environment`, `may` (`write`, `publish`, `delete`), and `writesGoTo`. On the stdio server: the Authoring API's `meta` (the actor, its scopes and permissions, the environment, and its kind).
+Returns who the agent is signed in as. Takes no arguments. The remote server returns `actor` (`kind`, `id`, `name`, `client`, `agent`), `scopes`, `permissions`, `environment`, `may` (`write`, `publish`, `delete`), and `writesGoTo`. The stdio server returns the Authoring API's `meta` (the actor, its scopes and permissions, the environment, and its kind).
 
 ### `describe_schema`
 
-The content model, from `schema.get`: `sites`, `types` (with their fields' kind, required, localized, and constraints), `enums`, and `objects`.
+Returns the content model from `schema.get`: `sites`, `types` (with each field's kind, required flag, localized flag, and constraints), `enums`, and `objects`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -119,7 +138,7 @@ The content model, from `schema.get`: `sites`, `types` (with their fields' kind,
 
 ### `preview_link`
 
-A preview of changesets over the shared drafts, through `preview.createToken`: a preview token for the Query API, and a link to the site's preview address.
+Creates a preview of changesets over the shared drafts through `preview.createToken`, returning a preview token for the Query API and a link to the site's preview address.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -127,7 +146,7 @@ A preview of changesets over the shared drafts, through `preview.createToken`: a
 | `site` | string | No | The site. Default: the host's only site; required when it serves several. |
 | `shared` | boolean | No | Include the shared drafts under the changesets. Default `true`. |
 
-The remote server returns `token`, `expiresAt`, `site`, and `url`: the link `preview.createToken` builds from the site's preview address (`Aronia:Sites:{site}:PreviewUrl`, else the site's origin with the standard preview route; see [Live preview](aronia:$preview)). A site with no preview address gets a `note` instead of a `url`. The stdio server returns `token`, `url` (the same link, else null), `expiresAt`, `site`, `changesets`, and `query`, a Query API resolve URL for the site's root.
+The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is built by `preview.createToken` from `Aronia:Sites:{site}:PreviewUrl`, or from the site's origin with the standard preview route (see [Live preview](aronia:$preview)). A site with no preview address receives a `note` instead of a `url`. The stdio server returns `token`, `url` (the same link, or `null`), `expiresAt`, `site`, `changesets`, and `query` (a Query API resolve URL for the site's root).
 
 ## Entry tools
 
@@ -145,11 +164,11 @@ The remote server returns `token`, `expiresAt`, `site`, and `url`: the link `pre
 | `move_entry` | `entries.move` | destructive | `content.publish` | Both |
 | `delete_entry` | `entries.delete` | destructive | `content.delete` | Both |
 
-The permissions are the ones a token's scopes map to: `content:read` gives `content.read`, `content:write` gives `content.write`, and so on. `content.visibility` has no separate scope: a token gets it when its user's role has it (such as `editor`) and the token includes `content:write`.
+The permissions map from a token's scopes: `content:read` grants `content.read`, `content:write` grants `content.write`, and so on. `content.visibility` has no separate scope; a token receives it when the user's role has it (such as `editor`) and the token includes `content:write`.
 
 ### `find_entries`
 
-Entries as the Authoring API sees them, drafts included, newest first. Each item is a summary (ID, title, status and status per locale, URL, locales, last edit, scheduled publish); read one with `get_entry`.
+Lists entries as the Authoring API sees them, drafts included, newest first. Each item is a summary (ID, title, status and status per locale, URL, locales, last edit, scheduled publish). Read full fields with `get_entry`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -182,7 +201,7 @@ Full-text search over the shared drafts (or a changeset's view), drafts and unpu
 
 ### `get_entry`
 
-An entry in a locale, as the shared draft (or a changeset) has it: the invariant part and the locale's variant, with references as stubs. A rich-text value longer than 2,000 characters of JSON comes back as `{ "$truncated": true, "length", "preview" }` (the first 280 characters of its text) unless `full` or `select` is given.
+Reads an entry in a locale from the shared draft or a changeset, returning the invariant part and the locale's variant with references as stubs. A rich-text value longer than 2,000 characters of JSON comes back as `{ "$truncated": true, "length", "preview" }` (the first 280 characters of its text) unless `full` or `select` is given.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -208,7 +227,7 @@ The entries that reference an entry (`direction: "in"`), or the ones it referenc
 
 ### `list_tree`
 
-A site's page tree as the shared drafts, or a changeset, have it: each page's ID, title, type, status, URL, parent, depth, and whether it has children, depth first. Use it to find where a page sits before moving or creating pages.
+Lists a site's page tree in depth-first order from the shared drafts or a changeset. Each item includes the page's ID, title, type, status, URL, parent, depth, and whether it has children. Use this tool to find where a page sits before moving or creating pages.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -288,7 +307,7 @@ Add a variant of an entry in another of its site's locales, empty or copied from
 
 ### `set_entry_visibility`
 
-Set who can read an entry on the published site. A tree page's subtree is never more public than it. Like a move, the change is recorded in the changeset (an agent's by default) and applies when it publishes; in the shared draft it applies at once to a live entry. Making anything more public needs a confirm token; narrowing doesn't. The dry run lists the pages whose effective visibility changes.
+Set who can read an entry on the published site. A tree page's subtree is never more public than the page itself. Like a move, the change is recorded in the changeset (an agent's by default) and applies when it publishes; in the shared draft (`target: "shared"`), it applies immediately to a live entry. Making anything more public needs a confirm token, while narrowing does not. The dry run lists the pages whose effective visibility changes.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -446,7 +465,7 @@ Ask a person to review and approve a changeset. It is validated as publishing wo
 
 ### `publish_changeset`
 
-Publish every draft and structural change in the changeset in one transaction, or nothing. Agents publish only when the user asked. Needs the confirm token from its dry run, and an approval where the policy requires one.
+Publish every draft and structural change in the changeset in one transaction, or nothing. Agents publish only when asked by the user. Requires the confirm token from its dry run, and an approval where the policy requires one.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -524,7 +543,7 @@ Use `Aronia:Mcp:Instructions` for what is particular to your site:
 }
 ```
 
-`preview_link`'s links come from each site's preview address (`Aronia:Sites:{site}:PreviewUrl`), not from `Aronia:Mcp`: the old `Aronia:Mcp:PreviewUrl` stops the host at startup. The stdio server reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
+`preview_link` builds links from each site's preview address (`Aronia:Sites:{site}:PreviewUrl`), not from `Aronia:Mcp`. Setting the removed `Aronia:Mcp:PreviewUrl` key stops the host at startup. The stdio server reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
 
 ### One replica, or session affinity
 
@@ -600,4 +619,4 @@ public sealed class GreetingTools
 }
 ```
 
-These run as host code, outside the operation executor: no permission checks, dry runs, or confirmations apply, and the stdio server doesn't list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` is the SDK's `IMcpServerBuilder`, for other SDK configuration.
+These run as host code outside the operation executor. Permission checks, dry runs, and confirmations do not apply, and the stdio server does not list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.

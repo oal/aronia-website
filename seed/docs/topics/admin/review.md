@@ -8,13 +8,13 @@
 
 ## Reviewing a changeset
 
-When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches, each with what publishing it changes, along with a live preview link and the review history.
+When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link and the review history.
 
-Each entry is one card: its title and type, what kind of change it is (new, moved, deleted), **Compare**, a **Reviewed** tick, and below them every changed field, before and after, in each language. A conflict with something published meanwhile is linked from the card.
+Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict.
 
 Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
 
-Each entry's card also has small before-and-after pictures of its page. An entry without a page of its own, such as an author, is pictured on a page that shows it, labelled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+Each entry's card also has small before-and-after pictures of its page. An entry without a page of its own, such as an author, is pictured on a page that shows it, labeled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
@@ -23,7 +23,7 @@ Each entry's card also has small before-and-after pictures of its page. An entry
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Approval is bound to the exact content hash reviewed; any edit after approval invalidates it and returns the changeset to **In review**.
+Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
 
 ## Compare on the pages
 
@@ -44,7 +44,7 @@ An entry is outlined wherever it appears. Pick an author in the list of entries,
 
 ### Reviewed ticks
 
-Tick **Reviewed** on each entry as you go; the bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay.
+Tick **Reviewed** on each entry as you go. The bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay.
 
 To decide, use **Approve…** or **Reject…** in the bar. They work the same way as on the review page, with a comment and the same step-up.
 
@@ -68,7 +68,7 @@ A page the changeset created shows a placeholder before, and one it took down sh
 - Who may see a page is today's rule on both sides, so a change to an entry's visibility doesn't show.
 - A reference shown only by its title, such as a byline, isn't outlined.
 
-Outlines and synchronized scrolling need a current version of the site's preview package. A site on an older version is still shown, but one side at a time, with a note to update the site's Aronia packages; the changeset's page shows that note in place of the pictures. See [Live preview](aronia:$preview) for details.
+Outlines and synchronized scrolling need a current version of the site's preview package. A site on an older version is still shown, one side at a time, with a note to update the site's Aronia packages. The changeset's page shows that note in place of the pictures. See [Live preview](aronia:$preview) for details.
 
 ### Several sites
 

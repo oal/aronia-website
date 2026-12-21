@@ -4,31 +4,31 @@ Sign-in comes from `Aronia.Identity`, which `AddAdmin()` and `AddMcp()` add to t
 
 ## How a provider sign-in works
 
-Each provider is an authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler. Aronia reads only the ID token. It never calls the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
+Each provider uses the authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler. Aronia reads only the ID token and does not call the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
 
 When someone signs in, Aronia looks for the user in this order:
 
 1. The user this provider's subject (`sub`) was linked to at an earlier sign-in.
 2. The user whose ID is the token's email, if the email is trusted (see [Link sign-ins by email](#link-sign-ins-by-email)).
-3. Otherwise, with just-in-time provisioning (`Provisioning`, on by default), a new user. Their ID is the trusted email, or the provider's subject when there is no trusted email. A subject that looks like an email address is never used as an ID: without a trusted email, that sign-in is refused.
+3. Otherwise, when just-in-time provisioning is enabled (`Provisioning`, on by default), Aronia creates a new user. Their ID is the trusted email, or the provider's subject when there is no trusted email. A subject that looks like an email address is never used as an ID, so without a trusted email, that sign-in is refused.
 
-A bare subject never finds an existing user. Subjects are unique per provider only, so another provider's user with the same ID is someone else.
+A bare subject never matches an existing user directly. Subjects are unique per provider only, so another provider's user with the same subject is treated as a different user.
 
 ## 1. Register the host with the provider
 
 Create an OIDC client (often called a "web application") at the provider. You need:
 
-- **The redirect URI**: `https://cms.example.com/oauth/callback/{name}`, where `cms.example.com` is the CMS's public address (`Aronia:Identity:Issuer`) and `{name}` is the name you give the provider in step 2. In development it is the host's local address, such as `http://localhost:5180/oauth/callback/{name}`.
+- **The redirect URI**: `https://cms.example.com/oauth/callback/{name}`, where `cms.example.com` is the CMS's public address (`Aronia:Identity:Issuer`) and `{name}` is the name you give the provider in step 2. In development, use the host's local address, such as `http://localhost:5180/oauth/callback/{name}`.
 - **The response type**: authorization code, with PKCE. Aronia sends a client secret too when you configure one.
 - **The scopes**: `openid profile email` by default.
 
-Provider names are 1 to 32 lowercase letters, digits, and dashes. A provider named `oidc` gets the older callback `/oauth/callback`, without a name, and can't be combined with the older single-provider key `Aronia:Identity:Oidc`. New setups should use `Aronia:Identity:Providers`.
+Provider names are 1 to 32 lowercase letters, digits, and dashes. A provider named `oidc` uses the older callback `/oauth/callback` without a name, and cannot be combined with the older single-provider key `Aronia:Identity:Oidc`. New setups should use `Aronia:Identity:Providers`.
 
 The provider's callback is handled on the CMS's own hostname only. Behind a reverse proxy, [trust the proxy](aronia:$deploy) so the host sees `https` and builds the redirect URI the provider expects.
 
 ## 2. Configure the provider
 
-Add the provider under `Aronia:Identity:Providers:{name}`. `Authority` is the provider's issuer URL: the host fetches `{Authority}/.well-known/openid-configuration`. Keep `ClientSecret` in user secrets or the environment, never in `appsettings.json`.
+Add the provider under `Aronia:Identity:Providers:{name}`. `Authority` is the provider's issuer URL, from which the host fetches `{Authority}/.well-known/openid-configuration`. Keep `ClientSecret` in user secrets or environment variables, not in `appsettings.json`.
 
 ```json
 {
@@ -62,7 +62,7 @@ The `Authority` depends on the provider:
 | Keycloak | `https://keycloak.example.com/realms/<realm>` |
 | Google | `https://accounts.google.com` |
 
-Each provider is independent, so you can configure several side by side (`entra` for staff and `partners` for an agency, say). Each one gets its own callback and button. The host checks the configuration at startup and refuses to start if a provider has `Authority` without `ClientId` (or the reverse), or if a name is invalid.
+Each provider is independent, so you can configure several side by side (for example, `entra` for staff and `partners` for an agency). Each gets its own callback and button. The host validates the configuration at startup and refuses to start if a provider has `Authority` without `ClientId` (or the reverse), or if a name is invalid.
 
 ## 3. Map provider groups to roles
 
@@ -91,7 +91,7 @@ The claim's values must match exactly what the token contains:
 - **Okta:** Add a groups claim to the ID token in the app or authorization server settings, then set `RoleClaim` to that claim's name.
 - **Keycloak:** Add a "Group Membership" mapper with "Add to ID token" on. With "Full group path" on, the values include a leading slash (`/cms-editors`).
 
-In environment variables, a mapping is an indexed array: `Aronia__Identity__Providers__entra__RoleMappings__CMS.Editor__0=editor`. Some platforms refuse dots or dashes in variable names, so prefer a JSON file for mappings whose values contain them.
+In environment variables, a mapping is an indexed array: `Aronia__Identity__Providers__entra__RoleMappings__CMS.Editor__0=editor`. Some platforms disallow dots or dashes in variable names, so use a JSON configuration file for mappings whose values contain them.
 
 ## 4. Decide how sign-ins find existing users
 
@@ -99,7 +99,7 @@ In environment variables, a mapping is an indexed array: `Aronia__Identity__Prov
 
 Aronia trusts an email when the ID token says `email_verified: true`. A token that says `false` is never trusted. A token that omits `email_verified` is trusted only with `TrustEmailWithoutVerification: true`.
 
-Entra ID omits the claim. Turn the option on only for a provider that issues verified addresses alone, such as your own single-tenant workforce directory:
+Entra ID omits `email_verified`. Turn on `TrustEmailWithoutVerification` only for a provider that issues verified addresses only, such as your own single-tenant workforce directory:
 
 ```json
 "entra": {
@@ -107,13 +107,13 @@ Entra ID omits the claim. Turn the option on only for a provider that issues ver
 }
 ```
 
-Without a trusted email, a user is keyed by the provider's subject instead. Roles granted in configuration (`Aronia:Access:Grants`) and invitations are keyed by email, so a subject-keyed user doesn't get them.
+Without a trusted email, a user is keyed by the provider's subject instead. Roles granted in configuration (`Aronia:Access:Grants`) and invitations are keyed by email, so a subject-keyed user does not receive them.
 
 ### Link sign-ins by email
 
-By default, a trusted email finds an existing user only when that user has no way to sign in yet: someone invited who hasn't joined, or an address granted roles in configuration. Anyone who already signs in another way (a passkey, a password, another provider) is told to sign in the way they usually do. This stops a second provider that vouches for an address from taking over an account the user secured otherwise.
+By default, a trusted email matches an existing user only when that user has no way to sign in yet: someone invited who has not joined, or an address granted roles in configuration. Anyone who already signs in another way (a passkey, a password, or another provider) is told to sign in the way they usually do. This stops a second provider that vouches for an address from taking over an existing account.
 
-For your organization's own directory, whose addresses belong to your users, turn on `LinkByEmail`. A sign-in through the provider then links it to the existing user with that address, however they signed in before:
+For your organization's own directory, where addresses belong to your users, turn on `LinkByEmail`. A sign-in through the provider then links to the existing user with that address, regardless of how they signed in before:
 
 ```json
 "entra": {
@@ -125,7 +125,7 @@ Leave it off for providers anyone can register with, such as consumer Google acc
 
 ### Only people you invited
 
-With `Provisioning: false`, only people who are users already (invited, or linked earlier) can sign in through the provider. Everyone else is refused. Leave provisioning on while you bootstrap the first administrator (below): a configuration grant alone doesn't create a user, so with provisioning off, that address is refused too.
+With `Provisioning: false`, only existing users (invited or already linked) can sign in through the provider. Everyone else is refused. Leave provisioning enabled while bootstrapping the first administrator (below): a configuration grant alone does not create a user, so with provisioning off, that address is refused too.
 
 ## 5. Bootstrap the first administrator
 
@@ -136,16 +136,16 @@ Aronia__Access__Grants__owner__User=admin@example.com
 Aronia__Access__Grants__owner__Roles__0=admin
 ```
 
-Then sign in at `/admin` through the provider with that address. If the provider's email is trusted, the new user's ID is `admin@example.com`, and the grant applies. If the sign-in shows no admin permissions, the email wasn't trusted. Check `email_verified` in the provider's ID token, or set `TrustEmailWithoutVerification` where that is safe.
+Then sign in at `/admin` through the provider with that address. If the provider's email is trusted, the new user's ID is `admin@example.com` and the grant applies. If the sign-in shows no admin permissions, the email was not trusted. Check `email_verified` in the provider's ID token, or set `TrustEmailWithoutVerification` where safe.
 
 ## 6. Set up step-up for approvals
 
-Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, and creating tokens, client secrets, or connections from the admin all need a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
+Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, and creating tokens, client secrets, or connections from the admin all require a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
 
 - The ID token meets the provider's rule. That means `amr` names one of `StepUpAmr` (default `["mfa"]`), or `acr` is one of `StepUpAcr`, or `StepUpAnySignIn` is `true`.
 - The ID token includes `auth_time`, and it is within the last five minutes.
 
-The step-up page offers a fresh sign-in at the provider the user is linked to. It redirects to the provider with `prompt=login` and `max_age=300`, then applies the same checks to the response. A sign-in that starts a session counts too, if it meets both checks. A single sign-on session whose second factor was a day ago doesn't.
+The step-up page offers a fresh sign-in at the provider the user is linked to. It redirects to the provider with `prompt=login` and `max_age=300`, then checks the response against both rules. A sign-in that starts a session also counts if it meets both checks. A single sign-on session whose second factor happened a day ago does not.
 
 Choose one rule per provider, after decoding an ID token from it to see what it sends:
 

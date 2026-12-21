@@ -1,6 +1,6 @@
-`Aronia.Razor` renders a site inside the CMS host using static Razor components typed against your C# model. Every page is server-rendered HTML; a `<script>` tag or a custom element is how a page gets interactive. There is no Node.js, no second deployment, and no codegen step, and preview and click-to-edit work on the host without configuration.
+`Aronia.Razor` renders a site inside the CMS host using static Razor components typed against your C# model. Pages render as server-side HTML; add interactivity with `<script>` tags or custom elements. Because the site runs inside the host, there is no Node.js runtime, no second deployment, and no codegen step, and preview and click-to-edit work without extra configuration.
 
-## Set up a site
+## Setting up a site
 
 Scaffold a project with `dotnet new aronia --frontend razor` (add `--starter blog` for a finished blog to take apart), or add the `Aronia.Razor` package to an existing host and register the site with `AddRazorSite<App>()`:
 
@@ -84,9 +84,13 @@ Templates, component views, and any component with `@inherits SiteComponent` get
 
 A layout (a `LayoutComponentBase`) isn't a `SiteComponent`; it reads with `@inject SiteRequest Request` and `Request.Site`.
 
-**Naming:** Name templates `{Type}Template.razor` and component views `{Type}View.razor` (`ArticleTemplate`, `QuoteView`), so the component's class doesn't hide your model type; where that name is taken, pick another (the starter's `Page` template is `StandardPage.razor`). Don't give model types `Aronia.Razor`'s names, such as `Picture`, `PageHead`, `RichTextView`, or `PageTemplate`.
+### Naming conventions
 
-**Compile-time view checks:** `Aronia.Razor.Analyzers` warns when a page or component type has no template or view (`ARN0034`; opt out with `[assembly: WithoutView(typeof(T))]`, for a component rendered inside another's view or a page type the site has no pages for) and errors on invalid `[Include]` paths (`ARN0035`). The template treats `ARN0034` as an error.
+Name templates `{Type}Template.razor` and component views `{Type}View.razor` (such as `ArticleTemplate` and `QuoteView`) so the component's class does not hide your model type. When that name is already taken, pick another (the blog starter's `Page` template is `StandardPage.razor`). Do not give model types names used by `Aronia.Razor`, such as `Picture`, `PageHead`, `RichTextView`, or `PageTemplate`.
+
+### Compile-time view checks
+
+`Aronia.Razor.Analyzers` warns when a page or component type has no template or view (`ARN0034`). The project template treats `ARN0034` as an error. Opt out with `[assembly: WithoutView(typeof(T))]` for a component rendered inside another view or a page type the site has no pages for. The analyzer also reports an error on invalid `[Include]` paths (`ARN0035`).
 
 ## Typed queries
 
@@ -144,7 +148,7 @@ System fields are named by key: `.Where("parent", id)` finds a page's children, 
 
 Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Up to four calls break ties. Without a sort, the newest published entries come first.
 
-`Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is the cursor for the next page (or `null` on the last); it is safe in a query string, and `.After(cursor)` resumes from it. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
+`Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
 
 `.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted.
 
@@ -170,21 +174,32 @@ foreach (var card in cards)
 
 A selector can follow references through `Entry` (`p.Author.Entry!.Name` reads `author{name}`), plain objects, components, and lists, and can call methods on field values such as `p.Body.ToPlainText()`. A reference stays a stub unless the selector reads through `Entry` or the query adds it with `Include`. `Include("Author")` adds the whole reference even when the selector does not name it, while `Value` contains only what the selector returns.
 
-The selector may chain LINQ operators that keep or return entries (`Where`, `OrderBy`, `Select`, `SelectMany`, `First`, `ToList`, and their kinds) and scalar operations and aggregates (`Any`, `All`, `Count`, `LongCount`, `Sum`, `Min`, `Max`, `Average`, `Contains`, `SequenceEqual`). Operators that regroup or combine collections of entries (`GroupBy`, `ToDictionary`, `ToLookup`, `Aggregate`, `Concat`, `Union`, `Intersect`, `Except` and their `By` forms, `Join`, `GroupJoin`, `Zip`, `Chunk`, and similar) are refused. An `ArgumentException` names the member, method, or path when a selector returns or passes the entry itself, calls a method on the entry, a reference, or a component, passes an entry, reference, component, or collection or container of them to a helper, or coalesces or switches on one.
+Selectors can chain LINQ operators that keep or return entries (`Where`, `OrderBy`, `Select`, `SelectMany`, `First`, `ToList`, and their variants), as well as scalar operations and aggregates (`Any`, `All`, `Count`, `LongCount`, `Sum`, `Min`, `Max`, `Average`, `Contains`, `SequenceEqual`).
 
-A computed property returns its stored published value, the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. Computed values are public stored fields: they are not restricted by the visibility of the fields they derive from, and `[Visibility]` on a computed property is refused by the generator (`ARN0036`). Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+Operators that regroup or combine collections of entries are refused. This includes `GroupBy`, `ToDictionary`, `ToLookup`, `Aggregate`, `Concat`, `Union`, `Intersect`, `Except` (and their `By` forms), `Join`, `GroupJoin`, `Zip`, `Chunk`, and similar operators.
+
+The query throws an `ArgumentException` naming the member, method, or path if a selector:
+
+- returns or passes the entry itself;
+- calls a method on the entry, a reference, or a component;
+- passes an entry, reference, component, or collection or container of them to a helper; or
+- coalesces or switches on one.
+
+A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. Computed values are public stored fields, so they are not restricted by the visibility of the fields they derive from. The generator refuses `[Visibility]` on a computed property (`ARN0036`). Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
 
 When a selector reads a subset of fields, the host parses only the selected fields and the type's computed values, and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
 
 A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
-Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`); `.AsYouType()` lets the last word match the words it begins, `.WithSnippets()` gives each hit a `Snippet` with its `Matches` and the `Section` (the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` page through the hits:
+Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to let the last word match by prefix, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits:
 
 ```csharp
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();
 ```
 
-`TreeAsync()` reads from the site's root page down, every level, up to 50 pages by default (`limit`, at most 500); `TreeAsync(root: id, depth: 1)` reads a page and its children. Pages that aren't live in the locale are omitted along with their descendants. Each `TreeItem` has its `Id`, `Type`, `Title`, `Url`, `ParentId`, `Depth`, and `HasChildren`; pass `TreePage.Next` as `after` to read on. For a menu editors choose, read a `Menu` singleton instead, and for a listing by date, a query.
+`TreeAsync()` reads from the site's root page down across every level, returning up to 50 pages by default (`limit`, at most 500). `TreeAsync(root: id, depth: 1)` reads a page and its children. Pages that aren't live in the locale are omitted along with their descendants.
+
+Each `TreeItem` has `Id`, `Type`, `Title`, `Url`, `ParentId`, `Depth`, and `HasChildren`. Pass `TreePage.Next` as `after` to read on. For a menu editors choose, read a `Menu` singleton instead; for a listing by date, use a query.
 
 ## Includes
 
@@ -220,9 +235,9 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 </RichTextView>
 ```
 
-`NotFoundTemplate` and `ErrorTemplate` are the site's 404 and error pages: a component that inherits one is found by that alone. `NotFoundTemplate.Gone` says whether something was published at the path once; `ErrorTemplate.TraceId` is the identifier the host's log has too. The error page is shown outside development, and should read nothing, as reading might be what failed.
+`NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages: a component that inherits one is picked up automatically. `NotFoundTemplate.Gone` indicates whether something was once published at the path. `ErrorTemplate.TraceId` is the identifier recorded in the host's log. The error page is shown outside development and should not read content, as reading might be what failed.
 
-Structured data is on by default: every page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, the main one first; null and empty values are omitted.
+Structured data is on by default: every page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
 
 ## Page endpoints
 
@@ -242,7 +257,7 @@ The handler is a minimal-API handler that can bind `SitePage<TPage>` (`Entry`, `
 
 Endpoints read the same way as their page: preview, visitor groups, hosts, redirects, members-only responses, and cache tags all follow the page. Return `SiteFragmentResult<TComponent>` to render a component without the document or layout, `SitePageResult<TComponent>` for a page in the site's document, or any other minimal-API result. A `404` without a body renders the site's 404 page.
 
-Link to an endpoint with `Request.EndpointUrl("feed.xml")`. Use `Request.AbsoluteUrl(path)` for absolute URLs such as feed links; it uses the site's configured origin, or the request's address in development when no origin is set. Authorization attributes on the handler are refused because an endpoint shares its page's visibility. Stega marks are off in page endpoints so feeds and JSON stay clean; `Edit(...)` still works in a fragment.
+Link to an endpoint with `Request.EndpointUrl("feed.xml")`. Use `Request.AbsoluteUrl(path)` for absolute URLs such as feed links. It uses the site's configured origin, or the request's address in development when no origin is set. Authorization attributes on the handler are refused because an endpoint shares its page's visibility. Stega marks are off in page endpoints so feeds and JSON stay clean, while `Edit(...)` still works in a fragment.
 
 ## The page's culture
 
@@ -252,10 +267,17 @@ By default, the culture is the one .NET knows for the locale's name (`RazorSiteO
 
 ## Sitemap and robots.txt
 
-The site serves its own `/sitemap.xml` and `/robots.txt`; your own endpoint or static file at the same address wins.
+The site serves its own `/sitemap.xml` and `/robots.txt`. Your own endpoint or static file at the same address takes precedence.
 
-- **`sitemap.xml`** lists every published page anyone can see, with its other locales and its last change: every locale's, or with a host per locale, the request host's. It excludes the pages `HiddenFromSearch` names and includes the routes' cache tags, so a publish purges it. It holds at most 50,000 URLs (the sitemaps.org limit); a larger site logs a warning and should map its own sitemap index at `/sitemap.xml`.
-- **`robots.txt`** allows everything and names the sitemap where the site is indexable, and disallows everything elsewhere. `Aronia:Sites:{site}:Indexable` says where a site is indexable: by default in production only (see [Deploy](aronia:$deploy)). `sitemap.xml` is sent with `X-Robots-Tag: noindex` where it isn't.
+### sitemap.xml
+
+`sitemap.xml` lists every published page anyone can see, with its other locales and its last change timestamp. Sites with a host per locale list only the request host's locale; other sites list every locale. It excludes the pages `HiddenFromSearch` names and includes the routes' cache tags, so a publish purges it.
+
+A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs a warning and should map its own sitemap index at `/sitemap.xml`.
+
+### robots.txt
+
+`robots.txt` allows everything and names the sitemap when the site is indexable, and disallows everything otherwise. `Aronia:Sites:{site}:Indexable` controls where a site is indexable: by default, in production only (see [Deploy](aronia:$deploy)). When a site is not indexable, `sitemap.xml` is sent with `X-Robots-Tag: noindex`.
 
 ## `RazorSiteOptions`
 

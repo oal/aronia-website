@@ -1,16 +1,16 @@
-Aronia's built-in [search](aronia:$search) matches words. `Aronia.Search.Vector` adds search by meaning: a search for "automobile" finds the article about picking a family car. It keeps embeddings of your published content in PostgreSQL with the `pgvector` extension, and adds two modes to the Query API's search: `semantic`, which ranks by meaning alone, and `hybrid`, which combines meaning with full text.
+Aronia's built-in [search](aronia:$search) matches words. `Aronia.Search.Vector` adds search by meaning, so a search for "automobile" finds an article about picking a family car. It stores embeddings of your published content in PostgreSQL with the `pgvector` extension, and adds two modes to Query API search: `semantic` (ranks by meaning alone) and `hybrid` (combines meaning with full-text search).
 
-The embeddings come from a model you choose: OpenAI's, a model served by Ollama on your own machine, any other OpenAI-compatible endpoint, or any embedding generator you register yourself. This guide shows how to set one up, query it, and test it. Every setting it mentions is listed in [Configuration](aronia:$configuration).
+You can generate embeddings with OpenAI, an Ollama model on your own machine, any OpenAI-compatible endpoint, or a custom embedding generator. This guide shows how to set up vector search, query it, and test it. Every setting mentioned here is listed in [Configuration](aronia:$configuration).
 
 ## What it needs
 
-**PostgreSQL with pgvector**, not [SQLite storage](aronia:$sqlite). The host creates the `vector` extension at startup (`CREATE EXTENSION IF NOT EXISTS vector`, in Aronia's schema). pgvector isn't a trusted extension, so the user the host connects as must be a superuser, or a superuser must create the extension in the database first; the host then finds it in whatever schema it is in. Locally, use the `pgvector/pgvector:pg18` image instead of `postgres:18`. Managed PostgreSQL services usually offer pgvector as an extension you enable.
+You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. At startup, the host runs `CREATE EXTENSION IF NOT EXISTS vector` in Aronia's schema. Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in. Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
 
-**An embedding model.** Every published document is embedded once and again when it changes, and every new search text is embedded once. With a hosted model that costs money per call; the budgets below bound it.
+You need an embedding model. Each published document is embedded when published and again whenever it changes, and each new search query is embedded once. Hosted models charge per API call; see [Budgets and fallback](#budgets-and-fallback) for rate and concurrency limits.
 
-**The worker role.** The indexer that keeps the embeddings runs in hosts with the `worker` role, as the full-text indexer does. A site-only host reads the index the CMS host created.
+You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without the package need none of this: the extension and tables are created only when `AddVectorSearch()` is called.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`.
 
 ## Install and register it
 
@@ -20,7 +20,7 @@ Add the package at the same version as your other Aronia packages. In a project 
 <PackageVersion Include="Aronia.Search.Vector" Version="$(AroniaVersion)" />
 ```
 
-and reference it from the host project:
+Reference it from the host project:
 
 ```xml
 <PackageReference Include="Aronia.Search.Vector" />
@@ -38,17 +38,17 @@ builder.AddAronia(cms => cms
     .AddVectorSearch());
 ```
 
-`AddVectorSearch` reads `Aronia:Search:Vector`. It also takes a callback that runs after the configuration is bound, for settings you'd rather keep in code:
+`AddVectorSearch` reads `Aronia:Search:Vector`. You can also pass a callback that runs after configuration binding to set options in code:
 
 ```csharp
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-What gets embedded is the same text full-text search indexes: each entry's `[Title]` and its `[Searchable]` fields. Mark meaningful fields, such as a summary and body, with `[Searchable]`.
+Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ## Choose a model
 
-`Model` and `Dimensions` are required, and the host doesn't start without them. `Dimensions` is the length of the model's embeddings (1 to 2000): an embedding of a different length causes an error. Models that can shorten their embeddings, such as OpenAI's `text-embedding-3` models, are asked for that many.
+`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. Models that support shortening their embeddings, such as OpenAI's `text-embedding-3` models, are asked for that length.
 
 ### OpenAI
 
@@ -66,7 +66,7 @@ What gets embedded is the same text full-text search indexes: each entry's `[Tit
 }
 ```
 
-Put the API key in the environment or a secret store rather than `appsettings.json`:
+Put the API key in an environment variable or secret store instead of `appsettings.json`:
 
 ```sh
 Aronia__Search__Vector__ApiKey=sk-...
@@ -76,7 +76,7 @@ The key is sent as a bearer token and never logged.
 
 ### Ollama
 
-To embed on your own machine, run [Ollama](https://ollama.com), pull a model, and point the host at it:
+To embed on your own machine, run [Ollama](https://ollama.com), pull a model, and configure the host to use it:
 
 ```sh
 ollama pull nomic-embed-text
@@ -96,11 +96,11 @@ ollama pull nomic-embed-text
 }
 ```
 
-`Provider: ollama` calls Ollama's own `/api/embed` at `Endpoint`, which defaults to `http://localhost:11434`.
+`Provider: ollama` calls Ollama's `/api/embed` endpoint at `Endpoint` (`http://localhost:11434` by default).
 
 ### Other OpenAI-compatible endpoints
 
-`Provider: openai` works with any service that implements OpenAI's `POST /embeddings`: Azure OpenAI's v1 API, vLLM, LM Studio, and Ollama's own `/v1`. Set `Endpoint` to the base URL, the part before `/embeddings`:
+`Provider: openai` works with any service that implements OpenAI's `POST /embeddings` endpoint, including Azure OpenAI's v1 API, vLLM, LM Studio, and Ollama's `/v1` API. Set `Endpoint` to the base URL before `/embeddings`:
 
 ```json
 {
@@ -119,11 +119,11 @@ ollama pull nomic-embed-text
 
 ### Private networks
 
-The host refuses to call a provider on a private network or loopback unless the endpoint explicitly specifies one: `localhost`, or a literal loopback or private IP address. An endpoint using a hostname that resolves to a private address, such as `http://ollama:11434` in a Compose network, needs `AllowPrivateNetworks: true`.
+The host refuses to call a provider on a private network or loopback unless `Endpoint` explicitly names `localhost` or a literal loopback or private IP address. If `Endpoint` uses a hostname that resolves to a private address, such as `http://ollama:11434` in a Compose network, set `AllowPrivateNetworks: true`.
 
 ### Your own embedding generator
 
-The embeddings come through `IEmbeddingGenerator<string, Embedding<float>>` from `Microsoft.Extensions.AI`. Register one in the host's services and Aronia uses it instead of `Provider`, `Endpoint`, and `ApiKey`. Any generator that implements the interface works, such as one from OpenAI's SDK through `Microsoft.Extensions.AI.OpenAI`:
+Embeddings come through `IEmbeddingGenerator<string, Embedding<float>>` from `Microsoft.Extensions.AI`. If you register one in the host's services, Aronia uses it instead of `Provider`, `Endpoint`, and `ApiKey`. Any generator that implements the interface works, such as one from OpenAI's SDK through `Microsoft.Extensions.AI.OpenAI`:
 
 ```csharp
 using Microsoft.Extensions.AI;
@@ -133,30 +133,30 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
     new EmbeddingClient("text-embedding-3-small", builder.Configuration["OpenAI:ApiKey"]).AsIEmbeddingGenerator());
 ```
 
-`Model` and `Dimensions` are still required: Aronia records the model the index was built for, and checks every embedding's length against `Dimensions`.
+`Model` and `Dimensions` are still required. Aronia records which model built the index and checks every embedding's length against `Dimensions`.
 
 ## How the index is built
 
-When the host starts with vector search for the first time, it creates the index, and the worker's indexer embeds every published document. After that, the indexer embeds the entries included in each publish a few seconds later, and removes those that are no longer published. Until a document has been embedded, a semantic search doesn't find it, so vector search trails publishing as full text does.
+The first time the host starts with vector search enabled, it creates the index and the worker embeds every published document. After that, the indexer embeds changed entries a few seconds after each publish and removes unpublished entries from the index. Until a document is embedded, semantic search will not find it, so vector search trails publishing just as full-text search does.
 
-Long text is cut into chunks (`ChunkCharacters`, `1500`), at paragraph breaks where it can, and a document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64`) isn't embedded; full text still finds it.
+Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
 
-Changing `Model` or `Dimensions` drops the index at the next startup and builds it again from the published documents.
+Changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
 
-Unchanged text costs nothing. A chunk's embedding is stored with the hash of the model and its text, so republishing an entry, or rebuilding after a schema change, asks the provider only for text it hasn't embedded.
+Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
 
-If the provider fails, the indexer's pass fails and retries on the next pass, so nothing is lost. The indexer lags while it retries, and `/health/ready` reports it as degraded while the host stays ready.
+If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags and `/health/ready` reports degraded status while the host stays ready.
 
 ## Query it
 
-Pass `mode` to the Query API's search. `fts` is full text, and the default; `semantic` ranks by meaning; `hybrid` merges the full-text and semantic results by reciprocal rank, so an entry found both ways ranks above one found one way:
+Pass `mode` to the Query API search endpoint. `fts` (the default) uses full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank so entries found both ways rank above entries found only one way:
 
 ```http
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-The other parameters work as for a full-text search (`type`, `select`, `limit`, `cursor`, `snippet`), and the same visibility rules hold: a reader finds only what it is allowed to read. A semantic search ranks at most `Candidates` documents (`200`), the nearest ones, so its pages end there.
+Other search parameters (`type`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search: readers find only entries they are allowed to read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
@@ -170,9 +170,9 @@ query {
 
 A search in a [batch](aronia:$query-api) takes `mode` too.
 
-The JavaScript client's `search` and the Razor `SiteReader`'s `Search` ask for full text only. To search by meaning from a front end, call the REST endpoint or GraphQL.
+The JavaScript client's `search` and the Razor `SiteReader`'s `Search` run full-text search only. To search by meaning from a front end, call the REST endpoint or GraphQL.
 
-In a preview, drafted entries rank by full text only, since their embeddings aren't computed per request: `hybrid` finds them, and `semantic` shows the published entries the preview doesn't replace.
+In a preview, drafted entries rank by full text only because embeddings are not computed per request. `hybrid` finds drafted entries, while `semantic` shows published entries that the preview does not replace.
 
 ### Errors
 
@@ -184,7 +184,7 @@ In a preview, drafted entries rank by full text only, since their embeddings are
 
 ## Budgets and fallback
 
-Every search text the host hasn't seen costs a provider call, and anyone can send a search. These settings limit what the host can request from the provider:
+Every uncached search query costs a provider call, and anyone can send a search request. These settings limit what the host can request from the provider:
 
 | Key | Default | What it bounds |
 |---|---|---|
@@ -197,25 +197,25 @@ Every search text the host hasn't seen costs a provider call, and anyone can sen
 
 The rate limit policy `Search` (`Aronia:RateLimits:Search`, 300 per actor and 30 per network by default) also counts the search texts each caller sends to the provider.
 
-The indexer's and the searches' budgets are separate, and both spend the same provider key: their sum is what one replica can request from it.
+The indexer budget and the search budget are separate, and both use the same provider key. Their sum is the total requests one replica can send to the provider.
 
-A search that finds no room in its budgets, or in its caller's `Search` limit, doesn't fail. It ranks by full text instead, and says so:
+A search that exceeds its budgets or the caller's `Search` rate limit falls back to full-text ranking instead of failing, and signals the fallback in three places:
 
 - the `Aronia-Search-Fallback: fts` response header (REST and batch),
-- a warning with the code `searchFallback` in `meta.warnings` (REST, and each batch sub-query), or in `extensions.warnings` (GraphQL),
-- `Cache-Control: no-store`, so no cache keeps the full-text response under the semantic URL.
+- a `searchFallback` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL),
+- `Cache-Control: no-store`, so caches do not store the full-text response under the semantic URL.
 
-The next page of a search that fell back continues in full text. A front end can show the results as they are, or tell the visitor that results are ranked by words for now.
+The next page of a search that fell back continues in full text. A front end can show the results as they are or tell the visitor that results are ranked by words for now.
 
 ## Restored databases
 
-A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode the host doesn't call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text, with the header and warning above. Once the copy is adopted, the indexer catches up.
+A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode the host does not call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text with the header and warning above. Once the copy is adopted, the indexer catches up.
 
 ## Test it
 
-A [test](aronia:$testing) shouldn't call a real model. Register a deterministic generator instead, and start the test host on the pgvector server `Aronia.Testing` provides, with `server: await AroniaPostgres.GetVectorAsync()`. The first test that asks for it starts a second container from `docker.io/pgvector/pgvector:pg18`. Set `ARONIA_TEST_PGVECTOR_IMAGE` to change the image, or `ARONIA_TEST_PGVECTOR` to point to your own server instead.
+Your [tests](aronia:$testing) should not call a live embedding model. Register a deterministic generator instead, and start the test host on the pgvector server from `Aronia.Testing` by passing `server: await AroniaPostgres.GetVectorAsync()`. The first test that requests it starts a second container from `docker.io/pgvector/pgvector:pg18`. Set `ARONIA_TEST_PGVECTOR_IMAGE` to change the image, or `ARONIA_TEST_PGVECTOR` to point to your own server instead.
 
-This generator puts words about the same thing on the same axis, which is enough to show a search finding a page by meaning:
+This generator puts words about the same topic on the same axis, which is enough to test finding a page by meaning:
 
 ```csharp
 using Microsoft.Extensions.AI;
@@ -252,7 +252,7 @@ public sealed class TopicEmbeddings : IEmbeddingGenerator<string, Embedding<floa
 }
 ```
 
-The test registers it, publishes two pages, runs the indexers, and searches:
+The test registers the generator, publishes two pages, runs the indexers, and searches:
 
 ```csharp
 using System.Text.Json.Nodes;
@@ -294,15 +294,15 @@ public async Task A_search_finds_a_page_by_meaning()
 }
 ```
 
-No page says "automobile", so a full-text search for it finds nothing; the semantic search ranks the car page first. Keep the generator's dimensions and `Dimensions` the same.
+No page contains "automobile", so full-text search finds nothing; semantic search ranks the car page first. Keep the generator's output length equal to `Dimensions`.
 
 ## Try it locally
 
-The local database needs pgvector too. `dotnet aronia dev` always runs `postgres:18`, so under it the host can't create the extension. With [Aspire](aronia:$aspire), set the pgvector image on the PostgreSQL server created by `AddAronia`:
+Your local database also needs `pgvector`. `dotnet aronia dev` runs plain `postgres:18`, so it cannot create the `vector` extension. With [Aspire](aronia:$aspire), switch the PostgreSQL resource created by `AddAronia` to the `pgvector` image:
 
 ```csharp
 var aronia = builder.AddAronia<Projects.Example_Cms>("cms");
 builder.CreateResourceBuilder(aronia.Database.Resource.Parent).WithImage("pgvector/pgvector", "pg18");
 ```
 
-The pgvector image is the PostgreSQL 18 image with the extension added, so the existing volume keeps working. Then run Ollama with a model, as in [Ollama](#ollama), and configure the host for it.
+The `pgvector` image is PostgreSQL 18 with the extension added, so the existing volume keeps working. Then run Ollama with a model, as in [Ollama](#ollama), and configure the host for it.

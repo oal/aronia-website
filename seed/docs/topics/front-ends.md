@@ -2,11 +2,9 @@ Aronia works both as an integrated .NET CMS and as a headless CMS. You can rende
 
 ## Choosing a front end
 
-- **Razor, in the host.** `Aronia.Razor` renders the site in the CMS host with static Razor components typed against your C# content model. There is no second deployment, no Node.js, and no codegen step, and preview works on the host without configuration. See [Razor sites](aronia:$razor-sites).
-- **Astro or TanStack Start.** The adapters `@aronia-cms/astro` and `@aronia-cms/tanstack-start` give a JavaScript front end a catch-all route, a template per page type, preview, and a page cache that a publish purges by tag. See [Headless front ends](aronia:$headless).
-- **Any other framework.** The framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run anywhere, and `@aronia-cms/react` provides React components for rich text, images, templates, and preview. A framework without an adapter wires these up itself; see the end of [Headless front ends](aronia:$headless) and the [JavaScript packages reference](aronia:$js-client).
+### Razor in the host
 
-With Razor, one host usually serves both the site and the admin:
+`Aronia.Razor` renders the site inside the CMS host using static Razor components typed against your C# content model. There is no second deployment, no Node.js runtime, and no codegen step. Preview works on the host without extra configuration. See [Razor sites](aronia:$razor-sites).
 
 ```mermaid
 flowchart TD
@@ -21,6 +19,14 @@ flowchart TD
     site --> db[(Database)]
     admin --> db
 ```
+
+### Astro or TanStack Start
+
+The `@aronia-cms/astro` and `@aronia-cms/tanstack-start` adapters provide a JavaScript front end with a catch-all route, a template registry per page type, preview support, and a page cache that purges by tag when content is published. See [Headless front ends](aronia:$headless).
+
+### Other frameworks
+
+The framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) run in any JavaScript runtime. `@aronia-cms/react` provides React components for rich text, images, templates, and preview. Frameworks without a dedicated adapter wire these packages together directly. See the end of [Headless front ends](aronia:$headless) and the [JavaScript packages reference](aronia:$js-client).
 
 With a headless front end, visitors reach a separate application, which reads content from the host over HTTP:
 
@@ -39,24 +45,34 @@ flowchart TD
     admin --> db
 ```
 
-The project template scaffolds each of the first two: `dotnet new aronia --frontend razor`, `--frontend astro`, or `--frontend tanstack` (the default). `--frontend none` gives the host, the model, and the tests without a front end. Add `--starter blog` to start from a finished blog (posts, categories, tags, search, and an RSS feed) instead of two bare pages. It comes in all three front ends, so you can also compare them.
+The project template scaffolds any of these setups:
 
-Whichever you choose, editors get [live preview and click-to-edit](aronia:$preview): a preview link shows the site with a changeset's drafts, clicking something in the admin's preview pane opens its field, and in the [full-screen preview](aronia:$admin-preview) editors change it on the page itself.
+- `dotnet new aronia --frontend tanstack` (default)
+- `dotnet new aronia --frontend astro`
+- `dotnet new aronia --frontend razor`
+- `dotnet new aronia --frontend none` (creates the host, model, and tests without a front end)
+
+Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends.
+
+All three options support [live preview and click-to-edit](aronia:$preview). A preview link shows the site with a changeset's drafts. Clicking content in the admin's preview pane opens its field in the editor, and [full-screen preview](aronia:$admin-preview) lets editors change fields directly on the page.
 
 ## Typed end to end
 
 With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model: an interface for every [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type that parameterizes the client. Rename a field in C# and TypeScript immediately flags every template that needs updating.
+For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model. It produces an interface for each [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type used by the client. If you rename a field in C#, TypeScript flags every template that needs updating.
 
-`cms.entries(["article", "news"], { … })` lists several types under one sort and one cursor, typed as a union of their entries: `select` takes a fragment per type (`"...article": { … }`), and `where` and `sort` offer only the fields every listed type filters or sorts the same way. If a query's URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api). It returns the same response, but shared caches do not cache it and the client does not retry it.
+`cms.entries(["article", "news"], { … })` queries multiple types under one sort and one cursor, typed as a union of their entries. `select` takes a fragment per type (`"...article": { … }`), while `where` and `sort` allow only the fields that all listed types filter or sort the same way.
+
+If a query URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api). It returns the same response, but shared caches do not cache `POST` requests and the client does not retry them.
 
 ## Tag-based revalidation
 
-Every read returns the cache tags of the entries it read, and a rendered page includes the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched:
+Every read returns the cache tags of the entries it read, and a rendered page includes the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched.
 
-- **Headless front ends** get a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags at `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN, with its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. [Headless front ends](aronia:$headless) covers the page cache and the endpoint.
-- **Razor sites** render each request from the database, so the host itself never serves a stale page. Pages anyone can view are sent with a long `s-maxage` for a CDN, which should be purged by tag on publish; where nothing purges the CDN, shorten it with `RazorSiteOptions.CacheControl`.
+For headless front ends, publishing sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags to `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN if you configure its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. See [Headless front ends](aronia:$headless) for details on the page cache and endpoint.
+
+Razor sites render each request from the database, so the host itself never serves a stale page. Public pages are sent with a long `s-maxage` for a CDN, which should be purged by tag on publish. If nothing purges the CDN, shorten `s-maxage` with `RazorSiteOptions.CacheControl`.
 
 ## Testing and EF Core
 

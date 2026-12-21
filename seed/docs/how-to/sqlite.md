@@ -1,4 +1,4 @@
-A small site can keep its content in a SQLite file inside the host's process, instead of in PostgreSQL. There is no database server to run, back up, or upgrade, and the machine needs memory for one fewer service.
+A small site can keep its content in a SQLite file inside the host's process instead of in PostgreSQL. There is no database server to run, back up, or upgrade, and the machine uses no memory for a separate database service.
 
 PostgreSQL is still the default and the better choice for most sites. Moving later takes some work ([see below](#move-to-postgresql-or-back)), so check the limits first.
 
@@ -10,13 +10,13 @@ SQLite storage needs Aronia 0.1.0-preview.9 or later. It passes the same test su
 
 The content model, both APIs, GraphQL, the admin and its assistant, sign-in, remote MCP, approvals, search, media, jobs, webhooks, and event handlers all work. A site on SQLite gives up:
 
-| | |
+| Limitation | Details |
 |---|---|
-| More than one process | One host does everything. There are no replicas, no separate worker, and no [site-only hosts](aronia:$site-only-hosts). |
-| Deploys without a pause | The old host has to stop before the new one starts. |
-| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait for it. Reads of published content don't wait. |
-| [Semantic search](aronia:$semantic-search) | It needs pgvector. Full-text [search](aronia:$search) works. |
-| [The EF Core bridge](aronia:$ef-core) | It is written for PostgreSQL. Keep your app's tables in a separate database. |
+| More than one process | One host runs everything. There are no replicas, no separate worker, and no [site-only hosts](aronia:$site-only-hosts). |
+| Deploys without a pause | The old host must stop before the new one starts. |
+| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content do not wait. |
+| [Semantic search](aronia:$semantic-search) | Needs pgvector. Full-text [search](aronia:$search) works. |
+| [The EF Core bridge](aronia:$ef-core) | Written for PostgreSQL. Keep your app's own tables in a separate database. |
 | Language-aware sorting | Titles sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
 | Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
 
@@ -33,7 +33,7 @@ dotnet tool restore
 dotnet aronia dev
 ```
 
-Nothing starts in a container. The content is in `Example.Cms/data/aronia.db` with the uploads next to it, both ignored by Git, and the project's tests run on SQLite too.
+No database container starts. Content is stored in `Example.Cms/data/aronia.db` with uploads next to it (both ignored by Git), and the project's tests also run on SQLite.
 
 ## Switch an existing host
 
@@ -48,7 +48,7 @@ builder.AddAronia(cms => cms
     .AddSite<MainSite>());
 ```
 
-A host has one storage backend, and refuses to start with both. In `aronia.json`, add `storage` to `dev`, so that `aronia dev` and the Aspire AppHost don't start PostgreSQL:
+A host supports one storage backend and refuses to start if both are configured. In `aronia.json`, add `storage` to `dev` so `aronia dev` and the Aspire AppHost do not start PostgreSQL:
 
 ```json
 {
@@ -56,13 +56,13 @@ A host has one storage backend, and refuses to start with both. In `aronia.json`
 }
 ```
 
-The new database is empty. Apply your seed, or [move the content](#move-to-postgresql-or-back) from the old one. For the tests, see [Test your site](aronia:$testing).
+The new database starts empty. Apply your seed, or [move the content](#move-to-postgresql-or-back) from the old database. For test setup, see [Test your site](aronia:$testing).
 
 ## Deploy it
 
-Give the database a dedicated folder on a local disk, outside the web root. SQLite stores its log and lock files next to it, and backups go there too. Network file systems (NFS, SMB) aren't supported, because their locks don't hold.
+Store the database in a dedicated folder on a local disk, outside the web root. SQLite keeps its log and lock files next to the database file, and backups are written there too. Network file systems (NFS, SMB) are not supported because their locks do not hold.
 
-In a container, mount the folder, not the file, and run one container that stops before its replacement starts:
+In a container, mount the folder rather than the file, and run one container that stops before its replacement starts:
 
 ```yaml
 services:
@@ -78,9 +78,9 @@ volumes:
   data:
 ```
 
-A rolling deploy, which waits for the new host to be healthy before it stops the old one, can't work: the new host waits 45 seconds for the file (`LockTimeout`), then gives up.
+A rolling deploy (waiting for the new host to become healthy before stopping the old one) does not work: the new host waits 45 seconds for the file (`LockTimeout`) and then gives up.
 
-A project from the template keeps the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before you run a command that opens the database itself, such as `recovery-link`, and run it with the same working directory and environment as the host. Otherwise it opens another file.
+Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly (such as `recovery-link`), and run it with the same working directory and environment as the host so it opens the same file.
 
 Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. A container's memory limit is enough: .NET reads it and needs no further settings.
 
@@ -92,7 +92,7 @@ The `storage.backup` job copies the database every night at 02:45 UTC while the 
 dotnet aronia jobs run storage.backup --env production
 ```
 
-Those copies are on the same disk as the database, so copy the backup folder and the uploads to another machine as well. Don't copy `aronia.db` itself while the host runs: the newest commits are in the log next to it.
+Those copies are on the same disk as the database, so copy the backup folder and uploads to another machine as well. Do not copy `aronia.db` itself while the host runs, because the newest commits are in the log next to it.
 
 To restore:
 
@@ -112,15 +112,17 @@ When a new version of Aronia changes the database schema, the host first copies 
 
 ## Move to PostgreSQL, or back
 
-[Environment sync](aronia:$sync) moves what is published. Start a second host with the same model and an empty database on the other storage, then pull from the old one.
+[Environment sync](aronia:$sync) moves published content. Start a second host with the same model and an empty database on the other storage backend, then pull from the old host:
 
 1. On the old host, define a role with `sync.readPersonalData` and grant it to the user whose token the new host will use. Set `Aronia:Sync:RequireScrub` to `false`. Otherwise personal data arrives scrubbed.
-2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. The token is one the old host made, with `content:read`, for a user who can read all of its content: the old host's change feed gives that token the signed URLs of members-only files. Add `AllowPrivateNetworks` set to `true` if the old host is on the same machine or a private network.
+2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. Create that token on the old host with `content:read` for a user who can read all content, so the change feed includes signed URLs for members-only files. Set `AllowPrivateNetworks` to `true` if the old host is on the same machine or a private network.
 3. Give the user who pulls the `content.backdate` permission. Without it, every page counts as first published today.
 4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull.
 5. Run `dotnet aronia sync files` (requires 0.1.0-preview.10 or later) until it reports no failed files and none left, then stop the old host. The count includes every source's files.
 
-A pull doesn't copy files. Until you run `sync files`, the new host fetches each file from the old one the first time it is asked for, and the old one will be gone once you stop it. Copying the uploads folder doesn't work, because the new host keeps each file under a storage key of its own. Image sizes and formats aren't fetched: the new host renders them from the files. If a file is reported `refused`, it is members-only on the old host and the token from step 2 can't read it. Give the new host a token that can, and run `sync files` again.
+`sync pull` does not copy files. Until you run `sync files`, the new host fetches each file from the old host the first time it is requested, which fails once the old host is stopped. Copying the uploads folder directly does not work because the new host keeps each file under a storage key of its own. Image sizes and formats are not fetched either; the new host renders them from the source files.
+
+If `sync files` reports a file as `refused`, it is members-only on the old host and the token from step 2 cannot read it. Give the new host a token that can, and run `sync files` again.
 
 To check it worked, stop the old host and open a few images, and one of their presets, on the new one.
 

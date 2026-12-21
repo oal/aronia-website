@@ -1,10 +1,10 @@
-Some model changes require updating existing content too: for example, filling a new required field, splitting one field into two, or converting text into a list. A content migration is a C# class that describes that change for one entry. Aronia runs it over every published entry of the type and writes the result into a dedicated changeset that you review and publish like any other.
+Some model changes require updating existing content as well, such as populating a new required field, splitting one field into two, or converting text into a list. A content migration is a C# class that transforms one entry at a time. Aronia runs it across every published entry of that type and writes the updates into a dedicated changeset for you to review and publish.
 
-A migration never edits published versions in place, and every change it makes is validated as an editor's would be. This guide shows how to write one, run it, and fit it into an [expand/contract](aronia:$schema-migrations) change. If you are only renaming a field, you don't need one: see [Rename instead](#rename-instead).
+Content migrations never modify published versions directly, and every migrated value goes through normal editor validation. This guide shows how to write, register, run, and test a migration, and how to use it in an [expand/contract](aronia:$schema-migrations) rollout. If you are only renaming a field, skip migrations and use `[RenamedFrom]` as shown in [Rename instead](#rename-instead).
 
 ## Write a migration
 
-Say the `Page` type gains a required `SeoTitle`. Pages published before the change have none, and can't be published again until they do: the schema plan's `addField` step says so. This migration gives each of them one, from its heading:
+Suppose the `Page` type adds a required `SeoTitle` field. Pages published before the change lack this field and cannot be republished until it is populated, as flagged by the schema plan's `addField` step. The following migration fills `SeoTitle` from `Heading`:
 
 ```csharp
 [Page("page"), Localized]
@@ -35,17 +35,17 @@ public sealed class BackfillSeoTitles() : ContentMigration<Page>("2027-03-backfi
 }
 ```
 
-- **The ID** is the constructor's argument, and it is permanent: Aronia tracks applied migrations by ID. A date prefix keeps them in order and unique.
-- **`Migrate`** is called with an entry's current values and an `EntryPlan<T>` to record changes in. Record nothing and the entry is left alone. Check first, as here, so the migration changes only the entries that need it, and its dry run lists only those.
-- **No I/O.** `Migrate` is synchronous and gets only the entry. Compute the new values from its fields.
+- The string passed to `ContentMigration<T>` is the permanent migration ID. Aronia tracks applied migrations by this ID, so prefixing it with a date keeps IDs ordered and unique.
+- `Migrate` receives the entry's current values and an `EntryPlan<T>` to record changes. If you record no changes, the entry is skipped. Checking whether the field is already populated ensures the migration and its dry run touch only entries that need updating.
+- `Migrate` runs synchronously with no I/O; compute new values strictly from the entry's fields.
 
 ### What `Migrate` sees
 
-- **Published entries only.** It is called for every live entry of the type, in every site, with its published values. Drafts aren't read, so an entry an editor is working on is migrated from what is published: check the changeset's diff for those.
-- **Values the C# type can't promise.** Entries are read leniently, so a required field that has no value (because the entry was published before the field existed or became required) reads as `null`, or as the default of a value type (`0`, `false`). That is why `current.SeoTitle` is tested for `null` even though it is declared `required string`.
-- **One call per locale.** For a type with localized fields, `Migrate` is called once for each locale the entry is published in, with that locale's values. A change to a localized field applies to that locale. A change to an invariant field is taken from the first call only, in locale order, so compute invariant values the same way in every locale.
+- **Published entries only.** Aronia invokes `Migrate` for every live entry of the target type across all sites using its published values. Drafts are ignored, so any entry with an open draft is migrated from its published state; check the changeset diff to reconcile drafts.
+- **Lenient field reading.** Entries are deserialized leniently, so a required field added after the entry was last published reads as `null` (or `0` / `false` for value types). That is why the example checks `string.IsNullOrEmpty(current.SeoTitle)` even though `SeoTitle` is declared `required string`.
+- **One call per locale.** For localized types, `Migrate` runs once for each locale in which the entry is published, using that locale's values. Changes to localized fields apply to that locale, while changes to invariant fields are taken only from the first call in locale order. Always compute invariant values identically across locales.
 
-An entry whose published values can't be read as `T` at all (a value of the wrong kind, say) isn't passed to `Migrate`. It is listed in the result's `skipped`, with its locale and the reason, and nothing in it changes.
+If an entry's published data cannot be deserialized as `T` (for example, due to an incompatible value type), `Migrate` is not called for it. Instead, the entry appears in the result's `skipped` list with its locale and reason, and remains unchanged.
 
 ### Record changes
 
@@ -53,14 +53,14 @@ An entry whose published values can't be read as `T` at all (a value of the wron
 
 | Method | What it does |
 |---|---|
-| `Set(x => x.Field, value)` | Sets one field. Name the field as a property of `T`, written inline. The value is written in its stored form: text, numbers, booleans, dates and times, enums, slugs, rich text, references, links, components, and lists of them. |
-| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for values `Set` can't write on their own, which throw a `NotSupportedException` that says so. |
+| `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, enums, slugs, rich text, references, links, components, or lists of these. |
+| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported value. |
 
-Both return the plan, so calls chain: `plan.Set(p => p.SeoTitle, …).Set(p => p.Summary, …)`.
+Both methods return the plan so you can chain calls: `plan.Set(p => p.SeoTitle, …).Set(p => p.Summary, …)`.
 
 ## Register it
 
-Add the migration to the host in `Program.cs`. It needs a parameterless constructor, which the primary constructor above gives it:
+Register the migration on the host in `Program.cs`. The class must have a parameterless constructor, such as the primary constructor shown above:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -70,25 +70,25 @@ builder.AddAronia(cms => cms
     .AddContentMigration<BackfillSeoTitles>());
 ```
 
-Registering it runs nothing. A migration runs only when someone asks, never at startup. Two migrations with the same ID stop the host from starting.
+Registering a migration does not execute it; migrations never run automatically at startup. Registering two migrations with the same ID prevents the host from starting.
 
 ## Run it
 
-Migrations run through the `migrations.run` operation. From the CLI, see what it would do first:
+Run migrations via the `migrations.run` operation. Start with a dry run from the CLI to preview the changes:
 
 ```sh
 dotnet aronia op migrations.run migration=2027-03-backfill-seo-titles --dry-run
 ```
 
-The dry run runs the migration in a transaction it then rolls back, so nothing is kept. Its result lists a `set` step for each entry and locale it would change, and the entries it `skipped`. Then run it for real:
+A dry run executes the migration inside a rolled-back transaction so nothing is persisted. The output lists a `set` step for every entry and locale that would change, along with any `skipped` entries. Once verified, run the migration for real:
 
 ```sh
 dotnet aronia op migrations.run migration=2027-03-backfill-seo-titles
 ```
 
-Over HTTP it is `POST /api/authoring/v1/migrations/{migration}/run`, with `{ "publish": true }` as the body to publish in the same call, and `?dryRun=true` for a dry run. It requires a token that can write content, plus the `content.publish` permission to publish.
+Over HTTP, send `POST /api/authoring/v1/migrations/{migration}/run`. Pass `{ "publish": true }` in the body to publish immediately, or `?dryRun=true` for a dry run. Running a migration requires a token with content write permission, plus `content.publish` if publishing in the same call.
 
-The result is the same as applying a [plan](aronia:$plans):
+The response matches the format of a [plan](aronia:$plans) run:
 
 ```json
 {
@@ -107,11 +107,11 @@ The result is the same as applying a [plan](aronia:$plans):
 }
 ```
 
-A migration that changes nothing leaves no changeset behind: `changeset` is `null`.
+If the migration changes no entries, no changeset is created and `changeset` is `null`.
 
 ### Review and publish the changeset
 
-Without `publish`, the changes wait in a changeset of kind `migration`, titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration's ID, so it is the same changeset every time. Review it as any other [changeset](aronia:$changesets):
+Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset. Review and publish it like any other [changeset](aronia:$changesets):
 
 ```sh
 dotnet aronia cs diff <changeset>       # every changed field, before → after
@@ -120,25 +120,25 @@ dotnet aronia cs preview <changeset>    # open the site with it applied
 dotnet aronia cs publish <changeset>
 ```
 
-Publishing it publishes every change at once. Where your approval policy requires a review, the changeset needs one like any other.
+Publishing the changeset applies all migrated entries at once. If your approval policy requires reviews, the changeset goes through the normal approval workflow.
 
 ### Running it again
 
-- **Before its changeset is published**, running the migration again writes into the same open changeset, so you can fix the migration, restart the host, and run it again. An entry the fixed migration no longer changes keeps what the earlier run wrote; abandon the changeset to start over.
-- **Once its changeset is published**, the migration counts as applied. Each run records the changeset it wrote, and a run that finds that changeset published writes nothing and returns `"alreadyApplied": true`.
-- **If its changeset was abandoned**, the migration's own changeset ID is spent: every later run writes into a new changeset, including a run while an earlier new one is still open. Abandon or publish one before you run it again.
+- **Before its changeset is published**, running the migration again writes into the same open changeset. This lets you fix migration code, restart the host, and re-run. Entries that the updated migration no longer modifies retain changes from the earlier run; abandon the changeset if you need a clean slate.
+- **Once its changeset is published**, the migration is marked as applied. Subsequent runs detect the published changeset, make no edits, and return `"alreadyApplied": true`.
+- **If its changeset was abandoned**, the deterministic changeset ID is consumed, so every later run creates a new changeset. Abandon or publish any open changeset before running the migration again.
 
 ### Large migrations
 
-A migration with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, one step per entry and locale it changes) runs as a resumable run in the worker. It processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run. `aronia op` follows the run to completion unless you pass `--no-wait`. A run that fails or is canceled resumes from its last chunk when the same user runs the migration again with the same result, while the run's changeset is still open. Otherwise, it starts over.
+Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk; otherwise, it starts over.
 
-A migration that large can't be dry-run. Run it without `publish`, review the changeset it wrote, and publish that.
+Migrations above `DryRunStepLimit` cannot be dry-run. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
 
 ## Change a field's shape: expand, migrate, contract
 
-A content migration is the middle step of a change that front ends and running replicas must survive. Here an article's `Tags`, a comma-separated text, becomes `Keywords`, a list.
+Content migrations fit in the middle of a multi-step schema change when live front ends and replicas must keep running without downtime. In this example, an article's comma-separated `Tags` string is replaced by a `Keywords` list.
 
-**1. Expand.** Add the new field alongside the old one and deploy. The schema plan adds a field, a change every running front end and replica tolerates.
+**1. Expand.** Add the new field alongside the old one and deploy. The schema plan adds the new field safely while running front ends and replicas continue reading the old one.
 
 ```csharp
 [Page("article"), Localized]
@@ -155,7 +155,7 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-**2. Migrate.** Fill the new field from the old one, run the migration, and publish its changeset:
+**2. Migrate.** Populate the new field from the old one, run the migration, and publish its changeset:
 
 ```csharp
 public sealed class SplitArticleTags() : ContentMigration<Article>("2027-04-split-article-tags")
@@ -171,33 +171,33 @@ public sealed class SplitArticleTags() : ContentMigration<Article>("2027-04-spli
 }
 ```
 
-Both fields are invariant, so the change is made once per article, from its first locale. Then move the front ends and anything else that reads `tags` to `keywords`.
+Because both fields are invariant, each article is updated once from its first locale. Once published, update front ends and any other consumers to read `keywords` instead of `tags`.
 
-**3. Retire.** Mark the old field `[Retired]` and deploy. Its values stay and are still served, marked deprecated in GraphQL and the generated TypeScript. No one can write to it anymore, so nothing new lands in it after the migration:
+**3. Retire.** Mark the old field `[Retired]` and deploy. Existing values remain stored and readable (marked deprecated in GraphQL and generated TypeScript), while new writes to the field are blocked:
 
 ```csharp
 [Invariant, Retired]
 public string? Tags { get; init; }
 ```
 
-**4. Contract.** Once nothing reads the old field, remove the property, together with the migration that reads it. The schema plan now has a destructive `prune` step, which deletes the stored values. It applies only when you allow it: `dotnet aronia schema apply --allow-destructive` in development, and a plan someone approved everywhere else. See [Schema migrations](aronia:$schema-migrations) for applying plans.
+**4. Contract.** Once nothing reads the old field, delete the property and the migration code that references it. The schema plan generates a destructive `prune` step that deletes the stored values. It runs only when explicitly permitted via `dotnet aronia schema apply --allow-destructive` in development or an approved plan elsewhere (see [Schema migrations](aronia:$schema-migrations)).
 
-Removing an applied migration from the code is safe: the record that it was applied stays in the database.
+Deleting an applied migration class from your code is safe because the database retains the record that it ran.
 
 ### Rename instead
 
-A field that only changes its name keeps its values without a migration. Name the old key with `[RenamedFrom]`:
+If you only need to rename a field without transforming its values, use `[RenamedFrom]` instead of writing a migration:
 
 ```csharp
 [Invariant, RenamedFrom("tags")]
 public string? Labels { get; init; }
 ```
 
-The plan renames the field, and the old name is served as a deprecated alias while the attribute stays. A migration is for changes to the values themselves.
+The schema plan renames the field, and the old name remains available as a deprecated alias while the attribute is present. Write a migration only when the values themselves must change.
 
 ## Test it
 
-A migration is plain code over typed values, so test it against a [test host](aronia:$testing): publish entries in the old shape, run the migration, and read the result. With the `Article` from the expand step:
+Because a migration is plain C# code over typed values, you can test it against a [test host](aronia:$testing): publish entries in the old shape, run the migration, and assert on the resulting values. Using the `Article` model from the expand step:
 
 ```csharp
 using Aronia.Plans;
@@ -231,4 +231,4 @@ public async Task The_migration_splits_tags_once()
 }
 ```
 
-`ExecuteAsync(…, dryRun: true)` is the dry run: the result lists the steps, and nothing is kept. A test host's entries are written in the current shape, so a value the C# type can't hold, or a field published before it existed, is hard to set up there. To try a migration on real content before production, run its dry run against a staging environment, or against a local copy [synced](aronia:$sync) from one.
+Pass `dryRun: true` to `ExecuteAsync` to preview the steps without persisting changes. Note that test hosts create entries using your current C# types, so cases like legacy values or fields missing from older published entries are hard to reproduce there. To test a migration against real production-like data, run a dry run against staging or a local database [synced](aronia:$sync) from it.
