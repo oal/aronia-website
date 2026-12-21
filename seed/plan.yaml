@@ -1112,7 +1112,7 @@ steps:
                 The admin link dialog takes an anchor and keeps an existing query. An invalid part is named in the refusal, and renderers fall back to the target's own URL for documents from an older host.
             link: { kind: internal, ref: { $key: field-types }, anchor: rich-text-links }
             linkLabel: Rich-text links
-        - key: front-end-adapters
+        - key: adapters
           fields:
             area: Front ends
             title: Share images, component props and the current page
