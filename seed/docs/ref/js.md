@@ -23,7 +23,13 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 npm install @aronia-cms/client @aronia-cms/richtext
 ```
 
-[`dotnet aronia codegen`](aronia:$cli) writes `aronia.gen.ts`: the `Schema` type that parameterizes the client, and the `schema` constant it needs at runtime to compile a typed `select`.
+[`dotnet aronia codegen`](aronia:$cli) writes `aronia.gen.ts`: a fields interface and entry or component type per content type, the page and entry unions (`PageType`, `EntryType`, `TypeKey`), the `Schema` type that parameterizes the client, and the `schema` constant it needs at runtime to compile a typed `select`.
+
+The module also declares `AnyComponent` (every component type, including the built-in `menuItem`), `AnyStandaloneComponent` (component types that can also exist as entries, such as shared components), and `AnyEmbeddedComponent` (component types that exist only inside entries) after `TypeKey`. Retired component types stay in the unions while the host still serves them. A shared view registry for every component type is `ComponentViews<AnyComponent>`; `Exclude<AnyComponent, { type: "menuItem" }>` leaves the built-in menu item out.
+
+The module's own type names are reserved and refused as content type names with `nameCollision`: `Schema`, `PageType`, `EntryType`, `TypeKey`, `AnyComponent`, `AnyStandaloneComponent`, `AnyEmbeddedComponent`, `SiteId`, `Locale`, `ResolveResult`, `Aronia`, and `AroniaRichText`. No two declared names (`…Fields`, `…Entry`, types, or plain objects) may clash either.
+
+The runtime `schema` lists each image preset with `width` and `height` always present as `number | null` (`null` when the model doesn't set that side), so width-only and height-only presets type-check.
 
 ```ts
 import { createClient } from "@aronia-cms/client";
@@ -206,7 +212,7 @@ The image helpers build URLs within the host's unsigned transform policy: a pres
 | `imageUrl(asset, { width, format, dpr, preset })` | The URL of a transform of an asset stub, the file itself when the host doesn't transform its type, or `null` when it has no file. |
 | `imageSrcSet(asset, { widths, format, preset, presetInfo })` | A `srcset` of width buckets for one format. |
 | `pictureOf(asset, { sizes, preset, widths, formats, alt, priority, loading })` | What a `<picture>` is built from: `sources`, best format first, and the `<img>` with `srcset`, `sizes`, `width`, `height`, `loading`, `decoding`, `fetchpriority`, and the focal point as `objectPosition`. `transformable` is `false` for an SVG and other files, which get a plain `<img>`. |
-| `presetOf(schema, name)` | A named preset from the generated schema; an unknown name is a compile error. |
+| `presetOf(schema, name)` | A named preset from the generated schema; an unknown name is a compile error. `width` and `height` are `number \| null`, so a preset that sets only one side works with `imageSize` and `pictureOf`. |
 | `srcSetWidths`, `imageSize`, `focalPosition`, `isTransformable` | The pieces `pictureOf` is made of. |
 
 `DEFAULT_WIDTHS` holds the default width buckets: 64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2560, and 3840. `pictureOf` offers AVIF, WebP, then JPEG by default, limited to a preset's own formats.
@@ -422,7 +428,9 @@ npm install @aronia-cms/react @aronia-cms/client
 | `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit`, and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
 | `Image` | An image from an asset stub (`asset`): a `<picture>` from `pictureOf`, with its props (`sizes`, `preset`, `widths`, `formats`, `alt`, `priority`) and any other `<img>` attribute. |
 | `defineTemplates<Schema>()({ … })` | Declares the template registry, one component per page type; a page type without one is a type error unless the registry has a `fallback`. A template can have `head(entry)` and `jsonLd(entry, context)`. |
-| `PageTemplate` | Renders the template for `page.entry.type` from `templates`. |
+| `PageTemplate` | Renders the template for `page.entry.type` from `templates` and provides `page` to `usePage` and the component views under it. |
+| `PageProvider` | `{ page, children }`: provides `page` to `usePage` when you render templates yourself. `PageTemplate` wraps its template in it. |
+| `usePage<Schema>()` | Returns the current resolved page (`entry`, `route`, `breadcrumbs`) or `null` outside `PageTemplate` or `PageProvider`. Like `usePreview`, it is a hook, so an island that hydrates in the browser is passed what it needs as props. In preview, `id`, `type`, and `locale` compare safely, and text needs `stegaClean`. |
 | `pageHead(templates, page)` | The page's title, description, and `jsonLd` from its template, without stega marks. |
 | `PreviewProvider`, `usePreview()` | Provides and reads the preview session (`null` outside preview). |
 | `useEditable()` | `editable(entry, "heading")` and `editable.component(entry, "sections", section, "headline")`, which return `data-aronia` in preview and nothing outside it. |
@@ -450,6 +458,10 @@ function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?:
 ```
 
 The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
+
+The middleware works out the request's public URL once. When Astro's own request URL is a probe host (`localhost` or an IP address, as the Node adapter falls back to when `security.allowedDomains` doesn't match the `Host` header) and the `Host` header names another host, it uses the header's host and port on Astro's scheme; otherwise it keeps Astro's URL, which `security.allowedDomains` has validated. That URL is used for the preview routes, site selection, the page cache key, and `resolvePage`. A `GET` or `HEAD` request is wrapped with it; another method keeps its request body and gets the URL beside it in `Astro.locals.aronia.url`. An unknown host on an indexable site answers `404` with `no-store`.
+
+The starter's `astro.config.mjs` sets Astro's `security.allowedDomains` from `ARONIA_ALLOWED_HOSTS` (comma-separated public host names, with a port when it isn't the scheme's default; empty by default, read when the config loads). Set it to your public hosts and have your proxy overwrite `Host` and `X-Forwarded-Host` with the public host. Do not set `security.allowedDomains` to `[{}]`: a bare `{}` also trusts `X-Forwarded-Host` from any caller, and behind a cache keyed on `Host` one visitor could store another host's page. `security.allowedDomains` still decides Astro's own `Astro.url`, its same-origin check on form posts (entering preview), and `clientAddress` behind a proxy; the middleware's reading of `Host` lets site selection and previews still work when Astro's URL is a probe host.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -480,7 +492,7 @@ declare namespace App {
 }
 ```
 
-`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session or `null`), and `tags`. When the app serves several sites and the site was picked per request, the response gets `Vary: Host`. If the request's host matches no site, `client` remains unbound and `unknownHost` is set, causing `resolvePage` to return `404` with `no-store`. `aroniaOf(Astro.locals)` returns these locals, or throws a `TypeError` naming the missing middleware.
+`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session or `null`), `tags`, `page` (the page being rendered, or `null`), and `url` (the public URL the middleware worked out). When the app serves several sites and the site was picked per request, the response gets `Vary: Host`. If the request's host matches no site, `client` remains unbound and `unknownHost` is set, causing `resolvePage` to return `404` with `no-store`. `aroniaOf(Astro.locals)` returns these locals, or throws a `TypeError` naming the missing middleware. `pageOf(Astro.locals)` returns the current page or `null`.
 
 ### Pages and templates
 
@@ -505,7 +517,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </html>
 ```
 
-It returns `{ kind: "page", page, preview, site, client }`, or a non-page result with a `response` to return: `redirect` (the redirect status and `Location`), `notFound` (an empty `404`, which Astro renders with `src/pages/404.astro`), or `restricted` (with the `RestrictedError` and a `401` or `403`). `site` is `cms.site()`, or `null` when it could not be read.
+It returns `{ kind: "page", page, preview, site, client }`, or a non-page result with a `response` to return: `redirect` (the redirect status and `Location`), `notFound` (an empty `404`, which Astro renders with `src/pages/404.astro`), or `restricted` (with the `RestrictedError` and a `401` or `403`). On a page it also sets `Astro.locals.aronia.page`; a redirect, 404, or restricted page leaves it `null`. `site` is `cms.site()`, or `null` when it could not be read.
 
 - `defineTemplates<Schema>()({ article: { component: ArticlePage, head, jsonLd } })` declares the registry. A page type without a template is a type error unless the registry has a `fallback`. With the page's `select` as a second type argument, each template's entry is typed as that select returns it.
 - `templateFor(templates, type)` returns a page type's template.
@@ -521,11 +533,13 @@ It returns `{ kind: "page", page, preview, site, client }`, or a non-page result
 | `ComponentItem.astro` | `value`, `of`, `field`, `components`: the same for a field that holds one component. |
 | `RichText.astro` | `value`, `components` (an Astro component per component type, which gets `fields`, `componentKey`, `edit`, and `node`; a type without one is omitted, with a warning), `nodes` (overrides for top-level blocks, which get `node` and `html`, the markup it would have had), `class`, `links`, and `of` and `field` as in `ComponentList.astro`. Type `components` with `RichTextComponents<C>` to require one per type. |
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `data-aronia`. |
-| `PageTemplate.astro` | `templates`, `page`. |
+| `PageTemplate.astro` | `templates`, `page`. Sets `Astro.locals.aronia.page` from `page` too, so a prerendered page built by the content loader has the page for its component views. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |
 | `AroniaPreview.astro` | `session`, `streamUrl`, `exitUrl`. In preview, the badge, the overlay, and the bridge, which reloads the page when a draft changes. Renders nothing outside preview. |
 
-The package also re-exports `createTagCache`, `pictureOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`.
+An Astro component view can call `pageOf(Astro.locals)` to read the page it is on (`entry`, `route`, `breadcrumbs`) without a prop; `resolvePage` sets it, and `PageTemplate.astro` sets it for prerendered pages. It is `null` on a redirect or 404 or where the middleware didn't run. In preview, the entry's text carries stega marks like any other: `id`, `type`, and `locale` are safe to compare, and text needs `stegaClean`. A component that hydrates in the browser is passed what it needs as props.
+
+The package also re-exports `createTagCache`, `pictureOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`.
 
 ### Content layer loader
 
@@ -546,7 +560,7 @@ export const collections = { pages: defineCollection({ loader: aroniaLoader({ cl
 npm install @aronia-cms/tanstack-start @aronia-cms/client
 ```
 
-The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`) and adds `AroniaPreview` and `seoHead`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`.
+The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`, including `PageProvider` and `usePage`) and adds `AroniaPreview` and `seoHead`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`.
 
 ### `aroniaHandler` options
 

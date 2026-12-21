@@ -23,6 +23,8 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
+When an uploaded JPEG, PNG, or WebP carries EXIF location data, Aronia re-encodes it before storing it: the stored file is turned upright by its EXIF orientation and has its metadata removed. Files without location data are stored as uploaded. An upload the image processor can't decode is refused (`usage`/`badUpload`) with the decoder's detail and no temporary staging path.
+
 ## Image presets and transforms
 
 Enable on-the-fly image transforms on the host with `Aronia.Media.NetVips` (`cms.UseNetVips()`). Declare reusable **image presets** on your content model class:

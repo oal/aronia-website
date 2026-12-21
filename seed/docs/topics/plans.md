@@ -90,6 +90,8 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 
 Plans can reference local files relative to the plan folder and upload only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, which is the format `export` writes for files in `files/`. A field that takes an asset can instead create one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
+The CLI uploads a plan's referenced files before applying the plan. If the host refuses files as uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), it tries the remaining files, then stops before `plans.apply` with one `usage` error (whose `reason` is the first refusal's) naming the refused files relative to the plan folder, at most ten in the message. `details.files` lists every refused file with its `path`, `reason`, and `message`. Files that already uploaded stay on the host, so applying again after fixing them uploads only what is missing. Other errors still fail immediately.
+
 ## Applying plans and large runs
 
 Apply any plan file with [`dotnet aronia apply`](aronia:$cli) (or `dotnet aronia seed` for the project's default seed plan configured in `aronia.json`):

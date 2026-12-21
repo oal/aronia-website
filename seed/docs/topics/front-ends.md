@@ -60,7 +60,7 @@ All three options support [live preview and click-to-edit](aronia:$preview). A p
 
 With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model. It produces an interface for each [content type](aronia:$content-model), discriminated unions for component lists, and the `Schema` type used by the client. If you rename a field in C#, TypeScript flags every template that needs updating.
+For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model. It produces an interface for each [content type](aronia:$content-model), discriminated unions for component lists, the `AnyComponent`, `AnyStandaloneComponent`, and `AnyEmbeddedComponent` unions of component types, and the `Schema` type used by the client. Each image preset in the generated `schema` carries `width` and `height` as `number | null`. If you rename a field in C#, TypeScript flags every template that needs updating.
 
 `cms.entries(["article", "news"], { … })` queries multiple types under one sort and one cursor, typed as a union of their entries. `select` takes a fragment per type (`"...article": { … }`), while `where` and `sort` allow only the fields that all listed types filter or sort the same way.
 
