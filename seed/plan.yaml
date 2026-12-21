@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.14
+            templateVersion: 0.1.0-preview.15
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1089,6 +1089,52 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-15
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-15
+      version: 0.1.0-preview.15
+      releasedOn: 2026-12-21
+      headline: Anchors in rich-text links, fuller front-end adapters, and every validation problem
+      summary: "Rich-text links can target an anchor or query, the front-end adapters add share images, component props and the current page, and changeset validation lists every problem. Events, webhooks, the change feed and aronia dev gain a few more tools."
+      highlights:
+        - key: rich-text-links
+          fields:
+            area: Content
+            title: Link to a heading or query inside a page
+            text:
+              $markdown: |
+                Internal links in rich text now carry optional `anchor` and `query` attributes, like `Link` fields. Reads add the resolved `url` beside `ref`, and it follows the target when the page moves. Markdown reads and writes `aronia:<id>?<query>#<anchor>`, and key links may carry an anchor.
+
+                The admin link dialog takes an anchor and keeps an existing query. An invalid part is named in the refusal, and renderers fall back to the target's own URL for documents from an older host.
+            link: { kind: internal, ref: { $key: field-types }, anchor: rich-text-links }
+            linkLabel: Rich-text links
+        - key: front-end-adapters
+          fields:
+            area: Front ends
+            title: Share images, component props and the current page
+            text:
+              $markdown: |
+                `shareImageOf(asset, preset?)` and the new head fields build `og:image`, its alt text and size, and a large Twitter card. `ComponentList` and `ComponentItem` accept `props` typed through `ComponentViews`, and React's `usePage` and Astro's `pageOf` give any component view its current page without prop drilling.
+
+                The Astro loader takes `select` for the fields a build needs, and `since=latest` starts from a cursor without replaying the log.
+            link: { kind: internal, ref: { $key: js-client } }
+            linkLabel: JavaScript packages
+        - key: validation
+          fields:
+            area: Review
+            title: See every validation problem at once
+            text:
+              $markdown: |
+                `changesets.validate` now returns every problem from the first failing phase. `problem` is still the first, with all of them in `problems` (up to 100) and their count in `problemCount`. `aronia cs validate` prints one line per problem, and the admin groups them by entry with links to each editor.
+
+                Plans that don't publish warn about missing required fields and enforced-when-publishing problems, and a keyed singleton's key is checked when it is created.
+            link: { kind: internal, ref: { $key: work-a-changeset } }
+            linkLabel: Work a changeset
+      body: { $markdown: "@changelog/0.1.0-preview.15.md" }
 
   - create: release
     key: release-0-1-0-preview-14
