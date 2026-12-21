@@ -99,7 +99,7 @@ export const templates = defineTemplates<Schema>()({
 
 A missing template for a page type is a TypeScript error, so adding a page type to the C# model and running codegen highlights the templates left to create. You can add a `fallback` template to cover any remaining types.
 
-A template's optional `head` sets the page's title and description, and `jsonLd` provides structured data describing what the page is about. The template receives the typed `entry`:
+A template's optional `head` sets the page's title and description. It can also set `noIndex`, `canonical`, and `image`, a share image for Open Graph and Twitter cards. `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, share image tags, and structured data. `noIndex: true` asks search engines not to index the page; a page in preview or on a site that isn't indexable always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing what the page is about. The template receives the typed `entry`:
 
 ```astro
 ---
@@ -119,6 +119,8 @@ const editable = editableFor(Astro.locals.aronia.preview);
   <RichText value={body} />
 </article>
 ```
+
+`image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with `shareImageOf(asset, preset?)` from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. `seoHead` makes the image URL absolute on the site's origin and writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`. Without an origin it leaves the share image out. It writes no other Open Graph tags. Templates' head text and image text pass through `stegaClean`.
 
 ### Components
 
@@ -283,6 +285,20 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 
 In Astro, import them from `@aronia-cms/astro/ComponentList.astro` and `@aronia-cms/astro/ComponentItem.astro`, with the same props. A view is an `.astro` file that declares `type Props = ComponentViewProps<Hero>`, with the type from `@aronia-cms/astro`.
 
+`ComponentList` and `ComponentItem` also accept `props`: an object, or a function of the item, spread on each view after its own `fields`, `componentKey`, and `edit`. Those three keys (and React's `key`) cannot be passed in `props`; TypeScript rejects them. A view that needs extra props declares them on its props type (`ComponentViewProps<Hero> & { tone: string }`), and `ComponentViews<C, P>` carries `P`. The list infers `P` from `props`, not from `components`, so a view that requires a prop the list doesn't supply is a type error.
+
+```tsx
+<ComponentList
+  items={entry.fields.sections}
+  of={entry}
+  field="sections"
+  components={views}
+  props={(item) => ({ tone: item.type === "quote" ? "quiet" : "loud" })}
+/>
+```
+
+React's `ComponentList` also takes `children(view, item)` to wrap each rendered view, for example in an `<li>`. A component without a view, or mapped to `null`, is omitted and not wrapped. Astro's `ComponentList.astro` and `ComponentItem.astro` take the same `props`. For a loop written in the template, `@aronia-cms/astro` exports `viewOf(components, component, of, field, key, active, extra?)`, which returns the view and its props (`fields`, `componentKey`, `edit`, then `extra`) for one component.
+
 A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
 
 A missing view is a type error. Because content can be newer than the deployed site, a component without a view is omitted at runtime and a warning is logged, rather than failing the page. To omit a type intentionally, pass `null`.
@@ -305,13 +321,26 @@ Server routes outside a page, such as `/sitemap.xml`, get their client from `cli
 
 ## Caching and revalidation
 
-The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck.
+The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck. Left to its default without a secret outside development, both adapters log one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret itself is never logged. Pass `cache: null` to render without the cache without that warning, such as when a CDN caches pages instead.
 
 In development (Vite's `import.meta.env.DEV`, or `NODE_ENV=development`), there is no default page cache either, so template changes show on the next request. Any `cache` you pass in explicitly is still used. Vitest also sets `import.meta.env.DEV`, so tests get no default cache unless you pass one.
 
+The in-memory page cache is per process. It keeps up to 1,000 pages or 64 MiB of uncompressed bodies, whichever limit it reaches first, and evicts the oldest page when either is full. A single body larger than a quarter of the byte limit (16 MiB by default) is not cached. Pages are kept for one hour unless a publish purges them. To raise the limits, create a cache with your own options and pass it as `cache` to `aroniaMiddleware` or `aroniaHandler`; keep the revalidate webhook configured so a publish still purges it:
+
+```ts
+import { createTagCache } from "@aronia-cms/client";
+import { aroniaMiddleware } from "@aronia-cms/astro";
+// cms is your AroniaClient.
+export const onRequest = aroniaMiddleware(cms, {
+  cache: createTagCache({ maxEntries: 5000, maxBytes: 256 * 1024 * 1024 }),
+});
+```
+
+Use a CDN instead of the in-memory cache when you run several front-end replicas, serve many pages, or need pages cached across restarts. Each process has its own cache and a revalidate webhook reaches one instance, so replicas can briefly serve different pages after a publish. Set `cache: null` and pass `purge` to purge your CDN by tag. Both adapters cap the page's tag header at `maxTags` (200 by default), collapsing larger sets to `s:{site}` and `x:{site}` while keeping the full tags for the page cache; see [Put a CDN in front](aronia:$cdn).
+
 The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if you want to keep the revalidation endpoint while delegating caching to an external CDN.
 
-When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. Give the adapter a `purge` function to purge a CDN's cache by tag too.
+When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. `s:{site}` purges every page of the site; `x:{site}` is carried by any response whose tags were collapsed over the budget. Give the adapter a `purge` function to purge a CDN's cache by tag too.
 
 To set up revalidation in production:
 

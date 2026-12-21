@@ -44,7 +44,7 @@ Run `dotnet aronia cs validate` before publishing, especially when a changeset t
 dotnet aronia cs validate
 ```
 
-Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns every problem in that phase.
+Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns the problems found in that phase. Entries and routes collect their problems across entries, pages, and redirects, except that a path that can't be planned at all and the moves check after the route checks stop that phase at the first. The scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does.
 
 Plain-text output prints one line per problem with the entry's ID and type, capped at 100 problems with the total count. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), and `problemCount`.
 

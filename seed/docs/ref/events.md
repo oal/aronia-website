@@ -15,7 +15,7 @@ Each event in the log is an `EventRecord` in namespace `Aronia.Events`:
 | `ChangesetId` | `changesetId` | Changeset the event belongs to, or `null`. For a draft event, `null` means the shared draft. |
 | `Actor` | `actor` | Who acted: `{ "kind": "user" \| "service" \| "system", "id", "client" }`. Changes made by a job that an event handler queued also include `origin` (the handler's name). |
 | `Payload` | `payload` | Event-specific payload documented below. |
-| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`). Empty when the event changes nothing visible to readers. |
+| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`, `x:{site}`). Empty when the event changes nothing visible to readers. |
 | `At` | `at` | UTC timestamp in RFC 3339 format (`2027-03-01T09:00:00Z`). |
 
 An event handler receives a `LoggedEvent`, which holds the record in `e.Event` along with its log position (`Position`, `TxId`). Call `e.Payload<T>()` to read the payload as one of the record types below, `e.Payload(jsonTypeInfo)` to read it with a custom source-generated context, or access `e.Event.Payload` as a raw `JsonObject`.
@@ -218,7 +218,7 @@ Each matching event is one delivery, with message ID `msg_{event id without hyph
       "routes": [ { "site": "main", "locale": "en", "path": "/news/hello" } ],
       "moved": []
     },
-    "cacheTags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en"],
+    "cacheTags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en", "x:main"],
     "visibility": []
   }
 }
@@ -251,7 +251,7 @@ A revalidate webhook receives every event that includes cache tags (direct publi
   "type": "aronia.revalidate",
   "timestamp": "2027-03-01T09:00:00Z",
   "data": {
-    "tags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en", "r:main:en"],
+    "tags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en", "r:main:en", "x:main"],
     "event": { "id": "0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90", "type": "changeset.published", "at": "2027-03-01T09:00:00Z" },
     "part": 1,
     "parts": 1
@@ -259,7 +259,7 @@ A revalidate webhook receives every event that includes cache tags (direct publi
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (using the event ID without hyphens). Single-part deliveries omit `_{part}`. For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (using the event ID without hyphens). Single-part deliveries omit `_{part}`. Every publish that can change a site's published content emits `x:{site}` for that site: the entry's site, every site of the model when a shared entry or referrer changes, and each site named by a moved anchor or route tag. Schema changes and `content.reset` emit it for every site they can change. A response whose tags exceeded `Aronia:Cache:MaxTags` carries `s:{site}` and `x:{site}`, so the receiver purges it through `x:{site}`. For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
 
 ### Test messages
 

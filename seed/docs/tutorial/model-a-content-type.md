@@ -30,7 +30,7 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Additive changes apply automatically, while removals ask for confirmation. [The content model](aronia:$content-model) lists every rule you can express.
 
-`aronia dev` also watches the manifest for site changes. If you rename a single site, it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note. If you add a second site or remove the only one, it restarts without site environment variables.
+`aronia dev` also watches the manifest for site changes. If you rename a single site, it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note. If you add a second site or remove the only one, it restarts without site environment variables. A manifest caught mid-write is read again after a short wait.
 
 Aspire's `WithAronia(...)` sets the site at launch and does not watch the manifest, so update `site:` in the AppHost and restart it after changing a site. If a change removes or renames the starter's seeded site or page type, see [Troubleshooting](aronia:$create-a-project) for `aronia dev --reset`.
 

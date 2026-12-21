@@ -5,7 +5,7 @@ Webhooks deliver signed HTTP `POST` notifications whenever events commit to Aron
 | Kind | Purpose |
 |---|---|
 | `events` (default) | Delivers matching lifecycle events (such as `entry.published`, `entry.*`, `changeset.published`, or `*`), optionally filtered by site, content type, and locale. Run `dotnet aronia webhooks events` to list every available event type. |
-| `revalidate` | Delivers affected cache tags on every publish, schema change, or `content.reset`, batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages. |
+| `revalidate` | Delivers affected cache tags on every publish, schema change, or `content.reset`, batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages. `s:{site}` in the tags means the whole site; `x:{site}` is an ordinary tag emitted by every publish that can change the site's content, so pages whose tags were collapsed over the budget are purged too. |
 
 The [events reference](aronia:$events) lists every event type with its payload and shows the exact body each kind delivers.
 

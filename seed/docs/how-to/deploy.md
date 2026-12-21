@@ -2,9 +2,29 @@ A production Aronia deployment requires PostgreSQL 18 and a place to store blobs
 
 This guide walks through the configuration needed for any production deployment. For memory-constrained VPS or container hosts, also see [Run Aronia on a small server](aronia:$small-server). Headless hosts can be [published with native AOT](aronia:$native-aot) for faster startup and a smaller image. When upgrading to a new release later, see [Upgrade Aronia](aronia:$upgrading).
 
+## Production settings checklist
+
+Use this list before going live. Before mapping any endpoint surface, the host runs its startup options validators together (hosting, identity, admin, assistant, rate limits, forwarded headers, site origins, and modules' own validators): if one or more values are invalid, it prints every failure in one startup report and stops. The [configuration reference](aronia:$configuration) lists every setting and default.
+
+| Setting | Required? | What happens if it is missing or wrong |
+|---|---|---|
+| PostgreSQL connection (`ConnectionStrings:aronia`) or `UseSqlite(path)` | Yes | The host has no content store and won't start. |
+| `Aronia:Environment` | No, but set it explicitly | Defaults from the ASP.NET Core environment name (`Development`, `Staging`, `Test`, and `Testing` map to their kinds; other names map to `production`). Explicit `Aronia:Environment` accepts `development`, `test`, `staging`, or `production`; any other value fails startup. |
+| `Aronia:Identity:Issuer` | Yes outside development for a CMS host (not a site-only host) | Startup stops. OAuth metadata, passkey checks, and invitation and recovery links need the public CMS address. |
+| `Aronia:Sites:{site}:Origin` (and `Locales:{locale}:Origin` on a host-per-locale site) | Recommended (required for a host-per-locale site outside development and test) | A multi-site host outside development logs one startup warning naming each missing key, while API-only hosts still start. Without origins, a multi-site front end can't pick a site by hostname, and canonical links and sitemaps lack absolute URLs. A host-per-locale site missing any locale origin fails startup outside development and test. |
+| `Aronia:Sites:{site}:Aliases` | No | Alias host names don't redirect to the origin. |
+| `Aronia:Sites:{site}:Indexable` | No | Defaults to `true` in `production` and `false` elsewhere, so a staging copy stays out of search engines. |
+| `Aronia:ForwardedHeaders:KnownProxies` / `KnownNetworks` | Yes behind a reverse proxy | An invalid address or CIDR network fails startup. Without it, rate limits and sign-in throttles see the proxy's address for every visitor, and outside development the first request carrying an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender and the key to set. |
+| `Aronia:RateLimits:ExemptNetworks` or a read token | Recommended for a server-rendered front end reading from fixed servers | An invalid CIDR network fails startup. Without either, the first refused anonymous Query API reader logs one warning naming the address, `ExemptNetworks`, and a read token. |
+| `Aronia:Access:Grants` or OIDC role mappings | Yes to administer the host | No administrator can sign in. The local developer works only in development. |
+| Blob storage (`UseS3Blobs()`, `UseAzureBlobs()`, or a persistent local volume) | Yes for multiple replicas or ephemeral containers | Uploads and transforms are lost or differ between replicas. Local disk works for one node with a persistent volume. |
+| `Aronia:Sites:{site}:PreviewUrl` | No | Defaults to the site origin's standard preview route. A headless site with no origin and no `PreviewUrl` has no preview, which the admin reports. An invalid value fails startup. |
+| `ARONIA_REVALIDATE_SECRET` on a front end, together with a revalidate webhook | Yes to turn on the page cache | The revalidate endpoint returns `404`, the cache stays off outside development, and the adapter logs one warning at the first request naming the variable and `cache: null`. Pass `cache: null` when a CDN caches pages to silence it. |
+| `ARONIA_ALLOWED_HOSTS` in an Astro build | Yes for an Astro production build | Astro's `security.allowedDomains` stays empty instead of listing your hosts. See [Trust your reverse proxy](#3-trust-your-reverse-proxy). |
+
 ## 1. Set the environment and public issuer
 
-Outside development, Aronia refuses to start unless `Aronia:Identity:Issuer` is set. This prevents OAuth metadata, passkey relying-party checks, and invitation links from depending on an untrusted `Host` header:
+Outside development, a CMS host refuses to start unless `Aronia:Identity:Issuer` is set (a site-only host, `Aronia:Roles=site`, needs no issuer; see [Site-only hosts](aronia:$site-only-hosts)). This prevents OAuth metadata, passkey relying-party checks, and invitation links from depending on an untrusted `Host` header:
 
 ```text
 Aronia__Environment=production
@@ -45,6 +65,37 @@ ASP.NET Core's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies a
 :::
 
 Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public hostname, because site selection, preview routes, and page cache keys depend on `Host`.
+
+### Compress responses
+
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN.
+
+With Caddy:
+
+```text
+example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+With nginx:
+
+```text
+server {
+    listen 443 ssl;
+    server_name example.com;
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css text/javascript application/javascript application/json application/xml image/svg+xml;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
 
 For an Astro front end, set `ARONIA_ALLOWED_HOSTS` in the build environment to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which is empty by default. Never set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware uses the `Host` header for site selection, previews, and the page cache. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for details.
 
