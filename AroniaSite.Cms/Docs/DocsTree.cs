@@ -50,11 +50,35 @@ public static class DocsReading
         return Node(root, "docsIndex", title, url, null, items, summaries);
     }
 
-    /// <summary>The pages directly under a page, with their summaries.</summary>
+    /// <summary>
+    /// The pages directly under a page, with their summaries. Unless the request has read every page's summary already (for the
+    /// tree), only the children are read, one by one: a list of docs pages carries a cache tag that every docs publish purges, and
+    /// so would a Markdown view that shows no other page. What it returns depends on the children and the tree alone.
+    /// </summary>
     public static async Task<IReadOnlyList<DocsNode>> ChildrenAsync(SiteReader site, Guid parent, CancellationToken cancellationToken = default)
     {
-        var summaries = await SummariesAsync(site, cancellationToken);
         var items = await ItemsAsync(site, parent, 1, cancellationToken);
+        if (items.Count == 0)
+        {
+            return [];
+        }
+        Dictionary<Guid, DocMeta> summaries;
+        if (Summaries.TryGetValue(site, out var read))
+        {
+            summaries = await read;
+        }
+        else
+        {
+            summaries = [];
+            foreach (var item in items)
+            {
+                // Not EntriesAsync: it reads a list, so it adds the list's tag.
+                if (await site.EntryAsync<DocPage>(item.Id, cancellationToken: cancellationToken) is { } page)
+                {
+                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group);
+                }
+            }
+        }
         return Node(parent, "", null, null, null, items, summaries).Children;
     }
 

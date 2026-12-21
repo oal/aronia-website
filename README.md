@@ -85,8 +85,9 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   preview pages, and every table without scripts keep the table shape. See `DESIGN.md`.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
   `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
-  `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML, with the same cache tags as
-  the HTML.
+  `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML. Each carries the cache tags
+  of what it shows and of the page tree, so a docs page's view, which has no navigation, isn't purged when an unrelated
+  docs page's text or summary changes, only when a page is added, removed or moved.
 - `DESIGN.md` is the design system as built, `PRODUCT.md` the product facts the site may use (no invented customers
   or numbers; performance figures come from `docs/perf/v1.md` in the Aronia repo).
 

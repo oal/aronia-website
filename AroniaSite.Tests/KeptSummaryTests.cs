@@ -36,6 +36,8 @@ public sealed class KeptSummaryTests
         async Task<(IReadOnlyList<string?> Summaries, IReadOnlyList<string> Tags)> ReadAsync()
         {
             var site = await readers.OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+            // As an HTML docs page reads: the tree, then the pages under it, whose summaries the tree's read has.
+            await DocsReading.TreeAsync(site, docs.Entry.Id, "Documentation", "/docs", Ct);
             var children = await DocsReading.ChildrenAsync(site, topics.Entry.Id, Ct);
             return ([.. children.Select(c => c.Summary)], site.CacheTags);
         }
