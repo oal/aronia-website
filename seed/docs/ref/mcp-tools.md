@@ -269,7 +269,7 @@ Change fields of an entry's draft with a field patch. The draft is forked into t
 | `unset` | string[] | No | Paths to restore to their default, written as in `set`. |
 | `ops` | object[] | No | List operations, applied in order after `set`. See below. |
 | `locale` | string | No | The variant localized fields go to. Default: the site's default locale. Writing to a locale the entry lacks creates the variant. |
-| `baseRevision` | integer | No | The draft revision you last read. The patch still applies when the draft moved on, unless a field it touches changed. |
+| `baseRevision` | integer | No | The `sys.revision` from `get_entry` with the changeset this writes to (your per-client one by default), or without a changeset for the shared draft. The patch still applies when the draft moved on, unless a field it touches changed. |
 | `changeset` | uuid | No | Write to this changeset. |
 | `target` | string | No | `shared` for the shared draft. |
 
@@ -392,7 +392,7 @@ Write an earlier version's values into a draft as a patch, through the normal wr
 | `entry` | entry ref | Yes | The entry, by its plain ID. |
 | `version` | uuid | Yes | The version to restore. |
 | `fields` | string[] | No | Only these top-level fields. Default: every field the version holds. |
-| `baseRevision` | integer | No | The draft revision you last read, checked as in `update_entry`. |
+| `baseRevision` | integer | No | The `sys.revision` read where this writes, checked as in `update_entry`. |
 | `changeset` | uuid | No | Restore into this changeset's draft. |
 | `target` | string | No | `shared` for the shared draft. |
 
