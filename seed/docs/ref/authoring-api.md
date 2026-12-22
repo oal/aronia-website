@@ -101,7 +101,16 @@ Read values round-trip: reference stubs, resolved links, and shared components r
 
 An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
-A part the changeset hasn't written shows its published values, or its defaults if the part was never published, even when the shared draft has other values. Once the changeset has written any part of the entry, a write is compared with what the changeset shows. A write equal to that returns `unchanged: true` and saves nothing. Writing the shared draft's value there is a change, so it is saved and goes live with the changeset. The first change to an unpublished part also copies the part's other fields from the shared draft. Until the changeset has written any part of the entry, a write to an unpublished part is compared with the shared draft.
+A part the changeset hasn't written shows its published values, even when the shared draft has other values. A part that was taken down shows the version it was last published as, and a part that was never published shows its defaults.
+
+Every write into a changeset, including the first, is compared with what the changeset shows:
+
+- A write equal to that returns `unchanged: true` and saves nothing.
+- Any other value is a change, so it is saved and goes live with the changeset. This includes writing a value that the shared draft already has.
+
+The first change to an unpublished part also copies the part's other fields from the shared draft. A list operation or a nested path, such as `sections[k:7Hq2].headline`, starts from the shared draft's value of that field, so it can address items that only the shared draft has.
+
+A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `publish: false`, and repeats only what the shared drafts already have, its steps report `unchanged` and no changeset is left behind. A plan large enough to run as a [run](#long-running-operations) keeps its changeset.
 
 ### Long-running operations
 
