@@ -216,12 +216,12 @@ The image helpers build URLs within the host's unsigned transform policy: a pres
 | Function | What it returns |
 |---|---|
 | `imageUrl(asset, { width, format, dpr, preset })` | The URL of a transform of an asset stub, the file itself when the host doesn't transform its type, or `null` when it has no file. |
-| `imageSrcSet(asset, { widths, format, preset, presetInfo })` | A `srcset` of width buckets for one format. |
+| `imageSrcSet(asset, { widths, format, preset, presetInfo })` | A `srcset` of width buckets for one format, each with the width its file has. Pass a preset's name as `preset` and the preset itself as `presetInfo`. |
 | `pictureOf(asset, { sizes, preset, widths, formats, alt, priority, loading })` | What a `<picture>` is built from: `sources`, best format first, and the `<img>` with `srcset`, `sizes`, `width`, `height`, `loading`, `decoding`, `fetchpriority`, and the focal point as `objectPosition`. `transformable` is `false` for an SVG and other files, which get a plain `<img>`. |
 | `presetOf(schema, name)` | A named preset from the generated schema; an unknown name is a compile error. `width` and `height` are `number \| null`, so a preset that sets only one side works with `imageSize` and `pictureOf`. |
 | `presetsOf(schema)` | Every preset of the generated schema by name, once: `const presets = presetsOf(schema)`, then `<Image preset={presets.card} />`. An unknown name is a compile error. |
 | `shareImageOf(asset, preset?)` | `{ url, alt?, width?, height? } \| null` for a page's share image (`TemplateHead.image`): a JPEG or PNG transform of an asset, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. With a preset it uses the preset's JPEG or PNG format and reports its rendered size; without one it picks the largest valid width bucket up to 1200, capped by the source width, and reports the matching size (as `imageSize` and `pictureOf` compute it). |
-| `srcSetWidths`, `imageSize`, `focalPosition`, `isTransformable` | The pieces `pictureOf` is made of. |
+| `srcSetWidths`, `imageSize`, `focalPosition`, `isTransformable` | The pieces `pictureOf` is made of. `imageSize(asset, preset)` is the size of the file the host renders, by the preset's `fit`. `srcSetWidths` returns the buckets to ask for (`w`); with an `inside` preset, a bucket's file can be narrower than the bucket. |
 
 `DEFAULT_WIDTHS` holds the default width buckets: 64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2560, and 3840. `pictureOf` offers AVIF, WebP, then JPEG by default, limited to a preset's own formats.
 
