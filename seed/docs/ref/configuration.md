@@ -125,7 +125,7 @@ Configure one or more OpenID Connect providers (each gets callback `/oauth/callb
 |---|---|---|
 | `Aronia:Access:Roles:{name}` | Built-in: `admin`, `editor`, `author`, `viewer` | Defines additional roles as arrays of permission names (e.g. `content.read`, `content.write`, `content.publish`). |
 | `Aronia:Access:Grants:{name}:User` | Key `{name}` | User email (lowercase) or subject, or `system:{handlerOrJob}` for code actors. Use a plain key name when setting via environment variables (`Aronia__Access__Grants__owner__User`). |
-| `Aronia:Access:Grants:{name}:Roles` | *(required)* | Roles granted to the user from configuration. A grant without roles, or two grants naming the same user with the same limits, stops the host from starting. |
+| `Aronia:Access:Grants:{name}:Roles` | *(required)* | Roles granted to the user from configuration. A grant without roles, or two grants naming the same user with the same limits, stops the host from starting. An unlisted setting, a list given as a single value, or an empty limit also stops the host from starting. |
 | `Aronia:Access:Grants:{name}:Site` | `null` (every site) | Restricts the grant to one site, limiting both reads and writes. |
 | `Aronia:Access:Grants:{name}:Subtree` | `null` (whole site) | Restricts writes to one page (by ID) and its descendants. |
 | `Aronia:Access:Grants:{name}:Types`, `Locales` | `null` (all) | Restricts writes to these content types or locales. Empty lists are refused. |
