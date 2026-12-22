@@ -70,7 +70,7 @@ Each endpoint has a method and a path from the catalog. Operation inputs are bou
 | Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
 | Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
 
-If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
+If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. The only exception is the page payload received by `sync.push`, which may come from a host on a newer version. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
 
 ```http
 PATCH /api/authoring/v1/entries/0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90?dryRun=true
@@ -101,9 +101,20 @@ Read values round-trip: reference stubs, resolved links, and shared components r
 
 An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
-The shared draft and each changeset have their own revisions of an entry. Read `sys.revision` where the write goes: `GET /entries/{entry}` with the same `changeset`, or without one for the shared draft. A patch whose `baseRevision` was written in another view is refused with `conflict`/`revisionMismatch`, even if the number is no newer than the view's own, or both views show the same values (as right after a direct publish). Two kinds of revision are not refused for that: one a publish took, which every view may show, and one older than `Aronia:Retention:DraftEvents` (90 days), whose view is no longer known. A refused `baseRevision` names the changeset or shared draft to read, and its `fix` holds the `entries.get` input for that read. If an agent has no open per-client changeset yet, the `fix` is `changesets.create`: create one changeset for the work, or use one you already created for it, read the entry there, and name that changeset in every later write.
+A part the changeset hasn't written shows its published values, even when the shared draft has other values. A part that was taken down shows the version it was last published as, and a part that was never published shows its defaults at revision `0`.
 
-In a changeset without a draft of the entry, the read shows what is published. A part that was never published shows its default values at revision 0, and an unpublished part shows what it was last published as, but the first patch to it in the changeset starts from the shared draft and takes the shared draft's values for the fields it does not set.
+Every write into a changeset, including the first, is compared with what the changeset shows:
+
+- A write equal to that returns `unchanged: true` and saves nothing.
+- Any other value is a change, so it is saved and goes live with the changeset. This includes writing a value that the shared draft already has.
+
+The first change to an unpublished part also copies the part's other fields from the shared draft. A list operation or a nested path, such as `sections[k:7Hq2].headline`, starts from the shared draft's value of that field, so it can address items that only the shared draft has.
+
+The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft. A patch whose `baseRevision` was written in another view is refused with `conflict`/`revisionMismatch`, even if the number is no newer than the view's own or both views show the same values (for example, right after a direct publish). Two kinds of revision are exempt: a revision created by a publish (which every view may show), and a revision older than `Aronia:Retention:DraftEvents` (90 days), whose view is no longer known.
+
+When `baseRevision` is refused, the error names the changeset or shared draft to read and includes the matching `entries.get` input in `fix`. If an agent has no open per-client changeset yet, `fix` points to `changesets.create` instead: create one changeset for the task (or reuse one you already created), read the entry there, and pass that `changeset` on every subsequent write.
+
+A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `publish: false`, and repeats only what the shared drafts already have, its steps report `unchanged` and no changeset is left behind. A plan large enough to run as a [run](#long-running-operations) keeps its changeset.
 
 ### Long-running operations
 
@@ -141,9 +152,9 @@ List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null
 | `unset` | Restores the listed paths to their default values. |
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
-| `baseRevision` | Revision last read by the caller [where the write goes](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
+| `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
-`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults, and the request must send the exact current revision [where the write goes](#write-targets) or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
+`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults. If a field requires a permission the caller lacks and currently holds a non-default value, omitting it fails with `missingPermission`; send the field back as read. Omitted fields inside a nested object follow the rules in [Permissions](aronia:$permissions). The request must send the exact current revision [from the write target](#write-targets) or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
 
 ## Idempotency keys
 
@@ -521,8 +532,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 
 | Reason | Meaning | What to do |
 |---|---|---|
-| `revisionMismatch` | The draft or changeset moved on since the revision or version sent, or the revision was read in another view. | Read it again where the write goes (an entry with the same changeset, or without one for the shared draft) and retry with that revision (sys.revision, or the ETag). |
-| `fieldConflict` | A field the patch changes was changed since the base revision. | `fields[]` has both values: merge them and patch again with the revision of the entry read where the write goes (the same changeset, or the shared draft). |
+| `revisionMismatch` | The draft or changeset moved on since the revision or version sent, or the revision was read in another view. | Read the entry again from the write target (the same changeset, or without a changeset for the shared draft) and retry with that revision (`sys.revision` or the ETag). |
+| `fieldConflict` | A field the patch changes was changed since the base revision. | `fields[]` has both values: merge them and patch again with the revision read from the write target (the same changeset, or the shared draft). |
 | `routeTaken` | Another live page has the route. | Choose another slug or parent. |
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
 | `entryExists` | An entry with the ID exists already. | Update it instead, or use another key. |
@@ -564,10 +575,12 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `crossSite` | A reference crosses sites in a way the model doesn't allow. | Reference an entry of the same site, or a shared entry. |
 | `mountNotLive` | A collection's route needs its mount page, live in the locale. | Publish the settings singleton's page reference first. |
 | `mountInUse` | The mount would disappear while routes below it are live. | Move or unpublish the pages below it first. |
-| `treeCycle` | The move would make a page its own ancestor. | Move it under a page outside its subtree. |
+| `treeCycle` | The move would make a page its own ancestor, either directly or when a changeset's moves combine with the published tree. `pages` lists the pages in the loop. | Move the page under one outside its subtree. For a changeset that can't publish, move one of the pages out of the loop in the changeset. |
 | `redirectLoop` | The redirect would lead back to itself. | Point it at a page, not a redirect chain back to it. |
 | `addressReserved` | The address belongs to the CMS, which shares its hostname with the site (/admin, /api, and the rest), or to the site's front end (`/__aronia`). | Choose another address, or give the CMS its own hostname. |
 | `singleton` | Singletons can't be deleted. | Change its fields instead. |
+
+A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each item has `entry`, `type`, and `title`, ordered so each page is a child of the next and the last is a child of the first. `acrossLayers` is `true` when the loop comes from combining a changeset's moves with the published tree. `title` is `null` if you cannot read the page's site, and stored problems on a failed changeset or run omit titles.
 
 ### `needs_confirmation`
 
