@@ -56,9 +56,11 @@ Before publishing, Aronia validates the changeset's projected published state in
 
 `changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Fields marked `[PersonalData]` are withheld from all problem details.
 
+A changeset's move can be fine when you make it and still fail later. If the changeset moves page A under page B, and someone then publishes B under A, publishing the changeset would put each page under the other. Validation and publishing refuse that with `treeCycle` and name the pages. Move one of them elsewhere in the changeset, then validate again.
+
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
 
-In the admin, the changeset page groups problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+In the admin, the changeset page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 
