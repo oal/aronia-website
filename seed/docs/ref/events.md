@@ -343,6 +343,8 @@ Any `2xx` response counts as a success. Any other status code, or no response wi
 
 After a failed attempt, the retry delay starts at 30 seconds and doubles with each attempt (60, 120, 240 seconds, up to 6 hours) with ±10% jitter. Once attempts reach `Aronia:Webhooks:MaxAttempts` (default 8), the delivery is marked dead. Calling `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) resends any delivery, including a dead one, using the same message ID. If consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours), the webhook is disabled.
 
+If the receiver or a proxy closes a keep-alive connection as a delivery is sent and no response bytes arrive, the host immediately resends the message once on a new connection. The resend keeps the same `webhook-id` with a new signature. Both sends count as one attempt and share its timeout.
+
 Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
 
 ## Endpoint options
