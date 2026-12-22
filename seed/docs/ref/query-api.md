@@ -165,9 +165,9 @@ Inspect the active rules at `GET /api/query/v1/media/policy`. In preview session
 
 ## Preview endpoints
 
-`GET /api/query/v1/preview` (with `Authorization: Bearer arp_…`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `position` (the newest event in the stack), expiration time, and admin origin. Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
+`GET /api/query/v1/preview` (with `Authorization: Bearer arp_…`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `cursor` (which of the stack's events there were at the check; opaque), expiration time, and admin origin. Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
 
-`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. `ready` and `change` carry the `position` of the newest event. A `ready` later than the `position` the page was rendered at means the page missed a change.
+`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. `ready` and `change` carry the `position` of the newest event. Open it with `?since=` the `cursor` the page was rendered at, and `ready` has `changed: true` when the page missed a change. Each event's `id` is a cursor too, so an `EventSource` that connects again picks up where it left off (`Last-Event-ID`). Don't compare positions to find changes: a write can commit after one with a higher position.
 
 Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
 
