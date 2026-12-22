@@ -247,9 +247,11 @@ Structured data is on by default: every page has a JSON-LD graph of the site and
 <PageHead Description="@Entry.Summary" Image="@ShareImageOf(Entry.Hero, "card")" />
 ```
 
-- **The image** is the preset as a JPEG, or as a PNG when the preset lists PNG but not JPEG, because not every reader of these tags takes AVIF or WebP. Without a preset it is the whole image as a JPEG, in the largest of the host's widths up to 1200 that the file fills.
-- **It is null**, and no tags are written, when the field is empty, for an SVG or another file the host doesn't transform, and for a preset with neither JPEG nor PNG. A preset name the model doesn't have throws.
-- **The tags** are `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card`. The URL is absolute on the site's origin (`Aronia:Sites:{site}:Origin`). A site without an origin gets no share image tags, in development too.
+`ShareImageOf` renders the preset as a JPEG, or as a PNG if the preset allows PNG but not JPEG, because many link-preview readers do not support AVIF or WebP. Without a preset, it renders the whole image as a JPEG at the largest host width up to 1200 that does not exceed the source file.
+
+It returns `null` (and `<PageHead>` writes no share image tags) when the field is empty, when the file is an SVG or another type the host does not transform, or when the preset allows neither JPEG nor PNG. Passing a preset name not in the model throws.
+
+`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the site's origin (`Aronia:Sites:{site}:Origin`). A site with no configured origin gets no share image tags, even in development.
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 
