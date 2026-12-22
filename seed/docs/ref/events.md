@@ -339,7 +339,7 @@ A project that references Aronia can call `Aronia.Webhooks.WebhookSignature.Veri
 
 ## Retries and backoff
 
-Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
+Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. The status decides: a response body that doesn't finish in time doesn't fail the attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
 
 After a failed attempt, the retry delay starts at 30 seconds and doubles with each attempt (60, 120, 240 seconds, up to 6 hours) with ±10% jitter. Once attempts reach `Aronia:Webhooks:MaxAttempts` (default 8), the delivery is marked dead. Calling `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) resends any delivery, including a dead one, using the same message ID. If consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours), the webhook is disabled.
 
