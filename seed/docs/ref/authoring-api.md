@@ -101,6 +101,8 @@ Read values round-trip: reference stubs, resolved links, and shared components r
 
 An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
+A part the changeset hasn't written shows its published values, or its defaults if the part was never published, even when the shared draft has other values. Once the changeset has written any part of the entry, a write is compared with what the changeset shows. A write equal to that returns `unchanged: true` and saves nothing. Writing the shared draft's value there is a change, so it is saved and goes live with the changeset. The first change to an unpublished part also copies the part's other fields from the shared draft. Until the changeset has written any part of the entry, a write to an unpublished part is compared with the shared draft.
+
 ### Long-running operations
 
 `plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint.
