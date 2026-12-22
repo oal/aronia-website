@@ -33,7 +33,7 @@ For manual redirects, such as legacy URLs from a site migration, every model wit
 
 A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. Publishing a draft whose `from` path includes a query string or fragment fails validation (`fieldInvalid` on `/fields/from`); omit the query to redirect every request for that path. Existing live redirects keep their routes when a schema plan recomputes routes. A target URL in `to` can still include a query string.
 
-Write a `from` path with letters outside ASCII or spaces as it reads, such as `/blåbær` or `/old page`. It matches the percent-encoded URL that browsers send.
+Write non-ASCII letters and spaces in a `from` path literally, such as `/blåbær` or `/old page`. They match the percent-encoded URLs that browsers send.
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that leads back to itself directly or through other manual redirects returns `redirectLoop`.
 

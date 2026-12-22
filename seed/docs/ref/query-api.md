@@ -34,7 +34,7 @@ GET /api/query/v1/sites/main/resolve?path=/blog
 
 The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }` or `{ "kind": "redirect", "location": "…", "status": 301 }`. Redirects are returned as data instead of HTTP redirect responses, leaving the front end in control of the response. On a site using `HostPerLocale`, pass `locale` because the path does not include a locale prefix.
 
-Pass the path as the visitor's URL has it, percent-encoded or not. Aronia matches it as given first, then decoded, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` find a redirect from `/blåbær`. With `path`, an encoded slash (`%2F`) is never treated as a slash.
+The `path` parameter accepts raw or percent-encoded paths. Aronia matches the value as given first and then percent-decoded, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. In `path`, an encoded slash (`%2F`) is never treated as a slash.
 
 To resolve by hostname across multi-site or host-per-locale setups, pass the full URL to `GET /api/query/v1/resolve`:
 
