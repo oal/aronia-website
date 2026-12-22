@@ -177,6 +177,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0036` | Error | Invalid `[Visibility]` or `[assembly: VisibilityGroup]`: undeclared group, `public`, combining `signedIn` or `nobody` with other names, placement on a component, nested field, non-nullable field, title, route field, or computed property, duplicate group declaration, or renaming from a group that is still declared. |
 | `ARN0037` | Info | A page, entry, or standalone component type has no `[Title]` field. Singletons and assets are not reported. |
 | `ARN0039` | Error | `[WriteMode]` cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired. |
+| `ARN0040` | Warning | New content needs a `[Retired]` field, which nobody can set: a field a route pattern uses or takes from a referenced entry, the reference a collection is mounted by, or a singleton's `Key`. See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 
 The same generator reports `ARN0101`–`ARN0104` (errors) for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, or an `[Operation]` class that does not implement `IOperation<TResult>`.
 

@@ -25,7 +25,7 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` and `[Sortable]` fields. |
 | Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again; the plan step warns about this. Give the field a default, or backfill it with a `ContentMigration<T>`. |
 | Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
-| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. |
+| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. Types cannot be retired while live entries exist. The step says so when [new content still needs the field](#retired-fields-that-are-still-needed). |
 | Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. |
@@ -36,6 +36,21 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
 Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+
+### Retired fields that are still needed
+
+Nobody can set a retired field. That matters when new content needs its value for something else:
+
+| Retired field | What it blocks |
+|---|---|
+| A field the page's route pattern uses | Publishing any page without a value, which includes every new page |
+| A field the route pattern takes from a referenced entry | Publishing pages that refer to an entry without a value, which includes every new entry of that type |
+| The reference a collection is mounted by (`.MountedAt`) | Publishing the collection's pages in a site where the reference is empty |
+| A singleton's `Key` | Creating a new entry of the type |
+
+The build warns about it with `ARN0040`, and the plan step's description says the same. Take the field out of the route pattern first (old URLs redirect), then retire it.
+
+It is a warning because entries that already have a value keep publishing. If you mean it, for example to close a collection to new pages, add `ARN0040` to `NoWarn` in the model project. The starter project treats warnings as errors, so its build stops until you do one or the other.
 
 ## Applying plans and rolling deploys
 
@@ -92,6 +107,7 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 | Model rules | `ARN0001`, `ARN0002`, `ARN0005`, `ARN0009`, `ARN0010`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), mismatched field constraints (`ARN0013`), `[Title]` on anything other than a stored text field including `[Computed]` or get-only properties (`ARN0014`), reserved field keys such as `slug` on a page or `id` on any entry type (`ARN0015`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others. |
 | Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
 | Query checks | `ARN0038` | Invalid typed reads (`Site.Query<T>()`): filtering without `[Filterable]`, sorting without `[Sortable]` or on a decimal, counting by an uncountable field, or using an operator the field's kind does not accept (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by constant strings, such as `OrderByDescending("publishedAt")`. |
+| Retired fields | `ARN0040` (warning) | A `[Retired]` field that a route pattern, a collection's mount, or a singleton's key still needs, so new content cannot be published or created. |
 | Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to non-singleton page or entry types, and to standalone component types. |
 
 The analyzers check the model in isolation. Changes that depend on stored data, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan when it compares the model with the schema applied in the database.

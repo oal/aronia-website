@@ -10,7 +10,7 @@ Any other pattern defines a **collection**. Collection pages are not placed in t
 |---|---|
 | `.MountedAt<TSettings>(s => s.Blog)` | Mount under a tree page referenced by a `[Singleton]` settings type. |
 | `.Literal("products")` | Insert a fixed lowercase URL segment. |
-| `.Segment(p => p.PublishedOn, "yyyy")` | Take a segment from a required field on the page: text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`. |
+| `.Segment(p => p.PublishedOn, "yyyy")` | Take a segment from a required field on the page: text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`. Take a field out of the pattern before you mark it [`[Retired]`](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `.Segment(p => p.Category, c => c.Slug)` | Take a segment from a required referenced entry. Renaming the category updates every page below it in one anchor row. |
 | `.Slug()` | Always the final step. Appends the page's slug. |
 
