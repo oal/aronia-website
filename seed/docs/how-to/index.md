@@ -17,6 +17,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 ## Publish in changesets
 
 - [Work a changeset](aronia:$work-a-changeset) to create, preview, publish, schedule, abandon, or trim a changeset, and inspect version history
+- [Import content](aronia:$import-content) with one plan, keep original publish dates, and handle refused files
 
 ## Develop
 
