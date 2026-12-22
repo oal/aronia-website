@@ -110,7 +110,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 `GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` event is emitted only for locales where the entry was previously published. If the host cannot determine that (for example, for an unknown type or unreadable entry parts), it keeps the `remove` event.
 
-Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts. A cursor read before a test environment reset returns `badCursor` so consumers perform a full resync.
+Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts. A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
 
 ## Search
 
