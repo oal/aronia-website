@@ -86,7 +86,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[Visibility("group", …)]` | Entry, page, and asset types | Sets the least restricted visibility entries of this type can have: `Visibility.SignedIn` or declared visibility groups. Individual entries can narrow visibility, never widen it. Not allowed on component types (`ARN0036`). |
 | `[WriteMode]` | Entry and page types | Opens entries in write mode in the admin, laying fields out in order as one document with grouped fields shown as chips under the title. Does not change storage, APIs, or plans. Requires a text, rich-text, or component-list field outside any group (`ARN0039`). See [Turn on write mode](aronia:$write-mode). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | Records the type's previous key for migrations. See [Schema migrations](aronia:$schema-migrations). |
-| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. |
+| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-migrations#retired-fields-that-are-still-needed) (`ARN0040`). |
 
 Tree rules reference tree pages only, and only pages with a tree route accept them (`ARN0005`, `ARN0010`). See [Pages and routes](aronia:$routes).
 
@@ -177,7 +177,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0036` | Error | Invalid `[Visibility]` or `[assembly: VisibilityGroup]`: undeclared group, `public`, combining `signedIn` or `nobody` with other names, placement on a component, nested field, non-nullable field, title, route field, or computed property, duplicate group declaration, or renaming from a group that is still declared. |
 | `ARN0037` | Info | A page, entry, or standalone component type has no `[Title]` field. Singletons and assets are not reported. |
 | `ARN0039` | Error | `[WriteMode]` cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired. |
-| `ARN0040` | Warning | New content needs a `[Retired]` field, which nobody can set: a field a route pattern uses or takes from a referenced entry, the reference a collection is mounted by, or a singleton's `Key`. See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
+| `ARN0040` | Warning | New content needs something `[Retired]`. A field, which nobody can set: a field a route pattern uses or takes from a referenced entry, the reference a collection is mounted by, or a singleton's `Key`. Or a type, which nobody can create an entry of: the settings type of a mount, or every type a mount or a route segment's reference can point to. See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 
 The same generator reports `ARN0101`–`ARN0104` (errors) for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, or an `[Operation]` class that does not implement `IOperation<TResult>`.
 
