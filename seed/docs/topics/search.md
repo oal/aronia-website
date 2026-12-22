@@ -79,3 +79,5 @@ Each chunk stores its entry's visibility, so semantic nearest-neighbor scans onl
 Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`. If the embedding provider fails or returns the wrong vector size, the host returns `503` (`unavailable` / `embeddingsUnavailable`). See [Add semantic search](aronia:$semantic-search).
 
 Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.
+
+To see what people search for and don't find, [turn on statistics](aronia:$add-statistics).
