@@ -46,7 +46,7 @@ Non-nullable optional fields need a default that the manifest can record, or the
 
 Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists as non-nullable with `= []`, or mark them `required` to require at least one item. A list of plain objects cannot be `required`.
 
-Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings.
+Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change. A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
 
 ### Plain objects
 
@@ -123,7 +123,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it | `ARN0007` |
 | `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals) | `ARN0007` |
 | `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields directly on an entry type | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B) | `ARN0007` |
-| `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
+| `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
 | `[Retired]` | Any field | Schema plan: keeps the field readable and makes it read-only until removed | — |
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type (except the title and route fields) | Query API reads: omitted for unpermitted readers and excluded from search indexing. `Visibility.Nobody` restricts the field to authoring only. Not allowed on computed properties (`ARN0036`). | `ARN0036` |

@@ -134,7 +134,7 @@ public sealed partial record ArticleTeaser : ISection
 
 `Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
-A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
+A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field, or inside one, is not required. A shared component is the exception: it is always required, even in a retired field. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that. A required reference in a retired field, or inside one, can also be `null`, although its generated type is not nullable.
 
 Every reference across every published version and draft is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
 
