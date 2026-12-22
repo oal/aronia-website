@@ -10,7 +10,7 @@ For the content types and field names of your site, see [The content model](aron
 
 ## Write one plan for the whole import
 
-Put every entry in one plan file. A plan can have any number of steps. Large plans apply as a run in chunks of 100 steps and, when the plan publishes, publish atomically at the end; only a dry run is limited to 500 steps (`Aronia:Plans:DryRunStepLimit`).
+Put every entry in one plan file. A plan can have any number of steps. Large plans apply as a run in chunks of 100 steps and publish atomically at the end when the plan publishes. Only dry runs are limited to 500 steps (`Aronia:Plans:DryRunStepLimit`).
 
 Give the plan a `namespace` (a UUID) and keep it. Each `create` step with a `key` (and no explicit `id`) gets a deterministic entry ID from the namespace and key, so applying the plan again finds the same entry and updates only fields that changed. The `changeset.title` names the changeset.
 
@@ -47,7 +47,7 @@ To see the exact shapes for your model, export content from a source environment
 dotnet aronia export --type post --with-refs --published-at --out export/
 ```
 
-`--with-refs` adds referenced entries and their parents, but not route mounts, so a mounted collection also needs its mount page and settings: export the whole site, or name them. `--published-at` writes each published entry's first publish time as `publishedAt` on its `create` step. The export sets `publish: false` and writes published asset files under `files/`. Copy the folder, adjust the plan, and apply it in the target environment. See [Plans](aronia:$plans) and the [CLI reference](aronia:$cli) for all export and plan options.
+`--with-refs` adds referenced entries and their parents, but not route mounts. For a mounted collection, also include its mount page and settings by exporting the whole site or naming them explicitly. `--published-at` writes each published entry's first publish time as `publishedAt` on its `create` step. The export sets `publish: false` and writes published asset files under `files/`. Copy the folder, adjust the plan, and apply it in the target environment. See [Plans](aronia:$plans) and the [CLI reference](aronia:$cli) for all export and plan options.
 
 ### Plans in JSON
 
@@ -59,7 +59,7 @@ When imported posts were already published elsewhere, put `publishedAt` on each 
 
 - `publishedAt` belongs to the entry, not to one locale. If two `create` steps for the same entry give different times, the plan is refused before any write and names both steps. Give the entry the same time on every `create` step, or leave it off the others.
 - A time later than now is refused. To publish something in the future, schedule its changeset instead.
-- Applying the plan again must use the time the entry was first published, or the step is refused. An unpublished entry takes the time only when the plan's own changeset created it. [Plans](aronia:$plans) covers the remaining rules.
+- When you apply the plan again, `publishedAt` must match the entry's first publish time, or the step is refused. An unpublished entry accepts `publishedAt` only if the plan's own changeset created it. [Plans](aronia:$plans) covers the remaining rules.
 - `publishedAt` needs `content.backdate`. Add it to your import role, or have someone whose role names it apply the plan.
 
 ## Put asset files in another folder
@@ -74,13 +74,13 @@ With `--files`, `$asset` and `$blob` paths are looked up in that folder instead 
 
 - Paths must be relative and stay inside the folder: no leading `/`, no drive letter, no `..`, and no symbolic link that resolves outside the folder.
 - `$markdown` files (`@texts/...`) stay relative to the plan's folder.
-- The plan cannot name the files folder. The person running the command names it.
+- The plan file cannot set the files folder; pass `--files` on the command line.
 
 A missing or non-directory `--files` folder fails with `fileNotFound` before anything is applied.
 
 ## Apply, validate, and publish
 
-Apply the plan with `--no-publish`, or put `publish: false` in the plan. Either keeps the plan's changeset open instead of publishing it. `--no-publish` sets the plan's `publish` to false, overriding a plan that says `publish: true`.
+Apply the plan with `--no-publish`, or put `publish: false` in the plan. Either keeps the plan's changeset open instead of publishing it. `--no-publish` overrides `publish: true` in the plan file.
 
 ```sh
 dotnet aronia apply import/plan.yaml --no-publish
@@ -92,7 +92,7 @@ dotnet aronia cs publish <changeset>
 
 Replace `<changeset>` with the ID the apply printed. Validation checks the state publishing would create, and the preview shows the site with the changeset applied. When you are satisfied, publish it, or request a review and let an approver publish it. See [Work a changeset](aronia:$work-a-changeset).
 
-Where publishing needs a person's approval, a plan with `publish: true` is refused with `approvalRequired` and keeps nothing. Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have someone approve and publish it.
+If publishing requires human approval, a plan with `publish: true` fails with `approvalRequired` and saves nothing. Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
 
 `dotnet aronia seed` applies the project's seed plan and accepts the same `--no-publish`, `--files <dir>`, and `--skip-refused-files` options.
 
@@ -104,17 +104,19 @@ To check a large import before publishing, apply it with `--no-publish`, validat
 
 ## Handle refused files
 
-Before applying the steps, the CLI uploads every `$asset` and `$blob` file whose blob the host does not already hold. If the host refuses some uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI still tries the remaining files. It then stops before `plans.apply` with one `usage` error that uses the first refusal's reason. The message names up to ten refused files, relative to the folder they were looked up in (the plan's folder or the `--files` folder), and `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
+Before applying the steps, the CLI uploads every `$asset` and `$blob` file whose blob the host does not already hold. If the host refuses some uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI still tries the remaining files, then stops before `plans.apply` with a single `usage` error using the first refusal's reason.
 
-With `--skip-refused-files`, the plan applies without the refused files where each one is the whole value of an optional field (inside components and plain objects too) or an item of a reference list:
+The error names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), and `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
 
-- The field or the list item is left out, and a `set` step keeps the value the entry already has. The result includes a `skippedFile` warning for each one, with its JSON Pointer (`/steps/<index>/fields/...`) and the file. Its message names the step, place, and file. The CLI prints warnings on stderr in text output, and JSON output includes them in `meta.warnings`.
-- The plan is refused as before, and nothing is applied, where leaving the file out would lose more than the file: a required field, the last item of a required list, the own file of an asset the plan creates, or a file inside rich text. `details.notSkippable` lists those places.
-- Only refusals of the file itself are skipped. A host that cannot be reached or cannot store files, a missing permission, a rate limit, or a host without a blob store stops the command at once.
+Pass `--skip-refused-files` to skip refused files that are the sole value of an optional field (including inside components and plain objects) or an item in a reference list:
+
+- The field or list item is omitted, and a `set` step keeps the entry's existing value. The result includes a `skippedFile` warning for each skipped file with its JSON Pointer (`/steps/<index>/fields/...`), step, place, and file path. The CLI prints warnings to stderr in text output and includes them in `meta.warnings` in JSON output.
+- The plan is still refused (and nothing is applied) if a refused file is in a required field, is the last item of a required list, is the file of a new asset entry, or sits inside rich text. `details.notSkippable` lists those locations.
+- Only refusals of the file itself are skipped. A host that cannot be reached or cannot store files, a missing permission, a rate limit, or a host without a blob store stops the command immediately.
 
 ## Fix a file and apply again
 
-After you fix or replace refused files, run the same command again. Files that uploaded stay on the host and are not uploaded again; only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset.
+After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset.
 
 If an earlier apply left an open changeset and you want the fixed plan to write into it, give that changeset's ID at the top of the fixed plan:
 
@@ -122,11 +124,13 @@ If an earlier apply left an open changeset and you want the fixed plan to write 
 changeset: { id: 6f1d2c3b-4a5e-4f70-8a9b-0c1d2e3f4a5b }
 ```
 
-Otherwise applying again starts a new changeset, and a `create` step for an entry that exists only in the open changeset is refused with `entryInAnotherChangeset`, naming that changeset.
+Otherwise, running the command again starts a new changeset. Any `create` step for an entry that exists only in the open changeset is refused with `entryInAnotherChangeset` and names that changeset.
 
 ### Change a key
 
-An entry's ID is derived from the plan's `namespace` and the step's `key`. Changing a key in a plan makes a different entry, so the entry under the old key stays. While an import is still an open changeset, remove the old entry with `changesets.removeEntry` (the Remove action on the changeset's page in the admin). [Work a changeset](aronia:$work-a-changeset) explains how removal behaves and when it is refused. Then apply the fixed plan into the same changeset, or publish or abandon the changeset and apply again.
+An entry's ID is derived from the plan's `namespace` and the step's `key`. Changing a key in a plan creates a different entry, leaving the old entry behind.
+
+While an import is still an open changeset, remove the old entry with `changesets.removeEntry` (the **Remove** action on the changeset page in the admin). [Work a changeset](aronia:$work-a-changeset) explains how removal behaves and when it is refused. Then apply the fixed plan into the same changeset, or publish or abandon the changeset and apply again.
 
 ## Check that it worked
 
