@@ -53,9 +53,19 @@ Fields in components and plain objects, and the keys of component types, work th
 
 A renamed enum member's old key can also go to a new member in a later deploy: values stored before that deploy still read as the renamed member. In the same deploy as the rename, stored values stay with the old key, and the renamed member starts with none. The plan step says so, and tells you to deploy the rename first.
 
+If you later remove the new member, remove `[RenamedFrom]` from the renamed one first, or in the same deploy. While the attribute still names the key, the new member's values become the renamed member's. The plan shows this as a `rename` step.
+
+A field can also move to another enum. Its older values keep the meaning they had in the enum it had when they were stored.
+
 Earlier versions of Aronia read values stored under a reused key as the new field's. The first start after an upgrade corrects this once. Published content is corrected from its stored versions. Publishing waits while this runs, which can take from seconds to a minute on a large site, and a changeset whose drafts are rewritten must be approved again.
 
-A draft is corrected only when it is certain which field a value belongs to. Otherwise it is left as it was: the value stays in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, look for such fields in open drafts and changesets of that type, and move the values by hand or restore them from the entry's history. Enum values in drafts are never corrected: after the upgrade, check open drafts for a value under a reused member key that should be the renamed member.
+A draft is corrected only when it is certain which field a value belongs to. Otherwise it is left as it was: the value stays in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, look for such fields in open drafts and changesets of that type, and move the values by hand or restore them from the entry's history.
+
+If you reused an enum member's key before upgrading, check these after the upgrade:
+
+- **Open drafts with the new member.** Enum values in drafts are never corrected, so some may belong to the renamed member.
+- **Published entries with the new member.** If the earlier version published an entry again after the reuse, its value was stored as the new member and cannot be told from a real one. Set the right member and publish again.
+- **Pages with the enum field in their URL.** The upgrade corrects the value but not the URL. Publish these pages again: they move back to the right URL, and the other one redirects.
 
 The correction runs only once, so don't go back to an earlier version of Aronia afterwards: what it writes on the same model is not corrected later. An environment that [synced](aronia:$sync) an empty value before the upgrade keeps it until you publish the entry again.
 
