@@ -6,7 +6,7 @@ Building your model project runs Aronia's source generator and writes `aronia.sc
 
 When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Each step in the plan is classified in two ways:
 
-- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, and `alterType` or `alterField` steps that widen visibility. Pruning a group is non-destructive.
+- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, `alterType` or `alterField` steps that widen visibility, and steps that copy values into a field more people can read. Pruning a group is non-destructive.
 - **Consumer compatibility:** A step is either `consumerSafe` or `consumerBreaking`, depending on whether front ends built against the previous manifest keep working.
 
 Inspect the current status and pending plan at any time:
@@ -44,7 +44,13 @@ You can give a renamed field's old key to a new field, but do it in a later depl
 - **In a later deploy:** values stored under `by` before that deploy still belong to `writer`, in published content, drafts, and old versions you restore. The new `by` starts empty. This holds whether you keep `[RenamedFrom("by")]` on `writer` or remove it. The old key stops working as an alias, because it is now a field of its own.
 - **In the same deploy as the rename:** nothing stored tells the two fields apart, so both keep the values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty, or the plan is refused if it is `by` that changed kind. The plan step says which, and tells you to deploy the rename first.
 
+  If the copy would widen access, the step is destructive and needs confirming with `--allow-destructive` (outside development, an approved plan). That is the case when `by` has `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` and one of the two fields no longer does. The step names what is widened.
+
 Fields in components and plain objects, and the keys of component types, work the same way. Enum members don't: do not reuse the key of a renamed enum member, because stored values with that key are read as the new member.
+
+Earlier versions of Aronia read values stored under a reused key as the new field's. The first start after an upgrade corrects this once. Published content is corrected from its stored versions. Publishing waits while this runs, which can take from seconds to a minute on a large site, and a changeset whose drafts are rewritten must be approved again.
+
+A draft is corrected only when it is certain which field a value belongs to. Otherwise it is left as it was: the value stays in the new field, and the renamed field stays empty. If you reused a key before upgrading, check open drafts and changesets of that type, and move the values by hand or restore them from the entry's history.
 
 ## Applying plans and rolling deploys
 
