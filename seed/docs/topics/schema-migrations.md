@@ -35,7 +35,16 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Remove a site | `removeSite` | Refused while any of its entries is live, a scheduled changeset holds one, or an entry outside the site refers to one. Otherwise **destructive**: deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site). |
 | Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
-Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and reused keys) when reading historical versions.
+
+### Reusing a renamed field's key
+
+You can give a renamed field's old key to a new field, but do it in a later deploy than the rename. Suppose `by` was renamed to `writer`, and you now add a new `by`:
+
+- **In a later deploy:** values stored under `by` before that deploy still belong to `writer`, in published content, drafts, and old versions you restore. The new `by` starts empty. This holds whether you keep `[RenamedFrom("by")]` on `writer` or remove it. The old key stops working as an alias, because it is now a field of its own.
+- **In the same deploy as the rename:** nothing stored tells the two fields apart, so both keep the values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty, or the plan is refused if it is `by` that changed kind. The plan step says which, and tells you to deploy the rename first.
+
+Fields in components and plain objects, and the keys of component types, work the same way. Enum members don't: do not reuse the key of a renamed enum member, because stored values with that key are read as the new member.
 
 ## Applying plans and rolling deploys
 
