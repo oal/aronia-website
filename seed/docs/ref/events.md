@@ -128,7 +128,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | Record | Namespace | Fields |
 |---|---|---|
 | `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
-| `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal) |
+| `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal), `revision` (the entry revision the added drafts were written at; `null` on removal) |
 | `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
 | `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
 | `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
