@@ -56,6 +56,8 @@ Before publishing, Aronia validates the changeset's projected published state in
 
 `changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Fields marked `[PersonalData]` are withheld from all problem details.
 
+Validation also runs the code of `[Computed]` properties on what would be published. If the code throws, `changesets.validate`, review requests, approvals, scheduling, and dry runs report the same `fieldInvalid` problem as publishing, with the entry it belongs to. This covers every locale in which the entry will be live, because publishing an entry rewrites all of its published documents.
+
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
 
 In the admin, the changeset page groups problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
