@@ -101,7 +101,7 @@ Read values round-trip: reference stubs, resolved links, and shared components r
 
 An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
-A part the changeset hasn't written shows its published values, even when the shared draft has other values. A part that was taken down shows the version it was last published as, and a part that was never published shows its defaults.
+A part the changeset hasn't written shows its published values, even when the shared draft has other values. A part that was taken down shows the version it was last published as, and a part that was never published shows its defaults at revision `0`.
 
 Every write into a changeset, including the first, is compared with what the changeset shows:
 
@@ -109,6 +109,10 @@ Every write into a changeset, including the first, is compared with what the cha
 - Any other value is a change, so it is saved and goes live with the changeset. This includes writing a value that the shared draft already has.
 
 The first change to an unpublished part also copies the part's other fields from the shared draft. A list operation or a nested path, such as `sections[k:7Hq2].headline`, starts from the shared draft's value of that field, so it can address items that only the shared draft has.
+
+The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft. Sending a `baseRevision` from a different view can fail with `conflict`/`revisionMismatch`.
+
+When `baseRevision` is refused, the error names the changeset or shared draft to read and includes the matching `entries.get` input in `fix`. If an agent has no open per-client changeset yet, `fix` points to `changesets.create` instead: create one changeset for the task (or reuse one you already created), read the entry there, and pass that `changeset` on every subsequent write.
 
 A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `publish: false`, and repeats only what the shared drafts already have, its steps report `unchanged` and no changeset is left behind. A plan large enough to run as a [run](#long-running-operations) keeps its changeset.
 
@@ -148,9 +152,9 @@ List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null
 | `unset` | Restores the listed paths to their default values. |
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
-| `baseRevision` | Revision last read by the caller (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
+| `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
-`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults. If a field requires a permission the caller lacks and currently holds a non-default value, omitting it fails with `missingPermission`; send the field back as read. Omitted fields inside a nested object follow the rules in [Permissions](aronia:$permissions). The request must send the exact current revision or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
+`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults. If a field requires a permission the caller lacks and currently holds a non-default value, omitting it fails with `missingPermission`; send the field back as read. Omitted fields inside a nested object follow the rules in [Permissions](aronia:$permissions). The request must send the exact current revision [from the write target](#write-targets) or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
 
 ## Idempotency keys
 
@@ -528,8 +532,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 
 | Reason | Meaning | What to do |
 |---|---|---|
-| `revisionMismatch` | The draft or changeset moved on since the revision or version sent. | Read it again and retry with the current revision (sys.revision, or the ETag). |
-| `fieldConflict` | A field the patch changes was changed since the base revision. | `fields[]` has both values: merge them and patch again with the current revision. |
+| `revisionMismatch` | The draft or changeset moved on since the revision or version sent. | Read the entry again from the write target (the same changeset, or without a changeset for the shared draft) and retry with that revision (`sys.revision` or the ETag). |
+| `fieldConflict` | A field the patch changes was changed since the base revision. | `fields[]` has both values: merge them and patch again with the revision read from the write target (the same changeset, or the shared draft). |
 | `routeTaken` | Another live page has the route. | Choose another slug or parent. |
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
 | `entryExists` | An entry with the ID exists already. | Update it instead, or use another key. |
