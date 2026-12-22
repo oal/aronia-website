@@ -110,7 +110,7 @@ Every write into a changeset, including the first, is compared with what the cha
 
 The first change to an unpublished part also copies the part's other fields from the shared draft. A list operation or a nested path, such as `sections[k:7Hq2].headline`, starts from the shared draft's value of that field, so it can address items that only the shared draft has.
 
-The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft. Sending a `baseRevision` from a different view can fail with `conflict`/`revisionMismatch`.
+The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft. A patch whose `baseRevision` was written in another view is refused with `conflict`/`revisionMismatch`, even if the number is no newer than the view's own or both views show the same values (for example, right after a direct publish). Two kinds of revision are exempt: a revision created by a publish (which every view may show), and a revision older than `Aronia:Retention:DraftEvents` (90 days), whose view is no longer known.
 
 When `baseRevision` is refused, the error names the changeset or shared draft to read and includes the matching `entries.get` input in `fix`. If an agent has no open per-client changeset yet, `fix` points to `changesets.create` instead: create one changeset for the task (or reuse one you already created), read the entry there, and pass that `changeset` on every subsequent write.
 
@@ -532,7 +532,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 
 | Reason | Meaning | What to do |
 |---|---|---|
-| `revisionMismatch` | The draft or changeset moved on since the revision or version sent. | Read the entry again from the write target (the same changeset, or without a changeset for the shared draft) and retry with that revision (`sys.revision` or the ETag). |
+| `revisionMismatch` | The draft or changeset moved on since the revision or version sent, or the revision was read in another view. | Read the entry again from the write target (the same changeset, or without a changeset for the shared draft) and retry with that revision (`sys.revision` or the ETag). |
 | `fieldConflict` | A field the patch changes was changed since the base revision. | `fields[]` has both values: merge them and patch again with the revision read from the write target (the same changeset, or the shared draft). |
 | `routeTaken` | Another live page has the route. | Choose another slug or parent. |
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
