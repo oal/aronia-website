@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Aronia;
@@ -8,13 +9,14 @@ using AroniaSite.Model;
 namespace AroniaSite.Cms.Docs;
 
 /// <summary>A search result: the page, where it is in the docs, the heading the match is under, and an excerpt.</summary>
+/// <param name="Id">The page's id, which the statistics count an opened result by.</param>
 /// <param name="Title">The page's heading.</param>
 /// <param name="Url">The page's address, with the heading's anchor when the match is under one.</param>
 /// <param name="Kind">Where the page is: the guides above it ("Topic guides › Routes"), "Release notes", or "Docs".</param>
 /// <param name="Section">The heading above the match, or null when it is above the page's first heading.</param>
 /// <param name="Snippet">An excerpt around the matches, as text.</param>
 /// <param name="Matches">Where the matches are in <paramref name="Snippet"/>.</param>
-public sealed record DocsSearchResult(string Title, string Url, string Kind, string? Section, string? Snippet, IReadOnlyList<Range> Matches)
+public sealed record DocsSearchResult(Guid Id, string Title, string Url, string Kind, string? Section, string? Snippet, IReadOnlyList<Range> Matches)
 {
     /// <summary>The snippet as runs of text, each marked when it is a match: render them as text, the matches in <c>&lt;mark&gt;</c>.</summary>
     public IEnumerable<(string Text, bool Match)> Parts()
@@ -47,6 +49,7 @@ public sealed record DocsSearchResult(string Title, string Url, string Kind, str
     /// <summary>The result as <c>/search.json</c> answers it.</summary>
     public JsonObject ToJson() => new()
     {
+        ["id"] = Id.ToString(),
         ["title"] = Title,
         ["url"] = Url,
         ["kind"] = Kind,
@@ -92,48 +95,86 @@ public static class DocsSearch
         {
             return [];
         }
-        IReadOnlyList<SearchHit<IDocsText>> hits;
+        // The names of the places, beside the search: neither needs the other's answer.
+        var places = PlacesAsync(site, cancellationToken);
+        IReadOnlyList<SearchValue<bool>> hits;
         try
         {
-            hits = await site.Search<IDocsText>(text).AsYouType().WithSnippets().Take(Math.Clamp(limit, 1, MaxResults)).ToListAsync(cancellationToken);
+            // Nothing of the documents: a result shows the title, the address and the excerpt, which every hit has.
+            hits = await site.Search<IDocsText>(text).Select(_ => true).AsYouType().WithSnippets().Take(Math.Clamp(limit, 1, MaxResults)).ToListAsync(cancellationToken);
         }
         catch (ProblemException problem) when (problem.Problem.Code == ProblemCode.Usage)
         {
             // Text Aronia can't search for (no words at all, say): nothing found.
-            return [];
+            hits = [];
         }
-        if (hits.Count == 0)
-        {
-            return [];
-        }
-        var places = await PlacesAsync(site, cancellationToken);
-        return [.. hits.Where(hit => hit.Entry.Url is not null).Select(hit => Result(hit, places))];
+        var named = await places;
+        var anchors = await AnchorsAsync(site, [.. hits.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
+        return [.. hits.Where(hit => hit.Entry.Url is not null).Select(hit => Result(hit, named, anchors))];
     }
 
-    private static DocsSearchResult Result(SearchHit<IDocsText> hit, IReadOnlyDictionary<Guid, string> places)
+    private static DocsSearchResult Result(SearchValue<bool> hit, IReadOnlyDictionary<Guid, string> places, IReadOnlyDictionary<Guid, IReadOnlyList<string>> anchors)
     {
         var entry = hit.Entry;
-        var body = entry.Entry switch
+        var anchor = hit.Section is { Field: "body" } section && anchors.TryGetValue(entry.Id, out var ids) && section.Index < ids.Count ? ids[section.Index] : null;
+        var kind = entry.Type switch
         {
-            DocPage page => page.Body,
-            Release release => release.Body,
-            BlogPost post => post.Body,
-            _ => null,
-        };
-        string? anchor = null;
-        if (hit.Section is { } section && body is not null && section.Field == "body")
-        {
-            var headings = DocsReading.Headings(body).Headings;
-            anchor = section.Index < headings.Count ? headings[section.Index].Id : null;
-        }
-        var kind = entry.Entry switch
-        {
-            Release => "Release notes",
-            BlogPost => "Blog",
+            "release" => "Release notes",
+            "blogPost" => "Blog",
             _ => places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs",
         };
-        return new DocsSearchResult(entry.Title ?? "", anchor is null ? entry.Url! : $"{entry.Url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
+        return new DocsSearchResult(entry.Id, entry.Title ?? "", anchor is null ? entry.Url! : $"{entry.Url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
             hit.Snippet, hit.Matches);
+    }
+
+    // The anchors of each published text's headings, with when it was published: one per page and locale, a few short strings each.
+    private static readonly ConcurrentDictionary<(Guid Id, string Locale), (DateTimeOffset PublishedAt, IReadOnlyList<string> Ids)> KeptAnchors = new();
+
+    /// <summary>
+    /// The anchors of the headings in these results' texts. An anchor depends on the headings before it (a repeated one is
+    /// numbered), so it takes the whole text: read once per publish of a page, not for every search that finds it. What isn't
+    /// public is read each time.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> AnchorsAsync(SiteReader site, IReadOnlyList<EntryValue<bool>> entries, CancellationToken cancellationToken)
+    {
+        var anchors = new Dictionary<Guid, IReadOnlyList<string>>();
+        var unread = new List<Guid>();
+        foreach (var entry in entries)
+        {
+            if (!site.Personal && KeptAnchors.TryGetValue((entry.Id, entry.Locale), out var kept) && kept.PublishedAt == entry.PublishedAt)
+            {
+                anchors[entry.Id] = kept.Ids;
+            }
+            else
+            {
+                unread.Add(entry.Id);
+            }
+        }
+        if (unread.Count == 0)
+        {
+            return anchors;
+        }
+        foreach (var read in await site.EntriesAsync<IDocsText>(unread, cancellationToken: cancellationToken))
+        {
+            var body = read.Entry switch
+            {
+                DocPage page => page.Body,
+                Release release => release.Body,
+                BlogPost post => post.Body,
+                _ => null,
+            };
+            if (body is null)
+            {
+                continue;
+            }
+            IReadOnlyList<string> ids = [.. DocsReading.Headings(body).Headings.Select(heading => heading.Id)];
+            anchors[read.Id] = ids;
+            if (!site.Personal && read.PublishedAt is { } publishedAt)
+            {
+                KeptAnchors[(read.Id, read.Locale)] = (publishedAt, ids);
+            }
+        }
+        return anchors;
     }
 
     // The docs tree, read once per reader (one per request), for the results page's navigation and the results' places.

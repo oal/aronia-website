@@ -23,21 +23,24 @@
                 <text>@(_results.Count == 1 ? "1 result" : $"{_results.Count} results") for “@_query”</text>
             }
         </p>
-        <ol class="search-results">
-            @foreach (var result in _results)
-            {
-                <li>
-                    <a href="@result.Url">
-                        <span class="sr-kind">@result.Kind</span>
-                        <span class="sr-title">@result.Title@if (result.Section is not null) {<span class="sr-section">@result.Section</span>}</span>
-                        @if (result.Snippet is not null)
-                        {
-                            <span class="sr-snippet">@foreach (var (text, match) in result.Parts()) {@if (match) {<mark>@text</mark>} else {@text}}</span>
-                        }
-                    </a>
-                </li>
-            }
-        </ol>
+        @* Counts the search and the result opened, for the admin's Statistics section; it goes by data-aronia-entry. *@
+        <SearchStatistics Term="@_query" Results="_results.Count">
+            <ol class="search-results">
+                @foreach (var result in _results)
+                {
+                    <li data-aronia-entry="@result.Id">
+                        <a href="@result.Url">
+                            <span class="sr-kind">@result.Kind</span>
+                            <span class="sr-title">@result.Title@if (result.Section is not null) {<span class="sr-section">@result.Section</span>}</span>
+                            @if (result.Snippet is not null)
+                            {
+                                <span class="sr-snippet">@foreach (var (text, match) in result.Parts()) {@if (match) {<mark>@text</mark>} else {@text}}</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ol>
+        </SearchStatistics>
     }
 </DocsShell>
 
@@ -53,8 +56,11 @@
     protected override async Task OnInitializedAsync()
     {
         _query = DocsSearch.Clean(Query).Trim();
-        _tree = await DocsSearch.TreeAsync(Request.Site);
-        _results = await DocsSearch.FindAsync(Request.Site, _query, DocsSearch.MaxResults);
+        var tree = DocsSearch.TreeAsync(Request.Site);
+        var results = DocsSearch.FindAsync(Request.Site, _query, DocsSearch.MaxResults);
+        await Task.WhenAll(tree, results);
+        _tree = await tree;
+        _results = await results;
         // Kept a few minutes at the edge, as the box's answers are (DocsSearchEndpoints.CacheControl says why not longer).
         if (Request.Preview is null && !Request.Site.Personal)
         {

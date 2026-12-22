@@ -4,6 +4,7 @@ using Aronia.Mcp;
 using Aronia.Media.NetVips;
 using Aronia.Postgres;
 using Aronia.Razor;
+using Aronia.Statistics;
 using AroniaSite.Cms;
 using AroniaSite.Cms.Blog;
 using AroniaSite.Cms.Docs;
@@ -51,6 +52,9 @@ builder.AddAronia(cms => cms
     .UseNetVips()
     .AddMcp()
     .AddAdmin()
+    // Counts views, searches, missing pages and what bots fetch, without cookies, for the admin's Statistics section. It counts
+    // outside development (Aronia:Statistics:Enabled=true turns it on there too). Bots Cloudflare answers from its cache aren't seen.
+    .AddStatistics()
     // The site, on every address that isn't the CMS's own (/admin, /api, /mcp and the rest, where no page can be published).
     .AddRazorSite<App>(site =>
     {

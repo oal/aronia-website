@@ -84,10 +84,15 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _settings = (await Request.Site.SingletonAsync<SiteSettings>())?.Entry;
-        var hiddenBlogId = await BlogReading.HiddenBlogIndexIdAsync(Request.Site);
-        _main = WithClasses(Items(await Request.Site.SingletonAsync<Menu>("main"), hiddenBlogId));
-        _footer = Items(await Request.Site.SingletonAsync<Menu>("footer"), hiddenBlogId);
+        // Read together: none needs another's answer.
+        var settings = Request.Site.SingletonAsync<SiteSettings>();
+        var hiddenBlog = BlogReading.HiddenBlogIndexIdAsync(Request.Site);
+        var main = Request.Site.SingletonAsync<Menu>("main");
+        var footer = Request.Site.SingletonAsync<Menu>("footer");
+        await Task.WhenAll(settings, hiddenBlog, main, footer);
+        _settings = (await settings)?.Entry;
+        _main = WithClasses(Items(await main, await hiddenBlog));
+        _footer = Items(await footer, await hiddenBlog);
     }
 
     private static List<MenuItem> Items(EntryRead<Menu>? menu, Guid? hiddenPageId) =>

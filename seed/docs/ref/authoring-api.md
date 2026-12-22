@@ -57,6 +57,7 @@ What a token can do is the intersection of the user's grants and the token's sco
 | `content:delete` | Deleting and restoring entries. |
 | `schema:apply` | Applying and approving the schema plan. |
 | `admin` | Users, clients, webhooks, jobs, event handlers, trusted GraphQL documents, and the environment. |
+| `statistics:collect` | Sending counts to `POST /statistics/collect` (no other operations). Only a service token that explicitly names this scope can use it; neither `admin` nor `*` includes it. |
 
 A missing scope returns `refused`/`missingScope`, and a missing permission returns `refused`/`missingPermission`. Refusals are final: the problem payload states this, and agents are instructed not to bypass them by another path.
 
@@ -423,6 +424,26 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
 
+### Statistics
+
+On a host with [`Aronia.Statistics`](aronia:$add-statistics); without it these paths return `404`. Each needs `statistics.read` and `content.read`. In the OpenAPI document they carry `x-aronia-module: "statistics"`.
+
+| Method and path | Operation | Scope | Purpose |
+|---|---|---|---|
+| `GET /statistics/findings` | `statistics.findings` | `content:read` | Actionable findings from the last 28 days, highest priority first (`limit` 1 to 20). `limited` is `true` when the caller's grant excludes site-wide findings. |
+| `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Dismiss a finding for everyone on the site until its count doubles or 90 days pass. Pass `undo: true` to restore it. |
+| `GET /statistics/site` | `statistics.site` | `content:read` | Daily views, entrances, and AI fetches for a site, plus `collecting` status showing which kinds are active and since when. |
+| `GET /statistics/entries/{entry}` | `statistics.entry` | `content:read` | One entry's views, publishes, fetches by bot, and the searches people opened it from. An unpublished or deleted entry keeps its numbers. |
+| `GET /statistics/pages` | `statistics.pages` | `content:read` | A site's published pages sorted by `views` or `fetches` (`sort`), narrowed with `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (not read for 90 days). |
+| `GET /statistics/searches` | `statistics.searches` | `content:read` | What people search for, with results, clicks, and the entries they opened. `filter`: `withoutResults` or `fewClicks`. |
+| `GET /statistics/missing` | `statistics.missing` | `content:read` | Addresses `people` or `bots` (`by`) asked for that don't exist. One that leads somewhere now is left out unless `includeResolved` is set. |
+| `GET /statistics/referrers` | `statistics.referrers` | `content:read` | Where people came from: entrances by group and by host. |
+| `GET /statistics/bots` | `statistics.bots` | `content:read` | Bot fetches grouped by purpose and by the bot name each request identifies as. |
+
+All endpoints except `statistics.findings` and `statistics.dismiss` accept `days`: `7`, `28` (default), or `90`, including today in UTC. You can omit `site` on a single-site host. `change` compares the daily average against the previous period as a fraction (`0.12` means 12% higher), and is `null` when there is no full prior period to compare.
+
+`POST /statistics/collect` takes the counts that a site's server sends. It isn't an operation, and it isn't in the OpenAPI document. The adapters call it for you.
+
 ## Reasons
 
 Every reason, by code, as the catalog documents it. Some belong to the Query API or GraphQL only.
@@ -516,6 +537,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `webhook` | There is no webhook with the ID. | List the webhooks with `webhooks.list`. |
 | `handler` | No event handler of the name is declared here, and none has a cursor. | List the event handlers with `handlers.list` (`aronia handlers ls`). |
 | `handlerFailure` | The event handler has no parked event (or failing one) with the ID. | List its parked events with `handlers.failures` (`aronia handlers failures`). |
+| `finding` | The site's statistics hold no finding with the ID now. | List the findings with `statistics.findings`: one goes away once what it asked for is done. |
 | `delivery` | There is no webhook delivery with the ID (deliveries are kept 30 days). | List a webhook's deliveries with `webhooks.deliveries`. |
 | `blob` | No uploaded file has the SHA-256. | Upload the file first (`POST /uploads`, aronia upload). |
 | `asset` | The asset isn't published, has no file, or its file changed since the URL was made. | Read the asset again for its current URL; publish it to serve it. |

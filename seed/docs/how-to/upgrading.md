@@ -19,7 +19,7 @@ A project made with `dotnet new aronia` sets the version in three places. Update
 In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.16</AroniaVersion>
+<AroniaVersion>0.1.0-preview.17</AroniaVersion>
 ```
 
 ### The CLI
@@ -27,7 +27,7 @@ In `Directory.Packages.props`, every Aronia package takes its version from one p
 The CLI is a local tool pinned in `.config/dotnet-tools.json`. Update it with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.16
+dotnet tool update --local aronia.cli --version 0.1.0-preview.17
 ```
 
 ### npm packages
@@ -35,7 +35,7 @@ dotnet tool update --local aronia.cli --version 0.1.0-preview.16
 If you have a JavaScript front end, install every `@aronia-cms/*` package listed in `package.json` at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.16 @aronia-cms/preview@0.1.0-preview.16 @aronia-cms/react@0.1.0-preview.16 @aronia-cms/richtext@0.1.0-preview.16 @aronia-cms/tanstack-start@0.1.0-preview.16
+npm install --save-exact @aronia-cms/client@0.1.0-preview.17 @aronia-cms/preview@0.1.0-preview.17 @aronia-cms/react@0.1.0-preview.17 @aronia-cms/richtext@0.1.0-preview.17 @aronia-cms/tanstack-start@0.1.0-preview.17
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
@@ -67,13 +67,16 @@ When the host starts on the new version, it runs the system migrations before it
 - They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
 - With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them.
 - They are forward-only: there are no down migrations.
+- A migration can rewrite a large table. It needs free disk space and time, and it can require you to stop every host of the older version first. The release's upgrade steps say so: 0.1.0-preview.17 is one of these.
 - A migration that builds an index on a large table holds writes to it while it runs, so a large site's first start on the new version can take longer. Check the release's upgrade steps for what its migrations do.
+
+If you added views, indexes, or triggers of your own to Aronia's tables, keep their SQL. A release that rewrites a table can require you to drop them first and create them again.
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
-Deploy in this order:
+Deploy in this order. If the release's upgrade steps say that hosts of the older version must be stopped, stop all of them first, site-only hosts included, and accept that the site is down until the new host is ready.
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
 2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).

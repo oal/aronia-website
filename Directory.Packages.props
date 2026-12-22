@@ -2,13 +2,14 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Every Aronia package (NuGet and npm) and the CLI share one version: move them together (this property, the CLI in .config/dotnet-tools.json, and the lock files). -->
-    <AroniaVersion>0.1.0-preview.16</AroniaVersion>
+    <AroniaVersion>0.1.0-preview.17</AroniaVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Aronia" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Abstractions" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Media.NetVips" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Razor" Version="$(AroniaVersion)" />
+    <PackageVersion Include="Aronia.Statistics" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Testing" Version="$(AroniaVersion)" />
     <PackageVersion Include="Aronia.Aspire.Hosting" Version="$(AroniaVersion)" />
     <!-- The start page's editor demo: the admin on a fake host, served at /admin-demo/

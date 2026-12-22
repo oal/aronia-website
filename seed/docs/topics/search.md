@@ -38,6 +38,8 @@ Two optional query parameters control matching and excerpts:
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
 - `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
 
+A result list that shows titles, URLs, and snippets doesn't need the documents. Pass `select=sys` to leave their fields out, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
+
 To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions.
 
 ## Semantic and hybrid vector search
@@ -79,3 +81,5 @@ Each chunk stores its entry's visibility, so semantic nearest-neighbor scans onl
 Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`. If the embedding provider fails or returns the wrong vector size, the host returns `503` (`unavailable` / `embeddingsUnavailable`). See [Add semantic search](aronia:$semantic-search).
 
 Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.
+
+To see what people search for and don't find, [turn on statistics](aronia:$add-statistics).

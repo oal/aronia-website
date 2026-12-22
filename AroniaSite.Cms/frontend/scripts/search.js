@@ -14,6 +14,9 @@
   const WAIT = 300;
   const MAX_QUICK = 8;
   const answers = new Map();
+  // A full-text search counts for the statistics when its results have been shown this long, or when one is opened.
+  const SETTLE = 2000;
+  let settling = 0, counter = null;
   let timer = 0, request = null, shown = '', active = -1;
   let scope = 'quick'; // 'quick' | 'full'
   let indexPages = null, indexPromise = null, indexFailed = false;
@@ -72,7 +75,29 @@
     }
   }
 
+  // Counts the search shown, once per term. <aronia-search> is defined by the statistics' script, which the page loads where
+  // the host counts (App.razor); elsewhere, in a preview for one, it is an unknown element and nothing happens. Quick jump
+  // isn't counted: it looks through the menu's titles in the browser, and "See every result" is counted by the page it opens.
+  function count(q, results, opened) {
+    clearTimeout(settling);
+    if (counter) counter.remove();
+    counter = element('aronia-search');
+    counter.hidden = true;
+    counter.setAttribute('term', q.trim());
+    counter.setAttribute('locale', document.documentElement.lang);
+    counter.setAttribute('results', String(results.length));
+    const result = element('a');
+    result.href = '#';
+    counter.append(result);
+    dialog.append(counter);
+    if (!opened) return;
+    result.dataset.aroniaEntry = opened;
+    result.addEventListener('click', (event) => event.preventDefault());
+    result.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+
   function clear() {
+    clearTimeout(settling);
     if (request) request.abort();
     clearTimeout(timer);
     setLoading(false);
@@ -88,6 +113,7 @@
 
   function search(q, now) {
     clearTimeout(timer);
+    clearTimeout(settling);
     if (!q.trim()) { clear(); return; }
     if (scope === 'quick' && !indexFailed) {
       if (request) { request.abort(); request = null; }
@@ -197,6 +223,8 @@
     shown = q;
     list.classList.remove('is-stale');
     status.classList.remove('is-error');
+    clearTimeout(settling);
+    settling = setTimeout(() => count(q, results), SETTLE);
     const rows = results.map((result, i) => resultRow(result, i));
     rows.push(allResultsRow(q, rows.length));
     list.replaceChildren(...rows);
@@ -269,6 +297,7 @@
 
   function resultRow(result, i) {
     const li = row(i, result.url);
+    li.dataset.entry = result.id;
     const link = li.firstChild;
     const title = element('span', 'sr-title', result.title);
     if (result.section) title.append(element('span', 'sr-section', result.section));
@@ -298,6 +327,11 @@
     all[active].scrollIntoView({ block: 'nearest' });
   }
 
+  // A full-text result is being opened: the search counts with it.
+  function opened(option) {
+    if (option && option.dataset.entry && answers.has(shown)) count(shown, answers.get(shown), option.dataset.entry);
+  }
+
   function go(option) {
     if (option && option.dataset.escalate === 'true') {
       runFullText(input.value);
@@ -305,6 +339,7 @@
     }
     const link = option && option.querySelector('a');
     if (!link) return false;
+    opened(option);
     close();
     location.assign(link.href);
     return true;
@@ -359,13 +394,13 @@
       runFullText(input.value);
       return;
     }
-    if (event.target.closest('a')) close();
+    if (event.target.closest('a')) { opened(option); close(); }
   });
   dialog.querySelector('[data-search-close]').addEventListener('click', close);
   // A click on the backdrop (the dialog itself, outside its box) closes it.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
   // The close event comes a moment after the box closes: if it was opened again meanwhile, the search is the new one's.
-  dialog.addEventListener('close', () => { if (dialog.open) return; if (request) request.abort(); clearTimeout(timer); setLoading(false); });
+  dialog.addEventListener('close', () => { if (dialog.open) return; if (request) request.abort(); clearTimeout(timer); clearTimeout(settling); setLoading(false); });
   window.addEventListener('pagehide', close);
 
   // The header's link opens the box; a click meant for a new tab keeps going to the results page.
