@@ -101,7 +101,9 @@ Read values round-trip: reference stubs, resolved links, and shared components r
 
 An entry write goes either to the **shared draft** or to a [changeset](aronia:$changesets). Pass `changeset` to fork the entry's parts into a specific changeset on first write, or `target: "shared"` for the shared draft, but not both. When neither is given, a person writes to the shared draft and an agent writes to its own per-client changeset. The result's `target` field reports where it went.
 
-The shared draft and each changeset have their own revisions of an entry. Read `sys.revision` where the write goes: `GET /entries/{entry}` with the same `changeset`, or without one for the shared draft. A `baseRevision` from another view can be refused with `conflict`/`revisionMismatch`. A refused `baseRevision` names the changeset or shared draft to read, and its `fix` holds the `entries.get` input for that read. If an agent has no open changeset yet, the `fix` is `changesets.create`: read the entry in the new changeset, then name that changeset in the write.
+The shared draft and each changeset have their own revisions of an entry. Read `sys.revision` where the write goes: `GET /entries/{entry}` with the same `changeset`, or without one for the shared draft. A `baseRevision` from another view can be refused with `conflict`/`revisionMismatch`. A refused `baseRevision` names the changeset or shared draft to read, and its `fix` holds the `entries.get` input for that read. If an agent has no open per-client changeset yet, the `fix` is `changesets.create`: create one changeset for the work, or use one you already created for it, read the entry there, and name that changeset in every later write.
+
+In a changeset without a draft of the entry, the read shows what is published. A part that was never published shows its default values at revision 0, and an unpublished part shows what it was last published as, but the first patch to it in the changeset starts from the shared draft and takes the shared draft's values for the fields it does not set.
 
 ### Long-running operations
 
