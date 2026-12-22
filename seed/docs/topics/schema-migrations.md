@@ -42,22 +42,29 @@ Immutable published versions are not rewritten in place. Each version stores the
 
 ### Reusing a renamed field's key
 
-You can give a renamed field's old key to a new field, but do it in a later deploy than the rename. Suppose `by` was renamed to `writer`, and you now add a new `by`:
+You can give a renamed field's old key to a new field, but do it in a later deploy than the rename. Suppose `by` was renamed to `writer`, and you now add a new `by`.
 
-- **In a later deploy:** values stored under `by` before that deploy still belong to `writer`, in published content, drafts, and old versions you restore. The new `by` starts empty. This holds whether you keep `[RenamedFrom("by")]` on `writer` or remove it. The old key stops working as an alias, because it is now a field of its own.
-- **In the same deploy as the rename:** nothing stored tells the two fields apart, so both keep the values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty, or the plan is refused if it is `by` that changed kind. The plan step says which, and tells you to deploy the rename first.
+#### In a later deploy
 
-  If the copy would widen access, the step is destructive and needs confirming with `--allow-destructive` (outside development, an approved plan). That is the case when `by` has `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` and one of the two fields no longer does. The step names what is widened.
+Values stored under `by` before that deploy still belong to `writer` in published content, drafts, and restored versions. The new `by` starts empty. This holds whether you keep `[RenamedFrom("by")]` on `writer` or remove it. The old key stops working as an alias, because it is now a field of its own.
 
-Fields in components and plain objects, and the keys of component types, work the same way. Enum members don't: do not reuse the key of a renamed enum member, because stored values with that key are read as the new member.
+#### In the same deploy as the rename
 
-Earlier versions of Aronia read values stored under a reused key as the new field's. The first start after an upgrade corrects this once. Published content is corrected from its stored versions. Publishing waits while this runs, which can take from seconds to a minute on a large site, and a changeset whose drafts are rewritten must be approved again.
+Stored data cannot tell the two fields apart, so both keep the existing values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty. If `by` changed kind, the plan is refused. The plan step reports which case applies and tells you to deploy the rename first.
 
-A draft is corrected only when it is certain which field a value belongs to. Otherwise it is left as it was: the value stays in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, look for such fields in open drafts and changesets of that type, and move the values by hand or restore them from the entry's history.
+If copying would widen access, the step is destructive. It requires `--allow-destructive` in development or an approved plan in other environments. Access widens when `by` had `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` and either field no longer does. The plan step names what is widened.
 
-The correction runs only once, so don't go back to an earlier version of Aronia afterwards: what it writes on the same model is not corrected later. An environment that [synced](aronia:$sync) an empty value before the upgrade keeps it until you publish the entry again.
+Fields in components and plain objects, and the keys of component types, work the same way. Enum members do not: do not reuse the key of a renamed enum member, because stored values with that key are read as the new member.
 
-An earlier version could also publish a value from before the reuse as if it were the new field's. Nothing stored tells such a value from a real one, so the new field can show the older field's value after the upgrade. Set the field right and publish again.
+#### Upgrading from an earlier version
+
+Earlier versions of Aronia read values stored under a reused key as belonging to the new field. The first startup after an upgrade corrects this once, rebuilding published content from stored versions. Publishing waits while this runs (seconds to a minute on a large site). Any changeset whose drafts are rewritten must be approved again.
+
+Drafts are corrected only when it is clear which field a value belongs to. Otherwise, the draft stays as it is: the value remains in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, check open drafts and changesets of that type and move those values manually or restore them from the entry's history.
+
+The correction runs once, so do not roll back to an earlier version of Aronia afterward: anything an earlier version writes under the same model is not corrected later. If an environment [synced](aronia:$sync) an empty value before the upgrade, it keeps that value until you publish the entry again.
+
+An earlier version could also publish a pre-reuse value as the new field's value. Stored data cannot tell it from a real value, so the new field may still show the older field's value after the upgrade. Update the field and publish the entry again.
 
 ### Merging plain object classes
 
