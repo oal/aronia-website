@@ -58,7 +58,7 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-Aronia checks it on every write at any depth, including inside a plain object, a list, or a component. Sending a value back unchanged needs no permission. A field permission narrows `content.write`. The `content:write` scope covers it, and `*` includes every field permission. Grant it by naming the permission type in a role (`"SeoPermission"`).
+Aronia checks it on every write at any depth, including inside a plain object, a list, or a component. Sending a value back unchanged needs no permission. In a changeset, unchanged means the value the changeset shows. A field permission narrows `content.write`. The `content:write` scope covers it, and `*` includes every field permission. Grant it by naming the permission type in a role (`"SeoPermission"`).
 
 ## Built-in roles
 
