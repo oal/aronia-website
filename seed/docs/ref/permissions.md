@@ -60,6 +60,16 @@ public sealed partial record Article : IPage<Article>
 
 Aronia checks it on every write at any depth, including inside a plain object, a list, or a component. Sending a value back unchanged needs no permission. A field permission narrows `content.write`. The `content:write` scope covers it, and `*` includes every field permission. Grant it by naming the permission type in a role (`"SeoPermission"`).
 
+When the protected field sits inside an object, a list item, or a component, someone without the permission can still replace the object around it. What happens to the protected field depends on what they send:
+
+| The write | Without the permission | With the permission |
+|---|---|---|
+| Leaves the field out | The field keeps its value | The field resets to its default |
+| Sends the current value | Accepted | Accepted |
+| Sends another value, or `null` | Refused with `missingPermission` | The field changes |
+
+List items and components are matched by key, so send the keys back. A new item gets the field's default. A write that forks the shared draft into a [changeset](aronia:$changesets) keeps the shared draft's value of a field it leaves out.
+
 ## Built-in roles
 
 | Role | Permissions |
