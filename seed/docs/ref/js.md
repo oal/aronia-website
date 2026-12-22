@@ -415,7 +415,7 @@ If no site matches, it throws `not_found` with the reason `host`, which surfaces
 
 These run in the browser:
 
-- `startPreviewBridge({ refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). When the token expires it reloads, unless `onExpired` says otherwise. It returns a function that stops it.
+- `startPreviewBridge({ position, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). Pass the session's `position` too: a change saved after the page was rendered and before the stream opened then refreshes the page once. When the token expires it reloads, unless `onExpired` says otherwise. It returns a function that stops it.
 - `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin's pane. It returns a function that removes them.
 
 ### Slots
