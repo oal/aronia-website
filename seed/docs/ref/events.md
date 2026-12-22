@@ -275,9 +275,16 @@ An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`
 | `webhook-timestamp` | Attempt timestamp in Unix seconds. |
 | `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
 
-Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them. A header name is 1 to 64 letters, digits, and hyphens, and cannot start with `webhook-` or equal `Content-Type`. Names that describe a message's content, which a request cannot carry as custom headers, are refused too: `Allow`, `Content-Disposition`, `Content-Encoding`, `Content-Language`, `Content-Length`, `Content-Location`, `Content-MD5`, `Content-Range`, `Expires`, and `Last-Modified`. A value is printable ASCII on one line (tabs are allowed); a value with a line break, another control character, or a character outside ASCII is refused with `badInput`.
+Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them.
 
-A webhook saved by an earlier version may still have such a header. If the value cannot be sent, nothing is sent: each delivery attempt fails with a `lastError` that names the header (never the value). Set the webhook's headers again: attempts that remain are then sent, and a dead delivery can be redelivered. If the failures have disabled the webhook, also enable it again (`dotnet aronia webhooks update <id> --enabled true`); nothing is sent until then. If the name cannot be sent, deliveries go out without that header, and the `lastError` of a failed delivery says which header was left out. The host logs a warning in both cases, once per webhook and header until it restarts.
+Header names must be 1 to 64 letters, digits, and hyphens, and cannot start with `webhook-` or equal `Content-Type`. Content-header names that a request cannot carry as custom headers are also refused: `Allow`, `Content-Disposition`, `Content-Encoding`, `Content-Language`, `Content-Length`, `Content-Location`, `Content-MD5`, `Content-Range`, `Expires`, and `Last-Modified`. Header values must be single-line printable ASCII (tabs are allowed); values with a line break, another control character, or a non-ASCII character fail with `badInput`.
+
+A webhook saved by an earlier version may still contain a disallowed header:
+
+- If a header value cannot be sent, no request is made and each delivery attempt fails with a `lastError` naming the header (never its value). Update the webhook's headers so remaining attempts can send and dead deliveries can be redelivered. If consecutive failures disabled the webhook, re-enable it (`dotnet aronia webhooks update <id> --enabled true`) before anything is sent.
+- If a header name cannot be sent, deliveries go out without that header, and the `lastError` of any failed delivery names the omitted header.
+
+In both cases, the host logs a warning once per webhook and header until restart.
 
 Aronia never prints header values, though values passed on the command line remain in your shell history.
 

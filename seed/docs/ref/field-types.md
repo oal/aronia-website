@@ -111,7 +111,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `required` (C# keyword) | Any field except a list of plain objects | Publish | `ARN0001` on a list of objects |
 | `[Title]` | One text field per type | Sets the entry title (`sys.title`, pickers, search with weight A, sorting by `title`) | `ARN0014` |
 | `[MaxLength(n)]`, `[MinLength(n)]` | Text, and lists of text (each item) | Publish, counted in text elements | `ARN0013` |
-| `[Pattern("regex")]` | Text, and lists of text (each item) | Publish. `$` matches only at the end of the text, not before a final newline as in .NET, unless the pattern turns on multiline mode anywhere, including in a single group (`(?m:…)`). Every `$` in it then matches at line ends. | `ARN0013`, including invalid expressions |
+| `[Pattern("regex")]` | Text, and lists of text (each item) | Publish. Unlike standard .NET, `$` matches only at the end of the text (not before a trailing newline). If the pattern enables multiline mode anywhere, including inside a single group (`(?m:…)`), every `$` in the pattern matches line ends. | `ARN0013`, including invalid expressions |
 | `[Range(min, max)]` | Numbers, decimals, and lists of them (each item), inclusive | Publish | `ARN0013` |
 | `[MaxItems(n)]` | `Refs<T>`, `Components<T>`, primitive lists, and plain-object lists | Publish | `ARN0013` |
 | `[Format(TextFormats.Email)]` (`Url`, `Color`) | Text, and lists of text | Publish; selects the matching admin input | `ARN0030` |
