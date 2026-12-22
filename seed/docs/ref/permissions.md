@@ -68,11 +68,11 @@ When the protected field sits inside an object, a list item, or a component, som
 | Sends the value the draft or changeset shows | Accepted | Accepted |
 | Sends another value, or `null` | Refused with `missingPermission` | The field changes |
 
-List items and components are matched by key, so send the keys back. A new item gets the field's default. Removing an item, or putting another type of component under its key, removes its protected value too and needs no permission. Leaving a whole list out of an object removes its items too. Undoing a removal does need the permission, because the undo writes the value again.
+List items and components are matched by key, so include the keys when writing. A new item receives the field's default. Removing an item, replacing a component with a different type under the same key, or omitting a whole list from an object removes the protected values inside it and requires no permission. Undoing a removal requires the permission because it writes the value back.
 
-The first write to an unpublished entry in a [changeset](aronia:$changesets) copies the shared draft into it. A protected field you leave out then gets the shared draft's value, or its default if the shared draft has none. A field you send is compared with what the changeset shows, so sending the shared draft's value is refused if the changeset shows another. The same goes for setting the whole object to `null`: it is refused if the changeset shows a protected value in it.
+The first write to an unpublished entry in a [changeset](aronia:$changesets) copies the shared draft into it. An omitted protected field then receives the shared draft's value (or its default if the shared draft has none). Any field you send is compared against what the changeset shows, so sending the shared draft's value is refused if the changeset shows a different value. Setting the whole object to `null` is also refused if the changeset shows a protected value inside it.
 
-These rules cover fields inside a value. A field of the entry itself is left alone by a patch that doesn't name it, but `entries.replacePart` [resets the fields it isn't sent](aronia:$authoring-api).
+These rules apply to fields nested inside a value. A patch leaves unnamed top-level entry fields unchanged, whereas `entries.replacePart` [resets omitted top-level fields](aronia:$authoring-api).
 
 ## Built-in roles
 
