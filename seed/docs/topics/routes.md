@@ -23,6 +23,8 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
 
 That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) use the same pattern: releases mount under the release notes page and sort by release date.
 
+Two collections can share a path, such as posts mounted at `/bikes` and products in a category with the slug `bikes`, as long as no two pages get the same URL. A publish that would give two pages the same URL is refused with `routeTaken`, whether it publishes a single page or moves a mount or category above many pages. The problem names the URL and both entries. Change the slug of one of them, or choose another path for the mount or category.
+
 ## Automatic redirects
 
 Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. Dry-running a move previews every URL that will change before anything goes live.
