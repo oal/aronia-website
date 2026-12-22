@@ -560,12 +560,12 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `crossSite` | A reference crosses sites in a way the model doesn't allow. | Reference an entry of the same site, or a shared entry. |
 | `mountNotLive` | A collection's route needs its mount page, live in the locale. | Publish the settings singleton's page reference first. |
 | `mountInUse` | The mount would disappear while routes below it are live. | Move or unpublish the pages below it first. |
-| `treeCycle` | The move would make a page its own ancestor, or a changeset's moves and the tree they publish into would together. `pages` names the pages. | Move the page under one outside its subtree. For a changeset that can't publish, move one of the pages out of the loop in the changeset. |
+| `treeCycle` | The move would make a page its own ancestor, either directly or when a changeset's moves combine with the published tree. `pages` lists the pages in the loop. | Move the page under one outside its subtree. For a changeset that can't publish, move one of the pages out of the loop in the changeset. |
 | `redirectLoop` | The redirect would lead back to itself. | Point it at a page, not a redirect chain back to it. |
 | `addressReserved` | The address belongs to the CMS, which shares its hostname with the site (/admin, /api, and the rest), or to the site's front end (`/__aronia`). | Choose another address, or give the CMS its own hostname. |
 | `singleton` | Singletons can't be deleted. | Change its fields instead. |
 
-A `treeCycle` problem lists the pages involved in `pages` (up to 100). Each item has `entry`, `type`, and `title`, and each page is under the next one, with the last under the first. `acrossLayers` is `true` when a changeset can't publish because its moves and the published tree make the loop together. `title` is `null` when you can't read the page's site. A problem stored on a failed changeset or a run has the pages without titles.
+A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each item has `entry`, `type`, and `title`, ordered so each page is a child of the next and the last is a child of the first. `acrossLayers` is `true` when the loop comes from combining a changeset's moves with the published tree. `title` is `null` if you cannot read the page's site, and stored problems on a failed changeset or run omit titles.
 
 ### `needs_confirmation`
 
