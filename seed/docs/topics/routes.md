@@ -37,7 +37,7 @@ Redirects belong to their site, so two sites can redirect the same path without 
 
 A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While the redirect is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain.
 
-Publishing a redirect, new or edited, from a path where a page is live returns `routeTaken`, because the page is always served there. The check covers pages that the same changeset or an earlier scheduled one brings to that path, including pages that move with their section, category, or mount. The reverse is allowed: a page can come to a path that already redirects, and the redirect applies again if the page leaves. A redirect ending in `/*` can cover paths where pages are live, since it only applies where there is no page.
+Publishing a new or edited redirect from a path with a live page returns `routeTaken`, because the page is always served there. The check also covers pages moved to that path by the same changeset or an earlier scheduled changeset, including pages that move with their section, category, or mount. The reverse is allowed: a page can be published at a path that already redirects, and the redirect applies again if the page later moves or is unpublished. A redirect ending in `/*` can cover paths with live pages, because it applies only where no page exists.
 
 ## Reserved URL prefixes
 
