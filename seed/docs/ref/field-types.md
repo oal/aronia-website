@@ -127,7 +127,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
 | `[Retired]` | Any field | Schema plan: keeps the field readable and makes it read-only until removed | — |
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type (except the title and route fields) | Query API reads: omitted for unpermitted readers and excluded from search indexing. `Visibility.Nobody` restricts the field to authoring only. Not allowed on computed properties (`ARN0036`). | `ARN0036` |
-| `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). See [Identity, access, and security](aronia:$security). | — |
+| `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). If a caller lacks the permission and omits a nested protected field from an object, the field keeps its existing value. See [Permissions](aronia:$permissions). | — |
 | `[PersonalData(Placeholder = …)]` | Fields directly on an entry type | `aronia sync pull --scrub` replaces the values; see [Environment sync](aronia:$sync). | `ARN0028`, `ARN0029` |
 | `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field except a computed one | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`). | `ARN0030`, `ARN0031`, `ARN0032` |
 | `[MultiLine]` | Text | Admin only: renders a textarea | `ARN0030` |
