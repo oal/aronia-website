@@ -23,6 +23,8 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
 
 That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) use the same pattern: releases mount under the release notes page and sort by release date.
 
+Two collections can share a path, such as posts mounted at `/bikes` and products in a category with the slug `bikes`, as long as no two pages get the same URL. A publish that would give two pages the same URL is refused with `routeTaken`, whether it publishes a single page or moves a mount or category above many pages. The problem names the URL and both entries. Change the slug of one of them, or choose another path for the mount or category.
+
 ## Automatic redirects
 
 Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. Dry-running a move previews every URL that will change before anything goes live.
@@ -32,6 +34,8 @@ For manual redirects, such as legacy URLs from a site migration, every model wit
 A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. Publishing a draft whose `from` path includes a query string or fragment fails validation (`fieldInvalid` on `/fields/from`); omit the query to redirect every request for that path. Existing live redirects keep their routes when a schema plan recomputes routes. A target URL in `to` can still include a query string.
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that leads back to itself directly or through other manual redirects returns `redirectLoop`.
+
+A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While the redirect is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain.
 
 ## Reserved URL prefixes
 

@@ -58,7 +58,21 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-Aronia checks it on every write at any depth, including inside a plain object, a list, or a component. Sending a value back unchanged needs no permission. A field permission narrows `content.write`. The `content:write` scope covers it, and `*` includes every field permission. Grant it by naming the permission type in a role (`"SeoPermission"`).
+Aronia checks it on every write at any depth, including inside a plain object, a list, or a component. Sending a value back unchanged needs no permission. In a changeset, unchanged means the value the changeset shows. A field permission narrows `content.write`. The `content:write` scope covers it, and `*` includes every field permission. Grant it by naming the permission type in a role (`"SeoPermission"`).
+
+When the protected field sits inside an object, a list item, or a component, someone without the permission can still replace the object around it. What happens to the protected field depends on what they send:
+
+| The write | Without the permission | With the permission |
+|---|---|---|
+| Leaves the field out | The field keeps its value | The field resets to its default |
+| Sends the value the draft or changeset shows | Accepted | Accepted |
+| Sends another value, or `null` | Refused with `missingPermission` | The field changes |
+
+List items and components are matched by key, so include the keys when writing. A new item receives the field's default. Removing an item, replacing a component with a different type under the same key, or omitting a whole list from an object removes the protected values inside it and requires no permission. Undoing a removal requires the permission because it writes the value back.
+
+The first write to an unpublished entry in a [changeset](aronia:$changesets) copies the shared draft into it. An omitted protected field then receives the shared draft's value (or its default if the shared draft has none). Any field you send is compared against what the changeset shows, so sending the shared draft's value is refused if the changeset shows a different value. Setting the whole object to `null` is also refused if the changeset shows a protected value inside it.
+
+These rules apply to fields nested inside a value. A patch leaves unnamed top-level entry fields unchanged, whereas `entries.replacePart` [resets omitted top-level fields](aronia:$authoring-api).
 
 ## Built-in roles
 
@@ -129,7 +143,7 @@ A grant can be limited to part of the content. Every limit on a single grant app
 | Locales | `Aronia:Access:Grants:{name}:Locales` | `locales=en\|nb` | Changes to these locales' variants. A locale limit never covers the invariant part: shared fields, the entry's place, deleting, or moving it. |
 | Own entries | `Aronia:Access:Grants:{name}:OwnOnly` | `own` | Changes to entries the holder created. |
 
-The subtree, types, locales, and own-entries limits narrow what the grant lets its holder change: writing drafts, creating, moving, deleting, setting visibility, publishing, and approving. Reading stays across the site, so a user limited to the blog still sees the rest of the tree, read-only in the admin, and can pick references outside it. An empty `Types` or `Locales` list would give nothing, so it stops the host at startup.
+The subtree, types, locales, and own-entries limits narrow what the grant lets its holder change: writing drafts, creating, moving, deleting, setting visibility, publishing, and approving. Reading stays across the site, so a user limited to the blog still sees the rest of the tree, read-only in the admin, and can pick references outside it. An empty `Types` or `Locales` list would give nothing, so it stops the host at startup. The host also refuses to start if a grant has an unknown setting (`Own` instead of `OwnOnly`), a list written as a single value (`Types` instead of `Types:0`), or an empty limit (`Site` set from an empty environment variable). This prevents a mistyped limit from silently granting an unrestricted role. `users.invite` and `users.setRoles` refuse unknown properties and an empty `site` in `grants` for the same reason.
 
 In configuration, the limits sit alongside `Roles`:
 
