@@ -199,7 +199,7 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: import-content }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -559,6 +559,18 @@ steps:
       summary: "Create a changeset, make edits, preview, publish or schedule it, and abandon or trim it when it no longer fits."
       group: "Develop"
       body: { $markdown: "@docs/how-to/work-a-changeset.md" }
+
+  - create: docPage
+    key: import-content
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: import-content
+      heading: Import content
+      summary: "Bring existing content in with one plan, keep original publish dates, handle refused asset files, and review the result as a changeset."
+      group: "Develop"
+      body: { $markdown: "@docs/how-to/import-content.md" }
 
   - create: docPage
     key: restrict-content

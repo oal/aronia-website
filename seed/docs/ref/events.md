@@ -128,7 +128,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | Record | Namespace | Fields |
 |---|---|---|
 | `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
-| `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal) |
+| `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal), `revision` (the entry revision the added drafts were written at; `null` on removal) |
 | `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
 | `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
 | `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
@@ -275,7 +275,18 @@ An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`
 | `webhook-timestamp` | Attempt timestamp in Unix seconds. |
 | `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
 
-Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them. Header names cannot start with `webhook-` or equal `Content-Type`. Aronia never prints header values, though values passed on the command line remain in your shell history.
+Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them.
+
+Header names must be 1 to 64 letters, digits, and hyphens, and cannot start with `webhook-` or equal `Content-Type`. Content-header names that a request cannot carry as custom headers are also refused: `Allow`, `Content-Disposition`, `Content-Encoding`, `Content-Language`, `Content-Length`, `Content-Location`, `Content-MD5`, `Content-Range`, `Expires`, and `Last-Modified`. Header values must be single-line printable ASCII (tabs are allowed); values with a line break, another control character, or a non-ASCII character fail with `badInput`.
+
+A webhook saved by an earlier version may still contain a disallowed header:
+
+- If a header value cannot be sent, no request is made and each delivery attempt fails with a `lastError` naming the header (never its value). Update the webhook's headers so remaining attempts can send and dead deliveries can be redelivered. If consecutive failures disabled the webhook, re-enable it (`dotnet aronia webhooks update <id> --enabled true`) before anything is sent.
+- If a header name cannot be sent, deliveries go out without that header, and the `lastError` of any failed delivery names the omitted header.
+
+In both cases, the host logs a warning once per webhook and header until restart.
+
+Aronia never prints header values, though values passed on the command line remain in your shell history.
 
 ## Verify a delivery
 
@@ -339,9 +350,11 @@ A project that references Aronia can call `Aronia.Webhooks.WebhookSignature.Veri
 
 ## Retries and backoff
 
-Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
+Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. Only the response status decides success or failure: a response body that does not finish within the timeout does not fail the attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
 
 After a failed attempt, the retry delay starts at 30 seconds and doubles with each attempt (60, 120, 240 seconds, up to 6 hours) with ±10% jitter. Once attempts reach `Aronia:Webhooks:MaxAttempts` (default 8), the delivery is marked dead. Calling `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) resends any delivery, including a dead one, using the same message ID. If consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours), the webhook is disabled.
+
+If the receiver or a proxy closes a keep-alive connection as a delivery is sent and no response bytes arrive, the host immediately resends the message once on a new connection. The resend keeps the same `webhook-id` with a new signature. Both sends count as one attempt and share its timeout.
 
 Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
 

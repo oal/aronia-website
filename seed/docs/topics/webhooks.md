@@ -17,7 +17,7 @@ dotnet aronia webhooks create revalidate \
   --url https://www.example.com/__aronia/revalidate
 ```
 
-To send a receiver's API key or other custom headers, pass repeatable `--header "Name: value"` options (each value is split at the first colon and trimmed). Passing `--header` replaces any existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. Aronia never prints header values, though values passed on the command line remain in your shell history. Webhooks declared in configuration cannot set custom headers.
+To send a receiver's API key or other custom headers, pass repeatable `--header "Name: value"` options (each value is split at the first colon and trimmed). Passing `--header` replaces any existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. A header value is one line of ASCII text; Aronia refuses values with line breaks, and names that a request cannot carry, such as `Content-Language` or `Allow`. Aronia never prints header values, though values passed on the command line remain in your shell history. Webhooks declared in configuration cannot set custom headers.
 
 ```sh
 dotnet aronia webhooks create site-rebuild \
