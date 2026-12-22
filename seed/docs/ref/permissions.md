@@ -65,10 +65,14 @@ When the protected field sits inside an object, a list item, or a component, som
 | The write | Without the permission | With the permission |
 |---|---|---|
 | Leaves the field out | The field keeps its value | The field resets to its default |
-| Sends the current value | Accepted | Accepted |
+| Sends the value the draft or changeset shows | Accepted | Accepted |
 | Sends another value, or `null` | Refused with `missingPermission` | The field changes |
 
-List items and components are matched by key, so send the keys back. A new item gets the field's default. A write that forks the shared draft into a [changeset](aronia:$changesets) keeps the shared draft's value of a field it leaves out.
+List items and components are matched by key, so send the keys back. A new item gets the field's default. Removing an item, or putting another type of component under its key, removes its protected value too and needs no permission. Undoing that does need it, because the undo writes the value again.
+
+The first write to an unpublished entry in a [changeset](aronia:$changesets) copies the shared draft into it. A protected field you leave out then gets the shared draft's value, or its default if the shared draft has none. A field you send is compared with what the changeset shows, so sending the shared draft's value is refused if the changeset shows another. The same goes for setting the whole object to `null`: it is refused if the changeset shows a protected value in it.
+
+These rules cover fields inside a value. A field of the entry itself is left alone by a patch that doesn't name it, but `entries.replacePart` [resets the fields it isn't sent](aronia:$authoring-api).
 
 ## Built-in roles
 
