@@ -46,7 +46,7 @@ Non-nullable optional fields need a default that the manifest can record, or the
 
 Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists as non-nullable with `= []`, or mark them `required` to require at least one item. A list of plain objects cannot be `required`.
 
-Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings.
+Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change. A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
 
 ### Plain objects
 
@@ -86,7 +86,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[Visibility("group", …)]` | Entry, page, and asset types | Sets the least restricted visibility entries of this type can have: `Visibility.SignedIn` or declared visibility groups. Individual entries can narrow visibility, never widen it. Not allowed on component types (`ARN0036`). |
 | `[WriteMode]` | Entry and page types | Opens entries in write mode in the admin, laying fields out in order as one document with grouped fields shown as chips under the title. Does not change storage, APIs, or plans. Requires a text, rich-text, or component-list field outside any group (`ARN0039`). See [Turn on write mode](aronia:$write-mode). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | Records the type's previous key for migrations. See [Schema migrations](aronia:$schema-migrations). |
-| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. |
+| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-migrations#retired-fields-that-are-still-needed) (`ARN0040`). |
 
 Tree rules reference tree pages only, and only pages with a tree route accept them (`ARN0005`, `ARN0010`). See [Pages and routes](aronia:$routes).
 
@@ -111,7 +111,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `required` (C# keyword) | Any field except a list of plain objects | Publish | `ARN0001` on a list of objects |
 | `[Title]` | One text field per type | Sets the entry title (`sys.title`, pickers, search with weight A, sorting by `title`) | `ARN0014` |
 | `[MaxLength(n)]`, `[MinLength(n)]` | Text, and lists of text (each item) | Publish, counted in text elements | `ARN0013` |
-| `[Pattern("regex")]` | Text, and lists of text (each item) | Publish | `ARN0013`, including invalid expressions |
+| `[Pattern("regex")]` | Text, and lists of text (each item) | Publish. Unlike standard .NET, `$` matches only at the end of the text (not before a trailing newline). If the pattern enables multiline mode anywhere, including inside a single group (`(?m:…)`), every `$` in the pattern matches line ends. Matching is limited to 250 ms per value, then retried once with a 1 s limit (values checked together against the same pattern share that extra time); a value that reaches both limits is refused as taking too long to check. Text longer than `[MaxLength]` is skipped before matching, so pair `[MaxLength]` with any pattern that could be slow. | `ARN0013`, including invalid expressions |
 | `[Range(min, max)]` | Numbers, decimals, and lists of them (each item), inclusive | Publish | `ARN0013` |
 | `[MaxItems(n)]` | `Refs<T>`, `Components<T>`, primitive lists, and plain-object lists | Publish | `ARN0013` |
 | `[Format(TextFormats.Email)]` (`Url`, `Color`) | Text, and lists of text | Publish; selects the matching admin input | `ARN0030` |
@@ -123,11 +123,11 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it | `ARN0007` |
 | `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals) | `ARN0007` |
 | `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields directly on an entry type | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B) | `ARN0007` |
-| `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
+| `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. If its code throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
 | `[Retired]` | Any field | Schema plan: keeps the field readable and makes it read-only until removed | — |
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type (except the title and route fields) | Query API reads: omitted for unpermitted readers and excluded from search indexing. `Visibility.Nobody` restricts the field to authoring only. Not allowed on computed properties (`ARN0036`). | `ARN0036` |
-| `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). See [Identity, access, and security](aronia:$security). | — |
+| `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). If a caller lacks the permission and omits a nested protected field from an object, the field keeps its existing value. See [Permissions](aronia:$permissions). | — |
 | `[PersonalData(Placeholder = …)]` | Fields directly on an entry type | `aronia sync pull --scrub` replaces the values; see [Environment sync](aronia:$sync). | `ARN0028`, `ARN0029` |
 | `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field except a computed one | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`). | `ARN0030`, `ARN0031`, `ARN0032` |
 | `[MultiLine]` | Text | Admin only: renders a textarea | `ARN0030` |
@@ -177,6 +177,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0036` | Error | Invalid `[Visibility]` or `[assembly: VisibilityGroup]`: undeclared group, `public`, combining `signedIn` or `nobody` with other names, placement on a component, nested field, non-nullable field, title, route field, or computed property, duplicate group declaration, or renaming from a group that is still declared. |
 | `ARN0037` | Info | A page, entry, or standalone component type has no `[Title]` field. Singletons and assets are not reported. |
 | `ARN0039` | Error | `[WriteMode]` cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired. |
+| `ARN0040` | Warning | New content depends on a `[Retired]` field or type. Applies to retired fields nobody can set (a route pattern field on the page or a referenced entry, a collection's mount reference, or a singleton's `Key`) and retired types nobody can create (a mount's settings type, or every target type a mount or route-segment reference can point to). See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 
 The same generator reports `ARN0101`–`ARN0104` (errors) for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, or an `[Operation]` class that does not implement `IOperation<TResult>`.
 
