@@ -378,7 +378,20 @@ public sealed class SiteTests
         var fresh = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
         Assert.Single(await DocsSearch.FindAsync(fresh, "redir", 8, Ct));
         Assert.Contains($"e:{guide.Entry.Id}", fresh.CacheTags);
+
         Assert.Contains($"e:{topics.Entry.Id}", fresh.CacheTags);
+
+        // Anchors are kept until the page is published again: a renamed heading gets its new one then.
+        await host.ExecuteAsync(new UpdateEntry
+        {
+            Entry = new EntryRef(guide.Entry.Id),
+            Target = "shared",
+            Set = new JsonObject { ["body"] = new JsonObject { ["$markdown"] = body.Replace("## Automatic redirects", "## Old addresses", StringComparison.Ordinal) } },
+        });
+        await host.PublishAsync(guide.Entry.Id);
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var later = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        Assert.Equal("/docs/topics/routes#old-addresses", Assert.Single(await DocsSearch.FindAsync(later, "leaves", 8, Ct)).Url);
     }
 
     [Fact]

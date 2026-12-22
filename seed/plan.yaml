@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.16
+            templateVersion: 0.1.0-preview.17
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1136,6 +1136,52 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-17
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-17
+      version: 0.1.0-preview.17
+      releasedOn: 2026-12-22
+      headline: Less database work for every page, and statistics without cookies
+      summary: "Pages and searches need less work from PostgreSQL, and an optional module counts how people and AI find and read your site. The upgrade rewrites the document tables, so stop every older host first on PostgreSQL."
+      highlights:
+        - key: statistics
+          fields:
+            area: Statistics
+            title: See what people search for and don't find
+            text:
+              $markdown: |
+                The optional `Aronia.Statistics` module counts views, searches, missing pages, and what bots fetch. The admin turns the counts into a list of things to do, such as creating a page for a search that finds nothing.
+
+                It stores totals for each day only: no cookies, no IP addresses, and no visitor IDs.
+            link: { kind: internal, ref: { $key: add-statistics } }
+            linkLabel: Turn on statistics
+        - key: pages
+          fields:
+            area: Speed
+            title: A quarter of the database time for a page
+            text:
+              $markdown: |
+                On our small server profile, PostgreSQL spends 1.7 ms on a page of the site, down from 6.6 ms. Reads that need only a title or an address no longer load the whole document.
+
+                This helps most where pages aren't cached.
+            link: { kind: internal, ref: { $key: upgrading } }
+            linkLabel: Upgrade Aronia
+        - key: search
+          fields:
+            area: Search
+            title: Faster snippets, and only the fields you show
+            text:
+              $markdown: |
+                Snippets come from text kept in the search index, which takes the median search with snippets from 54 ms to 29 ms.
+
+                `Select` on a typed search leaves the documents' long texts unread when a result list shows titles and excerpts.
+            link: { kind: internal, ref: { $key: search } }
+            linkLabel: Search
+      body: { $markdown: "@changelog/0.1.0-preview.17.md" }
 
   - create: release
     key: release-0-1-0-preview-16

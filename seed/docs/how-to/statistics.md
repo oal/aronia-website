@@ -3,7 +3,7 @@ Turn on statistics to see how people and AI find and read your site: views, sear
 You need a host with the [admin](aronia:$admin) and a site rendered with TanStack Start, Astro, or `Aronia.Razor`. A fully static site has no server to send counts from, so it isn't supported. For what is counted and stored, see [How statistics are counted](aronia:$statistics).
 
 :::callout{tone=note title="Version"}
-Statistics require a version of Aronia newer than 0.1.0-preview.15, for both the host and the npm packages.
+Statistics require Aronia 0.1.0-preview.17 or later, for both the host and the npm packages.
 :::
 
 Projects created from that version's template already have the package, `AddStatistics()`, and the components. They need only the [token](#2-give-the-front-end-a-token).

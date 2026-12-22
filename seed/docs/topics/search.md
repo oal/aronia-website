@@ -38,6 +38,8 @@ Two optional query parameters control matching and excerpts:
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
 - `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
 
+A result list that shows titles, URLs, and snippets doesn't need the documents. Pass `select=sys` to leave their fields out, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
+
 To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions.
 
 ## Semantic and hybrid vector search

@@ -19,6 +19,7 @@
     <PackageReference Include="Aronia" />
     <PackageReference Include="Aronia.Media.NetVips" />
     <PackageReference Include="Aronia.Razor" />
+    <PackageReference Include="Aronia.Statistics" />
     <PackageReference Include="Aronia.Admin.Demo" />
     <PackageReference Include="ESBuild.MSBuild" PrivateAssets="all" />
     <PackageReference Include="TextMateSharp" />

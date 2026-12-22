@@ -197,6 +197,18 @@ Searching works the same way. `Search<T>(text)` takes web-search syntax (words, 
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();
 ```
 
+A result list seldom shows a page's whole text. Add `.Select(...)` to read only what it shows:
+
+```csharp
+var hits = await Site.Search<DocPage>(q)
+    .Select(p => p.Summary)
+    .WithSnippets()
+    .Take(8)
+    .ToListAsync();
+```
+
+Each hit then has the selected value in `Entry.Value`, beside `Entry.Title`, `Entry.Url`, and the snippet. Matching, ranking, and snippets still use all of the entry's searchable text.
+
 `TreeAsync()` reads from the site's root page down across every level, returning up to 50 pages by default (`limit`, at most 500). `TreeAsync(root: id, depth: 1)` reads a page and its children. Pages that aren't live in the locale are omitted along with their descendants.
 
 Each `TreeItem` has `Id`, `Type`, `Title`, `Url`, `ParentId`, `Depth`, and `HasChildren`. Pass `TreePage.Next` as `after` to read on. For a menu editors choose, read a `Menu` singleton instead; for a listing by date, use a query.

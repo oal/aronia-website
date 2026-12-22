@@ -64,6 +64,10 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
   purged by the same tags as pages, but kept at most five minutes at the edge, because the search index trails a publish
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
+- Statistics: `AddStatistics()` in `Program.cs` counts views, searches, missing pages and what bots fetch, for the admin's
+  Statistics section. `<SiteStatistics />` in `App.razor` counts pages and the 404, `<SearchStatistics>` in `SearchPage.razor` the
+  results page, and `count` in `frontend/scripts/search.js` the search box's full-text searches (quick jump isn't counted). It is off
+  in development unless `Aronia:Statistics:Enabled` is `true`. Bots that Cloudflare answers from its cache aren't counted.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`:
   - TextMateSharp with the TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
   - Its regular expressions hold some 200 MB of native memory that is never given back, so the host never loads it.
