@@ -69,6 +69,17 @@ Next, restore the blob store to its configured location and start the host. On s
 
 Restoring into the original environment, such as recovering production after an outage, resumes normal operation immediately (including webhooks and jobs). Purge your CDN afterward so visitors do not receive stale cached pages.
 
+### Restore on another database server
+
+The same steps move a database to another PostgreSQL server. Stop the host before you make the final dump, so that nothing is written to the old database afterward, and keep every host stopped until `pg_restore` has finished: the first CMS host to start adjusts the event log to the new server. Webhooks, event handlers, and search then continue where they were when the dump was made. With a large event log, that first start takes a little longer (a few seconds for 500,000 events), and the host logs a warning with the number of events and consumers it adjusted.
+
+Consumers that keep a cursor of their own must start over, because the change feed refuses cursors from the old server with `badCursor`:
+
+- Static builds that read the [change feed](aronia:$query-api) need one full build. The Astro loader does this by itself.
+- Environments that sync from this one need `dotnet aronia sync pull --reset` once.
+
+Environments this one pushes to need `dotnet aronia sync push --reset` once. If the new server had already been in use for longer than the old one, the old cursors keep working and nobody needs to start over.
+
 ## Copy production to staging from a backup
 
 Every database records the environment it belongs to. On first startup against a new database, the host stamps it with `Aronia:Environment` (`development`, `test`, `staging`, or `production`) and `Aronia:EnvironmentName` (lowercase letters, digits, and dashes; defaults to the environment kind). When a host starts against a database whose stamp does not match its own identity, it enters **restored** mode and logs a warning naming both identities.
