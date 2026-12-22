@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.15
+            templateVersion: 0.1.0-preview.16
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1101,6 +1101,52 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-16
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-16
+      version: 0.1.0-preview.16
+      releasedOn: 2026-12-22
+      headline: Schema plans that look inside components, lasting old URLs, and easier imports
+      summary: "Schema plans check fields inside components and plain objects, old URLs keep working through repeated moves, and an import can read its files from another folder. The host also refuses more mistakes, so read the breaking changes before you deploy."
+      highlights:
+        - key: schema-plans
+          fields:
+            area: Content model
+            title: Plans that look inside components
+            text:
+              $markdown: |
+                A schema plan now treats a field inside an embedded component or a plain object as it treats a type's own field. When you tighten a rule, the plan lists the published entries that break it, wherever the value is.
+
+                You can rename a plain object's class and its fields in one deploy. The build warns with `ARN0040` when new content still needs a field or type you have retired.
+            link: { kind: internal, ref: { $key: schema-migrations } }
+            linkLabel: Schema migrations
+        - key: old-urls
+          fields:
+            area: Routes
+            title: Old URLs that last through repeated moves
+            text:
+              $markdown: |
+                Rename a category, rename a product in it, then rename the category again: every earlier URL still leads to the product. That also holds when another category takes over the old path.
+
+                A move that would give two pages the same URL is refused, and the problem names the URL and both entries.
+            link: { kind: internal, ref: { $key: routes } }
+            linkLabel: Routes
+        - key: imports
+          fields:
+            area: Imports
+            title: Import files from any folder
+            text:
+              $markdown: |
+                `aronia apply` and `aronia seed` take `--files <dir>` to find a plan's images and files outside the plan's folder. With `--skip-refused-files`, a file the host refuses is left out of an optional field with a warning, instead of stopping the import.
+
+                A new guide goes through an import from the first plan to publishing, with the original publish dates kept.
+            link: { kind: internal, ref: { $key: import-content } }
+            linkLabel: Import content
+      body: { $markdown: "@changelog/0.1.0-preview.16.md" }
 
   - create: release
     key: release-0-1-0-preview-15
