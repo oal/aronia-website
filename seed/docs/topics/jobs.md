@@ -218,6 +218,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 | `assistant.usage.prune` | `45 3 * * *` | Removes admin assistant token usage rows older than 90 days (when `Aronia.Assistant` is registered). Destructive. |
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references anymore, after a day's grace. Destructive. |
 | `transforms.cleanup` | `15 4 * * *` | Removes cached image transforms unused for 30 days. |
+| `statistics.prune` | `15 4 * * *` | Removes [statistics](aronia:$statistics) past their retention, and those of entries and sites that are gone (when `Aronia.Statistics` is registered). Destructive. |
 | `storage.backup` | `45 2 * * *` | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |
 | `transforms.avif` | `*/15 * * * *` | Generates AVIF renders in the background. |
 | `users.recovery` | `5m` | Sends the recovery links users requested (with `Aronia.Identity`). |

@@ -217,6 +217,8 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
+| `<SiteStatistics />` | Goes at the end of `App.razor`'s `<body>`. Counts a view of the page, or a missing address on the 404 page, on a host with [statistics](aronia:$add-statistics). |
+| `<SearchStatistics Term Locale Results>` | Goes around search results, with `data-aronia-entry` on each. Counts the search and the result opened. |
 
 `<Node>` is how these docs highlight code blocks, using a custom highlighting component (`CodeBlockView` here):
 

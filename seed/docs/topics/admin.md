@@ -5,7 +5,7 @@ The screenshots in these pages come from the admin running on demonstration cont
 ## Finding your way around
 
 :::adminShot{shot=home pins="sections workingIn search"}
-1. **Sections:** Home, Content, Assets, Changesets, People, System, and Settings. You only see the sections your role gives you access to.
+1. **Sections:** Home, Content, Assets, Changesets, [Statistics](aronia:$admin-statistics) (when the host has the module), People, System, and Settings. You only see the sections your role gives you access to.
 2. **Working-in bar:** choose whether your edits go to the **shared draft** or into an active [changeset](aronia:$changesets).
 3. **Search:** jump to any entry (`Ctrl K`).
 :::

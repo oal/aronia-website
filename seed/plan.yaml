@@ -199,7 +199,7 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: admin-statistics }, { $key: changesets }, { $key: work-a-changeset }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -223,8 +223,8 @@ steps:
         - key: extending
           fields:
             title: Extending the host
-            text: React to events with handlers, jobs, and webhooks, add search, and sync environments.
-            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: sync } ]
+            text: React to events with handlers, jobs, and webhooks, add search and statistics, and sync environments.
+            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: statistics }, { $key: add-statistics }, { $key: sync } ]
         - key: running
           fields:
             title: Running Aronia
@@ -585,6 +585,18 @@ steps:
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
+    key: add-statistics
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: statistics
+      heading: Turn on statistics
+      summary: "Count views, searches, missing pages, and what AI fetches: add the module to the host, give the front end a token, and put the components on the site."
+      group: "Develop"
+      body: { $markdown: "@docs/how-to/statistics.md" }
+
+  - create: docPage
     key: topics
     site: main
     parent: { $key: docs }
@@ -889,6 +901,17 @@ steps:
       body: { $markdown: "@docs/topics/admin/people.md" }
 
   - create: docPage
+    key: admin-statistics
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: statistics
+      heading: Statistics
+      summary: "What people and AI find and read, the findings under To do and what to do about them, and what you can see."
+      body: { $markdown: "@docs/topics/admin/statistics.md" }
+
+  - create: docPage
     key: admin-system
     site: main
     parent: { $key: admin }
@@ -934,6 +957,18 @@ steps:
       summary: "Built-in full-text search with snippets, plus optional semantic and hybrid search with pgvector."
       group: "APIs and the host"
       body: { $markdown: "@docs/topics/search.md" }
+
+  - create: docPage
+    key: statistics
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: statistics
+      heading: How statistics are counted
+      summary: "What views, searches, and fetches mean, why the numbers differ from other analytics tools, what a CDN hides, and what is stored and for how long."
+      group: "APIs and the host"
+      body: { $markdown: "@docs/topics/statistics.md" }
 
   - create: docPage
     key: sync

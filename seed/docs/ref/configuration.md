@@ -184,6 +184,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Search` | `300` | — | `30` | — |
 | `Cimd` | — | — | — | `30` |
 | `Assistant` | `20` (turns) | — | `20` | — |
+| `Statistics` | `600` | — | `240` | — |
 
 ## Email (`Aronia:Email`)
 
@@ -258,6 +259,7 @@ Introspection and unauthenticated ad-hoc documents are enabled only in `developm
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
+| `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
 | `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
@@ -342,6 +344,32 @@ Each model sits under a key name of 1 to 40 letters, digits, dashes, or undersco
 | `MaxOutputTokens` | `8000` | Output tokens per model call (`256` to `128,000`). |
 | `Weights` | `Input` `1`, `CacheWrite` `1.25` (`2` with `CacheTtl` `1h`), `CacheRead` `0.1`, `Output` `5` | Multipliers for counting each token type against `DailyBudget`. |
 | `AllowPrivateNetwork` | `false` | Allows `Endpoint` on loopback or private networks. Always allowed in `development`. |
+
+## Statistics (`Aronia:Statistics`)
+
+Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia:$add-statistics). A value outside its range stops the host at startup.
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Enabled` | `false` in `development`, `true` elsewhere | Whether counts are taken. A database restored from another environment counts nothing until it is adopted, whatever this says. Reading always works. |
+| `People` | `true` | Count views, entrances, referring hosts, and the missing pages people open. |
+| `Search` | `true` | Count searches and the results opened from them. |
+| `Bots` | `true` | Count bots' fetches, and the missing pages they ask for. |
+| `FlushInterval` | `00:00:10` | How often counts are written to the database (1 second to 5 minutes). A process that is killed loses at most what it counted since the last write. |
+| `MinTermSearches` | `3` | A term is shown only when it was searched for at least this many times in the period asked for (1 or more). |
+| `MaxTermsPerDay` | `1000` | Different terms kept per site and day (1 to 100,000). The rest count together as "other". |
+| `MaxReferrersPerDay` | `500` | Different referring hosts kept per site and day (1 to 100,000). |
+| `MaxMissingPerDay` | `1000` | Different missing addresses kept per site and day, for people and for bots each (1 to 100,000). |
+| `SearchDays` | `90` | Days that terms and their clicks are kept (7 to 366). |
+| `MissingDays` | `90` | Days that missing addresses are kept (7 to 366). |
+| `BotPageDays` | `90` | Days that fetches per page and bot are kept (7 to 366). |
+| `MonthsKept` | `25` | Months that views, referring hosts, each bot's total, and a page's last fetch by each bot are kept (3 to 60). |
+| `KnownBots:{name}:Token` | The name | What the bot's user agent contains (4 to 100 characters). Adds a bot to the built-in list, or replaces the one with that name. |
+| `KnownBots:{name}:Kind` | *(required)* | What the bot fetches for: `person`, `aiSearch`, `training`, `search`, or `other`. |
+| `Forward:Url` | `null` | The CMS's origin, for a [site-only host](aronia:$site-only-hosts) to send its counts to. Setting it on a host with the CMS stops startup. |
+| `Forward:Token` | `null` | A service token with the scope `statistics:collect`, for a site-only host. |
+
+An Astro or TanStack Start front end reads its token from `ARONIA_STATISTICS_TOKEN`, and the CMS's address from `ARONIA_URL`.
 
 ## Project configuration (`aronia.json`) and CLI variables
 
