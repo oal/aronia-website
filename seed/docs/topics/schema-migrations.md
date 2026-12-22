@@ -6,7 +6,7 @@ Building your model project runs Aronia's source generator and writes `aronia.sc
 
 When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Each step in the plan is classified in two ways:
 
-- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, and `alterType` or `alterField` steps that widen visibility. Pruning a group is non-destructive.
+- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, `alterType` or `alterField` steps that widen visibility, and steps that copy values into a field more people can read. Pruning a group is non-destructive.
 - **Consumer compatibility:** A step is either `consumerSafe` or `consumerBreaking`, depending on whether front ends built against the previous manifest keep working.
 
 Inspect the current status and pending plan at any time:
@@ -38,7 +38,33 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Remove a site | `removeSite` | Refused while any of its entries is live, a scheduled changeset holds one, or an entry outside the site refers to one. Otherwise **destructive**: deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site). |
 | Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
-Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and reused keys) when reading historical versions.
+
+### Reusing a renamed field's key
+
+You can give a renamed field's old key to a new field, but do it in a later deploy than the rename. Suppose `by` was renamed to `writer`, and you now add a new `by`.
+
+#### In a later deploy
+
+Values stored under `by` before that deploy still belong to `writer` in published content, drafts, and restored versions. The new `by` starts empty. This holds whether you keep `[RenamedFrom("by")]` on `writer` or remove it. The old key stops working as an alias, because it is now a field of its own.
+
+#### In the same deploy as the rename
+
+Stored data cannot tell the two fields apart, so both keep the existing values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty. If `by` changed kind, the plan is refused. The plan step reports which case applies and tells you to deploy the rename first.
+
+If copying would widen access, the step is destructive. It requires `--allow-destructive` in development or an approved plan in other environments. Access widens when `by` had `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` and either field no longer does. The plan step names what is widened.
+
+Fields in components and plain objects, and the keys of component types, work the same way. Enum members do not: do not reuse the key of a renamed enum member, because stored values with that key are read as the new member.
+
+#### Upgrading from an earlier version
+
+Earlier versions of Aronia read values stored under a reused key as belonging to the new field. The first startup after an upgrade corrects this once, rebuilding published content from stored versions. Publishing waits while this runs (seconds to a minute on a large site). Any changeset whose drafts are rewritten must be approved again.
+
+Drafts are corrected only when it is clear which field a value belongs to. Otherwise, the draft stays as it is: the value remains in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, check open drafts and changesets of that type and move those values manually or restore them from the entry's history.
+
+The correction runs once, so do not roll back to an earlier version of Aronia afterward: anything an earlier version writes under the same model is not corrected later. If an environment [synced](aronia:$sync) an empty value before the upgrade, it keeps that value until you publish the entry again.
+
+An earlier version could also publish a pre-reuse value as the new field's value. Stored data cannot tell it from a real value, so the new field may still show the older field's value after the upgrade. Update the field and publish the entry again.
 
 ### Merging plain object classes
 
