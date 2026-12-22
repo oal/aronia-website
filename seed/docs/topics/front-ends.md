@@ -52,7 +52,7 @@ The project template scaffolds any of these setups:
 - `dotnet new aronia --frontend razor`
 - `dotnet new aronia --frontend none` (creates the host, model, and tests without a front end)
 
-Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends.
+Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends. Its posts open in [write mode](aronia:$write-mode) in the admin.
 
 All three options support [live preview and click-to-edit](aronia:$preview). A preview link shows the site with a changeset's drafts. Clicking content in the admin's preview pane opens its field in the editor, and [full-screen preview](aronia:$admin-preview) lets editors change fields directly on the page.
 

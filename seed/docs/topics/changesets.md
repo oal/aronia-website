@@ -58,9 +58,11 @@ Before publishing, Aronia validates the changeset's projected published state in
 
 Validation also evaluates `[Computed]` properties against the projected published state. If a getter throws, `changesets.validate`, review requests, approvals, scheduling, and dry runs report the same `fieldInvalid` problem as publishing, naming the entry. This check runs for every locale where the entry will be live, because publishing an entry rewrites all of its published documents.
 
+A changeset's move can be fine when you make it and still fail later. If the changeset moves page A under page B, and someone then publishes B under A, publishing the changeset would put each page under the other. Validation and publishing refuse that with `treeCycle` and name the pages. Move one of them elsewhere in the changeset, then validate again.
+
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
 
-In the admin, the changeset page groups problems by entry and links each entry to its editor. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+In the admin, the changeset page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 
