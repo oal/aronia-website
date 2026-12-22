@@ -388,6 +388,7 @@ public sealed class SiteTests
             Target = "shared",
             Set = new JsonObject { ["body"] = new JsonObject { ["$markdown"] = body.Replace("## Automatic redirects", "## Old addresses", StringComparison.Ordinal) } },
         });
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
         await host.PublishAsync(guide.Entry.Id);
         await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
         var later = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
