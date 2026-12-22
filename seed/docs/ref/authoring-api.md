@@ -70,7 +70,7 @@ Each endpoint has a method and a path from the catalog. Operation inputs are bou
 | Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
 | Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
 
-If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. An unknown property is refused in nested objects too (a grant, a list op, a plan step), and the error names it and lists the valid ones. The exception is the page `sync.push` receives, which can come from a host on a newer version. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
+If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. The only exception is the page payload received by `sync.push`, which may come from a host on a newer version. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
 
 ```http
 PATCH /api/authoring/v1/entries/0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90?dryRun=true

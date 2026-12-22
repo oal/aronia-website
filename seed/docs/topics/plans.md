@@ -35,7 +35,7 @@ Each entry under `steps` declares one action:
 
 A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs" }` (pointing to an existing published page).
 
-A key that a plan, a step, or a target does not have is refused before anything is written, and the error lists the valid ones. For example, `unpublish: { $key: home, locale: nb }` is refused, because `locale` belongs beside `unpublish`.
+An unknown key on a plan, step, or target is refused before anything is written, and the error lists the valid keys. For example, `unpublish: { $key: home, locale: nb }` is refused because `locale` belongs beside `unpublish`.
 
 ## Values in plans
 
