@@ -52,6 +52,8 @@ Earlier versions of Aronia read values stored under a reused key as the new fiel
 
 A draft is corrected only when it is certain which field a value belongs to. Otherwise it is left as it was: the value stays in the new field, and the renamed field stays empty. If you reused a key before upgrading, check open drafts and changesets of that type, and move the values by hand or restore them from the entry's history.
 
+An earlier version could also publish a value from before the reuse as if it were the new field's. Nothing stored tells such a value from a real one, so the new field can show the older field's value after the upgrade. Set the field right and publish again.
+
 ## Applying plans and rolling deploys
 
 In development, a non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (including its non-destructive steps) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
