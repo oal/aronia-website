@@ -396,7 +396,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 `basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
 
-`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically.
+`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` says which of the stack's events there were at the check, for `startPreviewBridge`; it is opaque, and absent with an older host.
 
 ### Which site a request is for
 
@@ -415,7 +415,7 @@ If no site matches, it throws `not_found` with the reason `host`, which surfaces
 
 These run in the browser:
 
-- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). Pass the session's `cursor` too: a change saved after the page was rendered and before the stream opened then refreshes the page once. When the token expires it reloads, unless `onExpired` says otherwise. It returns a function that stops it.
+- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). Pass the session's `cursor` too: a change saved after the page was rendered and before the stream opened then refreshes the page once. When the token expires it reloads, unless `onExpired` says otherwise. When the stream ends because the host is away, the bridge opens it again (after 2 seconds, then at longer intervals up to 30) and refreshes once if a change was missed. It returns a function that stops it.
 - `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin's pane. It returns a function that removes them.
 
 ### Slots
