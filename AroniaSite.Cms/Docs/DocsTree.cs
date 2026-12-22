@@ -45,9 +45,10 @@ public static class DocsReading
     /// </summary>
     public static async Task<DocsNode> TreeAsync(SiteReader site, Guid root, string? title, string? url, CancellationToken cancellationToken = default)
     {
-        var summaries = await SummariesAsync(site, cancellationToken);
-        var items = await ItemsAsync(site, root, 3, cancellationToken);
-        return Node(root, "docsIndex", title, url, null, items, summaries);
+        var summaries = SummariesAsync(site, cancellationToken);
+        var items = ItemsAsync(site, root, 3, cancellationToken);
+        await Task.WhenAll(summaries, items);
+        return Node(root, "docsIndex", title, url, null, await items, await summaries);
     }
 
     /// <summary>

@@ -132,3 +132,7 @@ Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN 
 To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint because it keeps no in-memory page cache.
 
 If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)` so the CDN does not serve outdated pages after a publish.
+
+## Send statistics to the CMS
+
+A site-only host writes nothing to the database, so it sends its counts to the CMS's host with a token. See [Turn on statistics](aronia:$add-statistics).
