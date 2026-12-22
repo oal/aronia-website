@@ -282,7 +282,13 @@ What a site sends to the optional [statistics module](aronia:$statistics). The a
 
 `@aronia-cms/client/statistics-element` defines the elements `<aronia-statistics>` and `<aronia-search>` for pages rendered on the server.
 
-`@aronia-cms/client/collector` is server code. `createCollector({ url, token, fetch })` takes functions that return the CMS's address and the token. It returns `handle(request, context)`, which answers `/__aronia/collect` (and `null` for any other path), `page(request, response, context)`, which counts a bot's fetch, and `flush()`. `context` holds `publicUrl`, `site`, and `preview`. Counts are sent in batches of up to 100 events, every ten seconds, and dropped if the CMS doesn't take them.
+`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions that return the CMS URL and token, and returns three methods:
+
+- `handle(request, context)` answers `/__aronia/collect` and returns `null` for any other path.
+- `page(request, response, context)` counts a bot's fetch.
+- `flush()` sends queued counts immediately.
+
+`context` holds `publicUrl`, `site`, and `preview`. Counts are sent in batches of up to 100 events every ten seconds and dropped if the CMS rejects them.
 
 ### The Authoring client
 

@@ -3,7 +3,7 @@ Turn on statistics to see how people and AI find and read your site: views, sear
 You need a host with the [admin](aronia:$admin) and a site rendered with TanStack Start, Astro, or `Aronia.Razor`. A fully static site has no server to send counts from, so it isn't supported. For what is counted and stored, see [How statistics are counted](aronia:$statistics).
 
 :::callout{tone=note title="Version"}
-Statistics need a later version of Aronia than 0.1.0-preview.15, on the host and in the npm packages.
+Statistics require a version of Aronia newer than 0.1.0-preview.15, for both the host and the npm packages.
 :::
 
 Projects created from that version's template already have the package, `AddStatistics()`, and the components. They need only the [token](#2-give-the-front-end-a-token).
@@ -41,7 +41,7 @@ The module creates its own tables at startup, on PostgreSQL and SQLite. It count
 
 A Razor site in the same host as the CMS counts in process and needs no token. Continue with [the components](#3-put-the-components-on-the-site).
 
-Astro and TanStack Start sites send their counts to the CMS with a service token. Its one scope, `statistics:collect`, lets it send counts and nothing else. Making it needs the `tokens.manage` permission, which the `admin` role has:
+Astro and TanStack Start sites send their counts to the CMS with a service token. Its only scope, `statistics:collect`, allows sending counts and nothing else. Creating it requires the `tokens.manage` permission, which the `admin` role includes:
 
 ```sh
 dotnet aronia login --admin --env production
@@ -62,7 +62,7 @@ The token belongs to the sign-in that made it. It keeps working when that sign-i
 
 ## 3. Put the components on the site
 
-One component counts a page being read, and the not-found page has it too, to count addresses that don't exist. The components render nothing visible, and they count nothing in a preview.
+One component counts page views; add it to your not-found page with `missing` to count 404 addresses. The components render nothing visible and do not count during a preview.
 
 ### TanStack Start
 
@@ -119,7 +119,7 @@ Add `<SiteStatistics />` once, at the end of `<body>` in `App.razor`. It covers 
 
 ## 4. Count searches
 
-If the site has a search page, wrap its results so that each search is counted with how many results it gave and whether one was opened. Pass the locale you searched in.
+If the site has a search page, wrap its results to count each search, its result count, and whether a visitor opened a result. Pass the locale you searched in.
 
 In Astro, use `SearchStatistics.astro`, and put `data-aronia-entry` with the entry's ID on each result:
 
@@ -189,7 +189,7 @@ Aronia__Statistics__Forward__Url=https://cms.example.com
 Aronia__Statistics__Forward__Token=ars_...
 ```
 
-Set both on site-only hosts only. A host that has the CMS refuses to start with either of them. Without them a site-only host counts nothing, and says so in its log at startup.
+Set both only on site-only hosts. A CMS host refuses to start if either is set. Without them, a site-only host counts nothing and logs a message at startup.
 
 ## Check that it works
 
@@ -207,7 +207,7 @@ Set both on site-only hosts only. A host that has the CMS refuses to start with 
    dotnet aronia op statistics.site site=main --env production
    ```
 
-`views` and `fetches` are each at least 1, and `collecting` says which kinds are counted and when each last was.
+`views` and `fetches` should each be at least 1. `collecting` shows which kinds are enabled and when each was last counted.
 
 If a number stays at zero:
 
@@ -215,8 +215,8 @@ If a number stays at zero:
 |---|---|
 | `collecting.off` is `disabled` | The host doesn't count: it is a development host, or `Aronia:Statistics:Enabled` is `false`. |
 | `collecting.off` is `restored` | The database was restored from another environment. It counts once [adopted](aronia:$sync). |
-| The front end logs that the CMS didn't take the statistics, with status 401 or 403 | The token is wrong or revoked, or isn't a service token with the scope `statistics:collect`. After such an answer the front end waits five minutes before it sends again. |
-| No log, and no views | The front end has no `ARONIA_STATISTICS_TOKEN`, or the page lacks the component. The browser's network panel shows a `POST` to `/__aronia/collect` for each view. It answers 204 without a token too. |
+| The front end logs a 401 or 403 error from the CMS | The token is wrong or revoked, or is not a service token with the `statistics:collect` scope. After a 401 or 403 response, the front end waits five minutes before retrying. |
+| No log, and no views | The front end has no `ARONIA_STATISTICS_TOKEN`, or the page lacks the component. The browser's network panel shows a `POST` to `/__aronia/collect` for each view (`/__aronia/collect` returns `204` even without a token). |
 | Views, but no fetches | A CDN answered the bot from its cache. See [what a CDN hides](aronia:$statistics). |
 
 ## Try it in development

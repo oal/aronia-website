@@ -60,6 +60,6 @@ Everyone with a built-in role can read statistics. If your role covers only part
 
 If the section says **Nothing is counted yet**, the site hasn't sent anything. If it says **Nothing is counted here**, counting is off on this host, as in development.
 
-If the numbers stop from one day to the next, the site's token was probably revoked. That happens when the person who made it signs that connection out, or is disabled. Whoever runs the site has to make a new one.
+If the numbers stop from one day to the next, the site's token was probably revoked. That happens when the person who created it signs out that connection or is disabled. An administrator must create a new token.
 
 The numbers won't match another analytics tool's. [How statistics are counted](aronia:$statistics) says why, and what is stored.

@@ -60,13 +60,15 @@ A fetch says that a bot asked for the page. It doesn't say that the page was use
 
 No two analytics tools give the same number, because each defines and filters visits in its own way. Compare a number here with the same number last month, not with another tool's. These are the usual reasons for a difference:
 
-- **There are no visitors or sessions.** Another tool's "users" or "sessions" have no counterpart here. One person who reads three pages gives three views.
-- **Unseen pages don't count.** A tab opened in the background and closed again, or a page the browser prepared in advance, gives no view.
-- **Known bots are left out of people's numbers.** A bot that pretends to be an ordinary browser still counts as a person, here as elsewhere.
-- **Some browsers report nothing.** A browser without JavaScript, or with an extension that blocks the request, isn't counted.
-- **Another tool may count only some visitors**, such as those who accepted its cookies.
-- **Days start at midnight UTC.** Another tool may use your own time zone.
-- **Counts can be lost.** What is waiting when the CMS is down or a server stops is gone. The numbers show direction, and they aren't accounts.
+| Difference | Why numbers differ |
+|---|---|
+| No visitors or sessions | Another tool's "users" or "sessions" have no counterpart here. One person reading three pages counts as three views. |
+| Unseen pages don't count | A tab opened in the background and closed, or a page prefetched by the browser, gives no view. |
+| Known bots are excluded | Known bots are left out of people's numbers. A bot pretending to be an ordinary browser still counts as a person, here as elsewhere. |
+| Some browsers report nothing | A browser without JavaScript, or with an extension blocking the request, is not counted. |
+| Consent banners | Another tool may count only visitors who accepted its cookies. |
+| UTC days | Days start at midnight UTC. Another tool may use your local time zone. |
+| Best-effort counts | Counts buffered when the CMS is down or a server stops are lost. The numbers show direction, not exact accounting. |
 
 Previews, redirects, and pages answered with 401, 403, or a server error are never counted, for people or bots. Members-only pages count like others for those who can see them.
 

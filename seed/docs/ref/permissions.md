@@ -116,7 +116,7 @@ Aronia__Access__Grants__ops__Roles__0=admin
 
 Two grants of the same user with the same limits stop the host at startup: merge them. Grants with different limits are allowed.
 
-No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, whose totals are about nobody). Issuing a service token or client needs every permission of its roles, everywhere, with the same exceptions. Disabling, recovering, or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
+No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, which exposes only aggregate totals). Issuing a service token or client needs every permission of its roles, everywhere, with the same exceptions. Disabling, recovering, or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
 
 ## Grant limits
 

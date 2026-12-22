@@ -57,7 +57,7 @@ What a token can do is the intersection of the user's grants and the token's sco
 | `content:delete` | Deleting and restoring entries. |
 | `schema:apply` | Applying and approving the schema plan. |
 | `admin` | Users, clients, webhooks, jobs, event handlers, trusted GraphQL documents, and the environment. |
-| `statistics:collect` | Sending counts to `POST /statistics/collect`, and no operation. Only a service token that names it can use it; neither `admin` nor `*` includes it. |
+| `statistics:collect` | Sending counts to `POST /statistics/collect` (no other operations). Only a service token that explicitly names this scope can use it; neither `admin` nor `*` includes it. |
 
 A missing scope returns `refused`/`missingScope`, and a missing permission returns `refused`/`missingPermission`. Refusals are final: the problem payload states this, and agents are instructed not to bypass them by another path.
 
@@ -415,17 +415,17 @@ On a host with [`Aronia.Statistics`](aronia:$add-statistics); without it these p
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `GET /statistics/findings` | `statistics.findings` | `content:read` | What the last 28 days say is worth doing, most worth it first (`limit` 1 to 20). `limited` says that the caller's grant leaves out the findings about the whole site. |
-| `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Put a finding away for everyone on the site, until its count has doubled or 90 days have passed. `undo: true` brings it back. |
-| `GET /statistics/site` | `statistics.site` | `content:read` | A site's views, entrances, and AI fetches with a number per day, and whether and since when each kind is counted (`collecting`). |
+| `GET /statistics/findings` | `statistics.findings` | `content:read` | Actionable findings from the last 28 days, highest priority first (`limit` 1 to 20). `limited` is `true` when the caller's grant excludes site-wide findings. |
+| `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Dismiss a finding for everyone on the site until its count doubles or 90 days pass. Pass `undo: true` to restore it. |
+| `GET /statistics/site` | `statistics.site` | `content:read` | Daily views, entrances, and AI fetches for a site, plus `collecting` status showing which kinds are active and since when. |
 | `GET /statistics/entries/{entry}` | `statistics.entry` | `content:read` | One entry's views, publishes, fetches by bot, and the searches people opened it from. An unpublished or deleted entry keeps its numbers. |
-| `GET /statistics/pages` | `statistics.pages` | `content:read` | A site's published pages by `views` or `fetches` (`sort`), narrowed with `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (not for 90 days). |
+| `GET /statistics/pages` | `statistics.pages` | `content:read` | A site's published pages sorted by `views` or `fetches` (`sort`), narrowed with `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (not read for 90 days). |
 | `GET /statistics/searches` | `statistics.searches` | `content:read` | What people search for, with results, clicks, and the entries they opened. `filter`: `withoutResults` or `fewClicks`. |
 | `GET /statistics/missing` | `statistics.missing` | `content:read` | Addresses `people` or `bots` (`by`) asked for that don't exist. One that leads somewhere now is left out unless `includeResolved` is set. |
 | `GET /statistics/referrers` | `statistics.referrers` | `content:read` | Where people came from: entrances by group and by host. |
-| `GET /statistics/bots` | `statistics.bots` | `content:read` | What bots fetched pages for, and each bot by what it identifies as. |
+| `GET /statistics/bots` | `statistics.bots` | `content:read` | Bot fetches grouped by purpose and by the bot name each request identifies as. |
 
-All but `statistics.findings` and `statistics.dismiss` take `days`: 7, 28 (the default), or 90, today included, in UTC. `site` can be left out on a host that serves one site. A `change` compares the average day with the period before, as a fraction (`0.12` is 12% more), and is `null` when there is nothing whole to compare with.
+All endpoints except `statistics.findings` and `statistics.dismiss` accept `days`: `7`, `28` (default), or `90`, including today in UTC. You can omit `site` on a single-site host. `change` compares the daily average against the previous period as a fraction (`0.12` means 12% higher), and is `null` when there is no full prior period to compare.
 
 `POST /statistics/collect` takes the counts that a site's server sends. It isn't an operation, and it isn't in the OpenAPI document. The adapters call it for you.
 
