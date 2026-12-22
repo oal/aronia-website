@@ -1,6 +1,6 @@
 Turn on write mode for long-form content types, such as articles or guides, so entries open in the admin as a single document instead of a form beside the preview. You can also add placeholder hints to empty fields for editors.
 
-You need a content model project and the admin (`AddAdmin()`). See [The entry editor](aronia:$admin-editor) for what write mode looks like.
+You need a content model project and the admin (`AddAdmin()`). See [The entry editor](aronia:$admin-editor) for what write mode looks like. In a project made with `--starter blog`, posts already open in write mode, with placeholders in English and Norwegian.
 
 ## Mark the type
 
