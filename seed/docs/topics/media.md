@@ -35,6 +35,8 @@ Enable on-the-fly image transforms on the host with `Aronia.Media.NetVips` (`cms
 public sealed partial class SiteModel : IContentModel;
 ```
 
+A preset can set only `Width` or only `Height`. The other side then follows from the image's shape: with `Height = 360`, a 2400 × 1600 image renders at 540 × 360. A width bucket (`w`) scales the preset and keeps that shape.
+
 Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api), or pass them to Razor's `<Picture>` component (`Preset="card"`) and the JavaScript `<Image>` components. In JavaScript, `presetsOf(schema)` from `@aronia-cms/client` returns every preset by name once, so `const presets = presetsOf(schema)` and `<Image preset={presets.card} … />` are typed, with an unknown name a compile error. The Astro and React `Image` components take `pictureClass` and `pictureClassName` for the `<picture>`; `class` or `className` stays on the `<img>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`, so neither class has a `<picture>` to style.
 
 For link previews, `shareImageOf(asset, preset?)` builds a page's share image in JPEG, or PNG when the preset allows PNG but not JPEG, with its alt text and rendered size; it returns `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. Without a preset it uses the largest valid width bucket up to 1200, capped by the source width. Pass the result to a template's `head` as `image`; the head helpers write the Open Graph and Twitter card tags. See [Headless front ends](aronia:$headless). In Razor, `<PageHead Image="@ShareImageOf(Entry.Hero, "card")" />` does the same; see [Razor sites](aronia:$razor-sites).
