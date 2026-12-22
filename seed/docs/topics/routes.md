@@ -33,9 +33,13 @@ For manual redirects, such as legacy URLs from a site migration, every model wit
 
 A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. Publishing a draft whose `from` path includes a query string or fragment fails validation (`fieldInvalid` on `/fields/from`); omit the query to redirect every request for that path. Existing live redirects keep their routes when a schema plan recomputes routes. A target URL in `to` can still include a query string.
 
+Write non-ASCII letters and spaces in a `from` path literally, such as `/blåbær` or `/old page`. They match the percent-encoded URLs that browsers send.
+
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that leads back to itself directly or through other manual redirects returns `redirectLoop`.
 
 A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While the redirect is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain.
+
+Publishing a new or edited redirect from a path with a live page returns `routeTaken`, because the page is always served there. The check also covers pages moved to that path by the same changeset or an earlier scheduled changeset, including pages that move with their section, category, or mount. The reverse is allowed: a page can be published at a path that already redirects, and the redirect applies again if the page later moves or is unpublished. A redirect ending in `/*` can cover paths with live pages, because it applies only where no page exists.
 
 ## Reserved URL prefixes
 
