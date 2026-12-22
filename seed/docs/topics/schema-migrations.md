@@ -26,7 +26,7 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again; the plan step warns about this. Give the field a default, or backfill it with a `ContentMigration<T>`. |
 | Make an optional field required | `require` | Applies, and lists the published entries without a value, which need one before they can be published again. For a reference, asset, or link field, it also lists the entries that point to something that is not live. Publishing those is refused (`requiredRefNotLive`) until you publish the target or point them elsewhere. From when the plan is applied, the entries that published content points to in it can no longer be unpublished or deleted. Consumer-breaking. |
 | Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
-| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. A value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. Entries it references can be unpublished, except shared components. If you remove `[Retired]` again, the rules apply again and the plan lists the entries that break them, including those with a required reference inside the field to something that is not live. Types cannot be retired while live entries exist. |
+| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. A value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. Entries it references can be unpublished, except shared components. If you remove `[Retired]` again, the rules apply again and the plan lists the entries that break them, including those with a required reference inside the field to something that is not live. Types cannot be retired while live entries exist. The step says so when [new content still needs the field or type](#retired-fields-that-are-still-needed). |
 | Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Tighten a constraint, or allow fewer enum members, component types, reference targets, or rich-text nodes and marks | `alterField` | Non-destructive. The step lists the published entries that break the new rules (`affected`, `affectedCount`). They stay live and unchanged, but publishing the part of the entry that holds such a value is refused (`fieldInvalid`) until you change or remove it. Values in a retired field, or inside one, are neither listed nor refused. Moving, unpublishing, and deleting still work. Removing an enum member, component type, or target is consumer-breaking. |
@@ -38,6 +38,29 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
 Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and re-added keys) when reading historical versions.
+
+### Retired fields that are still needed
+
+Nobody can set a retired field. That matters when new content needs its value for something else:
+
+| Retired field | What it blocks |
+|---|---|
+| A field the page's route pattern uses | Publishing any page without a value, which includes every new page |
+| A field the route pattern takes from a referenced entry | Publishing pages that refer to an entry without a value, which includes every new entry of that type |
+| The reference a collection is mounted by (`.MountedAt`) | Publishing the collection's pages in a site where the reference is empty |
+| A singleton's `Key` | Creating a new entry of the type |
+
+Nobody can create an entry of a retired type either, so retiring a whole type can block pages of another type:
+
+| Retired type | What it blocks |
+|---|---|
+| The settings type a collection is mounted by (`.MountedAt<T>`) | Publishing the collection's pages in a site without published settings |
+| Every page type the mount can point to | Publishing the collection's pages in a site without such a page |
+| Every type a route segment's reference can point to | Publishing pages without a published entry to refer to. If one of the types is not retired, pages can still use it, so there is no warning |
+
+The build warns about both with `ARN0040`, and the plan step's description says the same. Take the field, or the mount or segment that needs the type, out of the route pattern first (old URLs redirect), then retire it.
+
+It is a warning because entries that already have a value keep publishing. If you mean it, for example to close a collection to new pages, add `ARN0040` to `NoWarn` in the model project. The starter project treats warnings as errors, so its build stops until you do one or the other.
 
 ## Applying plans and rolling deploys
 
@@ -94,6 +117,7 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 | Model rules | `ARN0001`, `ARN0002`, `ARN0005`, `ARN0009`, `ARN0010`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), invalid tree rules or route patterns (`ARN0005`, `ARN0009`, `ARN0010`), mismatched field constraints (`ARN0013`), `[Title]` on anything other than a stored text field including `[Computed]` or get-only properties (`ARN0014`), reserved field keys such as `slug` on a page or `id` on any entry type (`ARN0015`), GraphQL naming collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`), among others. |
 | Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
 | Query checks | `ARN0038` | Invalid typed reads (`Site.Query<T>()`): filtering without `[Filterable]`, sorting without `[Sortable]` or on a decimal, counting by an uncountable field, or using an operator the field's kind does not accept (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by constant strings, such as `OrderByDescending("publishedAt")`. |
+| Retired fields | `ARN0040` (warning) | A `[Retired]` field that a route pattern, a collection's mount, or a singleton's key still needs, or a `[Retired]` type that a mount or a route segment's reference depends on, so new content cannot be published or created. |
 | Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to non-singleton page or entry types, and to standalone component types. |
 
 The analyzers check the model in isolation. Changes that depend on stored data, such as a rename without `[RenamedFrom]` or a new required field, are caught by the schema plan when it compares the model with the schema applied in the database.
