@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.17
+            templateVersion: 0.1.0-preview.18
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -1136,6 +1136,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-18
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-18
+      version: 0.1.0-preview.18
+      releasedOn: 2026-12-23
+      headline: Events that keep flowing after a server move, and publishing from a phone
+      summary: "Webhooks, event handlers and search start again on databases that were moved to another PostgreSQL server. Admin pages no longer hang after a restart, and a changeset can be published from a phone."
+      highlights:
+        - key: moved-server
+          fields:
+            area: Operations
+            title: Move to another database server
+            text:
+              $markdown: |
+                After a dump is restored on another PostgreSQL server, webhooks, event handlers and search now continue where they were. Before, they could stop without an error.
+            link: { kind: internal, ref: { $key: backups } }
+            linkLabel: Back up and restore
+        - key: encoded-redirects
+          fields:
+            area: Routes
+            title: Paste an address into a redirect
+            text:
+              $markdown: |
+                A redirect's address can be written as you read it or as a browser copies it, and works the same with every front end. Publish redirects with an encoded address again after the upgrade.
+            link: { kind: internal, ref: { $key: routes } }
+            linkLabel: Routes
+        - key: late-rename
+          fields:
+            area: Schema
+            title: Add a forgotten rename later
+            text:
+              $markdown: |
+                If you replaced an enum member without `[RenamedFrom]`, add it in a later deploy. The stored values are then renamed, and filters find them again.
+            link: { kind: internal, ref: { $key: schema-migrations } }
+            linkLabel: Schema and content migrations
+      body: { $markdown: "@changelog/0.1.0-preview.18.md" }
 
   - create: release
     key: release-0-1-0-preview-17
