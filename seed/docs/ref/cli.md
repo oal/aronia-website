@@ -4,7 +4,7 @@ Options on every command: `--json` (Write one line of JSON (the default when std
 
 ## `aronia apply <plan>`
 
-Apply a plan file (plans.apply): its steps upsert into one changeset by deterministic id, published when the plan says so. A dry run is the real run rolled back; large plans apply as a run, followed to the end.
+Apply a plan file (plans.apply): its steps upsert into one changeset by deterministic id, published when the plan says so. A dry run is the real run rolled back; large plans apply as a run, followed to the end. With --check, check the plan without applying it (no transaction, no step limit, no uploads).
 
 | Option | Description |
 |---|---|
@@ -12,6 +12,7 @@ Apply a plan file (plans.apply): its steps upsert into one changeset by determin
 | `--skip-refused-files` | When the host refuses some of the plan's files, leave them out of optional fields and reference lists, with a warning naming the step, field and file, instead of refusing the plan. A refused file in a required field, a new asset's own file, or one inside rich text still refuses the plan. |
 | `--no-wait` | Return the run (202) instead of following it to its end. |
 | `--no-publish` | Keep the plan's changeset open instead of publishing it (the plan's publish: false), for example where publishing needs a person's approval: request a review of it then. |
+| `--check` | Check the plan without applying it (plans.check): report every problem from the plan and the model (unknown types, fields, values, components, rich text, keys and references) with its step and field, and say what was not checked. Nothing is uploaded, written or published, and there is no step limit. Exits 5 when it finds problems. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
@@ -297,7 +298,9 @@ Run the project locally without Aspire: Postgres in a container (persistent volu
 |---|---|
 | `--no-web` | Don't start the front end. |
 | `--no-seed` | Don't apply the seed plan once the host is ready. |
-| `--reset` | Start from an empty database (losing local users, passkeys and tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; in a pipe or for an agent the flag is the confirmation. |
+| `--reset` | Start from an empty database (losing all content, local users, passkeys and API tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; elsewhere it stops with what will be lost and needs --confirm with the token a first call returns. |
+| `--dry-run` | With --reset: show what will be lost and get a confirm token without changing or starting anything. |
+| `--confirm` `<token>` | The confirm token from a --dry-run (or a first --reset call) of the same command; a reset needs one when not asked on a terminal. |
 | `--pg-port` `<port>` | The port Postgres listens on, on 127.0.0.1 (default: dev.pgPort in aronia.json, else 55432). Unused with SQLite storage. |
 
 ## `aronia discard <ref>`
@@ -732,6 +735,7 @@ Write the agent skill (SKILL.md and reference.md, from the host's catalog and th
 |---|---|
 | `--user` | Install into your user skills (~/.claude/skills/aronia), for every project, instead of .claude/skills/aronia beside aronia.json. |
 | `--repo` | Install beside aronia.json, as without it, but fail when there is none. |
+| `--out`, `-o` `<dir>` | Write SKILL.md and reference.md into this folder instead of .claude/skills/aronia beside aronia.json. |
 | `--force` | Overwrite an installed copy that has local edits. |
 
 ## `aronia skill print`

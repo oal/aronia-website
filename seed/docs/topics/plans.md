@@ -153,7 +153,40 @@ Editing a plan to fix a failed step creates a different plan, so applying it sta
 
 A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`.
 
-The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). To check a large plan before publishing, apply it with `--no-publish`, run `dotnet aronia cs validate` on its changeset, and then publish it.
+The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). The warning and the refusal name `aronia apply --check` and `plans.check` as the way to check a large plan. To check a large plan before publishing, run `dotnet aronia apply plan.yaml --check` (no transaction and no step limit), then apply it with `--no-publish`, validate its changeset, and publish it.
+
+## Check a plan before applying it
+
+Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only operation `plans.check`. It writes nothing, takes no locks, emits no events, and has no step limit. A plan of any size can be checked, including one larger than the dry-run limit.
+
+```sh
+dotnet aronia apply seed/plan.yaml --check
+```
+
+The check catches mistakes that applying or publishing would refuse, all at once, with the step index and a JSON Pointer to the field:
+
+- Unknown content types, fields, or properties on a step's target.
+- Wrong value shapes, patterns, formats, limits, and required fields. Problems that only publishing refuses (such as a missing required field) are marked as publish-time problems in JSON and in text.
+- Component types and rich-text nodes a field doesn't allow, and invalid Markdown input.
+- `$key` references, duplicate keys, parent and neighbour keys that don't exist, and steps in an impossible order (such as a step after a delete).
+
+The result includes a `notChecked` list. The check does not verify page routes or tree rules, uniqueness against stored entries, permissions on entries or fields, stored fields the plan leaves alone, whether a blob is uploaded (or its media type), or whether a named changeset is open. References to stored entries are read in bulk so the check can validate their type and site, but only entries the caller may read are used.
+
+| Step kind | What the check covers |
+|---|---|
+| `create` (`upsert`, `create`, `update`) | The type and site; keys, namespace, and duplicate keys; placement rules and locale; `publishedAt`, `visibility`, and a keyed singleton's key; fields, components, rich text, Markdown, assets, and references. `mode: create` on an existing entry and `mode: update` on a missing one fail as they do when applying. |
+| `set` | The target, its locale, its fields and references when its type is known from the plan or from the stored entry, and required fields the step clears. |
+| `move` | The target entry, that it is a tree page, and that its parent and neighbour targets exist. Tree cycles and routes are not checked. |
+| `delete` | The target entry, and whether the plan created it in the same changeset or already deleted it. |
+| `unpublish` | The target entry, its locale and variants, and whether the plan created it in the same changeset or already deleted it. |
+| `publish` | Not run. Publishing's own validation (routes, uniqueness, required references, approvals, and publish permission) is in `notChecked`. |
+| Content migrations (`migrations.run`) | There is no plan document to check before the migration runs; its generated steps pass the same rules as they apply. Apply a migration with `publish: false`, validate its changeset, and publish it. |
+
+Local `$asset`, `$blob`, and `$markdown` files are resolved before the check. A missing file fails before anything is uploaded. `--check` does not upload files: it hashes local files and sends their SHA-256, so the host checks the plan without needing them uploaded.
+
+`--check` conflicts with `--dry-run` and `--confirm`. It exits `0` when the plan is clean and `5` when it finds problems. With `--json`, the result is in the usual `data` envelope: `valid`, `problems` (at most 100, with `problemCount` the total), `notChecked`, and `unresolvedKeys` for keys no step defines. The CLI text prints each problem, the unresolved keys, and the `notChecked` list.
+
+`plans.check` needs only the `content:read` scope because it reads the content model and entry headers in bulk. It is rate-limited like the rest of the Authoring API. MCP hosts call it through the generic operation call because plans are not curated MCP tools.
 
 ## Exporting back to plans
 

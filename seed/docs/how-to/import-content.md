@@ -80,6 +80,14 @@ A missing or non-directory `--files` folder fails with `fileNotFound` before any
 
 ## Apply, validate, and publish
 
+Check the plan before applying or uploading anything. `--check` validates types, fields, values, components, rich text, Markdown, keys, and references without writing, taking locks, or starting a transaction:
+
+```sh
+dotnet aronia apply import/plan.yaml --check
+```
+
+It exits `0` when the plan is clean and `5` when it finds problems, and lists what it did not check (routes, uniqueness, permissions, stored fields left alone, uploaded blobs, and changesets). A missing local file fails before any request. `--check` conflicts with `--dry-run` and `--confirm`. To check a plan in another tool or script, call the `plans.check` operation with the same plan input.
+
 Apply the plan with `--no-publish`, or put `publish: false` in the plan. Either keeps the plan's changeset open instead of publishing it. `--no-publish` overrides `publish: true` in the plan file.
 
 ```sh
@@ -100,7 +108,7 @@ If publishing requires human approval, a plan with `publish: true` fails with `a
 
 A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`. Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint.
 
-To check a large import before publishing, apply it with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
+To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no step limit and no transaction. Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
 
 ## Handle refused files
 
