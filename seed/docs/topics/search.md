@@ -39,7 +39,7 @@ Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results
 GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
 ```
 
-The filter applies to the documents before candidates are chosen (the newest 1,000 full-text matches, or the nearest vector documents), so it never loses matches past the cap. Content fields must be `[Filterable]` in the searched types; a hidden field returns `fieldHidden`, and a filter on a field with a visibility makes the answer private. The filter is part of the pagination cursor.
+The filter applies to the documents before candidates are chosen (the newest 1,000 full-text matches, or the nearest vector documents), and a filtered vector search falls back to an exact ranking of the filtered chunks when its approximate scan comes back short, so it never loses matches past the cap. Content fields must be `[Filterable]` in the searched types; a hidden field returns `fieldHidden`, and a filter on a field with a visibility makes the answer private. The filter is part of the pagination cursor.
 
 Two optional query parameters control matching and excerpts:
 
