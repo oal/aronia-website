@@ -65,7 +65,7 @@ A host with [several sites](aronia:$sites) previews each one on its own front en
 
 ## The preview badge and the bridge
 
-In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, while TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview.
+In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`). When a draft in the stack changes, the page refreshes: Razor and Astro pages reload, while TanStack Start calls `router.invalidate()` to load again without a full reload. When the token expires, the page reloads out of preview. When the host is away for a while, such as during a restart, the page keeps what it shows, connects again by itself, and then shows what was saved meanwhile.
 
 Inside the admin's preview pane and [full-screen preview](aronia:$admin-preview), the badge is omitted because the admin shows the draft status and its own exit controls.
 
