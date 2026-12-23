@@ -80,7 +80,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), a path gone for good (`410`, rendered with `src/pages/404.astro` and status `410`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), a path gone for good (`410`, rendered with `src/pages/404.astro` and status `410` when that page is on-demand; when `404.astro` is prerendered, Astro can't rewrite an on-demand route to it, so a gone path gets a short plain HTML body with status `410` instead, with the cache headers and tags kept), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
