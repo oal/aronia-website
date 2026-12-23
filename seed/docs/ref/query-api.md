@@ -85,6 +85,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - `*` selects all own fields (the default when `select` is omitted).
 - Unselected references come back as compact **stubs** (`id`, `type`, `sys.title`, `sys.url`, `sys.locale`). Expand them inline with curly braces (`authors{name}`), up to 3 levels deep.
 - Embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
+- Nested shared components resolve breadth-first (outer levels first) up to 5 levels deep, with a limit of 1,000 components or 4,000,000 JSON characters per entry. Components beyond those limits are returned as stored (`{ key, type, ref }`), without `sys` or `fields`.
 - Request named image presets on asset fields with colons (`hero:card:wide`). This adds a `presets` map to the asset stub.
 - Inside a component field or rich text, `*` keeps unnamed component types whole. For example, `sections{*,...hero{headline}}` returns every section, with only `headline` for `hero` components. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`), returning the document whole with each embedded component's fields filtered by the fragment.
 - Select `sys` to return system metadata only.
@@ -188,7 +189,11 @@ Every response emits **cache tags** in the configured header (`Cache-Tag` by def
 
 Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` so the first publish of that type purges it.
 
-Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
+Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
+
+Expanded references and shared components in one response can total at most 16,000,000 JSON characters (`Aronia:Query:MaxExpandedSize`). That limit is shared across a listing's items, a batch's sub-queries, or a GraphQL operation's root fields; exceeding it fails the entire response with `tooComplex`. For scale, 500 articles with expanded authors, tags, and linked article summaries total about 4 million characters.
+
+See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
 
 To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent as `private` instead of being publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on a value not every reader gets. See [Members-only content](aronia:$visibility).
 
