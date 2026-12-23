@@ -28,7 +28,7 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. If you replaced an enum member without the attribute, you can add the attribute in a later deploy: values stored under the old key then read as the new member, and the plan updates the published documents so that filters and counts find them. The same applies inside components and plain objects: the plan updates every published and draft document that holds the renamed key or member. Renaming a plain object's field is safe for front ends, but an older replica cannot start beside it. Renaming a plain object's class needs no attribute: Aronia recognizes the class by the fields that hold it, so you can rename its fields in the same deploy. Two classes can become one, unless stored values hold a key the classes read differently ([Merging plain object classes](#merging-plain-object-classes)). Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
 | Add or remove an enum member | `alterField` | Consumer-breaking, because a front end may handle each member, and an older replica cannot start beside it. Published values with a removed member stay until they are published again. The step lists the affected entries, including those that hold the value in a plain object. |
 | Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. A value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. Entries it references can be unpublished, except shared components. If you remove `[Retired]` again, the rules apply again and the plan lists the entries that break them, including entries whose required reference inside the field points to a target that is not live. Types cannot be retired while live entries exist. The plan step warns when [new content still needs the field or type](#retired-fields-that-are-still-needed). |
-| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. |
+| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. Embedded components of a removed component type stay in their entries; see [Renaming a removed component type](#renaming-a-removed-component-type). |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Tighten a constraint such as `[Range]`, `[MaxLength]`, or `[Unique]`, or allow fewer enum members, component types, reference targets, or rich-text nodes and marks | `alterField` | Non-destructive. The step lists the published entries that break the new rules (`affected`, `affectedCount`), including values inside embedded components and plain objects. They stay live and unchanged, but publishing the part of the entry that holds such a value is refused (`fieldInvalid`) until you change or remove it. Values in or inside a retired field are neither listed nor refused. Moving, unpublishing, and deleting still work. Removing an enum member, component type, or target is consumer-breaking. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. Changing the field in place produces an `unsupported` step, including for fields inside a component or plain object. |
@@ -87,6 +87,23 @@ Two plain object classes become one when you replace both with a single class, o
 Suppose `Button` renamed `label` to `text`, while `LinkItem` still has a `label` of its own. Moving a field from `Button` to `LinkItem` would show old button texts as link labels. The plan refuses this with an `unsupported` step that names the classes and the key. If no version or draft holds a value the merged class would misread, the merge applies as usual.
 
 Renaming a field first does not help, because versions keep the old key. Instead, keep the old class on its field, add a new field of the other class, move the values with a [content migration](#content-migrations), then retire the old field.
+
+### Renaming a removed component type
+
+Embedded components of a removed component type stay in their entries. If you add the component type back later, those components belong to it again.
+
+If you replaced a component type without `[RenamedFrom]`, you can add `[RenamedFrom("oldKey")]` with the removed type's last key in a later deploy. Stored components then become the new type, and the plan updates drafts and published documents.
+
+In either case, stored values for fields the type no longer has are pruned as a destructive step.
+
+While stored components of the removed type exist, the plan refuses the rename with an `unsupported` step if:
+
+- Either type has ever had a field renamed, removed, or its key reused.
+- A field shared by both types has a different kind, plain object class, or enum.
+- An enum member's key in one of their fields was given to another member while the model had the type.
+- The type was removed by an older Aronia version that did not record its fields.
+
+When the rename is refused, bring the removed type back without `[RenamedFrom]` and move its components with a [content migration](#content-migrations).
 
 ### Retired fields that are still needed
 
