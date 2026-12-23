@@ -341,7 +341,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
-| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. An open changeset that holds entries created in it that the plan doesn't name returns an `unnamedEntries` warning. |
+| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
