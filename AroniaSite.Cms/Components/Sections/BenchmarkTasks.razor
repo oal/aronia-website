@@ -1,0 +1,69 @@
+@* Everyday tasks as bars: each fills in the time the task took, and the release can be chosen. *@
+@using System.Globalization
+@using System.Text.Json
+@using AroniaSite.Cms.Performance
+
+<div class="bench-controls">
+    <button type="button" class="pill" data-run-all>Run them all</button>
+    <BenchmarkStorage />
+    <label class="bench-release">Release <input type="range" min="0" max="@(ReleaseResults.All.Count - 1)" value="@(ReleaseResults.All.Count - 1)" step="1" autocomplete="off" aria-valuetext="@ReleaseResults.Latest.Name"><output>@ReleaseResults.Latest.Name</output></label>
+</div>
+@foreach (var (group, scale, tasks) in Groups)
+{
+    <div class="bench-group">
+        <h3>@group</h3>
+        <div class="bench-row bench-scale" aria-hidden="true"><div>@for (var i = 0; i <= 4; i++) {<span style="left:@(i * 25)%">@(i == 0 ? "0" : scale >= 1000 ? $"{i * scale / 4000} s" : $"{i * scale / 4} ms")</span>}</div></div>
+        <ul>
+            @foreach (var (action, name, about) in tasks)
+            {
+                var time = ReleaseResults.Latest.Postgres!.Time(action);
+                <li>
+                    <button type="button" class="bench-row bench-task" data-task="@action" data-scale="@scale">
+                        <span class="bench-what">@name@if (about is not null) {<small>@about</small>}</span>
+                        <span class="bench-track"><span class="bench-fill" style="width:@Width(time, scale)"></span></span>
+                        <span class="bench-value">@(time is { } t ? ReleaseResults.Time(t) : "–")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
+}
+@* Every release's times, for the choices: per storage and task, the bar's width and the time as shown. *@
+@((MarkupString)$"<script type=\"application/json\" data-bench-times>{Times}</script>")
+
+@code {
+    // The front end's own words for the harness' actions; the scale is where a group's bars end, in ms.
+    private static readonly (string Group, int Scale, (string Action, string Name, string? About)[] Tasks)[] Groups =
+    [
+        ("Someone visits the website", 400,
+        [
+            ("site: a page", "Opens an article", "The whole page, rendered"),
+            ("site: the front page", "Opens the front page", "With its lists and menus"),
+            ("api: search as you type", "Searches", "Answers while they type"),
+        ]),
+        ("An editor works", 400,
+        [
+            ("admin: a list", "Opens the list of content", null),
+            ("editor: open", "Opens an article to edit", null),
+            ("editor: autosave", "Changes a sentence", "Saved on its own"),
+            ("editor: publish", "Publishes the page", "Live for the next visitor"),
+        ]),
+        ("The bigger jobs", 4000,
+        [
+            ("publish 50 pages", "Publishes 50 pages at once", "All of them, or none"),
+            ("image: first rendering", "Resizes a 12-megapixel photo", "The first time a size is asked for"),
+            ("seed, nothing changed", "Checks a content plan against the site", "About 100 entries, as an agent or a deploy does"),
+            ("start", "Starts again", "Until it answers visitors"),
+        ]),
+    ];
+
+    private static readonly string Times = JsonSerializer.Serialize(new
+    {
+        Releases = ReleaseResults.All.Select(r => r.Name),
+        Times = ReleaseResults.Storages.ToDictionary(s => s.Key, s => Groups.SelectMany(g => g.Tasks).ToDictionary(
+            t => t.Action,
+            t => ReleaseResults.All.Select(r => r.On(s.Key)?.Time(t.Action) is { } ms ? new object[] { ms, ReleaseResults.Time(ms) } : null))),
+    }, JsonSerializerOptions.Web);
+
+    private static string Width(double? time, int scale) => string.Create(CultureInfo.InvariantCulture, $"{Math.Min(100, (time ?? 0) / scale * 100):0.##}%");
+}

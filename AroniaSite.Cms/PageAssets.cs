@@ -23,6 +23,7 @@ public static class PageAssets
             ["adminTour"] = new(["styles/home.css"], ["scripts/home.js"]),
             ["recordDemo"] = new(["styles/home.css"], ["scripts/home.js"]),
             ["operations"] = new(["styles/home.css"], []),
+            ["benchmarks"] = new(["styles/performance.css"], ["scripts/performance.js"]),
             ["projectBuilder"] = new(["styles/home.css"], ["scripts/home.js"]),
         };
 
@@ -52,6 +53,10 @@ public static class PageAssets
         {
             sheets.Add("styles/demos.css");
         }
+        if (assets.Stylesheets.Contains("styles/performance.css"))
+        {
+            sheets.Add("styles/performance.css");
+        }
         sheets.Add("styles/search.css");
         return sheets;
     }
@@ -71,6 +76,10 @@ public static class PageAssets
         if (assets.Scripts.Contains("scripts/home.js"))
         {
             scripts.Add("scripts/home.js");
+        }
+        if (assets.Scripts.Contains("scripts/performance.js"))
+        {
+            scripts.Add("scripts/performance.js");
         }
         if (UsesDocsContent(pageType))
         {

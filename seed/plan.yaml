@@ -160,6 +160,56 @@ steps:
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
 
+  # The numbers and drawings are the front end's, from the releases' measurements (scripts/import-performance.py).
+  - create: page
+    key: performance
+    site: main
+    parent: { $key: home }
+    locale: en
+    fields:
+      slug: performance
+      heading: What a click takes
+      summary: Every release of Aronia does the same work on the same small computer, with two processor cores from 2015. This is how long everyday tasks take there, the memory they need, and how both have changed.
+      sections:
+        - type: benchmarks
+          key: tasks
+          fields:
+            heading: Everyday tasks at their real speed
+            anchor: tasks
+            shows: tasks
+            text: Each bar fills in the time the task took. Press one to run it, or go back to an earlier release.
+            note:
+              $markdown: Each time is the middle one of several runs, on the server, without the network between you and it. No page came from a cache. [What each number is](https://github.com/oal/aronia/blob/main/docs/perf/actions.md), and how to measure it yourself.
+        - type: benchmarks
+          key: memory
+          fields:
+            heading: Room to spare on a small server
+            anchor: memory
+            shows: memory
+            text: The CMS, the admin and the website are one process. With Postgres beside it, all of it is measured in 1 GB of memory and two cores. With SQLite, it gets 384 MB and one core.
+            note:
+              $markdown: Each square is 1 MB. “At its busiest” is the most Aronia and Postgres each used, not always at the same moment, in the middle one of three rounds. Files the system keeps in memory to read them faster aren't counted.
+        - type: benchmarks
+          key: releases
+          fields:
+            heading: Every release, measured
+            anchor: releases
+            shows: releases
+            text: The same numbers from the first preview to 0.1.0-preview.18, including what got slower. Every chart starts at zero.
+            note:
+              $markdown: SQLite came in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so a change there moves the numbers too. [All results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
+        - type: steps
+          key: method
+          fields:
+            heading: How it's measured
+            anchor: method
+            text: The computer does nothing else, and the same program measures every release.
+            items:
+              - { key: processor, fields: { title: Processor, text: "Two cores of an Intel Core i5-6500T, from 2015" } }
+              - { key: machine-memory, fields: { title: Memory, text: "2 GB, of which Aronia gets 1 GB with Postgres or 384 MB with SQLite" } }
+              - { key: content, fields: { title: Content, text: "60 articles, some of them in Norwegian, with pages, menus, photographs and long manuals to search" } }
+              - { key: runs, fields: { title: Runs, text: "Three for each release, each from an empty database" } }
+
   # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
   # under it. The texts are in docs/, as Markdown; `aronia export --into seed/plan.yaml` writes edits made in the CMS back
   # into them.
@@ -2713,3 +2763,4 @@ steps:
         - { type: menuItem, key: blog, fields: { label: Blog, link: { kind: internal, ref: { $key: blog } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
+        - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: performance } } } }

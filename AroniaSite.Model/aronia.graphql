@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:860c80841786a7a6ce92ac4ada9cb0c0d178e1209fda987a3d1b820fee7ccf73). The model build writes it; don't edit it by hand.
+# manifest (sha256:a7651b01a50a66cc21900d5f66a4d21c2bce859a7a922547f2368479fea5620f). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -232,7 +232,7 @@ type ImagePresets {
 }
 
 "Components of the interface ISection."
-union Section = AdminTour | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Steps
+union Section = AdminTour | Benchmarks | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Steps
 
 enum AdminScene {
   home
@@ -254,6 +254,20 @@ input AdminSceneFilter {
   ne: AdminScene
   in: [AdminScene!]
   nin: [AdminScene!]
+  exists: Boolean
+}
+
+enum BenchmarkView {
+  tasks
+  memory
+  releases
+}
+
+input BenchmarkViewFilter {
+  eq: BenchmarkView
+  ne: BenchmarkView
+  in: [BenchmarkView!]
+  nin: [BenchmarkView!]
   exists: Boolean
 }
 
@@ -494,6 +508,16 @@ type AuthorConnection {
   pageInfo: PageInfo!
   "With it selected, the listing counts every match."
   totalCount: Int
+}
+
+"Benchmarks: the component type 'benchmarks'."
+type Benchmarks {
+  key: String
+  heading: String
+  anchor: String
+  shows: BenchmarkView
+  text: String
+  note: RichText
 }
 
 "InlineImage: the component type 'blogImage'."

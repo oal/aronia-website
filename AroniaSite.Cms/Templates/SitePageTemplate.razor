@@ -4,7 +4,8 @@
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
 @if (Entry.Sections.Count == 0 || Entry.Sections[0].Value is not (Hero or AdminTour))
 {
-    <article class="prose-page">
+    @* Over sections, the text starts where they do. *@
+    <article class="@(Entry.Sections.Count == 0 ? "prose-page" : "page-open")">
         <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
         @if (Entry.Summary is not null)
         {

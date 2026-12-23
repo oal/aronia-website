@@ -199,6 +199,39 @@ public sealed record Figure
     public required string Label { get; init; }
 }
 
+/// <summary>What Aronia takes on a small machine, measured for every release. The numbers and the drawings are part of the front end.</summary>
+[Component("benchmarks"), Display("Benchmarks", Description = "Measurements of every release: how long everyday work takes, the memory it needs, or how both changed.")]
+public sealed partial record Benchmarks : ISection
+{
+    [Title, MaxLength(80), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"memory\" for #memory.")]
+    public string? Anchor { get; init; }
+
+    [Display("Shows")]
+    public required BenchmarkView Shows { get; init; }
+
+    [MaxLength(400), MultiLine, Display("Text")]
+    public string? Text { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic), Display("Note", Description = "Shown under the drawing, such as how it was measured.")]
+    public RichText Note { get; init; } = RichText.Empty;
+}
+
+/// <summary>The drawings the front end has of the measurements.</summary>
+public enum BenchmarkView
+{
+    [Display("Everyday tasks, at their real speed")]
+    Tasks,
+
+    [Display("The memory it needs")]
+    Memory,
+
+    [Display("Each number, release by release")]
+    Releases,
+}
+
 /// <summary>Features in a few named groups.</summary>
 [Component("featureGroups"), Display("Feature groups")]
 public sealed partial record FeatureGroups : ISection

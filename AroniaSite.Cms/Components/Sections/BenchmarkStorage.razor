@@ -1,0 +1,9 @@
+@* Postgres or SQLite: the choice counts for every benchmark on the page. *@
+@using AroniaSite.Cms.Performance
+
+<div class="seg" role="group" aria-label="Storage">
+    @foreach (var (key, name) in ReleaseResults.Storages)
+    {
+        <button type="button" data-storage-choice="@key" aria-pressed="@(key == "postgres" ? "true" : "false")">@name</button>
+    }
+</div>

@@ -1,0 +1,79 @@
+@* A chart per number, from the first release to the latest, and all of them as a table. *@
+@using System.Globalization
+@using System.Text.Json
+@using AroniaSite.Cms.Performance
+
+<div class="bench-controls"><BenchmarkStorage /></div>
+@foreach (var (storage, storageName) in ReleaseResults.Storages)
+{
+    <div data-for="@storage">
+        <div class="bench-charts">
+            @foreach (var chart in Charts)
+            {
+                var values = ReleaseResults.All.Select(r => r.On(storage) is { } result ? chart.Of(result) : null).ToArray();
+                var known = Enumerable.Range(0, values.Length).Where(i => values[i] is not null).ToArray();
+                if (known.Length == 0)
+                {
+                    continue;
+                }
+                var top = known.Max(i => values[i]!.Value) * 1.08;
+                var points = values.Select((v, i) => v is { } value ? new Point(Round(4 + (double)i / Math.Max(1, values.Length - 1) * (Wide - 8)), Round(8 + (1 - value / top) * (High - 8)), Show(chart, value)) : null).ToArray();
+                var (first, last) = (points[known[0]]!, points[known[^1]]!);
+                var since = $"was {first.Text} in {ReleaseResults.All[known[0]].Name}";
+                <div class="bench-chart">
+                    <h3>@chart.Name</h3>
+                    <p class="bench-now"><b>@last.Text</b> <span>@since</span></p>
+                    <svg viewBox="0 0 @Wide @High" role="img" aria-label="@chart.Name: @last.Text in @ReleaseResults.All[known[^1]].Name, @since" data-points="@JsonSerializer.Serialize(points.Select(p => p is null ? null : new object[] { p.X, p.Y, p.Text }))">
+                        <path class="bench-axis-line" d="M0 @(High)H@(Wide)" />
+                        <path class="bench-line" d="M@(string.Join("L", known.Select(i => string.Create(CultureInfo.InvariantCulture, $"{points[i]!.X} {points[i]!.Y}"))))" />
+                        <path class="bench-cross" d="M0 8V@(High)" visibility="hidden" />
+                        <circle r="5" cx="@last.X.ToString(CultureInfo.InvariantCulture)" cy="@last.Y.ToString(CultureInfo.InvariantCulture)" />
+                    </svg>
+                    <p class="bench-ends"><span>@ReleaseResults.All[0].Name</span><span>@ReleaseResults.Latest.Name</span></p>
+                    <p class="bench-about">@chart.About</p>
+                </div>
+            }
+        </div>
+        <details class="bench-all">
+            <summary>All of these as a table</summary>
+            <div class="bench-scroll" tabindex="0" role="region" aria-label="Every release on @storageName">
+                <table>
+                    <thead><tr><th scope="col">Release</th>@foreach (var chart in Charts) {<th scope="col">@chart.Name</th>}</tr></thead>
+                    <tbody>
+                        @foreach (var release in ReleaseResults.All.Reverse())
+                        {
+                            if (release.On(storage) is { } result)
+                            {
+                                <tr><th scope="row">@release.Name</th>@foreach (var chart in Charts) {<td>@(chart.Of(result) is { } value ? Show(chart, value) : "–")</td>}</tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </div>
+}
+<script type="application/json" data-bench-releases>@((MarkupString)JsonSerializer.Serialize(ReleaseResults.All.Select(r => r.Name)))</script>
+
+@code {
+    private const int Wide = 400, High = 130;
+
+    private sealed record Chart(string Name, string About, Func<StorageResult, double?> Of, bool Memory = false);
+
+    private sealed record Point(double X, double Y, string Text);
+
+    // Before preview.4 there was no website to do the work of, so those releases' memory doesn't compare.
+    private static readonly Chart[] Charts =
+    [
+        new("A page of the website", "Read and rendered, with no cache", r => r.Time("site: a page")),
+        new("Saving a change in the editor", "One field, as you type", r => r.Time("editor: autosave")),
+        new("Publishing 50 pages", "One changeset, all at once", r => r.Time("publish 50 pages")),
+        new("Memory at most", "The CMS, the admin and the website together", r => r.Time("site: a page") is null ? null : r.Busiest[0], Memory: true),
+        new("Searching the website", "With excerpts from long texts", r => r.Time("api: search with snippets")),
+        new("Checking a content plan", "About 100 entries, none of them changed", r => r.Time("seed, nothing changed")),
+    ];
+
+    private static string Show(Chart chart, double value) => chart.Memory ? string.Create(CultureInfo.InvariantCulture, $"{value:0} MB") : ReleaseResults.Time(value);
+
+    private static double Round(double value) => Math.Round(value, 1);
+}

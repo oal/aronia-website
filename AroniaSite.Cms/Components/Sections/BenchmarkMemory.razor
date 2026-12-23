@@ -1,0 +1,74 @@
+@* The memory of a small server, a square a megabyte: what Aronia and Postgres use of it, and what is left. *@
+@using System.Globalization
+@using AroniaSite.Cms.Performance
+
+<div class="bench-controls">
+    <BenchmarkStorage />
+    <div class="seg" role="group" aria-label="When">
+        @foreach (var (key, name, _) in Moments)
+        {
+            <button type="button" data-moment-choice="@key" aria-pressed="@(key == "busiest" ? "true" : "false")">@name</button>
+        }
+    </div>
+</div>
+@foreach (var (storage, _) in ReleaseResults.Storages)
+{
+    var result = ReleaseResults.Latest.On(storage)!;
+    var (total, name) = storage == "postgres" ? (1024, "1 GB") : (384, "384 MB");
+    var pages = result.Time("site: 1 000 pages, 16 at once");
+    foreach (var (moment, _, used) in Moments)
+    {
+        var (aronia, postgres) = (used(result)[0], used(result)[1]);
+        var id = $"{Id}-{storage}-{moment}";
+        <div class="bench-memory" data-for="@storage" data-moment="@moment">
+            <svg viewBox="0 0 @(total / Rows * 10) @(Rows * 10)" role="img" aria-label="@aronia MB for Aronia@(postgres > 0 ? $" and {postgres} MB for Postgres" : ""), of @name">
+                <defs>
+                    @foreach (var part in new[] { "free", "postgres", "aronia" })
+                    {
+                        <pattern id="@id-@part" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="bench-@part" x="1" y="1" width="8" height="8" rx="1.5" /></pattern>
+                    }
+                </defs>
+                <path d="@Cells(aronia + postgres, total)" fill="url(#@id-free)" />
+                <path d="@Cells(aronia, aronia + postgres)" fill="url(#@id-postgres)" />
+                <path d="@Cells(0, aronia)" fill="url(#@id-aronia)" />
+            </svg>
+            <dl>
+                <div><dt><i class="bench-aronia"></i>Aronia<small>The CMS, the admin and the website</small></dt><dd>@aronia MB</dd></div>
+                @if (postgres > 0)
+                {
+                    <div><dt><i class="bench-postgres"></i>Postgres<small>The database</small></dt><dd>@postgres MB</dd></div>
+                }
+                <div><dt><i class="bench-free"></i>Free<small>Of @name</small></dt><dd>@(total - aronia - postgres) MB</dd></div>
+                @if (pages is { } ms)
+                {
+                    <div><dt>Pages a second<small>Each rendered when asked for, to 16 readers at once</small></dt><dd>@((1_000_000 / ms).ToString("0", CultureInfo.InvariantCulture))</dd></div>
+                }
+            </dl>
+        </div>
+    }
+}
+
+@code {
+    private const int Rows = 16;
+
+    /// <summary>Makes the patterns' ids the section's own.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private static readonly (string Key, string Name, Func<StorageResult, int[]> Used)[] Moments =
+        [("started", "Just started", r => r.Started), ("busiest", "At its busiest", r => r.Busiest), ("after", "After the work", r => r.After)];
+
+    /// <summary>The outline of the squares from one number to another, filled column by column.</summary>
+    private static string Cells(int from, int to)
+    {
+        var path = new System.Text.StringBuilder();
+        while (from < to)
+        {
+            var (column, row) = (from / Rows, from % Rows);
+            var columns = row == 0 && to - from >= Rows ? (to - from) / Rows : 1;
+            var rows = columns > 1 ? Rows : Math.Min(Rows - row, to - from);
+            path.Append(CultureInfo.InvariantCulture, $"M{column * 10} {row * 10}h{columns * 10}v{rows * 10}h{-columns * 10}z");
+            from += columns > 1 ? columns * Rows : rows;
+        }
+        return path.ToString();
+    }
+}
