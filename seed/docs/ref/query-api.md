@@ -84,6 +84,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 - `*` selects all own fields (the default when `select` is omitted).
 - Unselected references come back as compact **stubs** (`id`, `type`, `sys.title`, `sys.url`, `sys.locale`). Expand them inline with curly braces (`authors{name}`), up to 3 levels deep.
+- References, links, assets, shared components, and breadcrumbs resolve in the locale being read, also when the document itself was served from a fallback locale: each target is its document in the reading locale when live there, else its first fallback, for `sys.title`, `sys.url`, `sys.locale`, and expanded fields. The document's own fields stay in the locale it was served from. A target whose first document in the chain the reader may not see is omitted (`null` for an optional reference).
 - Embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
 - Request named image presets on asset fields with colons (`hero:card:wide`). This adds a `presets` map to the asset stub.
 - Inside a component field or rich text, `*` keeps unnamed component types whole. For example, `sections{*,...hero{headline}}` returns every section, with only `headline` for `hero` components. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`), returning the document whole with each embedded component's fields filtered by the fragment.
