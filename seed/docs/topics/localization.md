@@ -98,7 +98,7 @@ public sealed partial record Landing : IPage<Landing>
 
 The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
 
-A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the locale being read, through its own variants and fallback chain, also when the page itself was served from a fallback locale.
+A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the reading chain of the locale being read, through its own variants and fallback chain, also when the page itself was served from a fallback locale.
 
 ### Changing a field's localization
 
@@ -155,18 +155,20 @@ public sealed partial class MainSite : ISite;
 
 Fallback happens when content is read. Nothing is copied, so publishing the `nb` variant later replaces the fallback immediately.
 
+Reads that resolve something by reference use the **reading chain** of the locale being read: its fallback chain, then the fallback chain of each locale in it in turn, until no locale is new, each locale once in first-seen order. For example, if `nn` falls back to `nb` and `nb` falls back to `en`, reading `nn` can reach a target's `nn`, `nb`, or `en` document. A cycle stops once every locale it reaches is already in the chain. The ordinary fallback chain still decides entries read by ID, listings, singletons, routes, and publish validation.
+
 ### What reads return
 
 | Read or rule | Fallback behavior |
 |---|---|
 | Entries by ID, listings, and singletons | Served from the first locale in the chain where the entry is live. The entry's `locale` (`EntryRead<T>.Locale` in C#) indicates which locale was served, and `sys.requestedLocale` (`RequestedLocale` in C#) indicates the requested one. |
-| References, links, assets, shared components, and breadcrumbs | Resolve in the reading locale's fallback chain, also inside a document served from a fallback locale: each target is its document in the reading locale when it is live there, else its first fallback, for its title, URL, locale, and expanded fields, at every nesting level. The served document's own fields stay in the locale it was served from. |
+| References, links, assets, shared components, and breadcrumbs | Resolve in the reading chain of the locale being read, also inside a document served from a fallback locale: each target is its first document in the reading chain, for its title, URL, locale, and expanded fields, at every nesting level. The served document's own fields stay in the locale it was served from. |
 | Listings | Include entries that exist only in a later locale of the chain, served in that locale. To keep only entries with content in the requested locale, filter on it with `where[locale]=nb` in the [Query API](aronia:$query-api), or `.Where("locale", "nb")` in a C# query. |
 | Pages by path | Do not fall back by default: a page has a URL in a locale only when it is live there. See [Fallback routing](#fallback-routing) to change this with `FallbackRouting` on `[Site]`. A page served by canonical fallback routing is read in the locale of its route. |
 | Search | Reads one locale, with no fallback. |
-| Required references | Satisfied when their target is live somewhere in the referring locale's chain, so an `nb` page can require an author who is live only in `en`. |
+| Required references | Satisfied when their target is live somewhere in the referring locale's fallback chain, so an `nb` page can require an author who is live only in `en`. |
 
-A target whose first document in the reading locale's chain the reader may not see is left out, as if it weren't live. It is never replaced by a later fallback's document.
+A target whose first document in the reading chain the reader may not see is left out, as if it weren't live. It is never replaced by a later fallback's document.
 
 ### Fallback routing
 
