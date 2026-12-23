@@ -47,6 +47,15 @@ A manual redirect resolves its target in the locale of its `from` path (and that
 
 Publishing a new or edited redirect from a path with a live page returns `routeTaken`, because the page is always served there. The check also covers pages moved to that path by the same changeset or an earlier scheduled changeset, including pages that move with their section, category, or mount. The reverse is allowed: a page can be published at a path that already redirects, and the redirect applies again if the page later moves or is unpublished. A redirect ending in `/*` can cover paths with live pages, because it applies only where no page exists.
 
+To see every redirect of a site and test where an address leads, open **Redirects** in the [admin's Content section](aronia:$admin-content), or use the CLI:
+
+```sh
+dotnet aronia redirects ls --site main
+dotnet aronia redirects check /old-page --site main
+```
+
+`redirects check` follows the address on the published site and prints each redirect on the way. Agents have the same two reads as the `list_redirects` and `check_address` [MCP tools](aronia:$mcp-tools).
+
 ## Reserved URL prefixes
 
 When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself.

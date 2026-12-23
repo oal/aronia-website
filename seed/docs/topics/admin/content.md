@@ -20,3 +20,33 @@ A page can't go under itself or one of the pages below it. In a changeset, that 
 ## Entry lists
 
 Every other entry type gets its own list. Filter it by status, locale, or **Edited by me**. For assets, the **Where used** panel shows references. Unpublishing or deleting an entry that published content still requires is refused.
+
+## Redirects
+
+**Redirects** in the list of content types shows every redirect of the site. It has the ones people made and the ones Aronia recorded when a page moved. Each row shows the address, where it leads, the redirect type (301, 302, 307, or 308), and the status.
+
+A redirect recorded for a moved page is read-only and shows how long Aronia keeps it. Any other redirect opens in the entry editor when you click it, and you can publish it from its row when you work in the shared draft.
+
+### Look up an address
+
+Type in the search box to filter the list by address or by the page a redirect leads to. If you type a path that starts with `/`, or paste a full URL, Aronia also follows that address on the published site and shows where a visitor ends up:
+
+| Result | What it means |
+|---|---|
+| A page | A published page answers, directly or after the redirects listed. |
+| Another site | A redirect leads away from this site. Aronia doesn't check the other site. |
+| A loop | The redirects lead back to an address already visited, or there are more than 20 of them. |
+| Gone | What was at the address is no longer published. |
+| Nothing | No page or redirect answers. **Create redirect** opens the form with the address filled in. |
+
+Each step shows the redirect that sends the visitor on. If several redirects are needed to reach a page, Aronia suggests changing the first one to lead straight there. A redirect that is drafted but not published yet is shown as waiting, because it has no effect until you publish it.
+
+### Add a redirect
+
+1. Click **New redirect**.
+2. Enter the old address. End it with `/*` to redirect everything under it.
+3. Enter where it leads, or click **Choose a page**. A redirect to a page keeps working when the page moves.
+4. Choose the redirect type, then create the redirect.
+5. Publish it. If you work in a changeset, it goes live when the changeset is published.
+
+For what an address can contain and which redirects Aronia refuses, see [Pages and routes](aronia:$routes).

@@ -157,6 +157,8 @@ The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is buil
 | `get_entry` | `entries.get` | read | `content.read` | Both |
 | `where_used` | `entries.whereUsed` | read | `content.read` | Both |
 | `list_tree` | `sites.tree` | read | `content.read` | Both |
+| `list_redirects` | `redirects.list` | read | `content.read` | Both |
+| `check_address` | `redirects.check` | read | `content.read` | Both |
 | `create_entry` | `entries.create` | write | `content.write` | Both |
 | `update_entry` | `entries.update` | write | `content.write` | Both |
 | `add_locale` | `entries.addLocale` | write | `content.write` | Both |
@@ -238,6 +240,32 @@ Lists a site's page tree in depth-first order from the shared drafts or a change
 | `locale` | string | No | The locale titles and statuses are read in. |
 | `limit` | integer | No | Pages per response, 1 to 200. Default 50. |
 | `cursor` | string | No | The previous page's `next`. |
+
+### `list_redirects`
+
+Lists a site's redirects. Redirect entries come first, ordered by address, with drafts included. Redirects recorded when a page moved follow, each with the time it expires. Expired ones are left out. A page of results can be empty and still have a `next`, because one call reads a bounded number of redirects.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `site` | string | No | The site. Default: the host's only site; required when it serves several. |
+| `q` | string | No | Text in the address, or in the title or URL of what the redirect leads to, case-insensitive. |
+| `origin` | string | No | `manual` for redirect entries, or `moved` for the ones recorded when a page moved. Default: both. |
+| `status` | string | No | Only redirect entries with this status: `draft`, `published`, `changed`, `scheduled`, or `deleted`. Can't be combined with `origin: "moved"`. |
+| `editedBy` | string | No | Only redirect entries this actor last wrote: `me`, or an actor's ID. Can't be combined with `origin: "moved"`. |
+| `changeset` | uuid | No | See the redirect entries as this changeset has them. |
+| `limit` | integer | No | 1 to 100. Default 50. |
+| `cursor` | string | No | The previous page's `next`. |
+
+### `check_address`
+
+Follows an address on the published site and returns `outcome` and `steps`. The outcome is `page`, `elsewhere` (another site, which isn't checked), `loop`, `gone`, or `nothing`. Each step has the address and the redirect or page that answers there. `waiting` on a step is a drafted redirect from that address that isn't published yet.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `address` | string | Yes | A path starting with `/`, including any locale prefix, or a full URL on the site. The query string and fragment are ignored. |
+| `site` | string | No | The site. Not needed with a full URL, or when the host serves one site. |
+| `locale` | string | No | The locale of a path on a site with a host per locale. |
+| `changeset` | uuid | No | Look for waiting redirects in this changeset. Default: the shared drafts. |
 
 ### `create_entry`
 
