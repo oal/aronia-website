@@ -10,7 +10,7 @@ web
 
 A site running on Aronia itself (C# model, an Aronia host that renders it with `Aronia.Razor`; it began as
 `dotnet new aronia --frontend astro`). Hosted at getaronia.com: the host and Postgres on one
-small server, behind Cloudflare. `docker-compose.yml` and `deploy/cms.Dockerfile` are an example setup the docs link to.
+small server, with no CDN in front: the host keeps finished pages in memory (`Aronia:PageCache`). `docker-compose.yml` and `deploy/cms.Dockerfile` are an example setup the docs link to.
 
 ## Users
 
