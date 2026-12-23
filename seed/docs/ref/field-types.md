@@ -21,7 +21,7 @@ The kind column shows the field's `kind` in `aronia.schema.json`. The JSON colum
 | `Slug` | `slug` | `"hello-world"` | Lowercase letters and digits separated by single hyphens, checked on publish validation. Every page has a built-in `slug` field. |
 | `GeoPoint` | `geo` | `{ "lat": 59.9, "lng": 10.7 }` | Latitude -90 to 90, longitude -180 to 180. |
 | `JsonElement` | `json` | Any JSON | Untyped JSON with no schema, validation, or generated front-end type. Triggers warning `ARN0023`; prefer a plain record. |
-| `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Internal links carry optional `anchor` and `query` attributes, and reads add a resolved `url` beside `ref`; see [Rich-text links](#rich-text-links). |
+| `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Links carry optional `newTab` and `title` attributes; internal links also carry `anchor` and `query`, and reads add a resolved `url` beside `ref`. See [Rich-text links](#rich-text-links). |
 | `RichText<T>` | `richText` with `components` | The same | Also embeds components matching `T` (a component type or an interface implemented by multiple components). |
 | `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`) or a relative path. Internal `anchor` and `query` follow the same character rules as [rich-text links](#rich-text-links). Reads add `url` (for internal links, the target's current URL with query and anchor) and return a reference stub in `ref`. In C#, a read link exposes `Kind`, `EntryId`, `Anchor`, `Query`, `Href`, `Url`, `Title`, and `UrlLocale`. |
 | `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. |
@@ -58,13 +58,15 @@ A plain object is a non-generic class or record declared in the model's source t
 - The class itself cannot carry `[Display]` (`ARN0030`). Place `[Display]` on the parent field and on the object's own fields.
 - Their fields cannot carry `[Localized]` or `[Invariant]` (`ARN0021`). Place localization attributes on the parent field holding the object.
 
-Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. Inside a list of plain objects, the build reads only editor attributes, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
+Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. `[Searchable]` is allowed on their text, slug, and rich-text fields; that text is indexed into the parent entry, while shared components remain separate entries and are not followed. Inside a list of plain objects, the build reads only editor attributes, `[Searchable]`, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
 
 ### Rich-text links
 
 An internal rich-text link stores its target in `ref`, with optional `anchor` and `query` strings. Neither may contain `#`, whitespace, control characters, `(`, `)`, `<`, or `>`. A leading `#` on `anchor` or `?` on `query` is stripped, and empty values are omitted rather than stored as `null`. A write with a disallowed character fails with `fieldInvalid` at the attribute. On reads, the host adds `url` beside `ref` with the target's current URL plus the link's query and anchor (or `null` if the target has no URL). `ref.sys.url` remains the target's bare URL, and `url` is ignored on writes.
 
-Older hosts do not return `url` and reject links with `anchor` or `query`, so upgrade the host before writing them. Renderers prefer `url` when present and fall back to `ref.sys.url`. External links keep their query and anchor in `href`. Links have no `target` or `rel` attribute; front ends control link behavior by customizing the link renderer.
+Older hosts do not return `url` and reject links with `anchor` or `query`, so upgrade the host before writing them. Renderers prefer `url` when present and fall back to `ref.sys.url`. External links keep their query and anchor in `href`.
+
+A link has an optional boolean `newTab` attribute. Setting `newTab: true` renders `target="_blank" rel="noopener"`; omitting it or passing `false` means the same, and stored links omit `newTab: false`. Links do not accept arbitrary `target` or `rel` attributes. Because Markdown has no syntax for `newTab`, `toMarkdown` omits it and adds it to `warnings` when requested.
 
 ## Type attributes
 
@@ -122,7 +124,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[Invariant]` | The same | Storage: one value shared across all locales | `ARN0021` |
 | `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it | `ARN0007` |
 | `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals) | `ARN0007` |
-| `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields directly on an entry type | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B) | `ARN0007` |
+| `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields on an entry type or inside its embedded components and plain objects (at any depth, including components in rich text; a shared component is not followed) | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B). A field with a visibility or required permission, personal data withheld from the reader, and everything below such a field stay out | `ARN0007` for other kinds |
 | `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. If its code throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
 | `[Retired]` | Any field | Schema plan: keeps the field readable and makes it read-only until removed | — |
@@ -147,7 +149,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0002` | Error | Two content types or two sites share a key. |
 | `ARN0005` | Error | A tree rule (`[ChildTypes<…>]`, `[ParentTypes<…>]`, `[LeafPage]`) is on a non-page type or names a non-tree page. |
 | `ARN0006` | Error | A component field allows no component types: no component type implements its interface, or `[AllowComponents<…>]` names a type that is not a component assignable to the field's type. |
-| `ARN0007` | Error | `[Filterable]`, `[Sortable]`, or `[Searchable]` is on a field whose kind has no index, or inside a component or plain object. |
+| `ARN0007` | Error | `[Filterable]` or `[Sortable]` is on a field whose kind has no index (or inside a component or plain object), or `[Searchable]` is on a field that can't hold text. Only text, slug, and rich-text fields can be searched. |
 | `ARN0008` | Error | Invalid key (type, field, enum member, or `Plural`): must start with a lowercase letter and contain only letters and digits. |
 | `ARN0009` | Error | Unsupported page route pattern. See [Pages and routes](aronia:$routes). |
 | `ARN0010` | Error | `[LeafPage]` also declares `[ChildTypes<…>]`, or a non-tree page declares tree rules. |
@@ -172,7 +174,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0029` | Error | Scrubbing cannot assign a `[PersonalData]` field a publishable value. |
 | `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) does not apply in its location, or a `[Display]` text is empty. On a site class, `[Display]` accepts only `Name`. |
 | `ARN0031` | Error | Invalid `Labels.{language}.resx` file: unknown key, duplicate key, empty text, entry without a name or string value, two files for one language, non-language-code filename, or invalid `.resx` XML. |
-| `ARN0032` | Warning | A labels file does not translate every `[Display]` text; the default text is used instead. |
+| `ARN0032` | Warning | A labels file does not translate every `[Display]` text of your own types; the default text is used instead. Aronia's built-in types are left out. |
 | `ARN0033` | Error | `[Stega]` is placed on a field that is never marked. |
 | `ARN0036` | Error | Invalid `[Visibility]` or `[assembly: VisibilityGroup]`: undeclared group, `public`, combining `signedIn` or `nobody` with other names, placement on a component, nested field, non-nullable field, title, route field, or computed property, duplicate group declaration, or renaming from a group that is still declared. |
 | `ARN0037` | Info | A page, entry, or standalone component type has no `[Title]` field. Singletons and assets are not reported. |

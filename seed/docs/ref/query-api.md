@@ -120,12 +120,12 @@ Pass `since=latest` to start at the current end of the log instead of draining i
 
 `GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first:
 
-- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields.
+- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields, including fields inside embedded components and plain objects. Shared components are not followed. Fields with a visibility or required permission, withheld personal data, and any fields nested below them are excluded.
 - `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
 - `where` filters like a [listing's `where`](#filtering-where), such as `where[ancestor]=<id>` for a section or `where[publishedOn][gte]=2026-01-01` for a date range.
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
-- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
+- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item. A nested rich-text field's section names its nearest heading, and a component embedded in rich text inherits the heading above it when its own field has none.
 
 A `where` filter applies before candidates are ranked in both full-text search (including `prefix=true`) and semantic search, so excluded documents do not push matches past the 1,000 full-text candidates or the nearest vector candidates. If an approximate vector scan returns too few results for a filtered search, the host ranks the filtered chunks directly instead. Content fields in `where` must be `[Filterable]` in every searched type. Filtering on a field the reader cannot see returns `fieldHidden`, and filtering on a field with a [visibility](aronia:$visibility) marks the response `private`. The filter is part of the cursor, so changing it invalidates the cursor.
 
