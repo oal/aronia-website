@@ -53,7 +53,7 @@ builder.AddAronia(cms => cms
     .AddMcp()
     .AddAdmin()
     // Counts views, searches, missing pages and what bots fetch, without cookies, for the admin's Statistics section. It counts
-    // outside development (Aronia:Statistics:Enabled=true turns it on there too). Bots Cloudflare answers from its cache aren't seen.
+    // outside development (Aronia:Statistics:Enabled=true turns it on there too). Bots are counted on cached pages too (Aronia:PageCache).
     .AddStatistics()
     // The site, on every address that isn't the CMS's own (/admin, /api, /mcp and the rest, where no page can be published).
     .AddRazorSite<App>(site =>
@@ -110,7 +110,7 @@ if (recoveryLink)
 app.UseSiteSecurityHeaders();
 app.UseAdminDemoCaching();
 app.MapStaticAssets();
-// /llms.txt, /llms-full.txt and every page's Markdown view at its path plus .md.
+// /llms.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();
 // The blog's Atom feed at /blog/feed.xml.
 app.MapBlogFeed();

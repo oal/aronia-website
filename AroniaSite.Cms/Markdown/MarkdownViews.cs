@@ -17,8 +17,8 @@ namespace AroniaSite.Cms;
 
 /// <summary>
 /// Plain Markdown views of the site's pages, for agents: every page has one at its path plus <c>.md</c>
-/// (<c>/docs/topics/routes</c> → <c>/docs/topics/routes.md</c>, the front page at <c>/index.md</c>), and <c>/llms.txt</c> and
-/// <c>/llms-full.txt</c> list and join the docs. Links are absolute, and a link to a page that has a Markdown view points at
+/// (<c>/docs/topics/routes</c> → <c>/docs/topics/routes.md</c>, the front page at <c>/index.md</c>), and <c>/llms.txt</c>
+/// lists the docs. Links are absolute, and a link to a page that has a Markdown view points at
 /// that view. They read the published site, and carry their reads' cache tags as pages do.
 /// </summary>
 public static partial class MarkdownViews
@@ -42,14 +42,15 @@ public static partial class MarkdownViews
         return page == "/index" ? "/" : page;
     }
 
-    /// <summary>Maps the Markdown views, <c>/llms.txt</c> and <c>/llms-full.txt</c>; the site's own endpoints come after them.</summary>
+    /// <summary>Maps the Markdown views and <c>/llms.txt</c>; the site's own endpoints come after them.</summary>
     public static IEndpointRouteBuilder MapMarkdownViews(this IEndpointRouteBuilder app)
     {
         string[] methods = ["GET", "HEAD"];
-        // Counted like the site's own pages: llms-full.txt reads every doc page.
+        // Counted like the site's own pages.
         var views = app.MapGroup("").RequireRateLimit(RateLimitPolicies.Query);
         views.MapMethods("/llms.txt", methods, LlmsAsync);
-        views.MapMethods("/llms-full.txt", methods, LlmsFullAsync);
+        // It held every docs page in one file, too much for a model's context: old links get the list.
+        views.MapMethods("/llms-full.txt", methods, (HttpContext context) => Results.Redirect($"/llms.txt{context.Request.QueryString}", permanent: true));
         views.MapMethods("/{**path:regex(\\.md$)}", methods, PageAsync);
         return app;
     }
@@ -88,7 +89,6 @@ public static partial class MarkdownViews
             parts.Add($"> {summary}");
         }
         parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
-            + $"[llms-full.txt]({links.Filtered("/llms-full.txt")}) has every docs page in one file. "
             + "Where the docs differ by front end, these show every version under its label; add `?frontend=tanstack`, `astro` or `razor` to a view for one front end's only.");
         if ((await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
         {
@@ -110,27 +110,6 @@ public static partial class MarkdownViews
             parts.Add($"## Optional\n\n{string.Join('\n', optional)}");
         }
         return Text(context, site, string.Join("\n\n", parts) + "\n", TextType, known);
-    }
-
-    /// <summary>/llms-full.txt: every docs page's text in reading order, in one Markdown file, for agents that want it all at once.</summary>
-    private static async Task<IResult> LlmsFullAsync(HttpContext context, SiteReaders sites, IConfiguration configuration, CancellationToken cancellationToken)
-    {
-        var site = await OpenAsync(sites, cancellationToken);
-        if ((await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is not { } docs)
-        {
-            return NotFound();
-        }
-        var (links, known) = Links(context, configuration);
-        var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
-        var bodies = (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken)).ToDictionary(doc => doc.Id, doc => doc.Document);
-        var sections = tree.ReadingOrder()
-            .Where(node => node.Url is not null && bodies.ContainsKey(node.Id))
-            .Select(node =>
-            {
-                var doc = bodies[node.Id];
-                return Join($"## {Field(doc, "heading")}", $"Source: {links.Page(node.Url!)}", Field(doc, "summary"), DemoteHeadings(RichText(doc, "body", links))).TrimEnd();
-            });
-        return Text(context, site, Join([$"# {tree.Title ?? "Aronia docs"}", .. sections]), TextType, known);
     }
 
     /// <summary>The front end a Markdown view is for (<c>?frontend=razor</c>), or null for every front end's variants.</summary>
@@ -338,36 +317,6 @@ public static partial class MarkdownViews
 
     private static string Join(params string?[] parts) =>
         string.Join("\n\n", parts.Where(part => !string.IsNullOrWhiteSpace(part))) + "\n";
-
-    /// <summary>Demotes a page's headings so it nests under its own heading in a joined document (<c>#</c> → <c>##</c>), outside code.</summary>
-    private static string DemoteHeadings(string markdown)
-    {
-        string? fence = null;
-        return string.Join('\n', markdown.Split('\n').Select(line =>
-        {
-            var opener = Fence().Match(line);
-            if (opener.Success)
-            {
-                var marker = opener.Groups[1].Value;
-                if (fence is null)
-                {
-                    fence = marker;
-                }
-                else if (marker[0] == fence[0] && marker.Length >= fence.Length)
-                {
-                    fence = null;
-                }
-                return line;
-            }
-            return fence is null && Heading().IsMatch(line) ? $"#{line}" : line;
-        }));
-    }
-
-    [GeneratedRegex("^ {0,3}(`{3,}|~{3,})")]
-    private static partial Regex Fence();
-
-    [GeneratedRegex("^#{1,5} ")]
-    private static partial Regex Heading();
 
     private static string? Field(JsonNode? node, string name) => node?["fields"]?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 

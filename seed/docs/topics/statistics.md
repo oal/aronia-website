@@ -9,7 +9,7 @@ Statistics are designed for editors and content teams. They answer questions lik
 | View | A browser displaying a published page once the tab is visible. Client-side navigations within the site count as views too. |
 | Entrance | The first view after a page load arriving from an external site or with no referrer. Reloads and back-button navigations count as views, not entrances. |
 | Search | A settled query in the site's search box, along with its result count. Each search records at most one result click. |
-| Missing page | A URL where the site rendered its 404 page. |
+| Missing page | A URL where the site rendered its 404 page. A path gone for good (`410`) is not counted as missing. |
 | Fetch | A server request for a page from a client identifying as a known bot. |
 
 For each entrance, Aronia records only the referring hostname (such as `www.google.com`), stripping the path and query string. Hosts are grouped into search engines, AI assistants, social media, other sites, and direct traffic. Many AI assistant apps omit referrers, so AI assistant entrance counts are a lower bound.
@@ -70,7 +70,7 @@ Every analytics tool defines and filters visits differently. Compare Aronia's nu
 | UTC days | Days reset at midnight UTC, whereas another tool may use your local time zone. |
 | Best-effort delivery | Counts buffered when the CMS is down or a server stops are dropped. Totals show trends, not exact accounting. |
 
-Previews, redirects, and `401`, `403`, or `5xx` responses are never counted for either visitors or bots. Members-only pages count normally for signed-in members who can view them.
+Previews, redirects, gone answers (`410`), and `401`, `403`, or `5xx` responses are never counted for either visitors or bots. Members-only pages count normally for signed-in members who can view them.
 
 ## What it can't see
 
@@ -78,7 +78,9 @@ Previews, redirects, and `401`, `403`, or `5xx` responses are never counted for 
 
 When a [CDN](aronia:$cdn) serves a page from cache, the request never reaches your origin server. Human views are still reported from the browser, but bot fetches are not recorded. The higher your CDN cache hit rate, the lower your reported bot fetches; the admin displays a note beside fetch counts to remind editors.
 
-The same applies to any output caching placed in front of a Razor site.
+To count them, [let bots past the CDN's cache](aronia:$cdn#count-bots-optional), or serve pages from Aronia's own page cache instead of a CDN's: it counts bots on cached pages too.
+
+Output caching that your own app places in front of a Razor site hides bots in the same way.
 
 ### Static sites
 
