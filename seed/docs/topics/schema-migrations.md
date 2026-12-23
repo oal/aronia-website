@@ -50,11 +50,11 @@ Values stored under `by` before that deploy still belong to `writer` in publishe
 
 #### In the same deploy as the rename
 
-Stored data cannot tell the two fields apart, so the plan refuses this with an `unsupported` step, whether or not values are stored. Deploy the rename first and add the new `by` in a later deploy. Each environment needs both deploys in turn: one that goes straight to the second model is refused too.
+Stored data cannot tell the two fields apart, so the plan refuses this change with an `unsupported` step even when no values are stored. Deploy the rename first, then add the new `by` field in a later deploy. Every environment must apply both deploys in order; skipping straight to the second model is also refused.
 
-The same step appears when a new field names a field you keep with `[RenamedFrom]`. If `by` is still the same field, remove the attribute from `writer`.
+The same refusal applies when a new field's `[RenamedFrom]` points to a field that still exists. If `by` is still the same field, remove `[RenamedFrom]` from `writer`.
 
-Fields in components and plain objects work the same way. For the key of a component type, the plan does not refuse: stored components stay with the type that has the key, and the renamed type starts with none. Deploy the rename first.
+Fields inside components and plain objects follow the same rule. Component type keys behave differently: the plan applies, but stored components stay with the type that holds the key and the renamed type starts empty. Deploy the rename first.
 
 #### Enum members
 
@@ -66,9 +66,13 @@ A field can also move to another enum. Its older values keep the meaning they ha
 
 ### Merging plain object classes
 
-Two plain object classes become one when you replace both with a single class, or when a field switches to a class that another field already uses. Stored versions do not record which class they were written with, so every key that both classes have must mean the same in each: the same field, or a removed one. If the key was reused, it must have been in the same deploy in both. The same goes for the enum members' keys in a field both classes have.
+Two plain object classes merge when you replace both with a single class, or when a field switches to a class that another field already uses. Because stored versions do not record which class wrote them, every shared key must have the same history in both classes:
 
-Suppose `Button` renamed `label` to `text`, while `LinkItem` still has a `label` of its own. Moving a field from `Button` to `LinkItem` would show old button texts as link labels. The plan refuses this with an `unsupported` step that names the classes and the key. It does so whether or not values are stored.
+- Each shared key must refer to the same field (or a removed field) in both classes.
+- If a key was reused, both classes must have reused it in the same deploy.
+- Enum member keys in any shared field must follow the same rules.
+
+Suppose `Button` renamed `label` to `text`, while `LinkItem` still has its own `label`. Moving a field from `Button` to `LinkItem` would read old button texts as link labels. The plan refuses this merge with an `unsupported` step that names the classes and the key, even when no values are stored.
 
 Renaming a field first does not help, because versions keep the old key. Instead, keep the old class on its field, add a new field of the other class, move the values with a [content migration](#content-migrations), then retire the old field.
 
