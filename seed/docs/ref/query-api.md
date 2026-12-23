@@ -32,7 +32,7 @@ Rendering a page takes a single call that resolves a URL path to either an entry
 GET /api/query/v1/sites/main/resolve?path=/blog
 ```
 
-The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }` or `{ "kind": "redirect", "location": "…", "status": 301 }`. Redirects are returned as data instead of HTTP redirect responses, leaving the front end in control of the response. On a site using `HostPerLocale`, pass `locale` because the path does not include a locale prefix.
+The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }`, `{ "kind": "redirect", "location": "…", "status": 301 }`, or `{ "kind": "gone", "locale": "en" }` (for a manual `410` redirect). Redirects and gone results return HTTP `200` as data so the front end controls the HTTP response and status; a missing path still returns a `404` problem. On a site using `HostPerLocale`, pass `locale` because the path has no locale prefix.
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
