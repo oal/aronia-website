@@ -54,7 +54,7 @@ To decide, use **Approve…** or **Reject…** in the bar. They work the same wa
 
 You can also compare a published changeset. **Home** lists the most recently published changesets under **Recently published**, including those published by `dotnet aronia seed` or `plans.apply`, each with **Compare**.
 
-Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**As it published it**). The bar says who published it and when, and the list marks entries that need a note:
+Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**Published version**). The bar says who published it and when, and the list marks entries that need a note:
 
 | Note | What it means |
 |---|---|
@@ -62,7 +62,7 @@ Here both sides are today's site, with the changeset's entries at two points in 
 | **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
 | **Before not in this database** | The version the changeset replaced isn't in this database, for example because old versions were pruned. Before shows the entry as it is published now. |
 
-A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Looked at**.
+A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**.
 
 ### What a comparison doesn't show
 
