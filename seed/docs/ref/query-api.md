@@ -16,7 +16,7 @@ The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/
 | `GET /sites/{site}/tree` | Walk a site's page tree in depth-first pre-order, paged. |
 | `GET /sites/{site}/routes` | List canonical routes with `lastModified` and alternates for sitemaps and static builds. |
 | `GET /feed` | Poll incremental published changes (`upsert` / `remove`) by cursor; pass `since=latest` to start at the current end of the log. |
-| `GET /search` | Full-text, semantic, or hybrid search with optional highlighted snippets. |
+| `GET /search` | Full-text, semantic, or hybrid search, filtered by a listing's `where`, with optional highlighted snippets. |
 | `GET` / `POST /batch` | Execute up to 10 named queries in a single round trip. |
 | `GET` / `POST /graphql` | Execute read-only [GraphQL](aronia:$graphql) queries on the same engine (`GET /graphql/schema` serves SDL). |
 | `GET` / `HEAD /assets/{id}/{name}` | Stream a published asset file or an on-the-fly image transform. |
@@ -74,6 +74,8 @@ Supported operators are `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exis
 
 In JSON payloads (such as a batch query or a webhook's `where`), each value must match the field's type. Passing a number or boolean for a text, slug, or time field returns `badInput` with a pointer to the value. The `id` field accepts `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads up to 100 entries by ID.
 
+Search accepts the same `where` filter on the types it searches. Filtering on content fields requires `type`; without `type`, only system fields are allowed. The filter runs before search picks its candidates, so excluded documents do not crowd out matches.
+
 ## Field selection (`select`)
 
 `select` controls the exact response shape across `resolve`, `entries`, `tree`, `singletons`, and `search`:
@@ -120,8 +122,11 @@ Pass `since=latest` to start at the current end of the log instead of draining i
 - `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields.
 - `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
+- `where` filters like a [listing's `where`](#filtering-where), such as `where[ancestor]=<id>` for a section or `where[publishedOn][gte]=2026-01-01` for a date range.
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
 - `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
+
+A `where` filter applies before candidates are ranked in both full-text search (including `prefix=true`) and semantic search, so excluded documents do not push matches past the 1,000 full-text candidates or the nearest vector candidates. If an approximate vector scan returns too few results for a filtered search, the host ranks the filtered chunks directly instead. Content fields in `where` must be `[Filterable]` in every searched type. Filtering on a field the reader cannot see returns `fieldHidden`, and filtering on a field with a [visibility](aronia:$visibility) marks the response `private`. The filter is part of the cursor, so changing it invalidates the cursor.
 
 ## Counts by a field
 
