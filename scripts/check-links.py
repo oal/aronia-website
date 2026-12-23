@@ -5,7 +5,7 @@ Usage: scripts/check-links.py [base URL, default http://localhost:5280]
 
 Start from the sitemap and the front page, crawl every same-origin HTML page, and check that each internal link
 (an <a href> on the same origin) answers 200 and, when it carries a #fragment, that the target page has an element
-with that id. The Markdown views (each page's rel="alternate" .md, /llms.txt and /llms-full.txt) are checked the same
+with that id. The Markdown views (each page's rel="alternate" .md, and /llms.txt) are checked the same
 way for their links, without fragments' ids, which Markdown doesn't carry.
 
 Key links (aronia:$key) can't break, because the seed refuses an unknown key, but anchors can: a heading's anchor is
@@ -151,7 +151,7 @@ if foreign:
 queue += locs
 # The docs search's results page links each result to the heading its match is under: a few searches check those anchors.
 queue += [f"{BASE}/search?q={q}" for q in ("redirect", "changeset", "webhook", "plan", "install", "preview+tok")]
-markdown = [f"{BASE}/llms.txt", f"{BASE}/llms-full.txt"]
+markdown = [f"{BASE}/llms.txt"]
 
 seen: set[str] = set()
 while queue:

@@ -76,7 +76,7 @@ public sealed class HighlightedCodeTests : IDisposable
     [Fact]
     public async Task A_rendered_page_with_a_block_not_highlighted_yet_is_never_kept_by_a_shared_cache()
     {
-        // The whole path Cloudflare sees: Aronia.Razor's page, which keeps a template's no-store, then the same page highlighted.
+        // The whole path a shared cache sees: Aronia.Razor's page, which keeps a template's no-store, then the same page highlighted.
         var options = Options();
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms =>
         {

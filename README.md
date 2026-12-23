@@ -24,7 +24,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, `rulesText`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample.
   - The performance page (`/performance`) has `benchmarks` sections (the tasks, the memory, the releases) and `steps`. Its numbers are
     `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit what it
-    writes: the numbers, and the latest release's name in the seed's text, which makes the CDN drop the page.
+    writes: the numbers, and the latest release's name in the seed's text, so that a CDN, if there is one, drops the page.
     A new action to show is a row in `BenchmarkTasks.razor` or `BenchmarkReleases.razor`.
   - `hero`, `roleSwitcher`, `figures` and `getStarted` are from the earlier front page, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:
@@ -68,17 +68,21 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
   and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
-  purged by the same tags as pages, but kept at most five minutes at the edge, because the search index trails a publish
+  never in the host's page cache. A CDN may keep them, for at most five minutes, because the search index trails a publish
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
+- Page cache: getaronia.com has no CDN in front. In production the host keeps finished pages in 32 MB of its memory
+  (`Aronia:PageCache` in `appsettings.Production.json`) and drops what a publish changed; `X-Aronia-Cache` says `hit` or `miss`. A template
+  must not show anything of the visitor's own, or the time, unless it sends `no-store`.
+  `deploy/cloudflare/purge-worker.js` is an example the docs link to.
 - Statistics: `AddStatistics()` in `Program.cs` counts views, searches, missing pages and what bots fetch, for the admin's
   Statistics section. `<SiteStatistics />` in `App.razor` counts pages and the 404, `<SearchStatistics>` in `SearchPage.razor` the
   results page, and `count` in `frontend/scripts/search.js` the search box's full-text searches (quick jump isn't counted). It is off
-  in development unless `Aronia:Statistics:Enabled` is `true`. Bots that Cloudflare answers from its cache aren't counted.
+  in development unless `Aronia:Statistics:Enabled` is `true`. Bots are counted when the page comes from the page cache too.
 - Code blocks in the docs are highlighted on the server by `Highlighting/CodeHighlighter.cs`:
   - TextMateSharp with the TextMate grammars Shiki uses (`Highlighting/Grammars/`, see the README there) and the site's `aronia-code` theme.
   - Its regular expressions hold some 200 MB of native memory that is never given back, so the host never loads it.
   - Pages read highlighted blocks from files (`HighlightedCode.cs`; `Highlighting:Directory`, `/data/highlight` in the image, a volume of its own), one per block's language and text, in a folder named for the grammars and theme.
-  - A block without its file is shown as plain text on a page sent with `no-store`, so neither Cloudflare nor the cache keeps it.
+  - A block without its file is shown as plain text on a page sent with `no-store`, so neither the page cache nor a CDN keeps it.
   - `HighlightWorker.cs` runs the host's own program (`AroniaSite.Cms highlight <batch> <folder>`) as a child process for the blocks requests asked for, one language at a time; the next request shows them highlighted.
   - A block the child couldn't write stays plain, and cacheable, until a restart.
   - `Highlighting:Enabled=false` shows every block plain.
@@ -94,7 +98,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   long column at the reading measure, other fields as labelled meta); compact tables, tables of three columns or fewer,
   preview pages, and every table without scripts keep the table shape. See `DESIGN.md`.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
-  `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
+  `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML. Each carries the cache tags
   of what it shows and of the page tree, so a docs page's view, which has no navigation, isn't purged when an unrelated
   docs page's text or summary changes, only when a page is added, removed or moved.
