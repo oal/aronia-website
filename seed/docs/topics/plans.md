@@ -149,6 +149,10 @@ Applying a plan without publishing also warns about fields left incomplete. Afte
 
 Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, each chunk reports its own warnings. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
 
+Applying a plan into an existing open changeset (with `changeset.id`) warns `unnamedEntries` for entries created in that changeset that no step of the plan names or touches. Renaming a `$key` leaves the old entry's draft in the changeset, and removing a step leaves the entry it created behind; edits of entries that existed before the changeset don't warn. The warning's `count` is the total and `entries` holds the first 10 ids, while the message names each entry by its type and id only. Show the changeset with `dotnet aronia cs show <id>`, which shows titles under your rights, and remove an entry with `dotnet aronia op changesets.removeEntry changeset=<id> entry=<entry>`. The plan still applies as before and removes nothing.
+
+A dry run shows the same warning as the real call, and a plan applied in chunks as a run reports it once at the end.
+
 Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
 A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`.
