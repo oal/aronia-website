@@ -23,7 +23,9 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
-When an uploaded JPEG, PNG, or WebP contains EXIF location data, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. Images without location data are stored as uploaded. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
+When an uploaded JPEG, PNG, WebP, AVIF, or GIF contains coordinates anywhere in its metadata, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. The color profile, an animation's frames, and the credits (artist, copyright, description, and in a JPEG also IPTC's) stay; a GIF can't carry credits. Images without coordinates are stored as uploaded, including any place names in their metadata. This applies to new uploads: images stored by an earlier version keep what they had until you upload them again.
+
+Raster images need an image processor on the host (`cms.UseNetVips()`). Without one, uploading them returns `notSupported`, while documents, video, and audio still work. An image file made of far more parts than real files have (4,096 segments in a JPEG, for example) is refused with `badUpload`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
 
 ## Image presets and transforms
 

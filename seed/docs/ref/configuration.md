@@ -239,13 +239,13 @@ Introspection and unauthenticated ad-hoc documents are enabled only in `developm
 | `Aronia:Media:MaxPixels`, `MaxDimension`, `MaxDecodedBytes` | `64000000`, `8192`, `536870912` | Decode and output dimension safeguards (checked from headers before decoding). |
 | `Aronia:Media:MaxFrames`, `MaxTotalPixels`, `MaxInputSide` | `256`, `1000000000`, `32768` | Additional header checks before decoding: maximum frames or pages in an animated or multi-page image, total pixels across all frames, and longest declared side. |
 | `Aronia:Media:Widths`, `DefaultQuality` | `[64..3840]`, `80` | Allowed unsigned width buckets and default encoding quality. |
-| `Aronia:Media:SigningKey` | `null` | Base64 key (at least 32 random bytes) used to sign transform URLs. When unset, a random key is generated once and stored in the database (`system_keys`) so every replica shares it. When set explicitly, configure the same value on every replica. |
+| `Aronia:Media:SigningKey` | `null` | Base64 key (at least 32 random bytes; a shorter one stops the host at startup) used to sign transform URLs. When unset, a random key is generated once and stored in the database (`system_keys`) so every replica shares it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Media:MaxConcurrentTransforms`, `LibvipsThreads` | CPU count, CPU count ÷ `MaxConcurrentTransforms` (at least `1`) | Image transform parallelism (see [Run Aronia on a small server](aronia:$small-server)). |
 | `Aronia:Media:MaxConcurrentAvifEncodes` | CPU count ÷ 4 (at least `1`) | Concurrent AVIF encodes per process. When full, an AVIF request returns WebP (not cached by shared caches) and queues AVIF generation in the background. |
 | `Aronia:Media:AvifEffort` | `4` | AVIF encoder effort, `0` (fastest) to `9` (smallest files). |
 | `Aronia:Media:MaxQueuedTransforms` | `10000` | Maximum queued background AVIF renders; beyond this limit, fallbacks do not queue background generation. |
 | `Aronia:Media:PresetSweepImages` | `2000` | Published images checked per run of the `transforms.avif` job for missing AVIF preset renders, continuing from where the previous run stopped. |
-| `Aronia:Media:StagingDirectory` | `aronia-uploads` in system temp folder | Folder where uploads are staged while streaming in. |
+| `Aronia:Media:StagingDirectory` | `aronia-uploads` in system temp folder | Folder where uploads are staged while streaming in. The default folder is readable only by the host's user. |
 | `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | Retention period for unreferenced blobs after upload, and for cached transforms after last use. |
 | `Aronia:Blobs:S3:*` | — | `Aronia.Blobs.S3`: `Bucket` (required), `Prefix`, `Region`, `ServiceUrl`, `ForcePathStyle`, `AccessKey`, `SecretKey`, `CreateBucket`, `PartSize` (16 MiB). |
 | `Aronia:Blobs:Azure:*` | — | `Aronia.Blobs.Azure`: `Container` (required), `ConnectionString` or `ServiceUri` (`DefaultAzureCredential`), `Prefix`, `CreateContainer`, `BlockSize` (8 MiB). |
