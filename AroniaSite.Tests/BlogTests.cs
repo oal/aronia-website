@@ -82,6 +82,9 @@ public sealed class BlogTests
         Assert.Null(await BlogReading.AuthorOfAsync(site, new Ref<Author>(draftAuthor.Entry.Id), Ct));
 
         var posts = await BlogReading.PostsAsync(site, Ct);
+        // The list that links between posts has the same posts, in the same order, without their texts.
+        var items = await BlogReading.PostItemsAsync(site, Ct);
+        Assert.Equal(posts.Select(post => (post.Id, post.Url, post.Entry.Heading)), items.Select(item => (item.Id, item.Url, item.Value.Heading)));
         var authors = await BlogReading.AuthorsAsync(site, Ct);
         var xml = BlogFeedEndpoints.BuildAtomXml(origin, blogRead, posts, authors);
         var doc = XDocument.Parse(xml);

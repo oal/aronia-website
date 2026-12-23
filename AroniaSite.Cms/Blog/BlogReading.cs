@@ -7,6 +7,9 @@ using AroniaSite.Model;
 
 namespace AroniaSite.Cms.Blog;
 
+/// <summary>A blog post in a list of links: everything but its text, cover and author.</summary>
+public sealed record PostItem(string Heading, DateOnly PublishedOn, string? Summary);
+
 /// <summary>Reading the blog: listing posts newest first, checking whether any post is published, and estimating reading time.</summary>
 public static class BlogReading
 {
@@ -24,7 +27,7 @@ public static class BlogReading
         HasPosts.GetValue(site, reader => CheckHasPostsAsync(reader, cancellationToken));
 
     private static async Task<bool> CheckHasPostsAsync(SiteReader site, CancellationToken cancellationToken) =>
-        (await site.Query<BlogPost>().Take(1).ToListAsync(cancellationToken)).Count > 0;
+        (await site.Query<BlogPost>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).Count > 0;
 
     /// <summary>
     /// The blog index's ID while no posts are published (so menus hide the link to it), or null once at least one post is live.
@@ -32,7 +35,7 @@ public static class BlogReading
     public static async Task<Guid?> HiddenBlogIndexIdAsync(SiteReader site, CancellationToken cancellationToken = default) =>
         await HasPostsAsync(site, cancellationToken)
             ? null
-            : (await site.Query<BlogIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault()?.Id;
+            : (await site.Query<BlogIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault()?.Id;
 
     /// <summary>All published authors keyed by entry ID, read once per request.</summary>
     public static Task<IReadOnlyDictionary<Guid, EntryRead<Author>>> AuthorsAsync(SiteReader site, CancellationToken cancellationToken = default) =>
@@ -52,6 +55,15 @@ public static class BlogReading
             .OrderByDescending(post => post.Entry.PublishedOn)
             .ThenByDescending(post => post.PublishedAt)
             .ThenBy(post => post.Entry.Heading, StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>All blog posts as links to them show them, in the order of <see cref="PostsAsync"/>, without reading their texts.</summary>
+    public static async Task<IReadOnlyList<EntryValue<PostItem>>> PostItemsAsync(SiteReader site, CancellationToken cancellationToken = default) =>
+        (await site.Query<BlogPost>().OrderByDescending(p => p.PublishedOn)
+                .Select(p => new PostItem(p.Heading, p.PublishedOn, p.Summary)).Take(200).ToListAsync(cancellationToken))
+            .OrderByDescending(post => post.Value.PublishedOn)
+            .ThenByDescending(post => post.PublishedAt)
+            .ThenBy(post => post.Value.Heading, StringComparer.Ordinal)
             .ToList();
 
     /// <summary>Estimated reading time in minutes (at least 1).</summary>

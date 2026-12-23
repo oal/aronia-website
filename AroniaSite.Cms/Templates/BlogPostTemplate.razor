@@ -87,7 +87,7 @@
             <nav class="pager" aria-label="More posts">
                 @if (_newer is not null)
                 {
-                    <a class="pager-prev" href="@(UrlOf(_newer) ?? "#")" rel="prev"><span>Newer post</span>@_newer.Entry.Heading</a>
+                    <a class="pager-prev" href="@(Request.UrlOf(_newer.Url, _newer.UrlLocale) ?? "#")" rel="prev"><span>Newer post</span>@_newer.Value.Heading</a>
                 }
                 else if (Page!.Breadcrumbs.LastOrDefault() is { } blogIndex)
                 {
@@ -99,7 +99,7 @@
                 }
                 @if (_older is not null)
                 {
-                    <a class="pager-next" href="@(UrlOf(_older) ?? "#")" rel="next"><span>Older post</span>@_older.Entry.Heading</a>
+                    <a class="pager-next" href="@(Request.UrlOf(_older.Url, _older.UrlLocale) ?? "#")" rel="next"><span>Older post</span>@_older.Value.Heading</a>
                 }
             </nav>
         }
@@ -109,15 +109,15 @@
 @code {
     private IReadOnlyList<TocItem> _headings = [];
     private Author? _author;
-    private EntryRead<BlogPost>? _newer;
-    private EntryRead<BlogPost>? _older;
+    private EntryValue<PostItem>? _newer;
+    private EntryValue<PostItem>? _older;
 
     protected override void OnParametersSet() => _headings = DocsReading.Headings(Entry.Body).Headings;
 
     protected override async Task OnInitializedAsync()
     {
         _author = (await BlogReading.AuthorOfAsync(Site, Entry.Author))?.Entry;
-        var posts = await BlogReading.PostsAsync(Site);
+        var posts = await BlogReading.PostItemsAsync(Site);
         for (var i = 0; i < posts.Count; i++)
         {
             if (posts[i].Id == Page!.Page.Id)

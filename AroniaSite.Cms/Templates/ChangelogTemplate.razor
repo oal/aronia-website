@@ -18,18 +18,18 @@
             @foreach (var release in _releases)
             {
                 <li>
-                    <time datetime="@release.Entry.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(release.Entry.ReleasedOn)</time>
+                    <time datetime="@release.Value.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(release.Value.ReleasedOn)</time>
                     <div>
-                        @if (release.Entry.Headline is { Length: > 0 } headline)
+                        @if (release.Value.Headline is { Length: > 0 } headline)
                         {
-                            <p class="releases-version">@release.Entry.Version</p>
-                            <h2><a href="@(UrlOf(release) ?? "#")">@headline</a></h2>
+                            <p class="releases-version">@release.Value.Version</p>
+                            <h2><a href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")">@headline</a></h2>
                         }
                         else
                         {
-                            <h2><a href="@(UrlOf(release) ?? "#")">@release.Entry.Version</a></h2>
+                            <h2><a href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")">@release.Value.Version</a></h2>
                         }
-                        @if (release.Entry.Summary is { Length: > 0 } summary)
+                        @if (release.Value.Summary is { Length: > 0 } summary)
                         {
                             <p>@summary</p>
                         }
@@ -41,7 +41,7 @@
 </article>
 
 @code {
-    private IReadOnlyList<EntryRead<Release>> _releases = [];
+    private IReadOnlyList<EntryValue<ReleaseItem>> _releases = [];
 
     protected override async Task OnInitializedAsync() =>
         _releases = await DocsReading.ReleasesAsync(Site);

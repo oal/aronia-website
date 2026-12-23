@@ -90,17 +90,17 @@ public static partial class MarkdownViews
         parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
             + $"[llms-full.txt]({links.Filtered("/llms-full.txt")}) has every docs page in one file. "
             + "Where the docs differ by front end, these show every version under its label; add `?frontend=tanstack`, `astro` or `razor` to a view for one front end's only.");
-        if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
+        if ((await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
         {
             var tree = await DocsReading.TreeAsync(site, docs.Id, docs.Title, docs.Url, cancellationToken);
             parts.Add($"## Docs\n\n- [{docs.Title ?? "Docs"}]({links.Markdown(docsUrl)}): the docs' front page\n{Outline(tree, links)}");
         }
         var optional = new List<string>();
-        if ((await site.Query<ChangelogPage>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } logUrl } log)
+        if ((await site.Query<ChangelogPage>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } logUrl } log)
         {
             optional.Add($"- [{log.Title ?? "Release notes"}]({links.Markdown(logUrl)}): every release, with its notes");
         }
-        if ((await site.Query<BlogIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } blogUrl } blog
+        if ((await site.Query<BlogIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } blogUrl } blog
             && await BlogReading.HasPostsAsync(site, cancellationToken))
         {
             optional.Add($"- [{blog.Title ?? "Blog"}]({links.Markdown(blogUrl)}): longer essays and architecture notes");
@@ -116,7 +116,7 @@ public static partial class MarkdownViews
     private static async Task<IResult> LlmsFullAsync(HttpContext context, SiteReaders sites, IConfiguration configuration, CancellationToken cancellationToken)
     {
         var site = await OpenAsync(sites, cancellationToken);
-        if ((await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is not { } docs)
+        if ((await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is not { } docs)
         {
             return NotFound();
         }
@@ -173,7 +173,7 @@ public static partial class MarkdownViews
             case "changelogPage":
                 var releases = (await DocsReading.ReleasesAsync(site, cancellationToken))
                     .Where(release => release.Url is not null)
-                    .Select(release => Item($"{release.Entry.Version} ({DocsReading.FormatDate(release.Entry.ReleasedOn)})", links.Markdown(release.Url!), release.Entry.Summary))
+                    .Select(release => Item($"{release.Value.Version} ({DocsReading.FormatDate(release.Value.ReleasedOn)})", links.Markdown(release.Url!), release.Value.Summary))
                     .ToList();
                 return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), releases.Count > 0 ? string.Join('\n', releases) : "No releases yet.", source);
             case "release":
@@ -181,9 +181,9 @@ public static partial class MarkdownViews
                 var heading = Field(doc, "headline") is { Length: > 0 } headline ? $"# Aronia {Field(doc, "version")}: {headline}" : $"# Aronia {Field(doc, "version")}";
                 return Join([heading, $"Released {DocsReading.FormatDate(released)}.", Field(doc, "summary"), .. Highlights(doc, links), RichText(doc, "body", links), source]);
             case "blogIndex":
-                var posts = (await BlogReading.PostsAsync(site, cancellationToken))
+                var posts = (await BlogReading.PostItemsAsync(site, cancellationToken))
                     .Where(post => post.Url is not null)
-                    .Select(post => Item($"{post.Entry.Heading} ({DocsReading.FormatDate(post.Entry.PublishedOn)})", links.Markdown(post.Url!), post.Entry.Summary))
+                    .Select(post => Item($"{post.Value.Heading} ({DocsReading.FormatDate(post.Value.PublishedOn)})", links.Markdown(post.Url!), post.Value.Summary))
                     .ToList();
                 return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), posts.Count > 0 ? string.Join('\n', posts) : "No posts yet.", source);
             case "blogPost":

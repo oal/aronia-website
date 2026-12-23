@@ -58,6 +58,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   (the vendored Mermaid under `wwwroot/scripts/mermaid/` is). The editor demo at `/admin-demo/` is the real Aronia
   admin on a fake host (`packages/admin/demo` in the Aronia repo), from the `Aronia.Admin.Demo` package at
   `$(AroniaVersion)`: its static web assets, so bumping `AroniaVersion` in `Directory.Packages.props` moves it with the rest and nothing built is committed.
+  `Docs/AdminDemoCaching.cs` marks its scripts and styles immutable, as their names hold a hash.
 - The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
