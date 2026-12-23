@@ -41,7 +41,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
   are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); pointing at a pin or its line lights up
-  its element, and "Expand" opens the picture in a dialog.
+  its element, and "Expand" opens the picture in a dialog. The package has each shot at several widths (`sources` in
+  `shots.json`), which become the picture's `srcset` here and on the front page: a new shot or width needs no change here.
   Releases (`release`) are mounted under the release notes page
   (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, up to three
   highlights (copy beside a code window with a tab per file) and its notes, whose top-level headings (Upgrade, Breaking

@@ -107,7 +107,14 @@
       list?.querySelectorAll(':scope > ol > li').forEach((li, i) => { if (stage.querySelector(`[data-pin="${i + 1}"]`)) li.dataset.pin = i + 1; });
       const open = (pin) => {
         light(figure, null);
-        scroll.replaceChildren(stage.cloneNode(true));
+        const large = stage.cloneNode(true), picture = large.querySelector('img');
+        if (picture.srcset) {
+          // The dialog's --picture (docs.css), so a larger file is picked; the page's own shows until it is here.
+          picture.style.background = `url("${stage.querySelector('img').currentSrc}") 0 0 / 100% 100%`;
+          picture.loading = 'eager';
+          picture.sizes = '(max-width: 820px) 170vw, 1280px';
+        }
+        scroll.replaceChildren(large);
         const notes = list?.cloneNode(true);
         side.replaceChildren(...(notes ? [notes] : []));
         side.hidden = !notes;

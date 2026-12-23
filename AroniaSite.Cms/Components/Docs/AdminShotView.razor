@@ -12,7 +12,7 @@
         <div class="admin-shot-window">
             <div class="admin-shot-bar"><span class="admin-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="admin-shot-url" aria-hidden="true">example.com/admin</span></div>
             <div class="admin-shot-stage">
-                <img src="@Assets[AdminShots.Root + shot.Src]" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
+                <img src="@shot.Url(Assets)" srcset="@shot.SrcSet(Assets)" sizes="@(shot.Sources.Count > 0 ? Sizes : null)" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
                 <div class="admin-shot-areas" aria-hidden="true">
                     @* The largest first, so a small one inside it is on top for the pointer. *@
                     @foreach (var pin in _pins.OrderByDescending(p => p.Width * p.Height))
@@ -42,6 +42,9 @@ else
 }
 
 @code {
+    // The browser measures a lazy picture itself (auto); one that can't is told the docs column's width.
+    private const string Sizes = "auto, (min-width: 861px) 644px, calc(100vw - 40px)";
+
     private AdminShotInfo? _shot;
     private IReadOnlyList<PlacedPin> _pins = [];
 
