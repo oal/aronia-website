@@ -7,7 +7,7 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | Package | What it is | Entry points | Needs |
 |---|---|---|---|
 | `@aronia-cms/client` | The Query API client, typed by the generated schema, and helpers for SEO, images, navigation, search, revalidation, and a page cache. The Authoring API client. | `@aronia-cms/client`, `@aronia-cms/client/authoring`, `@aronia-cms/client/statistics`, `@aronia-cms/client/statistics-element`, `@aronia-cms/client/collector` | `@aronia-cms/richtext` (optional peer, for rich-text types) |
-| `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, Markdown in both directions, and `fromHtml` for HTML input. | `@aronia-cms/richtext` | Nothing |
+| `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, and Markdown in both directions. | `@aronia-cms/richtext` | Nothing |
 | `@aronia-cms/preview` | Preview without a framework: the preview routes, stega marks, editable attributes, the bridge, and the overlay. | `@aronia-cms/preview` | `@aronia-cms/client` |
 | `@aronia-cms/react` | React components and hooks for components, rich text, images, templates, and preview. | `@aronia-cms/react` | `react` 19 or later |
 | `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components, and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `AroniaStatistics.astro`, `SearchStatistics.astro`, `SeoHead.astro`) | `astro` 7 or later |
@@ -338,14 +338,13 @@ A failed call throws an `AroniaError` with the problem. A file download (`upload
 npm install @aronia-cms/richtext
 ```
 
-The rich-text document types (`RichText<C>`, its nodes and marks), pure renderers, Markdown in both directions, and `fromHtml` for HTML input. A rich-text field's value is a ProseMirror-shaped document; see the `richText` kind in [Field types and attributes](aronia:$field-types).
+The rich-text document types (`RichText<C>`, its nodes and marks), pure renderers, and Markdown in both directions. A rich-text field's value is a ProseMirror-shaped document; see the `richText` kind in [Field types and attributes](aronia:$field-types).
 
 | Function | What it does |
 |---|---|
 | `toHtml(doc, { components, links })` | Renders a document to an HTML string without a DOM. Text is escaped; a link with an unsafe scheme renders as its text. `components` renders each embedded component type to HTML; a component without a renderer renders nothing. Internal links use their resolved `url` when present (falling back to `ref.sys.url` on older hosts). A link with `newTab: true` gets `target="_blank" rel="noopener"`. |
 | `toPlainText(doc, { component })` | The text without markup: blocks separated by a blank line, list items and table rows by a line break, table cells by a tab. For meta descriptions, search, and agents. |
 | `fromMarkdown(markdown, { maxNodes, keys })` | Parses Markdown into a document: `{ doc, unsupported, issues }`. |
-| `fromHtml(html, { maxNodes, allow })` | Parses HTML into a document: `{ doc, unsupported, issues }`. `allow` (`{ nodes?, marks? }`) unwraps or drops what a field doesn't allow, like the server's `{ "$html": "…" }` input. |
 | `toMarkdown(doc, { component, internalLinks, keyOf, warnings })` | Writes a document as Markdown that `fromMarkdown` reads back as the same document. `warnings` receives `newTab` when a link's setting was dropped. |
 | `linkHref(mark, links?)`, `isSafeHref(href)` | Returns a link mark's URL (an internal link's resolved `url`, falling back to `ref.sys.url`), and checks whether a URL uses `https`, `http`, `mailto`, `tel`, or a relative path. |
 | `escapeText`, `escapeAttr` | HTML escaping. |
@@ -400,18 +399,6 @@ The body is **Markdown** too.
 `toMarkdown` writes a component as a directive when Markdown can represent it: its key, fields that are one-line strings, numbers, or booleans, and a body. Anything else (a shared component, a list, an object) is omitted unless `component` renders it.
 
 Internal links are written as URLs (using the resolved `url`, or `ref.sys.url` on older hosts). Pass `internalLinks: "ref"` to write `aronia:<id>?<query>#<anchor>` instead, or `aronia:$key` (with optional `#anchor`) when `keyOf` returns a key; links with a query stay in the ID form. Underline, subscript, superscript, heading IDs, table cell spans, and a link's `newTab` are omitted; pass `warnings` to receive `newTab` when it was dropped.
-
-### HTML input
-
-`fromHtml` reads the same HTML subset as the host's `{ "$html": "…" }` input: paragraphs, headings, lists, block quotes, preformatted text with a language, tables, rules, breaks, bold, italic, underline, strike, inline code, sub- and superscript, and links. It returns the document, the unsupported kinds, and each issue with its kind, name, line, column, and top-level block.
-
-- Links are always external links with a safe scheme or relative path; they are never resolved to entries. `target="_blank"` does not set `newTab` and is reported as `newTab`.
-- `script`, `style`, comments, `title`, `head`, and similar elements give no text. Images are skipped and reported as `image`.
-- An unsupported element unwraps and keeps its text (`element`); event attributes and `style` are dropped (`attribute`). An unsafe or empty `href` keeps the link's text (`unsafeLink`).
-- What `allow` doesn't allow unwraps or is dropped (`disallowed`), so a restricted field takes HTML without refusing it.
-- A document over `maxNodes` (default `HTML_MAX_NODES`, 50,000) or the output budget throws `HtmlTooLargeError`. `HTML_MAX_LENGTH` is 200,000 UTF-16 code units.
-
-`tests/fixtures/richtext/html-input` holds the shared fixtures that both `fromHtml` and the host's converter run, including adversarial inputs with a time bound.
 
 ## `@aronia-cms/preview`
 

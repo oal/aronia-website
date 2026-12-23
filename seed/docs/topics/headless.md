@@ -361,7 +361,7 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 | Package | Purpose |
 |---|---|
 | `@aronia-cms/client` | Reads the Query API with typed queries and resolves paths (`cms.resolve`). Includes SEO helpers (`canonicalUrl`, `alternateLinks`, `jsonLd`, `sitemap`, `robots`), image helpers, the revalidation handler (`createRevalidateHandler`), and the page cache (`createTagCache`). |
-| `@aronia-cms/richtext` | Renders rich text to HTML (`toHtml`), converts to and from Markdown, and reads HTML input (`fromHtml`). |
+| `@aronia-cms/richtext` | Renders rich text to HTML (`toHtml`) and converts to and from Markdown. |
 | `@aronia-cms/preview` | Handles preview routes (`handlePreviewRequest`), reads a request's preview session, and provides stega helpers, editable attributes, and the browser bridge and overlay. |
 | `@aronia-cms/react` | Provides React components for any React framework. |
 
