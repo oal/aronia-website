@@ -136,7 +136,7 @@ Configure when changeset publishing requires approval under `Aronia:Approvals`:
 | Setting | Behavior |
 |---|---|
 | Default (no overrides) | Only `agent` clients require human approval, and only in `production`. |
-| `AgentChangesets: true` | Any changeset an agent wrote to requires approval, even when a human editor publishes it. |
+| `AgentChangesets: true` | Any changeset an agent wrote to requires approval, even when a human editor publishes it. It covers changesets, not an agent's edits to the shared draft, which a person can publish directly. |
 | `FourEyes: true` | Anyone who authored edits in a changeset (directly or via an agent) cannot approve it; a second reviewer must sign off. |
 | `Required: true`, `Sites`, `Types`, `Clients` | Enforce approval globally or for specific sites, content types, or client kinds. |
 
