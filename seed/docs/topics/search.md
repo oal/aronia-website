@@ -19,9 +19,11 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-You can also place `[Searchable]` on fields inside embedded components and plain objects at any depth, including components embedded in rich text. Their text is indexed into the parent entry with each field's own weight, up to 20,000 characters across all occurrences of a nested field (the same limit snippets excerpt from).
+You can also place `[Searchable]` on fields inside embedded components and plain objects at any depth, including components embedded in rich text. Their text is indexed into the parent entry with each field's own weight, up to 100,000 characters of nested text per entry, cut in document order.
 
-Shared components are separate entries and are never followed, so their text stays out of the page's index. Fields with a visibility or required permission, personal data withheld from the reader, and everything nested below them are also excluded from the index.
+Rich text stops at an embedded component: its text is searched only through the component's own `[Searchable]` fields. Upgrading to a version that follows this rule rebuilds the search index; rich text inside a component embedded in rich text now needs `[Searchable]` on the component's field.
+
+Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, withheld personal data, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed.
 
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
