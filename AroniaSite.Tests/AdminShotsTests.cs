@@ -32,6 +32,16 @@ public sealed class AdminShotsTests : IDisposable
         Assert.Null(shot.SrcSet(ResourceAssetCollection.Empty));
     }
 
+    [Fact]
+    public void A_source_without_a_file_or_a_width_is_left_out()
+    {
+        var shot = Find("""
+            "sources": [null, { "width": 800 }, { "src": "shots/any-1280w.webp" }, { "src": "shots/any.webp", "width": 2560 }],
+            """);
+
+        Assert.Equal([new AdminShotSource("shots/any.webp", 2560)], shot.Sources);
+    }
+
     private AdminShotInfo Find(string sources)
     {
         var shots = _root.CreateSubdirectory("admin-demo/shots");

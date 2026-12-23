@@ -109,10 +109,10 @@
         light(figure, null);
         const large = stage.cloneNode(true), picture = large.querySelector('img');
         if (picture.srcset) {
-          // The dialog's --picture (docs.css), so a larger file is picked; the page's own shows until it is here.
+          // At most the dialog's --picture (docs.css), so a larger file is picked; the page's own shows until it is here.
           picture.style.background = `url("${stage.querySelector('img').currentSrc}") 0 0 / 100% 100%`;
           picture.loading = 'eager';
-          picture.sizes = '(max-width: 820px) 170vw, 1280px';
+          picture.sizes = `(max-width: 820px) ${list ? '170vw' : 'calc(100vw - 12px)'}, 1280px`;
         }
         scroll.replaceChildren(large);
         const notes = list?.cloneNode(true);
