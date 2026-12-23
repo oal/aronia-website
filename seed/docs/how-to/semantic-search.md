@@ -156,7 +156,7 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search: a `where` filter narrows the documents before the nearest candidates are chosen, and readers find only entries they are allowed to read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
+Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
