@@ -66,7 +66,7 @@ An internal rich-text link stores its target in `ref`, with optional `anchor` an
 
 Older hosts do not return `url` and reject links with `anchor` or `query`, so upgrade the host before writing them. Renderers prefer `url` when present and fall back to `ref.sys.url`. External links keep their query and anchor in `href`.
 
-A link has an optional boolean `newTab`. `newTab: true` renders `target="_blank" rel="noopener"`; absent and `false` mean the same, and a stored link never has `newTab: false`. There is no free `target` or `rel` attribute. Markdown has no syntax for it, so `toMarkdown` omits `newTab` and names it in `warnings` when asked.
+A link has an optional boolean `newTab` attribute. Setting `newTab: true` renders `target="_blank" rel="noopener"`; omitting it or passing `false` means the same, and stored links omit `newTab: false`. Links do not accept arbitrary `target` or `rel` attributes. Because Markdown has no syntax for `newTab`, `toMarkdown` omits it and adds it to `warnings` when requested.
 
 ## Type attributes
 

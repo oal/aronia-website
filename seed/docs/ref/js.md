@@ -348,7 +348,7 @@ The rich-text document types (`RichText<C>`, its nodes and marks), pure renderer
 
 On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to resolve cross-locale internal links to the target locale's origin. Both `toHtml` and `linkHref` prefer the server's resolved `url` (including query and anchor) and fall back to `ref.sys.url` for documents from older hosts. `url` is ignored on input. A link's `newTab` writes `target="_blank" rel="noopener"` in `toHtml`, React, Astro, and Razor.
 
-Opening a tab without saying so is an accessibility question. Override the link mark to add a visible mark and screen-reader text; the override receives the link's `newTab`:
+Opening a new tab without warning can disorient screen-reader and keyboard users. Override the link mark to add a visible indicator and screen-reader text using `mark.attrs.newTab`:
 
 ```tsx
 import { linkHref } from "@aronia-cms/richtext";
