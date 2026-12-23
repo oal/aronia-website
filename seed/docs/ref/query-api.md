@@ -36,6 +36,8 @@ The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcr
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
+Paths match exactly first. If a path matches nothing and has an upper-case letter, Aronia looks it up once more lower-cased with the invariant culture. If that finds a page's address, the response is a `301` redirect to the page's canonical address; if it finds a manual redirect, a `410` or an earlier address, that answer is returned. Exact routes, redirects and `410` answers win first. A stored path with upper case is found only as written. A wrong-case answer carries the route's cache tags, and a wrong-case miss carries the tags of both lookups. See [Pages and routes](aronia:$routes).
+
 To resolve by hostname across multi-site or host-per-locale setups, pass the full URL to `GET /api/query/v1/resolve`:
 
 ```http

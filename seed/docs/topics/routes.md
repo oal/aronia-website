@@ -35,7 +35,7 @@ A redirect with status `410` retires a path or prefix permanently without a `to`
 
 A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. If `from` includes a query string or fragment, saving a draft warns (`fieldInvalid` on `/fields/from`) and publishing fails validation. Omit the query or fragment to redirect every request for that path. If a published redirect already has a query or fragment in `from`, it keeps its route and `dotnet aronia doctor` reports it (`redirectFrom`); remove the query or fragment from `from` and publish again.
 
-A prefix redirect keeps the rest of the path as it was requested, including encoded characters: with `/old/*` to `/new`, `/old/a%3Fb` leads to `/new/a%3Fb`. Existing live redirects keep their routes when a schema plan recomputes routes.
+A prefix redirect keeps the rest of the path as it was requested, including encoded characters: with `/old/*` to `/new`, `/old/a%3Fb` leads to `/new/a%3Fb`. When the request matches only after letter case is ignored, the rest is lower-cased too. Existing live redirects keep their routes when a schema plan recomputes routes.
 
 A target URL in `to` can include a query string. Aronia resolves `to` the same way a browser does, so from `/news`, the targets `news`, `?page=2`, and `/x/../news` all resolve back to `/news`. A prefix redirect must use a target starting with `/` or a full URL; relative targets fail validation (`fieldInvalid` on `/fields/to`) because they would resolve differently at each path depth. Publishing a redirect that resolves to its own `from` path is refused (`redirectLoop` on `/fields/to`).
 
@@ -45,7 +45,7 @@ Upgrade note: older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` package
 
 Write a `from` path as you read it (`/blåbær`, `/old page`) or percent-encoded as a browser copies it (`/bl%C3%A5b%C3%A6r`). Both redirect the same path: Aronia decodes the path once, as it does the path of a request, and the entry keeps the text you wrote. Two redirects whose `from` decode to the same path therefore collide (`routeTaken`), and a redirect to its own path in encoded form is a loop (`redirectLoop`). Encode a character that would otherwise mean something else in a URL: `%3F` for a question mark, `%23` for `#`, and `%25` for a percent sign. An encoded slash (`%2F`) stays encoded and is never treated as a slash. A path with a `.` or `..` segment, encoded or not, fails validation (`fieldInvalid`).
 
-Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`. A redirect that loops back to itself, directly or through other manual or prefix redirects, returns `redirectLoop`. A prefix redirect also cannot point below its own prefix.
+Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`. A redirect that loops back to itself, directly or through other manual or prefix redirects, returns `redirectLoop`. A target that loops back only after letter case is ignored counts too: a redirect from `/old` to `/OLD` is refused. A prefix redirect also cannot point below its own prefix.
 
 One edge case is not caught: if an exact redirect sends a path back under a prefix, and you publish the prefix redirect afterward, the loop is not detected. For example, if `/new/a` to `/old/a` is already live, publishing `/old/*` to `/new` succeeds and `/old/a` will loop.
 
@@ -61,6 +61,18 @@ dotnet aronia redirects check /old-page --site main
 ```
 
 `redirects check` follows the address on the published site and prints each redirect hop. Agents have the same two operations as the `list_redirects` and `check_address` [MCP tools](aronia:$mcp-tools).
+
+## Addresses in another letter case
+
+Paths match exactly. If a path matches nothing and has an upper-case letter, Aronia looks it up once more lower-cased with the invariant culture. When the lower-case path is a page's address, `resolve` returns a `301` to that page's canonical address, and a fallback route's canonical address is the fallback locale's URL. A front end redirects the visitor; it never serves the page under the other case.
+
+The second lookup runs only after an exact lookup found nothing. A live page, a manual redirect, a `410` or an earlier address in route history all win first. So `/About` goes where a manual redirect from `/About` says, while `/ABOUT` still finds a page at `/about`. When the lower-case path has a manual redirect, a `410` or an earlier address, that answer applies as it does at its own path. A prefix redirect found this way keeps the rest of the lower-case path, with any encoded characters as they were written.
+
+Paths are decoded once before the case is looked at, so `/bl%C3%85B%C3%86R` reaches a redirect from `/blåbær`. An encoded slash (`%2F`) and a byte that isn't UTF-8 stay as they were instead of being lower-cased as letters.
+
+Slugs are lower-case, so a page's own address has none. A stored path that itself has upper case, such as a manual redirect's `from`, an old address or a locale prefix written that way, is found only as written: `/old` does not find a redirect from `/Old`.
+
+The retry works the same in every way of resolving: `resolve?path=`, `resolve?url=`, GraphQL, batches, typed reads, preview stacks and Razor. The answer carries the route's cache tags, so publishing at the address purges it. A miss with upper case is tagged for both lookups, and statistics does not report an address as missing when its retry leads somewhere. In the admin and `aronia redirects check`, a step that takes this retry says that the address differs only in letter case (`origin: letterCase`); it has no entry to open when a page answered. The CMS's reserved paths are unchanged: `/Admin` still belongs to the CMS when it shares a hostname with a site.
 
 ## Reserved URL prefixes
 
