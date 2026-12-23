@@ -134,7 +134,7 @@ public sealed partial record ArticleTeaser : ISection
 
 `Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
-References, links, assets, shared components, and breadcrumbs resolve in the reading chain of the locale being read, also inside a document served from a fallback locale: each target is its first document in that chain. The served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
+References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
 A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that. A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
 
