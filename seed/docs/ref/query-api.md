@@ -86,6 +86,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 - `*` selects all own fields (the default when `select` is omitted).
 - Unselected references come back as compact **stubs** (`id`, `type`, `sys.title`, `sys.url`, `sys.locale`). Expand them inline with curly braces (`authors{name}`), up to 3 levels deep.
+- References, links, assets, shared components, and breadcrumbs resolve in the requested locale's [reading chain](aronia:$localization) (its fallback chain plus each fallback's own chain), even when the outer document came from a fallback locale. Each target uses its first live document in that chain for `sys.title`, `sys.url`, `sys.locale`, and expanded fields, while the outer document's own fields stay in the locale it was served from. If the reader cannot access that first document, the target is omitted (`null` for an optional reference).
 - Embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
 - Nested shared components resolve breadth-first (outer levels first) up to 5 levels deep, with a limit of 1,000 components or 4,000,000 JSON characters per entry. Components beyond those limits are returned as stored (`{ key, type, ref }`), without `sys` or `fields`.
 - Request named image presets on asset fields with colons (`hero:card:wide`). This adds a `presets` map to the asset stub.

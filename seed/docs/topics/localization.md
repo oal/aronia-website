@@ -98,7 +98,7 @@ public sealed partial record Landing : IPage<Landing>
 
 The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
 
-A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the page's locale, through its own variants and fallback chain.
+A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page resolves in the requested locale's reading chain through its own variants, even when the page itself came from a fallback locale.
 
 ### Changing a field's localization
 
@@ -146,7 +146,7 @@ To keep a translator to their languages, limit their grant to locales (`--grant 
 
 ## Fallback
 
-Each locale of a site has a **fallback chain**: the ordered list of locales a read checks when an entry isn't live in the requested locale. `[Fallback]` declares one per locale, listing other locales of the site once each. Without one, a locale falls back to the site's default locale, and the default locale has no chain. A declared chain is used as written, so end it with the default locale when that should be the last resort.
+Each locale of a site has a **fallback chain**: the ordered list of locales a read checks when an entry isn't live in the requested locale. `[Fallback]` declares one per locale, listing other locales of the site once each. Without one, a locale falls back to the site's default locale, and the default locale has no chain. Entries by ID, listings, singletons, and routes use a declared chain as written, so end it with the default locale when that should be the last resort. References also follow each fallback's own chain.
 
 ```csharp
 [Site("main", "en", "nb", "nb-NO"), Fallback("nb-NO", "nb", "en")]
@@ -155,15 +155,20 @@ public sealed partial class MainSite : ISite;
 
 Fallback happens when content is read. Nothing is copied, so publishing the `nb` variant later replaces the fallback immediately.
 
+Reference lookups use the requested locale's **reading chain**: its fallback chain followed by each fallback's own chain, in first-seen order without duplicates. For example, if `nn` falls back to `nb` and `nb` falls back to `en`, reading `nn` checks `nn`, `nb`, and `en` in order. Cycles stop once every reachable locale is already in the chain. Entries by ID, listings, singletons, routes, and publish validation still use the ordinary fallback chain.
+
 ### What reads return
 
 | Read or rule | Fallback behavior |
 |---|---|
-| Entries by ID, references, listings, and singletons | Served from the first locale in the chain where the entry is live. The entry's `locale` (`EntryRead<T>.Locale` in C#) indicates which locale was served, and `sys.requestedLocale` (`RequestedLocale` in C#) indicates the requested one. |
+| Entries by ID, listings, and singletons | Served from the first locale in the chain where the entry is live. The entry's `locale` (`EntryRead<T>.Locale` in C#) indicates which locale was served, and `sys.requestedLocale` (`RequestedLocale` in C#) indicates the requested one. |
+| References, links, assets, shared components, and breadcrumbs | Resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain for its title, URL, locale, and expanded fields at every nesting level. The served document's own fields stay in the locale it was served from. |
 | Listings | Include entries that exist only in a later locale of the chain, served in that locale. To keep only entries with content in the requested locale, filter on it with `where[locale]=nb` in the [Query API](aronia:$query-api), or `.Where("locale", "nb")` in a C# query. |
-| Pages by path | Do not fall back by default: a page has a URL in a locale only when it is live there. See [Fallback routing](#fallback-routing) to change this with `FallbackRouting` on `[Site]`. |
+| Pages by path | Do not fall back by default: a page has a URL in a locale only when it is live there. See [Fallback routing](#fallback-routing) to change this with `FallbackRouting` on `[Site]`. A page served by canonical fallback routing is read in the locale of its route. |
 | Search | Reads one locale, with no fallback. |
-| Required references | Satisfied when their target is live somewhere in the referring locale's chain, so an `nb` page can require an author who is live only in `en`. |
+| Required references | Satisfied when their target is live somewhere in the referring locale's fallback chain, so an `nb` page can require an author who is live only in `en`. |
+
+If the reader cannot access a target's first document in the reading chain, that target is omitted as if it were not live. Aronia never falls back to a later locale's document instead.
 
 ### Fallback routing
 
