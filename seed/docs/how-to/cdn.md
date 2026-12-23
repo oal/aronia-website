@@ -11,7 +11,7 @@ Every response built from published content includes headers specifying cache li
 | Response | `Cache-Control` |
 |---|---|
 | A page, a redirect, a `404` or `410` that read content | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` |
-| A page in preview | `private, no-store` |
+| A page, `/sitemap.xml`, or `/robots.txt` in preview | `private, no-store` |
 | A page read for a signed-in visitor with visibility groups, or from a private site | `private, max-age=0` |
 | A members-only page the visitor isn't allowed to see | `private, no-store` |
 | An error, a response that read no content, or a request to a hostname that isn't the site's | `no-store` |

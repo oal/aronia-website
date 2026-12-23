@@ -405,7 +405,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 ### Preview routes
 
-`handlePreviewRequest(request, { baseUrl, basePath, secureCookie, fetch })` handles preview's routes and returns `null` for any other path, so it can run first:
+`handlePreviewRequest(request, { baseUrl, basePath, secureCookie, timeoutMs, fetch })` handles preview's routes and returns `null` for any other path, so it can run first:
 
 | Route | What it does |
 |---|---|
@@ -414,7 +414,7 @@ The React and Astro adapters bind these to the request's preview session.
 | `GET {basePath}/exit` | Clears the cookie and redirects. |
 | `GET {basePath}/stream` | Proxies the host's preview event stream with the cookie's token. |
 
-`basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
+`basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. `timeoutMs` (default `10000`) is how long entering a preview and starting its stream wait for the CMS before answering `503`. Every response is `private, no-store`.
 
 `previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` says which of the stack's events there were at the check, for `startPreviewBridge`; it is opaque, and absent with an older host.
 
