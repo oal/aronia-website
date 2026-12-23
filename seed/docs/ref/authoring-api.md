@@ -161,6 +161,8 @@ List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null
 
 Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, typically a UUID per request. For 24 hours, retries from the same actor with the same key and input return the stored result with `Aronia-Idempotent-Replay: true` without running the operation again.
 
+A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
+
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
 
 Include an idempotency key when retrying writes, because a `503` `unavailable`/`databaseUnavailable` response (with `Retry-After`) means the connection may have dropped after the write committed.
