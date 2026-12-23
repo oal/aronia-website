@@ -110,7 +110,7 @@ if (recoveryLink)
 app.UseSiteSecurityHeaders();
 app.UseAdminDemoCaching();
 app.MapStaticAssets();
-// /llms.txt, /llms-full.txt and every page's Markdown view at its path plus .md.
+// /llms.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();
 // The blog's Atom feed at /blog/feed.xml.
 app.MapBlogFeed();

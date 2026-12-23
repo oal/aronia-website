@@ -98,7 +98,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   long column at the reading measure, other fields as labelled meta); compact tables, tables of three columns or fewer,
   preview pages, and every table without scripts keep the table shape. See `DESIGN.md`.
 - Markdown for agents: every page also answers at its path plus `.md` (`/docs/topics/routes.md`, the front page at
-  `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs and `/llms-full.txt` joins them.
+  `/index.md`, without its sections), linked from its head as `rel="alternate"`; `/llms.txt` lists the docs.
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML. Each carries the cache tags
   of what it shows and of the page tree, so a docs page's view, which has no navigation, isn't purged when an unrelated
   docs page's text or summary changes, only when a page is added, removed or moved.
