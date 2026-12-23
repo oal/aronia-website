@@ -230,6 +230,27 @@ Document size is checked before parsing, query shape before validation, and quer
 
 Introspection and unauthenticated ad-hoc documents are enabled only in `development` and cannot be enabled from configuration.
 
+## Razor page cache (`Aronia:PageCache`)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:PageCache:Megabytes` | `0` | Memory budget (in megabytes) for caching rendered `Aronia.Razor` pages. `0` disables the cache. |
+
+Each host maintains its own in-memory cache and starts empty. When the cache is full, it evicts the least recently used page first. Pages larger than a quarter of the cache are not cached. Responses include an `X-Aronia-Cache` header set to `hit` or `miss`.
+
+The cache stores entry pages whose `Cache-Control` header allows shared caching, provided the site has a [configured origin](#sites-aronia-sites-site). Each page is kept for its `s-maxage` duration (or `max-age` if `s-maxage` is absent), up to 1 hour.
+
+These responses are always rendered fresh and never cached:
+
+- Previews
+- Pages for signed-in users or visitors with visibility groups
+- Responses that set a cookie, use a `nonce`, or vary on any header other than `Host`, `Origin`, or `Accept-Encoding`
+- Redirects, 404 responses, page endpoints, and your application's own pages
+
+On every host, publishing purges the pages that read changed content, typically within milliseconds and within about 2 seconds at most. If a host cannot read the event log for 1 minute, it stops serving from its cache.
+
+Before enabling the cache, check that no template renders visitor-specific content (such as a name or basket from a cookie) or your application's own data. Any such page must set `Cache-Control: private` or `no-store`, just as it must behind a CDN.
+
 ## Media and blob storage
 
 | Key | Default | Purpose |
