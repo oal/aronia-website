@@ -170,6 +170,6 @@ Building your model project writes `aronia.schema.json`. On startup, the host co
 
 Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
 
-Destructive steps, such as pruning a removed field or type with stored data, hold the entire plan, including its additions and renames. The host starts in `schemaPending`, where reads continue against the previous schema and writes pause. Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+Destructive steps, such as pruning a removed field or type with stored data, hold the entire plan, including its additions and renames. Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval. The host starts in `schemaPending`, where reads continue against the previous schema and writes pause. Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
 
 Unapplicable steps stop the host from starting.

@@ -140,7 +140,7 @@ Configure when changeset publishing requires approval under `Aronia:Approvals`:
 | `FourEyes: true` | Anyone who authored edits in a changeset (directly or via an agent) cannot approve it; a second reviewer must sign off. |
 | `Required: true`, `Sites`, `Types`, `Clients` | Enforce approval globally or for specific sites, content types, or client kinds. |
 
-Every approval binds cryptographically to the changeset's `contentHash` (or schema plan's `planHash`); any subsequent edit invalidates the approval automatically.
+Every approval binds cryptographically to the changeset's `contentHash` (or schema plan's `planHash`); any subsequent edit invalidates the approval automatically. An approval also counts only while the approver may still publish everything the changeset holds (and delete what it deletes), so one from a person whose role was removed no longer lets the changeset through.
 
 ## Giving the CMS its own hostname
 
