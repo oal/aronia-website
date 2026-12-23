@@ -1157,7 +1157,7 @@ steps:
                 After a dump is restored on another PostgreSQL server, webhooks, event handlers and search now continue where they were. Before, they could stop without an error.
             link: { kind: internal, ref: { $key: backups } }
             linkLabel: Back up and restore
-        - key: encoded-redirects
+        - key: redirects
           fields:
             area: Routes
             title: Paste an address into a redirect
