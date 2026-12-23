@@ -347,29 +347,29 @@ Each model sits under a key name of 1 to 40 letters, digits, dashes, or undersco
 
 ## Statistics (`Aronia:Statistics`)
 
-Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia:$add-statistics). A value outside its range stops the host at startup.
+Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia:$add-statistics). An out-of-range value prevents the host from starting.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Enabled` | `false` in `development`, `true` elsewhere | Whether counts are recorded. A database restored from another environment counts nothing until adopted, regardless of this setting. Reading always works. |
-| `People` | `true` | Count views, entrances, referring hosts, and the missing pages people open. |
-| `Search` | `true` | Count searches and the results opened from them. |
-| `Bots` | `true` | Count bots' fetches, and the missing pages they ask for. |
-| `FlushInterval` | `00:00:10` | How often counts are written to the database (1 second to 5 minutes). A process that is killed loses at most what it counted since the last write. |
-| `MinTermSearches` | `3` | Minimum searches in the requested period before a term is shown (1 or more). |
-| `MaxTermsPerDay` | `1000` | Different terms kept per site and day (1 to 100,000). The rest count together as "other". |
-| `MaxReferrersPerDay` | `500` | Different referring hosts kept per site and day (1 to 100,000). |
-| `MaxMissingPerDay` | `1000` | Different missing addresses kept per site and day, for people and for bots each (1 to 100,000). |
-| `SearchDays` | `90` | Days that terms and their clicks are kept (7 to 366). |
-| `MissingDays` | `90` | Days that missing addresses are kept (7 to 366). |
-| `BotPageDays` | `90` | Days that fetches per page and bot are kept (7 to 366). |
-| `MonthsKept` | `25` | Months that views, referring hosts, each bot's total, and a page's last fetch by each bot are kept (3 to 60). |
-| `KnownBots:{name}:Token` | The name | Substring matched in the bot's user agent (4 to 100 characters). Adds a bot to the built-in list or replaces the entry with that name. |
-| `KnownBots:{name}:Kind` | *(required)* | Why the bot fetches: `person`, `aiSearch`, `training`, `search`, or `other`. |
-| `Forward:Url` | `null` | The CMS's origin, for a [site-only host](aronia:$site-only-hosts) to send its counts to. Setting it on a host with the CMS stops startup. |
-| `Forward:Token` | `null` | A service token with the scope `statistics:collect`, for a site-only host. |
+| `Enabled` | `false` in `development`, `true` elsewhere | Enables recording counts. A database restored from another environment pauses collection until adopted, regardless of this setting. Reading always works. |
+| `People` | `true` | Records page views, entrances, referring hosts, and visitor 404s. |
+| `Search` | `true` | Records search terms, result counts, and result clicks. |
+| `Bots` | `true` | Records bot fetches and bot 404s. |
+| `FlushInterval` | `00:00:10` | How often buffered counts are written to the database (`1s` to `5m`). An abrupt shutdown loses at most one interval of buffered counts. |
+| `MinTermSearches` | `3` | Minimum searches in the requested period before a term appears in reports (`1` or more). |
+| `MaxTermsPerDay` | `1000` | Distinct search terms retained per site per day (`1` to `100,000`). Overflow counts group under "other". |
+| `MaxReferrersPerDay` | `500` | Distinct referring hosts retained per site per day (`1` to `100,000`). |
+| `MaxMissingPerDay` | `1000` | Distinct 404 URLs retained per site per day, separately for visitors and bots (`1` to `100,000`). |
+| `SearchDays` | `90` | Days to retain search terms and clicks (`7` to `366`). |
+| `MissingDays` | `90` | Days to retain 404 URLs (`7` to `366`). |
+| `BotPageDays` | `90` | Days to retain per-page bot fetches (`7` to `366`). |
+| `MonthsKept` | `25` | Months to retain page views, referring hosts, per-bot totals, and each bot's last fetch per page (`3` to `60`). |
+| `KnownBots:{name}:Token` | `{name}` | Case-insensitive substring matched against `User-Agent` (`4` to `100` characters). Adds a bot or overrides the built-in entry with that name. |
+| `KnownBots:{name}:Kind` | *(required)* | Bot category: `person`, `aiSearch`, `training`, `search`, or `other`. |
+| `Forward:Url` | `null` | CMS origin for a [site-only host](aronia:$site-only-hosts) to forward counts to. Setting this on a CMS host stops startup. |
+| `Forward:Token` | `null` | Service token with the `statistics:collect` scope for a site-only host. |
 
-An Astro or TanStack Start front end reads its token from `ARONIA_STATISTICS_TOKEN`, and the CMS's address from `ARONIA_URL`.
+Astro and TanStack Start front ends read the token from `ARONIA_STATISTICS_TOKEN` and the CMS origin from `ARONIA_URL`.
 
 ## Project configuration (`aronia.json`) and CLI variables
 

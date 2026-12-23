@@ -197,7 +197,7 @@ Searching works the same way. `Search<T>(text)` takes web-search syntax (words, 
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();
 ```
 
-A result list seldom shows a page's whole text. Add `.Select(...)` to read only what it shows:
+A results list rarely needs the full document. Add `.Select(...)` to load only the fields you display:
 
 ```csharp
 var hits = await Site.Search<DocPage>(q)
@@ -207,7 +207,7 @@ var hits = await Site.Search<DocPage>(q)
     .ToListAsync();
 ```
 
-Each hit then has the selected value in `Entry.Value`, beside `Entry.Title`, `Entry.Url`, and the snippet. Matching, ranking, and snippets still use all of the entry's searchable text.
+Each hit carries the projected value in `Entry.Value` alongside `Entry.Title`, `Entry.Url`, and the snippet. Matching, ranking, and snippets still run against all searchable text.
 
 `TreeAsync()` reads from the site's root page down across every level, returning up to 50 pages by default (`limit`, at most 500). `TreeAsync(root: id, depth: 1)` reads a page and its children. Pages that aren't live in the locale are omitted along with their descendants.
 
@@ -229,8 +229,8 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
-| `<SiteStatistics />` | Goes at the end of `App.razor`'s `<body>`. Counts a view of the page, or a missing address on the 404 page, on a host with [statistics](aronia:$add-statistics). |
-| `<SearchStatistics Term Locale Results>` | Goes around search results, with `data-aronia-entry` on each. Counts the search and the result opened. |
+| `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
+| `<SearchStatistics Term Locale Results>` | Wraps search results, with `data-aronia-entry` on each item. Records the search term, result count, and clicked result. |
 
 `<Node>` is how these docs highlight code blocks, using a custom highlighting component (`CodeBlockView` here):
 

@@ -67,16 +67,16 @@ When the host starts on the new version, it runs the system migrations before it
 - They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
 - With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them.
 - They are forward-only: there are no down migrations.
-- A migration can rewrite a large table. It needs free disk space and time, and it can require you to stop every host of the older version first. The release's upgrade steps say so: 0.1.0-preview.17 is one of these.
-- A migration that builds an index on a large table holds writes to it while it runs, so a large site's first start on the new version can take longer. Check the release's upgrade steps for what its migrations do.
+- A migration may rewrite a large table, requiring extra free disk space and time, and sometimes requiring all older hosts to stop first. The release notes call this out (for example, 0.1.0-preview.17).
+- A migration that builds an index on a large table blocks writes while it runs, so a large site's first startup on the new version can take longer. Check the release notes for what each migration does.
 
-If you added views, indexes, or triggers of your own to Aronia's tables, keep their SQL. A release that rewrites a table can require you to drop them first and create them again.
+If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
-Deploy in this order. If the release's upgrade steps say that hosts of the older version must be stopped, stop all of them first, site-only hosts included, and accept that the site is down until the new host is ready.
+Deploy in this order. If the release notes require stopping older hosts first, stop all of them (including site-only hosts) before starting the new version; the site will be unavailable until the new host is ready.
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
 2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).

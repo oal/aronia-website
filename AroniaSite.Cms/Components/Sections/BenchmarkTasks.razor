@@ -4,7 +4,7 @@
 @using AroniaSite.Cms.Performance
 
 <div class="bench-controls">
-    <button type="button" class="pill" data-run-all>Run them all</button>
+    <button type="button" class="pill" data-run-all>Run all</button>
     <BenchmarkStorage />
     <label class="bench-release">Release <input type="range" min="0" max="@(ReleaseResults.All.Count - 1)" value="@(ReleaseResults.All.Count - 1)" step="1" autocomplete="off" aria-valuetext="@ReleaseResults.Latest.Name"><output>@ReleaseResults.Latest.Name</output></label>
 </div>
@@ -35,25 +35,25 @@
     // The front end's own words for the harness' actions; the scale is where a group's bars end, in ms.
     private static readonly (string Group, int Scale, (string Action, string Name, string? About)[] Tasks)[] Groups =
     [
-        ("Someone visits the website", 400,
+        ("Visitor requests", 400,
         [
-            ("site: a page", "Opens an article", "The whole page, rendered"),
-            ("site: the front page", "Opens the front page", "With its lists and menus"),
-            ("api: search as you type", "Searches", "Answers while they type"),
+            ("site: a page", "Open an article", "Full page, server-rendered"),
+            ("site: the front page", "Open the front page", "With lists and menus"),
+            ("api: search as you type", "Search as you type", "Live suggestions"),
         ]),
-        ("An editor works", 400,
+        ("Editor actions", 400,
         [
-            ("admin: a list", "Opens the list of content", null),
-            ("editor: open", "Opens an article to edit", null),
-            ("editor: autosave", "Changes a sentence", "Saved on its own"),
-            ("editor: publish", "Publishes the page", "Live for the next visitor"),
+            ("admin: a list", "Open content list", null),
+            ("editor: open", "Open an article to edit", null),
+            ("editor: autosave", "Autosave an edit", "Single field update"),
+            ("editor: publish", "Publish a page", "Live for the next visitor"),
         ]),
-        ("The bigger jobs", 4000,
+        ("Larger jobs", 4000,
         [
-            ("publish 50 pages", "Publishes 50 pages at once", "All of them, or none"),
-            ("image: first rendering", "Resizes a 12-megapixel photo", "The first time a size is asked for"),
-            ("seed, nothing changed", "Checks a content plan against the site", "About 100 entries, as an agent or a deploy does"),
-            ("start", "Starts again", "Until it answers visitors"),
+            ("publish 50 pages", "Publish 50 pages", "Single atomic changeset"),
+            ("image: first rendering", "Resize a 12 MP photo", "First request for a new size"),
+            ("seed, nothing changed", "Check a content plan", "~100 entries, no changes"),
+            ("start", "Cold start", "Startup until ready for traffic"),
         ]),
     ];
 
