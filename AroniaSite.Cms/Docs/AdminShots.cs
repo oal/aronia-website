@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
 
 namespace AroniaSite.Cms.Docs;
 
@@ -49,14 +50,34 @@ public sealed class AdminShots(IWebHostEnvironment environment, ILogger<AdminSho
         // without alt text or pins gets none rather than null.
         return shots
             .Where(shot => shot.Value is { Src.Length: > 0, Width: > 0, Height: > 0 })
-            .ToDictionary(shot => shot.Key, shot => shot.Value with { Alt = shot.Value.Alt ?? "", Pins = shot.Value.Pins ?? new Dictionary<string, AdminShotPin>() });
+            .ToDictionary(shot => shot.Key, shot => shot.Value with
+            {
+                Alt = shot.Value.Alt ?? "",
+                Pins = shot.Value.Pins ?? new Dictionary<string, AdminShotPin>(),
+                Sources = [.. (shot.Value.Sources ?? []).Where(source => source is { Src.Length: > 0, Width: > 0 })],
+            });
     }
 
     private sealed record Manifest(int Version, Dictionary<string, AdminShotInfo>? Shots);
 }
 
-/// <summary>One screenshot: its file (relative to the demo), its size in CSS pixels, its alt text and its pins.</summary>
-public sealed record AdminShotInfo(string Src, int Width, int Height, string Alt, IReadOnlyDictionary<string, AdminShotPin> Pins);
+/// <summary>
+/// One screenshot: its file (relative to the demo), its size in CSS pixels, its alt text, its pins, and the files of it at
+/// each width, the full one included (none from a package older than they are).
+/// </summary>
+public sealed record AdminShotInfo(string Src, int Width, int Height, string Alt, IReadOnlyDictionary<string, AdminShotPin> Pins, IReadOnlyList<AdminShotSource> Sources)
+{
+    /// <summary>The full picture's fingerprinted URL, which browsers and Cloudflare keep for a year.</summary>
+    public string Url(ResourceAssetCollection assets) => assets[AdminShots.Root + Src];
+
+    /// <summary>The <c>srcset</c> of every width the package has, or null when it has only the full picture.</summary>
+    public string? SrcSet(ResourceAssetCollection assets) => Sources.Count == 0
+        ? null
+        : string.Join(", ", Sources.Select(source => FormattableString.Invariant($"{assets[AdminShots.Root + source.Src]} {source.Width}w")));
+}
+
+/// <summary>A screenshot's file at one width, in pixels of the file.</summary>
+public sealed record AdminShotSource(string Src, int Width);
 
 /// <summary>A pin: its element's box, as fractions of the picture's width and height.</summary>
 public sealed record AdminShotPin(double X, double Y, double Width, double Height);
