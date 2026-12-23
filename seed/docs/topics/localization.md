@@ -98,7 +98,7 @@ public sealed partial record Landing : IPage<Landing>
 
 The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
 
-A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the reading chain of the locale being read, through its own variants and fallback chain, also when the page itself was served from a fallback locale.
+A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page is read in the reading chain of the locale being read, through its own variants, also when the page itself was served from a fallback locale.
 
 ### Changing a field's localization
 
@@ -146,7 +146,7 @@ To keep a translator to their languages, limit their grant to locales (`--grant 
 
 ## Fallback
 
-Each locale of a site has a **fallback chain**: the ordered list of locales a read checks when an entry isn't live in the requested locale. `[Fallback]` declares one per locale, listing other locales of the site once each. Without one, a locale falls back to the site's default locale, and the default locale has no chain. A declared chain is used as written, so end it with the default locale when that should be the last resort.
+Each locale of a site has a **fallback chain**: the ordered list of locales a read checks when an entry isn't live in the requested locale. `[Fallback]` declares one per locale, listing other locales of the site once each. Without one, a locale falls back to the site's default locale, and the default locale has no chain. A declared chain is used as written for entries by ID, listings, singletons, and routes (references also follow each fallback's own chain), so end it with the default locale when that should be the last resort.
 
 ```csharp
 [Site("main", "en", "nb", "nb-NO"), Fallback("nb-NO", "nb", "en")]
