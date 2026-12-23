@@ -138,7 +138,7 @@ A grant can be limited to part of the content. Every limit on a single grant app
 
 | Limit | Configuration key | `--grant` | What it narrows |
 |---|---|---|---|
-| Site | `Aronia:Access:Grants:{name}:Site` | `site=main` | Everything the grant gives, reading included. Entries of another site return `not_found`. Shared entries (of no site) remain readable, but cannot be changed through a site-limited grant. |
+| Site | `Aronia:Access:Grants:{name}:Site` | `site=main` | Everything the grant gives, reading included. Entries of another site return `not_found`. Shared entries (of no site) remain readable, but cannot be changed through a site-limited grant. A changeset shows entries of another site by ID and type only, and tokens can be created only for a site you can read. |
 | Subtree | `Aronia:Access:Grants:{name}:Subtree` | `subtree=<page id>` | Changes to the page, its descendants, and entries whose routes are anchored under them (a collection mounted there, or a reference anchor in the subtree). Because the page is referenced by ID, the limit stays attached when the page is moved or renamed. |
 | Types | `Aronia:Access:Grants:{name}:Types` | `types=article\|tag` | Changes to entries of these content types. Entries without a route (such as authors, tags, and settings) are never in a subtree, so use a types limit to cover them. It covers asset types too. |
 | Locales | `Aronia:Access:Grants:{name}:Locales` | `locales=en\|nb` | Changes to these locales' variants. A locale limit never covers the invariant part: shared fields, the entry's place, deleting, or moving it. |
@@ -197,7 +197,7 @@ A token includes OAuth scopes. They are coarse, and each covers a set of permiss
 | Scope | Operations it allows | Permissions it covers |
 |---|---|---|
 | `content:read` | Reading, and a user's own tokens, connections, and preferences | `content.read`, `statistics.read`, `sync.readPersonalData` |
-| `content:write` | Writing drafts and changesets, uploads, visibility | `content.write`, `assets.upload`, `content.visibility`, `content.backdate`, `assistant.use`, every field permission |
+| `content:write` | Writing drafts and changesets, uploads, visibility. Without `content:read`, results leave out field values and titles | `content.write`, `assets.upload`, `content.visibility`, `content.backdate`, `assistant.use`, every field permission |
 | `content:publish` | Publishing, scheduling, moving, approving | `content.publish` |
 | `content:delete` | Deleting and restoring | `content.delete` |
 | `schema:apply` | Applying and approving schema plans | `schema.apply` |
