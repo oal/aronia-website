@@ -119,7 +119,7 @@ Mark a component type with `[Component("banner", Standalone = true)]` to let it 
 
 Place a shared component through a `Component<T>` or `Components<T>` field, not a `Ref<T>`. References only point to entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared component (setting `IsShared` and `SharedEntryId`), and reading it returns the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` does not return it. Content that needs its own URL or direct references (such as an author or a downloadable report) belongs in an entry or page type referenced with `Ref<T>`.
 
-A shared component can hold other shared components, where its fields allow them, but it can't hold itself, directly or through others. Publishing refuses that with `fieldInvalid` at the field that leads back. A read resolves up to 5 levels of them (see [Query API](aronia:$query-api)).
+A shared component can contain other shared components where its fields allow them, but it cannot reference itself directly or indirectly. Publishing refuses cycles with `fieldInvalid` on the field that closes the loop. Reads resolve nested shared components up to 5 levels deep (see [Query API](aronia:$query-api)).
 
 A components list holds components only. To place an entry among a page's sections, such as a featured article, give the list a component that references it: a teaser with a `Ref<Article>` and the fields that frame it (a heading, a layout).
 
