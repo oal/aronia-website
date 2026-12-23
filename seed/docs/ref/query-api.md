@@ -74,7 +74,7 @@ Supported operators are `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exis
 
 In JSON payloads (such as a batch query or a webhook's `where`), each value must match the field's type. Passing a number or boolean for a text, slug, or time field returns `badInput` with a pointer to the value. The `id` field accepts `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads up to 100 entries by ID.
 
-Search takes the same `where` on the types it searches (content fields need `type`; without it, only system fields are allowed). The filter is applied before search picks its candidates, so a filter never loses matches past the result cap.
+Search takes the same `where` on the types it searches (content fields need `type`; without it, only system fields are allowed). The filter is applied before search picks its candidates, so matches aren't lost to documents the filter leaves out.
 
 ## Field selection (`select`)
 
