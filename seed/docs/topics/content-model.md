@@ -25,7 +25,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -159,7 +159,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
 | `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
-| `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
+| `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
 | `[Computed]` | A read-only get-only property evaluated at publish time and stored as a public field. It is not restricted by the visibility of its inputs (`[Visibility]` on a computed property is refused, `ARN0036`). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |

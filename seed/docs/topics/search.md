@@ -19,10 +19,6 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-You can also place `[Searchable]` on fields inside embedded components and plain objects at any depth, including components embedded in rich text. Their text is indexed into the parent entry with each field's own weight, up to 20,000 characters across all occurrences of a nested field (the same limit snippets excerpt from).
-
-Shared components are separate entries and are never followed, so their text stays out of the page's index. Fields with a visibility or required permission, personal data withheld from the reader, and everything nested below them are also excluded from the index.
-
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
 ## Full-text search and snippets
@@ -48,7 +44,7 @@ The filter runs before candidates are chosen (the newest 1,000 full-text matches
 Two optional query parameters control matching and excerpts:
 
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
-- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping. A match in a component's rich-text field names the nearest heading above it; a component embedded in rich text inherits the heading above it when its own field has none.
+- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
 
 A results list that displays only titles, URLs, and snippets does not need full document fields. Pass `select=sys` to omit fields, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
 
