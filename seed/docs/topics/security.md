@@ -171,6 +171,6 @@ Two hostnames under one domain (`www.example.com` and `cms.example.com`) are eno
 
 ## Audit trail and visitor visibility
 
-Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
+Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. An event names the user, the client, and whether the admin assistant acted; it holds no IP address or session. Refusals that repeat are recorded at most once a minute. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 
 By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).

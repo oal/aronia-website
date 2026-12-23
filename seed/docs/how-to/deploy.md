@@ -47,6 +47,8 @@ Aronia__Sites__main__Indexable=true
 - `Aliases` redirect to `Origin` with `308 Permanent Redirect`.
 - `Indexable` defaults to `true` only when `Aronia:Environment=production` and `false` everywhere else, so staging sites emit `noindex` and disallow crawling automatically.
 
+At startup outside `development`, the host logs one warning naming the settings whose connections may go unencrypted beyond a private network: for example a sync source or webhook on `http`, SMTP with `Security` set to `none`, or a PostgreSQL connection string without `SSL Mode=Require` or stricter. Loopback and private addresses are left out.
+
 For sites using `UrlStrategy.HostPerLocale`, configure origins per locale instead (`Aronia__Sites__main__Locales__en__Origin=https://www.example.com` and `…__nb__Origin=https://www.example.no`).
 
 When a host serves multiple sites, set an `Origin` for every site in each environment. Outside development, the host logs a single startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site configured under `Aronia:Sites` without every locale's origin still fails startup.

@@ -66,6 +66,6 @@ The worker role reads from the append-only event log and delivers webhooks at le
 
 If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default `20`) spanning `Aronia:Webhooks:FailurePeriod` (default `24 hours`), Aronia disables it automatically. From the CLI, you can inspect failed deliveries (`dotnet aronia webhooks deliveries <id>`), test connectivity (`dotnet aronia webhooks test <id>`), redeliver a failed message (`dotnet aronia op webhooks.redeliver`), and re-enable the endpoint (`dotnet aronia webhooks update <id> --enabled true`).
 
-Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled.
+Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration.
 
 Restoring a production database into staging or local development automatically suppresses outbound webhook deliveries until `dotnet aronia env adopt` is run. Outside production, adopting disables restored API webhooks and drops unsent deliveries.
