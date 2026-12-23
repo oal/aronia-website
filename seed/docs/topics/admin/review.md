@@ -44,21 +44,21 @@ The comparison bar offers three views (stored in the URL as `view`):
 - **Text and page**: field changes beside one rendered page.
 - **Pages**: Before and After pages side by side.
 
-By default, entries with only text or rich-text changes open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone.
+By default, entries with only text or rich-text changes (without embedded components) open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone and has no view switch.
 
-Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in the changeset's color on After, and dashed in amber on Before. Inside formatted text, each changed block or table row is outlined separately, with the active change highlighted more strongly. For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
+Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in the changeset's color on After, and dashed in amber on Before. Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly; a changed embedded component is outlined by its own region. Each side outlines only the blocks it has, so a block added or removed on one side is not marked as current on the other, which scrolls to the neighbouring kept block instead. A block that can't be found falls back to its field's outline (outline only, never filled). For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
 
 ### Change by change
 
-The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block or table row in formatted text. Use the arrow buttons or press **K** and **J** (outside form fields, without modifier keys) to step through changes; stepping past the last change moves to the next entry.
+The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list item in formatted text. Use the arrow buttons or press **K** and **J** (outside form fields, without modifier keys; not while a dialog or menu is open) to step through changes; stepping past the last change moves to the next entry.
 
-In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
+In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. The current change's ring sits inside padded fields so it clears the label and text without shifting, and a current table row is outlined without covering its added or removed colours. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
 
 In **Text and page**, a **Before** / **After** toggle switches the displayed page (**F** toggles it too). Switching views does not reload a page that stays on screen.
 
 ### The rail and the pages
 
-The rail lists each entry by title with only the badges that stand out: **New entry**, **Taken down**, **Moved**, and **Changed again since**. Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
+The rail lists each entry by title with only the badges that stand out: **New entry**, **Taken down**, **Moved**, and **Changed again since** (an open changeset's moved entry carries **Moved** too). Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
 
 Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus any non-page entries that use it). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
 
