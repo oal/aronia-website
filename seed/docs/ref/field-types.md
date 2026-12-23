@@ -58,7 +58,7 @@ A plain object is a non-generic class or record declared in the model's source t
 - The class itself cannot carry `[Display]` (`ARN0030`). Place `[Display]` on the parent field and on the object's own fields.
 - Their fields cannot carry `[Localized]` or `[Invariant]` (`ARN0021`). Place localization attributes on the parent field holding the object.
 
-Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. Inside a list of plain objects, the build reads only editor attributes, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
+Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. `[Searchable]` is allowed on their text, slug, and rich-text fields; that text is indexed into the parent entry, while shared components remain separate entries and are not followed. Inside a list of plain objects, the build reads only editor attributes, `[Searchable]`, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
 
 ### Rich-text links
 
@@ -124,7 +124,7 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[Invariant]` | The same | Storage: one value shared across all locales | `ARN0021` |
 | `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it | `ARN0007` |
 | `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals) | `ARN0007` |
-| `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields directly on an entry type | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B) | `ARN0007` |
+| `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields on an entry type or inside its embedded components and plain objects (at any depth, including components in rich text; a shared component is not followed) | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B). A field with a visibility or required permission, personal data withheld from the reader, and everything below such a field stay out | `ARN0007` for other kinds |
 | `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. If its code throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
 | `[Retired]` | Any field | Schema plan: keeps the field readable and makes it read-only until removed | — |
@@ -149,7 +149,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0002` | Error | Two content types or two sites share a key. |
 | `ARN0005` | Error | A tree rule (`[ChildTypes<…>]`, `[ParentTypes<…>]`, `[LeafPage]`) is on a non-page type or names a non-tree page. |
 | `ARN0006` | Error | A component field allows no component types: no component type implements its interface, or `[AllowComponents<…>]` names a type that is not a component assignable to the field's type. |
-| `ARN0007` | Error | `[Filterable]`, `[Sortable]`, or `[Searchable]` is on a field whose kind has no index, or inside a component or plain object. |
+| `ARN0007` | Error | `[Filterable]` or `[Sortable]` is on a field whose kind has no index (or inside a component or plain object), or `[Searchable]` is on a field that can't hold text. Only text, slug, and rich-text fields can be searched. |
 | `ARN0008` | Error | Invalid key (type, field, enum member, or `Plural`): must start with a lowercase letter and contain only letters and digits. |
 | `ARN0009` | Error | Unsupported page route pattern. See [Pages and routes](aronia:$routes). |
 | `ARN0010` | Error | `[LeafPage]` also declares `[ChildTypes<…>]`, or a non-tree page declares tree rules. |
