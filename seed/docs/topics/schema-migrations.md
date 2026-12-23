@@ -54,7 +54,7 @@ Stored data cannot tell the two fields apart, so the plan refuses this with an `
 
 The same step appears when a new field names a field you keep with `[RenamedFrom]`. If `by` is still the same field, remove the attribute from `writer`.
 
-Fields in components and plain objects, and the keys of component types, work the same way.
+Fields in components and plain objects work the same way. For the key of a component type, the plan does not refuse: stored components stay with the type that has the key, and the renamed type starts with none. Deploy the rename first.
 
 #### Enum members
 
@@ -66,7 +66,7 @@ A field can also move to another enum. Its older values keep the meaning they ha
 
 ### Merging plain object classes
 
-Two plain object classes become one when you replace both with a single class, or when a field switches to a class that another field already uses. Stored versions do not record which class they were written with, so every key that both classes have must have the same history in each: the same field, renamed, removed, or reused in the same deploys. The same goes for the enum members' keys in a field both classes have.
+Two plain object classes become one when you replace both with a single class, or when a field switches to a class that another field already uses. Stored versions do not record which class they were written with, so every key that both classes have must mean the same in each: the same field, or a removed one. If the key was reused, it must have been in the same deploy in both. The same goes for the enum members' keys in a field both classes have.
 
 Suppose `Button` renamed `label` to `text`, while `LinkItem` still has a `label` of its own. Moving a field from `Button` to `LinkItem` would show old button texts as link labels. The plan refuses this with an `unsupported` step that names the classes and the key. It does so whether or not values are stored.
 
