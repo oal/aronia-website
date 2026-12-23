@@ -152,6 +152,28 @@ Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field 
 
 `.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted.
 
+### Reading several things at once
+
+Reads that don't depend on each other can run at the same time. A layout that shows the settings and two menus starts all three, then waits for them together:
+
+```razor
+@code {
+    private SiteSettings? _settings;
+    private Menu? _main, _footer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = Request.Site.SingletonAsync<SiteSettings>();
+        var main = Request.Site.SingletonAsync<Menu>("main");
+        var footer = Request.Site.SingletonAsync<Menu>("footer");
+        await Task.WhenAll(settings, main, footer);
+        (_settings, _main, _footer) = ((await settings)?.Entry, (await main)?.Entry, (await footer)?.Entry);
+    }
+}
+```
+
+Await every read you start. The page's cache tags are the same whichever read finishes first.
+
 ## Projections
 
 `.Select(...)` reads only the fields the selector uses and returns `EntryValue<TResult>`. It has the projected `Value`, the entry's `Id`, `Type`, `Title`, `Url`, `UrlLocale`, `Alternates`, `Locale`, `RequestedLocale`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and the cut `Document`. `ToPageAsync()` returns `EntryValuePage<TResult>` with `Items`, `Next`, and `Total`. A bare member selector (`Select(p => p.Summary)`) works too.
