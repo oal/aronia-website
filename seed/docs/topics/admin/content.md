@@ -23,30 +23,30 @@ Every other entry type gets its own list. Filter it by status, locale, or **Edit
 
 ## Redirects
 
-**Redirects** in the list of content types shows every redirect of the site. It has the ones people made and the ones Aronia recorded when a page moved. Each row shows the address, where it leads, the redirect type (301, 302, 307, or 308), and the status.
+**Redirects** in the content types list shows every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, or 308), and status.
 
-A redirect recorded for a moved page is read-only and shows how long Aronia keeps it. Any other redirect opens in the entry editor when you click it, and you can publish it from its row when you work in the shared draft.
+Redirects recorded for moved pages are read-only and show how long Aronia keeps them. Manual redirects open in the entry editor when clicked, and you can publish them from their row when working in the shared draft.
 
 ### Look up an address
 
-Type in the search box to filter the list by address or by the page a redirect leads to. If you type a path that starts with `/`, or paste a full URL, Aronia also follows that address on the published site and shows where a visitor ends up:
+Type in the search box to filter the list by address or target page. If you enter a path starting with `/` or paste a full URL, Aronia also follows that address on the published site and shows where a visitor lands:
 
 | Result | What it means |
 |---|---|
-| A page | A published page answers, directly or after the redirects listed. |
-| Another site | A redirect leads away from this site. Aronia doesn't check the other site. |
-| A loop | The redirects lead back to an address already visited, or there are more than 20 of them. |
+| A page | A published page answers, either directly or after the redirects listed. |
+| Another site | A redirect points to another site. Aronia does not follow external sites. |
+| A loop | Redirects cycle back to an address already visited, or exceed 20 hops. |
 | Gone | What was at the address is no longer published. |
-| Nothing | No page or redirect answers. **Create redirect** opens the form with the address filled in. |
+| Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in. |
 
-Each step shows the redirect that sends the visitor on. If several redirects are needed to reach a page, Aronia suggests changing the first one to lead straight there. A redirect that is drafted but not published yet is shown as waiting, because it has no effect until you publish it.
+Each step shows the redirect that forwards the visitor. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
 
 ### Add a redirect
 
 1. Click **New redirect**.
-2. Enter the old address. End it with `/*` to redirect everything under it.
-3. Enter where it leads, or click **Choose a page**. A redirect to a page keeps working when the page moves.
-4. Choose the redirect type, then create the redirect.
-5. Publish it. If you work in a changeset, it goes live when the changeset is published.
+2. Enter the old address. End it with `/*` to match everything under that prefix.
+3. Enter the destination URL, or click **Choose a page**. Redirects to a page keep working if that page moves later.
+4. Choose the redirect type and create the redirect.
+5. Publish it. In a changeset, the redirect goes live when the changeset is published.
 
-For what an address can contain and which redirects Aronia refuses, see [Pages and routes](aronia:$routes).
+For address syntax and validation rules, see [Pages and routes](aronia:$routes).

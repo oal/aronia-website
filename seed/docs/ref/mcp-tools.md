@@ -243,29 +243,29 @@ Lists a site's page tree in depth-first order from the shared drafts or a change
 
 ### `list_redirects`
 
-Lists a site's redirects. Redirect entries come first, ordered by address, with drafts included. Redirects recorded when a page moved follow, each with the time it expires. Expired ones are left out. A page of results can be empty and still have a `next`, because one call reads a bounded number of redirects.
+Lists a site's redirects. Manual redirect entries (including drafts) come first, ordered by address, followed by unexpired redirects recorded when a page moved (each with its expiry time). A page of results can be empty and still return a `next` cursor because each call scans a bounded number of redirects.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `site` | string | No | The site. Default: the host's only site; required when it serves several. |
-| `q` | string | No | Text in the address, or in the title or URL of what the redirect leads to, case-insensitive. |
-| `origin` | string | No | `manual` for redirect entries, or `moved` for the ones recorded when a page moved. Default: both. |
-| `status` | string | No | Only redirect entries with this status: `draft`, `published`, `changed`, `scheduled`, or `deleted`. Can't be combined with `origin: "moved"`. |
-| `editedBy` | string | No | Only redirect entries this actor last wrote: `me`, or an actor's ID. Can't be combined with `origin: "moved"`. |
-| `changeset` | uuid | No | See the redirect entries as this changeset has them. |
+| `site` | string | No | The site. Default: the host's only site; required when the host serves several. |
+| `q` | string | No | Case-insensitive text filter matching the address, or the title or URL of the redirect target. |
+| `origin` | string | No | `manual` for manual redirect entries, or `moved` for redirects recorded when a page moved. Default: both. |
+| `status` | string | No | Filter manual redirect entries by status: `draft`, `published`, `changed`, `scheduled`, or `deleted`. Cannot be combined with `origin: "moved"`. |
+| `editedBy` | string | No | Filter manual redirect entries last edited by this actor: `me` or an actor ID. Cannot be combined with `origin: "moved"`. |
+| `changeset` | uuid | No | Read manual redirect entries from this changeset. |
 | `limit` | integer | No | 1 to 100. Default 50. |
 | `cursor` | string | No | The previous page's `next`. |
 
 ### `check_address`
 
-Follows an address on the published site and returns `outcome` and `steps`. The outcome is `page`, `elsewhere` (another site, which isn't checked), `loop`, `gone`, or `nothing`. Each step has the address and the redirect or page that answers there. `waiting` on a step is a drafted redirect from that address that isn't published yet.
+Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there; `waiting` on a step marks an unpublished draft redirect for that address.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `address` | string | Yes | A path starting with `/`, including any locale prefix, or a full URL on the site. The query string and fragment are ignored. |
-| `site` | string | No | The site. Not needed with a full URL, or when the host serves one site. |
+| `address` | string | Yes | A path starting with `/` (including any locale prefix), or a full URL on the site. Query strings and fragments are ignored. |
+| `site` | string | No | The site. Omit when passing a full URL or when the host serves one site. |
 | `locale` | string | No | The locale of a path on a site with a host per locale. |
-| `changeset` | uuid | No | Look for waiting redirects in this changeset. Default: the shared drafts. |
+| `changeset` | uuid | No | Check for waiting draft redirects in this changeset. Default: shared drafts. |
 
 ### `create_entry`
 
