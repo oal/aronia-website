@@ -202,6 +202,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
+| `Aronia:Query:MaxExpandedSize` | `16000000` | Most characters of JSON that references and shared components can bring into one answer. A larger answer is refused with `tooComplex`. |
 | `Aronia:Query:CursorKey` | `null` | Key that signs pagination cursors (any string, hashed with SHA-256). When unset, a random key is generated once and stored in the database (`system_keys`) so all replicas share it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
 | `Aronia:Query:BatchConcurrency`, `OverlayLimit`, `TreeBudget` | `4`, `200`, `2000` | Concurrency for batched sub-queries, max overlapping entries merged in preview stacks, and hidden-page scan budget in trees. |
