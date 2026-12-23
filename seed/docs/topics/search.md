@@ -33,6 +33,14 @@ The `q` parameter (1–256 characters) accepts web-search syntax: keywords, quot
 
 Results are ranked best match first (using `ts_rank_cd` on PostgreSQL) and honor visitor visibility rules. Search reads a single locale with no cross-locale fallback, and supports `select` projection and cursor pagination. On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules; word forms work in 28 languages, while stop words apply only in English.
 
+Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results to a section, a category, a date range, or any other filterable field:
+
+```http
+GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
+```
+
+The filter applies to the documents before candidates are chosen (the newest 1,000 full-text matches, or the nearest vector documents), and a filtered vector search falls back to an exact ranking of the filtered chunks when its approximate scan comes back short, so matches aren't lost to nearer documents the filter leaves out. Content fields must be `[Filterable]` in the searched types; a hidden field returns `fieldHidden`, and a filter on a field with a visibility makes the answer private. The filter is part of the pagination cursor.
+
 Two optional query parameters control matching and excerpts:
 
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
