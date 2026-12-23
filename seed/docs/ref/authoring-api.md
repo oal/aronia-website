@@ -52,7 +52,7 @@ What a token can do is the intersection of the user's grants and the token's sco
 | Scope | Covers |
 |---|---|
 | `content:read` | Reading content, and the caller's own tokens, connections, passkeys, and preferences. |
-| `content:write` | Writing drafts, changesets, uploads, and plans. |
+| `content:write` | Writing drafts, changesets, uploads, and plans. Without `content:read`, results leave out field values and titles. |
 | `content:publish` | Publishing, unpublishing, moving, scheduling, and approving or rejecting changesets. |
 | `content:delete` | Deleting and restoring entries. |
 | `schema:apply` | Applying and approving the schema plan. |
@@ -160,6 +160,8 @@ List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null
 ## Idempotency keys
 
 Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, typically a UUID per request. For 24 hours, retries from the same actor with the same key and input return the stored result with `Aronia-Idempotent-Replay: true` without running the operation again.
+
+A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
 
@@ -277,7 +279,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
-| `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. |
+| `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
 | `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. |
 | `POST /entries/{entry}/unpublish` | `entries.unpublish` | `content:publish` | Unpublish an entry, or some of its variants. |
 | `POST /entries/{entry}/move` | `entries.move` | `content:publish` | Move a tree page to another parent or among its siblings. |

@@ -26,6 +26,7 @@ Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAu
 |---|---|---|
 | `Schema` | `"aronia"` | PostgreSQL schema containing Aronia's tables, keeping them separate from host application tables. |
 | `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Total pooled connections opened by this process, split between Query API reads (majority) and operations (about one quarter, min `2`). Leaves headroom under PostgreSQL's default `max_connections` of `100`. Idle connections close after one minute unless the connection string sets `Connection Idle Lifetime`. |
+| `PrepareStatements` | `null` (on, unless PgBouncer is detected) | Keeps the query plans of the most common page lookups on each connection. Set `false` behind a connection pooler that the host can't detect. Set `true` behind PgBouncer only with its `max_prepared_statements` above `0` and `No Reset On Close=true` in the connection string: without them, reads can fail or return wrong rows. |
 
 ### Storage (`Aronia:Storage`)
 

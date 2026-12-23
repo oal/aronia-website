@@ -116,7 +116,7 @@ An entry is **live** in a locale when its invariant part is published and, if it
 
 ### Adding a locale to an entry
 
-A variant is created by the first write in its locale, or explicitly with `entries.addLocale`. It starts empty or as a copy of another locale's current values (`from`), with optional first values, as a draft: nothing is published.
+A variant is created by the first write in its locale, or explicitly with `entries.addLocale`. It starts empty or as a copy of another locale's current values (`from`), with optional first values, as a draft: nothing is published. A copy leaves out fields you don't have the [permission](aronia:$permissions) to set, and a `fieldNotCopied` warning names each one.
 
 ```sh
 dotnet aronia locale add /about nb --from en     # the nb variant, copied from en
