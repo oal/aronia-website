@@ -18,6 +18,9 @@ query Post($path: String!) {
       location
       status
     }
+    ... on Gone {
+      locale
+    }
   }
 }
 ```
@@ -38,7 +41,7 @@ The generated `Query` type mirrors the REST Query API:
 
 | Field | Return type | Purpose |
 |---|---|---|
-| `resolve(site, path!, locale)` | `ResolveResult` (`EntryRoute \| Redirect`) | Resolve a path to an entry, route, and breadcrumbs, or a redirect. |
+| `resolve(site, path!, locale)` | `ResolveResult` (`EntryRoute \| Redirect \| Gone`) | Resolve a path to an entry, route, and breadcrumbs, a redirect, or `Gone` (`410`). |
 | `entry(id!, site, locale)` | `Entry` | Fetch one entry by UUID (including standalone components). |
 | `entries(site, locale, types, where, sort, first, after)` | `EntryConnection` | List entries across multiple types using system filters and sorts. |
 | `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). |

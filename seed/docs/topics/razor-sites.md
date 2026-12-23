@@ -104,7 +104,7 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 | `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. |
 | `Search<T>(text)` | A [full-text search](aronia:$search) in the page's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
-| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
+| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedGone` (a manual redirect with status `410`), `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `Title`, `Url`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, and `UpdatedAt`.
 
@@ -346,7 +346,7 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 | `SiteName` | none | The site's name in the pages' structured data. |
 | `Organization` | none | Who publishes the site, as a schema.org `Organization` `JsonObject`, in the structured data. |
 | `StructuredData` | `true` | Whether pages have a JSON-LD graph. `false` for a site that writes its own. |
-| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects and 404s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
+| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |
 | `Culture` | The culture named as the locale (`CultureOf`) | `SiteRequest → CultureInfo?`: the culture a page renders in. Returning null leaves the culture as it is; setting the option to null leaves it for every page. |
 
