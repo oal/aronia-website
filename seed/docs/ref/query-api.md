@@ -116,11 +116,11 @@ Pass `since=latest` to start at the current end of the log instead of draining i
 
 `GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first:
 
-- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields.
+- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields, including those of embedded components and plain objects (a shared component is not followed; fields with a visibility or required permission, personal data withheld from the reader, and everything below them stay out).
 - `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
-- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
+- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item. A nested rich-text field's section names its nearest heading, and a component embedded in rich text inherits the heading above it when its own field has none.
 
 ## Counts by a field
 

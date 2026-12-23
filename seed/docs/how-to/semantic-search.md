@@ -44,7 +44,7 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ## Choose a model
 

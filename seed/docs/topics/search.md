@@ -19,6 +19,8 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
+Searchable fields can also be inside embedded components and plain objects, at any depth, including components embedded in rich text. Their text is indexed into the entry that holds them, each with its own weight. A shared component is an entry of its own and is never followed, so its text stays out of the page's index. A field with a visibility or a required permission, personal data withheld from the reader, and everything below such a field stay out of the index. A nested field's occurrences together index at most 20,000 characters, the same limit snippets are excerpted from.
+
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
 ## Full-text search and snippets
@@ -36,7 +38,7 @@ Results are ranked best match first (using `ts_rank_cd` on PostgreSQL) and honor
 Two optional query parameters control matching and excerpts:
 
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
-- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
+- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping. A match in a component's rich-text field names the nearest heading above it; a component embedded in rich text inherits the heading above it when its own field has none.
 
 A results list that displays only titles, URLs, and snippets does not need full document fields. Pass `select=sys` to omit fields, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
 
