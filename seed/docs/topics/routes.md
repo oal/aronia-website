@@ -4,12 +4,14 @@ A page's URL comes from its content type's **route pattern**, defined in C# with
 
 Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>().Parent().Slug()`. It lives in the site's **page tree**, where editors arrange pages under one another and each URL is its parent's path plus its own slug.
 
+A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. Repeated hyphens and underscores are allowed, so an address such as `/reports/2023_q4` or `/v2--draft` works. A slug cannot contain `.` or upper case. A `.Literal("…")` segment follows the same rule.
+
 Any other pattern defines a **collection**. Collection pages are not placed in the page tree. Instead, they compute their URLs from a pattern combining these steps:
 
 | Step | Effect |
 |---|---|
 | `.MountedAt<TSettings>(s => s.Blog)` | Mount under a tree page referenced by a `[Singleton]` settings type. |
-| `.Literal("products")` | Insert a fixed lowercase URL segment. |
+| `.Literal("products")` | Insert a fixed segment: lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. |
 | `.Segment(p => p.PublishedOn, "yyyy")` | Take a segment from a required field on the page: text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`. Remove a field from the pattern before marking it [`[Retired]`](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `.Segment(p => p.Category, c => c.Slug)` | Take a segment from a required referenced entry. Renaming the category updates every page below it in one anchor row. |
 | `.Slug()` | Always the final step. Appends the page's slug. |
@@ -33,7 +35,7 @@ For manual redirects, such as legacy URLs from a site migration, every model wit
 
 A redirect with status `410` retires a path or prefix permanently without a `to` target. `resolve` returns `{ "kind": "gone", "locale": "en" }`, and front ends answer with HTTP `410` and their not-found page. Unlike route history's `404` (`gone`) for an unpublished page, a `410` redirect is explicit and is excluded from routes and sitemaps.
 
-A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. If `from` includes a query string or fragment, saving a draft warns (`fieldInvalid` on `/fields/from`) and publishing fails validation. Omit the query or fragment to redirect every request for that path. If a published redirect already has a query or fragment in `from`, it keeps its route and `dotnet aronia doctor` reports it (`redirectFrom`); remove the query or fragment from `from` and publish again.
+A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. It accepts any path, including dots and upper case (`/v1.2/Old-Page`), so an old address that a slug cannot hold can redirect to a new page. If `from` includes a query string or fragment, saving a draft warns (`fieldInvalid` on `/fields/from`) and publishing fails validation. Omit the query or fragment to redirect every request for that path. If a published redirect already has a query or fragment in `from`, it keeps its route and `dotnet aronia doctor` reports it (`redirectFrom`); remove the query or fragment from `from` and publish again.
 
 A prefix redirect keeps the rest of the path as it was requested, including encoded characters: with `/old/*` to `/new`, `/old/a%3Fb` leads to `/new/a%3Fb`. Existing live redirects keep their routes when a schema plan recomputes routes.
 

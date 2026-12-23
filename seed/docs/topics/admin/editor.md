@@ -14,6 +14,8 @@ Forms are generated from your C# [content model](aronia:$content-model) using `[
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
 
+A page's slug follows its title until you edit it. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
+
 ## Check for problems
 
 The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems, linking each one to its field, locale, and component. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
