@@ -43,7 +43,7 @@ Read as an anonymous visitor for public content, or pass a read token if the sta
 To avoid rebuilding every page on each publish, keep a cursor and apply only changes:
 
 1. On the first build, read every route and request the change feed with `since=latest` (`GET /api/query/v1/feed?site=main&since=latest`). That returns `{ "items": [], "next": "<cursor>", "more": false }`; save `next`.
-2. On later builds, read the feed from the saved cursor. Apply each `upsert` by resolving the entry again, delete pages listed in `remove`, and save the new `next`. Follow `more` until it is `false`. If the host rejects the cursor with `badCursor` (for example, after a reset), run a full build.
+2. On later builds, read the feed from the saved cursor. Apply each `upsert` by resolving the entry again, delete pages listed in `remove`, and save the new `next`. Follow `more` until it is `false`. If the host rejects the cursor with `badCursor` (for example, after a reset or a [move to another database server](aronia:$backups)), run a full build.
 3. Pass a read token to include restricted pages; the feed applies the same visibility rules as other Query API reads.
 
 [Headless front ends](aronia:$headless) explains static builds with the content layer loader, and the [Query API change feed](aronia:$query-api) lists the fields and cursor rules.
