@@ -78,7 +78,9 @@ Previews, redirects, gone answers (`410`), and `401`, `403`, or `5xx` responses 
 
 When a [CDN](aronia:$cdn) serves a page from cache, the request never reaches your origin server. Human views are still reported from the browser, but bot fetches are not recorded. The higher your CDN cache hit rate, the lower your reported bot fetches; the admin displays a note beside fetch counts to remind editors.
 
-The same applies to any output caching placed in front of a Razor site.
+To count them, [let bots past the CDN's cache](aronia:$cdn#count-bots-optional), or serve pages from Aronia's own page cache instead of a CDN's: it counts bots on cached pages too.
+
+Output caching that your own app places in front of a Razor site hides bots in the same way.
 
 ### Static sites
 

@@ -153,7 +153,7 @@ public static class DocsReading
     /// <summary>
     /// The summaries, read again only when a docs page was published, unpublished or removed since they were last read. That
     /// changes the stamp, which each request reads (one page, the one published last, and the count) before it uses them, so a
-    /// page made after a publish never shows a summary from before it: Cloudflare would keep that page until the next purge.
+    /// page made after a publish never shows a summary from before it: the page cache would keep that page until the next purge.
     /// The stamp's read is a list of docs pages as before, so a page keeps the list's cache tag; the tree's reads tag every page
     /// whose summary it shows. A preview, a visitor with groups or anything not public reads them as it always did.
     /// </summary>
