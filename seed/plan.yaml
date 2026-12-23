@@ -195,7 +195,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.18, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.19, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1216,7 +1216,7 @@ steps:
                 A redirect that leads back to itself is refused when you publish it, however its target is written. So are most prefix redirects that lead to each other.
             link: { kind: internal, ref: { $key: routes } }
             linkLabel: Routes
-        - key: late-component-rename
+        - key: late-rename
           fields:
             area: Schema
             title: Rename a component type later
