@@ -56,8 +56,12 @@ The client is server-side code: a read token must never reach a browser.
 ### `createClient` options
 
 ```ts
-function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaClient<S>;
+function createClient<S extends SchemaShape, const TSite extends SiteOf<S> = SiteOf<S>>(
+  options: ClientOptions<S, TSite>,
+): AroniaClient<S, SiteLocaleOf<S, TSite>>;
 ```
+
+The client's entry, route and breadcrumb locales are typed from the schema's sites. `forSite(site)` is the way to bind a client to one site and narrow its locales to that site's; naming the site as `createClient`'s second type argument does the same for its `site` option.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -158,7 +162,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withToken(token)` | Sends `token` instead of the configured one, such as the request's preview token (`arp_…`). |
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
-| `forSite(site)` | Reads `site` in every query that names none, and gives it to a GraphQL document's `$site`. Keeps the token, visitor, stega, and tag collector. A site the schema doesn't have throws a `TypeError`. The adapters bind each request's client this way. |
+| `forSite(site)` | Reads `site` in every query that names none, gives it to a GraphQL document's `$site`, and narrows the client's entry, route and breadcrumb locale types to `site`'s locales; it is the way to bind a client to one site's locales. Keeps the token, visitor, stega, and tag collector. A site the schema doesn't have throws a `TypeError`. The adapters bind each request's client this way. |
 
 `siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
 
