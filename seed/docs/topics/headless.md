@@ -56,7 +56,7 @@ By default, Astro buffers the full page before sending it so reads by components
 
 In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
 
-Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache when the header isn't a probe host or matches a configured origin (any locale's); a probe header matching none serves the first site. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
 ### The catch-all page and templates
 
