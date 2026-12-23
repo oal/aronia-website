@@ -5,8 +5,8 @@ Usage: scripts/import-performance.py [path to the Aronia repo, default ../aronia
 
 Run it after a release, once its results are in that repository, and commit what it writes:
 AroniaSite.Cms/Performance/releases.json, with each release's times (the middle one, in ms) and memory (in MB), and the
-latest release's name in the page's text in seed/plan.yaml. That text is why the CDN, which keeps a page until its content
-changes, drops the page when the seed is applied.
+latest release's name in the page's text in seed/plan.yaml. A cache that keeps a page until its
+content changes (a CDN) drops the page when the seed changes that text.
 Stdlib only.
 """
 import json

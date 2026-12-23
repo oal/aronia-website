@@ -50,7 +50,7 @@ public static partial class MarkdownViews
         var views = app.MapGroup("").RequireRateLimit(RateLimitPolicies.Query);
         views.MapMethods("/llms.txt", methods, LlmsAsync);
         // It held every docs page in one file, too much for a model's context: old links get the list.
-        views.MapMethods("/llms-full.txt", methods, () => Results.Redirect("/llms.txt", permanent: true));
+        views.MapMethods("/llms-full.txt", methods, (HttpContext context) => Results.Redirect($"/llms.txt{context.Request.QueryString}", permanent: true));
         views.MapMethods("/{**path:regex(\\.md$)}", methods, PageAsync);
         return app;
     }

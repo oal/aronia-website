@@ -291,6 +291,7 @@ or lower(http.user_agent) contains "meta-"
 or lower(http.user_agent) contains "google-"
 or lower(http.user_agent) contains "googleother"
 or lower(http.user_agent) contains "facebookexternalhit"
+or lower(http.user_agent) contains "+http"
 ```
 
 The match can be loose: Aronia decides which bot it was, and a wrong match only costs a request to your server. Bots then get their pages from your server, so on a Razor site turn on the [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) to keep those requests cheap.
