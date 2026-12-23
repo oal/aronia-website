@@ -216,7 +216,8 @@ Grants limited to a site cannot edit shared entries such as authors or tags. To 
 
 - Open each origin: the shop at `http://localhost:5181` and the help center at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
 - Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
-- In the admin, verify that the site switcher lists both sites by their labels, and open a page in each to check that the preview pane loads the matching origin.
+- In the admin, verify that the site switcher lists both sites by their labels. Each has its favicon if the site serves `/favicon.ico` or `/favicon.svg`, and its initials otherwise.
+- Open a page of each site in the admin to check that the preview pane loads the matching origin.
 - Run `dotnet aronia cs ls --site help` to list changesets that touch the help center.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).

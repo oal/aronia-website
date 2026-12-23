@@ -16,6 +16,8 @@ The screenshots in these pages come from the admin running on demonstration cont
 
 When the host serves [more than one site](aronia:$sites), the site switcher lists each site by its label. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
 
+Each site is marked with its favicon, which the admin loads from the site's origin: `/favicon.ico`, or `/favicon.svg` if there is no `.ico`. A site with neither gets its initials on a colored background instead.
+
 Home, the Changesets list, and search follow the selected site. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
 
 Pages, menus, and site settings belong to one site, so under **All sites**, **Content** shows a card per site instead of a page tree. Each card shows the site's root page, how many changesets touching it wait for review, and an **Open** button that switches the whole admin to that site. Beside the cards, **Content** lists only assets and types whose entries can be shared across sites, such as authors.

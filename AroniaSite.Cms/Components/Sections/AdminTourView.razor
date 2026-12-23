@@ -91,5 +91,6 @@
     /// <summary>A scene by the name the admin demo and its screenshots have for it.</summary>
     private static string SceneOf(TourJob job) => job.Scene.ToString().ToLowerInvariant();
 
-    private string? ShotOf(string scene) => Shots.Find(scene) is { } shot ? $"/{AdminShots.Root}{shot.Src}" : null;
+    /// <summary>A scene's screenshot by its fingerprinted URL, which browsers and Cloudflare keep for a year.</summary>
+    private string? ShotOf(string scene) => Shots.Find(scene) is { } shot ? Assets[AdminShots.Root + shot.Src] : null;
 }
