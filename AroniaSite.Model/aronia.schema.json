@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:860c80841786a7a6ce92ac4ada9cb0c0d178e1209fda987a3d1b820fee7ccf73",
+  "hash": "sha256:a7651b01a50a66cc21900d5f66a4d21c2bce859a7a922547f2368479fea5620f",
   "sites": [
     {
       "id": "main",
@@ -243,6 +243,99 @@
           "targets": ["image"],
           "label": "Photo",
           "description": "Portrait shown beside the byline and author bio. Set a focal point on the face for square crops."
+        }
+      ]
+    },
+    {
+      "key": "benchmarks",
+      "name": "Benchmarks",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Benchmarks",
+      "description": "Measurements of every release: how long everyday work takes, the memory it needs, or how both changed.",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"memory\" for #memory."
+        },
+        {
+          "key": "shows",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "BenchmarkView",
+          "label": "Shows"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 400
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "note",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "link"]
+          },
+          "label": "Note",
+          "description": "Shown under the drawing, such as how it was measured."
         }
       ]
     },
@@ -1432,7 +1525,7 @@
           "default": [],
           "constraints": {},
           "builtIn": false,
-          "components": ["adminTour", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
+          "components": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
           "interface": "ISection",
           "label": "Sections",
           "description": "The page's sections, in order."
@@ -2928,6 +3021,15 @@
       }
     },
     {
+      "name": "BenchmarkView",
+      "values": ["tasks", "memory", "releases"],
+      "labels": {
+        "tasks": "Everyday tasks, at their real speed",
+        "memory": "The memory it needs",
+        "releases": "Each number, release by release"
+      }
+    },
+    {
       "name": "CalloutTone",
       "values": ["note", "tip", "warning"],
       "labels": {
@@ -2995,7 +3097,7 @@
     {
       "name": "ISection",
       "kind": "component",
-      "types": ["adminTour", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
+      "types": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
       "fields": []
     }
   ]

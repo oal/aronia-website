@@ -40,6 +40,13 @@ public sealed class PageAssetsTests
     }
 
     [Fact]
+    public void The_performance_page_loads_its_own_assets()
+    {
+        Assert.Equal(["styles/site.css", "styles/performance.css", "styles/search.css"], PageAssets.Stylesheets("page", ["benchmarks", "steps"]));
+        Assert.Equal(["scripts/site.js", "scripts/performance.js", "scripts/search.js"], PageAssets.Scripts("page", ["benchmarks", "steps"]));
+    }
+
+    [Fact]
     public void Role_switcher_loads_the_demo_assets_once()
     {
         Assert.Equal(["styles/site.css", "styles/demos.css", "styles/search.css"], PageAssets.Stylesheets("page", ["roleSwitcher", "hero"]));

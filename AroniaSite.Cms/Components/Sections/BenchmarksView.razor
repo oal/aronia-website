@@ -1,0 +1,24 @@
+@* What Aronia takes on a small machine, from the releases' measurements (Performance/ReleaseResults.cs). The page is whole without
+   scripts, with the latest release on Postgres; frontend/scripts/performance.js makes the choices work. *@
+@inherits SectionView<Benchmarks>
+
+<section class="bench" id="@Value.Anchor" aria-labelledby="@HeadingId" data-storage="postgres">
+    <h2 id="@HeadingId" @attributes="Edit(b => b.Heading)">@Value.Heading</h2>
+    @if (Value.Text is not null)
+    {
+        <p class="bench-text" @attributes="Edit(b => b.Text)">@Value.Text</p>
+    }
+    @switch (Value.Shows)
+    {
+        case BenchmarkView.Tasks:
+            <BenchmarkTasks />
+            break;
+        case BenchmarkView.Memory:
+            <BenchmarkMemory Id="@HeadingId" />
+            break;
+        case BenchmarkView.Releases:
+            <BenchmarkReleases />
+            break;
+    }
+    <div class="bench-note" @attributes="Edit(b => b.Note)"><RichTextView Value="Value.Note" /></div>
+</section>

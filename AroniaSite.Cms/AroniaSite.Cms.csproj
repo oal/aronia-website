@@ -44,6 +44,10 @@
     <EmbeddedResource Include="Highlighting/Grammars/*.tmLanguage.json" LogicalName="Grammars/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <!-- What each release took, for the performance page (scripts/import-performance.py). -->
+    <EmbeddedResource Include="Performance/releases.json" LogicalName="Performance/releases.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="AroniaSite.Tests" />
   </ItemGroup>
 </Project>

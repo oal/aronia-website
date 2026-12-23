@@ -108,6 +108,9 @@ h1 span { color: var(--peri); }
 .prose-page { max-width: 44rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter); }
 .prose-page h1 { margin: 0 0 16px; text-align: left; }
 .prose-page .sub { margin: 0 0 28px; }
+.page-open { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(36px, 6vw, 80px) var(--gutter) 0; }
+.page-open h1 { margin: 0; font-size: clamp(40px, 5vw, 72px); }
+.page-open .sub { margin: 20px 0 0; }
 .src p { margin: 0; }
 
 /* The hero's demo: a plain request, the reply, and the changeset on the admin's light surface */

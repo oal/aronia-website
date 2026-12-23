@@ -22,7 +22,10 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   - A `page` is a heading, a text and a list of sections.
   - The front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`.
   - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, `rulesText`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample.
-  - `hero`, `roleSwitcher`, `steps`, `figures` and `getStarted` are from the earlier one, and no page uses them.
+  - The performance page (`/performance`) has `benchmarks` sections (the tasks, the memory, the releases) and `steps`. Its numbers are
+    `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit it.
+    A new action to show is a row in `BenchmarkTasks.razor` or `BenchmarkReleases.razor`.
+  - `hero`, `roleSwitcher`, `figures` and `getStarted` are from the earlier front page, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:
     - The project builder's options are those of `dotnet new aronia`.
     - Its template version is the field `templateVersion`, so change that with each release.
@@ -93,7 +96,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   of what it shows and of the page tree, so a docs page's view, which has no navigation, isn't purged when an unrelated
   docs page's text or summary changes, only when a page is added, removed or moved.
 - `DESIGN.md` is the design system as built, `PRODUCT.md` the product facts the site may use (no invented customers
-  or numbers; performance figures come from `docs/perf/v1.md` in the Aronia repo).
+  or numbers; performance figures come from `docs/perf/v1.md` and `docs/perf/releases.md` in the Aronia repo).
 
 - Internal links: in the docs' Markdown, link to a page by its plan key, `[Routes](aronia:$routes)`, never by its path.
   The seed refuses an unknown key, and the link follows the page when it moves. Link fields (the buttons, the front

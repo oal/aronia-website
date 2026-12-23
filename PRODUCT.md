@@ -74,6 +74,9 @@ OAuth): tools like `find_entries`, `get_entry`, `update_entry`, `create_changese
 - Measured quality bars (docs/perf/v1.md in the Aronia repo, AMD Ryzen 9 9950X, Postgres 18): cache-miss route resolve
   on 100 000 entries p95 1.98 ms; a 500-change changeset publishes in 0.31 s (edits) / 0.42 s (500 new pages),
   atomically; startup to ready 0.58 s.
+- Everyday work, measured for every release on a small old machine (docs/perf/releases.md in the Aronia repo; 2 cores of an Intel
+  i5-6500T from 2015, 2 GB): the numbers on `/performance`, from `AroniaSite.Cms/Performance/releases.json`. Don't mix them with the
+  quality bars above, which are from a fast desktop, and show what got slower as well.
 - Real admin UI (violet "Enamel" tokens in `packages/admin/src/styles.css`); old teal screenshots in
   `artifacts/admin-shots` are outdated and must not be used.
 - No customers, testimonials, pricing or download counts exist: never invent them.
