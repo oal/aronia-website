@@ -4,7 +4,7 @@ namespace AroniaSite.Cms.Highlighting;
 
 /// <summary>
 /// The code blocks pages show: highlighted as <see cref="HighlightWorker"/>'s child process wrote them, else plain text while
-/// it does. A page with a block not written yet is <c>no-store</c>, so Cloudflare never keeps the plain version: the next
+/// it does. A page with a block not written yet is <c>no-store</c>, so no cache keeps the plain version: the next
 /// request after the run gets the highlighted one, which is kept until a publish purges it as before.
 /// </summary>
 public sealed class HighlightedCode(HighlightOptions options, ILogger<HighlightedCode> logger, HighlightWorker? worker = null, IHttpContextAccessor? http = null)

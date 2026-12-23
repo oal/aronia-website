@@ -67,7 +67,7 @@ public sealed class AdminShots(IWebHostEnvironment environment, ILogger<AdminSho
 /// </summary>
 public sealed record AdminShotInfo(string Src, int Width, int Height, string Alt, IReadOnlyDictionary<string, AdminShotPin> Pins, IReadOnlyList<AdminShotSource> Sources)
 {
-    /// <summary>The full picture's fingerprinted URL, which browsers and Cloudflare keep for a year.</summary>
+    /// <summary>The full picture's fingerprinted URL, which browsers and CDNs keep for a year.</summary>
     public string Url(ResourceAssetCollection assets) => assets[AdminShots.Root + Src];
 
     /// <summary>The <c>srcset</c> of every width the package has, or null when it has only the full picture.</summary>

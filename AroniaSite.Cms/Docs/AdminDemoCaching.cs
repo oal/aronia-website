@@ -2,7 +2,7 @@ namespace AroniaSite.Cms.Docs;
 
 /// <summary>
 /// How long the admin demo's scripts and styles are kept. Their names hold a hash of their content (<c>index-Dez5qzjx.js</c>), but
-/// the static assets only know their own fingerprints, so they send these with <c>no-cache</c>: neither Cloudflare nor a
+/// the static assets only know their own fingerprints, so they send these with <c>no-cache</c>: neither a CDN nor a
 /// browser would keep the front page's largest download.
 /// </summary>
 public static class AdminDemoCaching
