@@ -3,67 +3,76 @@
   // moment of the memory drawing, the release of the tasks, and a chart's value under the pointer. Bars run at real speed.
   const sections = [...document.querySelectorAll('.bench')];
   if (!sections.length) return;
-  const read = (selector) => JSON.parse(document.querySelector(selector)?.textContent ?? 'null');
-  const press = (buttons, chosen) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === chosen || b.dataset.storageChoice === chosen)));
+  const read = (root, selector) => JSON.parse(root.querySelector(selector)?.textContent ?? 'null');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const storages = document.querySelectorAll('[data-storage-choice]');
   let storage = 'postgres';
-  let showTasks = () => {};
+  const onStorage = [];
+  const storages = document.querySelectorAll('[data-storage-choice]');
   storages.forEach((button) => button.addEventListener('click', () => {
     storage = button.dataset.storageChoice;
     const top = button.getBoundingClientRect().top;
     sections.forEach((s) => { s.dataset.storage = storage; });
-    press(storages, storage);
-    showTasks();
+    storages.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.storageChoice === storage)));
+    onStorage.forEach((show) => show());
     // The sections above change height with it: keep the pressed button where it was.
     window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
   }));
 
-  document.querySelectorAll('[data-moment-choice]').forEach((button, _, all) => button.addEventListener('click', () => {
-    button.closest('.bench').dataset.moment = button.dataset.momentChoice;
-    press(all, button);
-  }));
+  for (const section of sections) {
+    const moments = section.querySelectorAll('[data-moment-choice]');
+    moments.forEach((button) => button.addEventListener('click', () => {
+      section.dataset.moment = button.dataset.momentChoice;
+      moments.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    }));
+    const data = read(section, '[data-bench-times]');
+    if (data) tasksOf(section, data);
+  }
 
-  const data = read('[data-bench-times]');
-  if (data) {
-    const tasks = [...document.querySelectorAll('.bench-task')];
-    const range = document.querySelector('.bench-release input');
-    const output = document.querySelector('.bench-release output');
+  function tasksOf(section, data) {
+    const tasks = [...section.querySelectorAll('.bench-task')];
+    const fills = new Map(tasks.map((task) => [task, task.querySelector('.bench-fill')]));
+    const range = section.querySelector('.bench-release input');
+    const output = section.querySelector('.bench-release output');
     const timeOf = (task) => data.times[storage][task.dataset.task][range.value];
-    showTasks = () => {
-      const first = data.releases.findIndex((_, i) => Object.values(data.times[storage]).some((times) => times[i]));
-      range.min = first;
+    const show = () => {
+      range.min = data.releases.findIndex((_, i) => Object.values(data.times[storage]).some((times) => times[i]));
       output.textContent = data.releases[range.value];
       range.setAttribute('aria-valuetext', output.textContent);
       for (const task of tasks) {
         const time = timeOf(task);
         task.toggleAttribute('data-none', !time);
-        task.querySelector('.bench-fill').style.width = `${Math.min(100, ((time?.[0] ?? 0) / task.dataset.scale) * 100)}%`;
+        fills.get(task).style.width = `${Math.min(100, ((time?.[0] ?? 0) / task.dataset.scale) * 100)}%`;
         task.querySelector('.bench-value').textContent = time?.[1] ?? '–';
+        // A bar under way was going at the time it had before.
+        fills.get(task).getAnimations().forEach((a) => a.cancel());
       }
     };
+    onStorage.push(show);
+    range.addEventListener('input', show);
+    // Fills the bar in the task's time, or shows it whole after it where motion is reduced. False when it was cut short.
     const run = (task) => {
       const time = timeOf(task);
-      return time ? task.querySelector('.bench-fill').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: time[0], easing: 'linear' }).finished : null;
+      if (!time) return Promise.resolve(true);
+      const frames = still.matches ? [{ opacity: 0 }, { opacity: 0 }] : [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }];
+      return fills.get(task).animate(frames, { duration: time[0], easing: 'linear' }).finished.then(() => true, () => false);
     };
-    range.addEventListener('input', showTasks);
     tasks.forEach((task) => task.addEventListener('click', () => run(task)));
     let running = false;
-    document.querySelector('[data-run-all]').addEventListener('click', async () => {
+    section.querySelector('[data-run-all]').addEventListener('click', async () => {
       if (running) return;
       running = true;
-      const fills = tasks.map((task) => task.querySelector('.bench-fill'));
       fills.forEach((fill) => { fill.style.opacity = 0; });
-      for (const [i, task] of tasks.entries()) {
-        fills[i].style.opacity = '';
-        await run(task);
+      for (const task of tasks) {
+        fills.get(task).style.opacity = '';
+        while (!(await run(task)));
       }
       running = false;
     });
   }
 
   // The same release in every chart, as the pointer moves over one.
-  const releases = read('[data-bench-releases]') ?? [];
+  const releases = read(document, '[data-bench-releases]') ?? [];
   const charts = [...document.querySelectorAll('.bench-chart')].map((chart) => {
     const svg = chart.querySelector('svg');
     const points = JSON.parse(svg.dataset.points);

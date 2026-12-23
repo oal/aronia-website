@@ -23,7 +23,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   - The front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`.
   - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, `rulesText`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample.
   - The performance page (`/performance`) has `benchmarks` sections (the tasks, the memory, the releases) and `steps`. Its numbers are
-    `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit it.
+    `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit what it
+    writes: the numbers, and the latest release's name in the seed's text, which makes the CDN drop the page.
     A new action to show is a row in `BenchmarkTasks.razor` or `BenchmarkReleases.razor`.
   - `hero`, `roleSwitcher`, `figures` and `getStarted` are from the earlier front page, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:

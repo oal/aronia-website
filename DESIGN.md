@@ -331,7 +331,7 @@ Two columns: the heading, an `ink-2` paragraph (max 32em), the big pill pair and
 ### Benchmarks (the performance page)
 - **Opening:** a page with sections but no hero opens with its `h1` and summary at the content measure (`.page-open`), so the text starts where the sections do.
 - **Choices:** a ring-edged pill (`.seg`) holds two or three options; the chosen one is `ink` with `night` text. The storage counts for every section at once. Without scripts the choices are hidden, and the page shows the latest release on Postgres.
-- **Tasks:** hairline rows of name, bar and time, under group headings in `peri`. A bar's length is its time on the group's scale, and it fills in that time when pressed, linearly: never slow it down or ease it.
+- **Tasks:** hairline rows of name, bar and time, under group headings in `peri`. A bar's length is its time on the group's scale, and it fills in that time when pressed, linearly: never slow it down or ease it. With reduced motion it appears whole after that time.
 - **Memory:** a square a megabyte, filled column by column: Aronia in `peri`, Postgres in `#6d6fb0`, free in `#1c1940`, each named with its number beside the drawing.
 - **Releases:** three charts a row, each one `peri` line from zero with an `ink` dot; the pointer reads the same release in all of them, and a table holds every value. One measure and one storage per chart, never two lines or two scales.
 
