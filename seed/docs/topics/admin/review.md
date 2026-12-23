@@ -12,7 +12,7 @@ When an agent or teammate submits a changeset for review, its review page lists 
 
 Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
-Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed table is compared row by row, then word by word in each changed cell; unchanged rows fold into a line such as "2 unchanged rows", and the header row stays visible. A changed image or file shows a small thumbnail with its title, file name, and size.
+Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Kept words whose formatting or link target changed are marked and labeled **Formatting changed** or **Link changed**, and an inserted or deleted line break shows a visible `↵`. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed table is compared row by row, then word by word in each changed cell; unchanged rows fold into a line such as "2 unchanged rows", and the header row stays visible. A wide table scrolls inside its own box instead of widening the page. Small changed lists are compared item by item, and a changed multi-line code block stays one code block. A changed image or file shows a small thumbnail with its title, file name, and size.
 
 The page's **Validation** section runs the same check as `dotnet aronia cs validate`. It groups every problem by entry, links each entry to its editor, and says when the list stops at the first 100.
 
@@ -50,7 +50,7 @@ Changed parts of the selected entry are outlined wherever the entry appears on t
 
 ### Change by change
 
-The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list item in formatted text. Use the arrow buttons or press **K** and **J** (outside form fields, without modifier keys; not while a dialog or menu is open) to step through changes; stepping past the last change moves to the next entry.
+The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list in formatted text; paired list items count as one list change. Use the arrow buttons or press **K** and **J** (outside form fields, without modifier keys; not while a dialog or menu is open) to step through changes; stepping past the last change moves to the next entry.
 
 In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. The current change's ring sits inside padded fields so it clears the label and text without shifting, and a current table row is outlined without covering its added or removed colours. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
 
@@ -68,19 +68,19 @@ Field changes appear in the main column in the text views, or in a drawer below 
 
 In **Pages**, the two pages scroll together. Aronia lines them up by shared content, not pixels, so when a changeset adds a long section to an article, one page waits at the last shared paragraph while the other scrolls through the new text.
 
-Choose **Desktop** or **Phone** width in the bar. On a narrow screen **Pages** shows one page, and **F** flips between before and after.
+Choose **Desktop** or **Phone** under **Display** in the toolbar. On a narrow screen **Pages** shows one page, and **F** flips between before and after.
 
 ### Reviewed ticks
 
 Tick **Reviewed** on each entry as you go. The bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay. The changeset's page has the same tick on each card.
 
-**Reviewed, next entry** ticks the current entry and moves to the next unticked one. To decide, use **Approve…** or **Reject…** in the bar. They work the same way as on the review page, with a comment and the same step-up.
+**Reviewed, next entry** ticks the current entry and moves to the next unticked one. When every entry is ticked, the button stays focusable, is marked unavailable, and tells assistive technology that every entry is reviewed. To decide, use **Approve…** or **Reject…** in the bar. They work the same way as on the review page, with a comment and the same step-up.
 
 ### Published changesets
 
 You can also compare a published changeset. **Home** lists the most recently published changesets under **Recently published**, including those published by `dotnet aronia seed` or `plans.apply`, each with **Compare**.
 
-Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**As it published it**). The bar says who published it and when, and the selected entry's notes appear above the pages:
+Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**Published version**). The bar says who published it and when, and the selected entry's notes appear above the pages:
 
 | Note | What it means |
 |---|---|
@@ -88,7 +88,7 @@ Here both sides are today's site, with the changeset's entries at two points in 
 | **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
 | **Before not in this database** | The version the changeset replaced isn't in this database, for example because old versions were pruned. Before shows the entry as it is published now. |
 
-A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Looked at**, and the button reads **Looked at, next entry**.
+A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**, and the button reads **Checked, next entry**; when every entry is checked it stays focusable, is marked unavailable, and tells assistive technology that every entry is checked.
 
 ### What a comparison doesn't show
 
