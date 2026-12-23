@@ -14,6 +14,7 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | `Aronia:Sites:{site}:Origin` (and `Locales:{locale}:Origin` on a host-per-locale site) | Recommended (required for a host-per-locale site outside development and test) | A multi-site host outside development logs one startup warning naming each missing key, while API-only hosts still start. Without origins, a multi-site front end can't pick a site by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site missing any locale origin fails startup outside development and test. |
 | `Aronia:Sites:{site}:Aliases` | No | Alias host names don't redirect to the origin. |
 | `Aronia:Sites:{site}:Indexable` | No | Defaults to `true` in `production` and `false` elsewhere, so a staging copy stays out of search engines. |
+| `Aronia:Media:BaseUrl` | No | Asset URLs are relative (`/api/query/v1/assets/…`) and share images (`og:image`) use the site's origin. On a headless front end, your reverse proxy must forward `/api/query/v1/assets/…` to the CMS so crawlers can fetch the image. If you set `Aronia:Media:BaseUrl`, use a publicly reachable URL because `og:image` uses it (`aronia dev` and Aspire set it to the CMS's local address). |
 | `Aronia:ForwardedHeaders:KnownProxies` / `KnownNetworks` | Yes behind a reverse proxy | An invalid address or CIDR network fails startup. Without it, rate limits and sign-in throttles see the proxy's address for every visitor, and outside development the first request carrying an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender and the key to set. |
 | `Aronia:RateLimits:ExemptNetworks` or a read token | Recommended for a server-rendered front end reading from fixed servers | An invalid CIDR network fails startup. Without either, the first refused anonymous Query API reader logs one warning naming the address, `ExemptNetworks`, and a read token. |
 | `Aronia:Access:Grants` or OIDC role mappings | Yes to administer the host | No administrator can sign in. The local developer works only in development. |
@@ -65,6 +66,8 @@ ASP.NET Core's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies a
 :::
 
 Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public hostname, because site selection, preview routes, and page cache keys depend on `Host`.
+
+On a headless front end, asset URLs are relative by default (`/api/query/v1/assets/…`), so share images (`og:image`) use the site's origin. Either forward `/api/query/v1/assets/…` to the CMS in your reverse proxy, or set `Aronia:Media:BaseUrl` to a publicly reachable URL. A Razor host serves assets under `/__aronia`, so it needs neither.
 
 ### Compress responses
 
