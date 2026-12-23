@@ -44,9 +44,9 @@ Files that uploaded stay on the host, so fixing the refused files and running `a
 
 ## The generated skill
 
-Running `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, plan value formats, CLI commands, and safety rules, plus guidance for editing the C# model and front end when the project has a model.
+Running `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, plan value formats, CLI commands, and safety rules, plus guidance for editing the C# model and front end when the project has a model. The model guidance includes a table from C# field type to field kind and what to use instead when a type isn't accepted. For a project whose front end it can tell from the files, the skill includes one short example for that front end (TanStack Start/React, Astro or Razor); a headless project gets the short pointer instead.
 
-By default, the command writes the skill into `.claude/skills/aronia` next to `aronia.json`. Passing `--user` installs it into `~/.claude/skills/aronia` instead, where every project's sessions read it; agents prefer the user-level copy over a project-level copy. Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
+By default, the command writes the skill into `.claude/skills/aronia` next to `aronia.json`. Passing `--out <dir>` writes it into that folder instead, and `--user` installs it into `~/.claude/skills/aronia`, where every project's sessions read it; agents prefer the user-level copy over a project-level copy. Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually. When `aronia.json` is in a subfolder of a git repository, installing beside it warns that an agent started at the repository root won't find the skill and names the `--out` command that would write a copy at the root; it never writes there unasked.
 
 ## Built-in guardrails
 
