@@ -33,15 +33,15 @@
                 <path d="@Cells(0, aronia)" fill="url(#@id-aronia)" />
             </svg>
             <dl>
-                <div><dt><i class="bench-aronia"></i>Aronia<small>The CMS, the admin and the website</small></dt><dd>@aronia MB</dd></div>
+                <div><dt><i class="bench-aronia"></i>Aronia<small>CMS, admin, and website</small></dt><dd>@aronia MB</dd></div>
                 @if (postgres > 0)
                 {
-                    <div><dt><i class="bench-postgres"></i>Postgres<small>The database</small></dt><dd>@postgres MB</dd></div>
+                    <div><dt><i class="bench-postgres"></i>PostgreSQL<small>Database</small></dt><dd>@postgres MB</dd></div>
                 }
-                <div><dt><i class="bench-free"></i>Free<small>Of @name</small></dt><dd>@(total - aronia - postgres) MB</dd></div>
+                <div><dt><i class="bench-free"></i>Free<small>Out of @name</small></dt><dd>@(total - aronia - postgres) MB</dd></div>
                 @if (pages is { } ms)
                 {
-                    <div><dt>Pages a second<small>Each rendered when asked for, to 16 readers at once</small></dt><dd>@((1_000_000 / ms).ToString("0", CultureInfo.InvariantCulture))</dd></div>
+                    <div><dt>Pages per second<small>Uncached, 16 concurrent readers</small></dt><dd>@((1_000_000 / ms).ToString("0", CultureInfo.InvariantCulture))</dd></div>
                 }
             </dl>
         </div>
@@ -55,7 +55,7 @@
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
     private static readonly (string Key, string Name, Func<StorageResult, int[]> Used)[] Moments =
-        [("started", "Just started", r => r.Started), ("busiest", "At its busiest", r => r.Busiest), ("after", "After the work", r => r.After)];
+        [("started", "At startup", r => r.Started), ("busiest", "Peak", r => r.Busiest), ("after", "After load", r => r.After)];
 
     /// <summary>The outline of the squares from one number to another, filled column by column.</summary>
     private static string Cells(int from, int to)

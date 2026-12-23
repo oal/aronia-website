@@ -23,7 +23,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `changesets.approve` | `changesets.approve` and `changesets.reject`, with `content.publish`. Approving also requires a person in a browser session with a recent step-up. |
 | `assets.upload` | `uploads.create`. |
 | `assistant.use` | Using the [admin assistant](aronia:$admin-assistant), which spends the host's model budget. It grants no other permissions, so the assistant can change only what the user can. |
-| `statistics.read` | Reading a site's [statistics](aronia:$statistics): the `statistics.*` operations, `statistics.dismiss` included, together with `content.read`. |
+| `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations (including `statistics.dismiss`), paired with `content.read`. |
 | `schema.apply` | `schema.apply` and `schema.approve`. |
 | `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds. |
 | `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants. |

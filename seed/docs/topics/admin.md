@@ -16,7 +16,7 @@ The screenshots in these pages come from the admin running on demonstration cont
 
 When the host serves [more than one site](aronia:$sites), the site switcher lists each site by its label. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
 
-Each site is marked with its favicon, which the admin loads from the site's origin: `/favicon.ico`, or `/favicon.svg` if there is no `.ico`. A site with neither gets its initials on a colored background instead.
+Each site shows its favicon, loaded from `/favicon.ico` on the site's origin (falling back to `/favicon.svg`). If neither exists, the admin shows the site's initials on a colored background.
 
 Home, the Changesets list, and search follow the selected site. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
 

@@ -272,23 +272,23 @@ It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don'
 
 ### Statistics
 
-What a site sends to the optional [statistics module](aronia:$statistics). The adapters' components use these, so call them yourself only for a search box or in a front end without an adapter.
+Helpers for sending counts to the optional [statistics module](aronia:$statistics). Framework adapters call these automatically; use them directly only for custom search boxes or frameworks without an adapter.
 
-`@aronia-cms/client/statistics` runs in the browser. It posts to `/__aronia/collect` on the site's own origin and never throws:
+`@aronia-cms/client/statistics` runs in the browser, posts to `/__aronia/collect` on the site's origin, and never throws:
 
-- `countView({ entry, locale })` counts a view once the page is visible.
-- `countMissing()` counts the current address as missing.
-- `countSearches({ settleMs })` returns a counter for one search box. Call `results({ term, locale, results, settled })` each time results are shown, and `clicked(entry)` when one is opened. A search counts after `settleMs` (default 2,000) without another term, at once with `settled: true`, on a click, or when the page is left.
+- `countView({ entry, locale })` records a page view once the tab is visible.
+- `countMissing()` records the current URL as a 404.
+- `countSearches({ settleMs })` returns a counter for a search box. Call `results({ term, locale, results, settled })` whenever results update, and `clicked(entry)` when a visitor opens a result. A search is recorded after `settleMs` (default `2000`) with no new term, immediately when `settled: true`, on a click, or when leaving the page.
 
-`@aronia-cms/client/statistics-element` defines the elements `<aronia-statistics>` and `<aronia-search>` for pages rendered on the server.
+`@aronia-cms/client/statistics-element` defines the `<aronia-statistics>` and `<aronia-search>` custom elements for server-rendered pages.
 
-`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions that return the CMS URL and token, and returns three methods:
+`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions returning the CMS URL and token, and exposes three methods:
 
-- `handle(request, context)` answers `/__aronia/collect` and returns `null` for any other path.
-- `page(request, response, context)` counts a bot's fetch.
-- `flush()` sends queued counts immediately.
+- `handle(request, context)` handles `/__aronia/collect` and returns `null` for other paths.
+- `page(request, response, context)` records a bot fetch.
+- `flush()` sends buffered events immediately.
 
-`context` holds `publicUrl`, `site`, and `preview`. Counts are sent in batches of up to 100 events every ten seconds and dropped if the CMS rejects them.
+`context` provides `publicUrl`, `site`, and `preview`. Events flush in batches of up to 100 every 10 seconds and are dropped if the CMS rejects them.
 
 ### The Authoring client
 
@@ -416,7 +416,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 `basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
 
-`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` says which of the stack's events there were at the check, for `startPreviewBridge`; it is opaque, and absent with an older host.
+`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` is an opaque stream position at the time of the check (for `startPreviewBridge`), omitted on older hosts.
 
 ### Which site a request is for
 
@@ -435,7 +435,7 @@ If no site matches, it throws `not_found` with the reason `host`, which surfaces
 
 These run in the browser:
 
-- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). Pass the session's `cursor` too: a change saved after the page was rendered and before the stream opened then refreshes the page once. When the token expires it reloads, unless `onExpired` says otherwise. When the stream ends because the host is away, the bridge opens it again (after 2 seconds, then at longer intervals up to 30) and refreshes once if a change was missed. It returns a function that stops it.
+- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (collapsing changes within `debounceMs`, default `150`). Pass the session's `cursor` so changes saved between page render and stream open trigger a single refresh. When the token expires, it reloads unless `onExpired` overrides it. If the stream disconnects (for example, during a host restart), the bridge reconnects with backoff (2 seconds up to 30 seconds) and refreshes once if any changes were missed. Returns a cleanup function.
 - `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin's pane. It returns a function that removes them.
 
 ### Slots
@@ -516,7 +516,7 @@ The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` fro
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages, redirects, and not-founds. Other statuses get `no-store`, preview responses `private, no-store`, and a signed-in visitor's `private, max-age=0`. A `private` or `no-store` the page sets itself wins. |
 | `stream` | `false` | Streams HTML as Astro renders it. By default a page is read whole first, so reads made by components rendered after its frontmatter tag it too, and stega marks are taken out of its head and attributes. |
 | `stega` | `true` | Asks for stega marks in the admin's preview pane. `false` for a front end that can't take marked strings. |
-| `statistics` | `true` | Takes what the page's [statistics](aronia:$add-statistics) components count at `/__aronia/collect`, counts what bots fetch, and sends both to the CMS with `ARONIA_STATISTICS_TOKEN`. Without the token nothing is sent. `false` removes the endpoint. |
+| `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check and stream. |
 
@@ -575,8 +575,8 @@ It returns `{ kind: "page", page, preview, site, client }`, or a non-page result
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `pictureClass`, `data-aronia`. `class` goes on the `<img>`; `pictureClass` goes on the `<picture>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`. |
 | `PageTemplate.astro` | `templates`, `page`. Sets `Astro.locals.aronia.page` from `page` too, so a prerendered page built by the content loader has the page for its component views. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |
-| `AroniaStatistics.astro` | `missing`. Counts a view of the page `resolvePage` found, or, with `missing` in `404.astro`, a missing address. See [Turn on statistics](aronia:$add-statistics). |
-| `SearchStatistics.astro` | `term`, `locale`, `results`. Put it around search results, with `data-aronia-entry={id}` on each, to count the search and the result opened. |
+| `AroniaStatistics.astro` | `missing`. Records a view for the page resolved by `resolvePage`, or a 404 when `missing` is set in `404.astro`. See [Turn on statistics](aronia:$add-statistics). |
+| `SearchStatistics.astro` | `term`, `locale`, `results`. Wraps search results (with `data-aronia-entry={id}` on each item) to record the search and any clicked result. |
 | `AroniaPreview.astro` | `session`, `streamUrl`, `exitUrl`. In preview, the badge, the overlay, and the bridge, which reloads the page when a draft changes. Renders nothing outside preview. |
 
 For a loop written in the template, `viewOf(components, component, of, field, key, active, extra?)` from `@aronia-cms/astro` returns `{ Component, props }` for one component, with `fields`, `componentKey`, `edit`, then `extra`. `ComponentViews<C, P>` works the same as in React: a view may declare extra props on its props type, `P` may be a named interface, and `P` is inferred from `props`, not from `components`. The keys `fields`, `componentKey`, and `edit` are reserved and rejected in `props` at the type level, in an object and in a function's result.
@@ -632,7 +632,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | `secureCookie` | `true` | Marks the preview cookie `Secure`. |
 | `tagHeader` | `Cache-Tag` | The response header that carries cache tags; the default cache reads, caps, and writes this header too. |
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the resolved site. Applies with or without the page cache. The handler caps the union of the page's server functions' tags on the way out. |
-| `statistics` | `true` | Takes what the page's [statistics](aronia:$add-statistics) components count at `/__aronia/collect`, counts what bots fetch, and sends both to the CMS with `ARONIA_STATISTICS_TOKEN`. Without the token nothing is sent. `false` removes the endpoint. |
+| `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `site` | none | The site an over-budget page belongs to when its tags name none and its server functions didn't use `withRequest`, which passes the request's resolved site in the internal `Aronia-Site` header. |
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
@@ -675,7 +675,7 @@ TanStack Start streams the page, so stega marks are not automatically stripped f
 ### Components
 
 - `AroniaPreview` takes `session` and wraps the page: it provides the session to `useEditable` and `usePreview` and, in preview, mounts the badge, the overlay, and the bridge, which calls `router.invalidate()` when a draft changes.
-- `AroniaStatistics` takes `page` (from `loadPage`) and `preview`, or `missing` in the not-found component. It counts a view or a missing address, also after navigation in the browser, and renders nothing.
+- `AroniaStatistics` takes `page` (from `loadPage`) and `preview`, or `missing` in the not-found component. Records page views (including client-side navigations) or 404s and renders nothing visible.
 - `seoHead(page, options)` takes the same options as Astro's, including `image` and `noIndex`, and returns TanStack Router's `head()` shape, `{ meta, links }`, with the structured data as a `script:ld+json` entry. With an image and an origin (from `site` or `baseUrl`) it adds `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`; an absolute image URL is kept as it is, and without an origin the image tags are left out. It writes no other Open Graph tags. `noIndex: false` never removes `noindex` for a preview or non-indexable page.
 
 ## `@aronia-cms/testing`

@@ -38,7 +38,7 @@ Two optional query parameters control matching and excerpts:
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
 - `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
 
-A result list that shows titles, URLs, and snippets doesn't need the documents. Pass `select=sys` to leave their fields out, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
+A results list that displays only titles, URLs, and snippets does not need full document fields. Pass `select=sys` to omit fields, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
 
 To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions.
 
@@ -82,4 +82,4 @@ Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica a
 
 Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.
 
-To see what people search for and don't find, [turn on statistics](aronia:$add-statistics).
+To track what visitors search for and which queries return no results, [turn on statistics](aronia:$add-statistics).
