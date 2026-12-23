@@ -6,13 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AroniaSite.Tests;
 
-/// <summary>The admin demo's hashed files are kept for good, and nothing else's caching changes.</summary>
+/// <summary>The admin demo's hashed files are kept for good, a missing one isn't kept, and nothing else's caching changes.</summary>
 public sealed class AdminDemoCachingTests
 {
     [Theory]
     [InlineData("/admin-demo/static/index-Dez5qzjx.js", 200, AdminDemoCaching.Immutable)]
     [InlineData("/admin-demo/static/index-Dez5qzjx.js", 304, AdminDemoCaching.Immutable)]
-    [InlineData("/admin-demo/static/index-gone.js", 404, "no-cache")]
+    [InlineData("/admin-demo/static/index-gone.js", 404, "no-store")]
+    [InlineData("/admin-demo/gone.js", 404, "no-cache")]
     [InlineData("/admin-demo/index.html", 200, "no-cache")]
     [InlineData("/admin/static/index.js", 200, "no-cache")]
     [InlineData("/docs", 200, "no-cache")]

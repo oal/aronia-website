@@ -12,7 +12,10 @@ public static class AdminDemoCaching
 
     private const string HashedFiles = "/" + AdminShots.Root + "static";
 
-    /// <summary>Marks the demo's hashed files immutable. Other answers there (a 404 after an upgrade renamed a file) keep their own headers.</summary>
+    /// <summary>
+    /// Marks the demo's hashed files immutable, and a missing one <c>no-store</c>: the site's 404 page is kept for a year at the
+    /// edge, so a file that is back after a rollback would stay missing there.
+    /// </summary>
     public static IApplicationBuilder UseAdminDemoCaching(this IApplicationBuilder app) => app.Use(async (context, next) =>
     {
         if (context.Request.Path.StartsWithSegments(HashedFiles))
@@ -22,6 +25,10 @@ public static class AdminDemoCaching
                 if (context.Response.StatusCode is StatusCodes.Status200OK or StatusCodes.Status206PartialContent or StatusCodes.Status304NotModified)
                 {
                     context.Response.Headers.CacheControl = Immutable;
+                }
+                else if (context.Response.StatusCode is StatusCodes.Status404NotFound)
+                {
+                    context.Response.Headers.CacheControl = "no-store";
                 }
                 return Task.CompletedTask;
             });

@@ -96,7 +96,7 @@ Match each CMS path exactly or with a slash after it (`/admin` and `/admin/…`)
 
 On a Razor site, images are served under `/__aronia/api/query/v1/assets/`. Leave that path out of the bypass so the CDN can keep them. Their own [cache headers](#assets) already keep restricted images out of shared caches. Every image response also carries its entry's cache tag, so a publish that changes the image purges it.
 
-This site uses two Cloudflare Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. Cloudflare applies the last matching rule, so the bypass comes second. Its paths are matched with this expression:
+This site uses two Cloudflare Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. It bypasses all of `/api`, because nothing public on this site reads from there. If a front end or an asset host name goes through your CDN, match `/api/authoring` instead. Cloudflare applies the last matching rule, so the bypass comes second. Its paths are matched with this expression:
 
 ```text
 (http.request.uri.path in {"/admin" "/api" "/auth" "/oauth" "/mcp" "/__aronia"})
@@ -110,7 +110,7 @@ or (starts_with(http.request.uri.path, "/__aronia/")
     and not starts_with(http.request.uri.path, "/__aronia/api/query/v1/assets/"))
 ```
 
-To check it, request an image twice with `curl -sD - -o /dev/null <url>`. The second response should have `cf-cache-status: HIT`. `/admin/` should never have it.
+To check it, request an image twice with `curl -sD - -o /dev/null "<url>"`. The second response should have `cf-cache-status: HIT`. `/admin/` should never have it.
 
 ## 3. Purge by tag on publish
 
