@@ -185,7 +185,7 @@ public static class DocsSearch
         Trees.GetValue(site, reader => ReadTreeAsync(reader, cancellationToken));
 
     private static async Task<DocsNode?> ReadTreeAsync(SiteReader site, CancellationToken cancellationToken) =>
-        await site.Query<DocsIndex>().Take(1).ToListAsync(cancellationToken) is [{ } index]
+        await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken) is [{ } index]
             ? await DocsReading.TreeAsync(site, index.Id, index.Title, index.Url, cancellationToken)
             : null;
 

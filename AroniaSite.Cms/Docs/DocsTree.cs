@@ -36,6 +36,9 @@ public sealed record TocItem(string Id, string Text, int Level);
 /// <summary>A recently updated docs page, for the docs index: what it is, where it is and when it was last updated.</summary>
 public sealed record RecentDoc(string Title, string Url, string? Summary, string Kind, DateTimeOffset? UpdatedAt);
 
+/// <summary>A release in the list of them: everything but its highlights and notes.</summary>
+public sealed record ReleaseItem(string Version, DateOnly ReleasedOn, string? Headline, string? Summary);
+
 /// <summary>Reading the docs: their tree with summaries, the pages under a page, and the headings of a text.</summary>
 public static class DocsReading
 {
@@ -143,8 +146,8 @@ public static class DocsReading
     /// <summary>What the published docs pages were when their summaries were read: how many, and the last one published.</summary>
     private sealed record Stamp(int? Count, Guid? Newest, DateTimeOffset? PublishedAt);
 
-    // The summaries of what everyone reads, by site and locale, with the stamp they were read at. Reading them means reading every
-    // docs page whole (typed reads read every field), its text too: about a megabyte each.
+    // The summaries of what everyone reads, by site and locale, with the stamp they were read at: reading them takes a row
+    // of every docs page, though not its text.
     private static readonly ConcurrentDictionary<(string Site, string? Locale), (Stamp Stamp, Dictionary<Guid, DocMeta> Summaries)> Kept = new();
 
     /// <summary>
@@ -160,7 +163,7 @@ public static class DocsReading
         {
             return await ReadSummariesAsync(site, cancellationToken);
         }
-        var last = await site.Query<DocPage>().OrderByDescending("publishedAt").Take(1).WithTotal().ToPageAsync(cancellationToken);
+        var last = await site.Query<DocPage>().OrderByDescending("publishedAt").Select(_ => true).Take(1).WithTotal().ToPageAsync(cancellationToken);
         var stamp = new Stamp(last.Total, last.Items.FirstOrDefault()?.Id, last.Items.FirstOrDefault()?.PublishedAt);
         if (stamp.PublishedAt is null)
         {
@@ -178,8 +181,8 @@ public static class DocsReading
     }
 
     private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
-        (await site.Query<DocPage>().Take(500).ToListAsync(cancellationToken))
-            .ToDictionary(page => page.Id, page => new DocMeta(page.Entry.Summary, page.Entry.Group));
+        (await site.Query<DocPage>().Select(page => new DocMeta(page.Summary, page.Group)).Take(500).ToListAsync(cancellationToken))
+            .ToDictionary(page => page.Id, page => page.Value);
 
     private static async Task<List<TreeItem>> ItemsAsync(SiteReader site, Guid root, int depth, CancellationToken cancellationToken)
     {
@@ -266,13 +269,14 @@ public static class DocsReading
     public static string FormatDate(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("en-GB"));
 
     /// <summary>
-    /// The releases, newest first. The date is only a day, so releases on the same day are ordered by their version:
+    /// The releases as a list shows them, without their notes, newest first. The date is only a day, so releases on the same day are ordered by their version:
     /// the query can't break that tie, and left alone the database returns them in any order.
     /// </summary>
-    public static async Task<IReadOnlyList<EntryRead<Release>>> ReleasesAsync(SiteReader site, CancellationToken cancellationToken = default) =>
-        (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn).Take(200).ToListAsync(cancellationToken))
-            .OrderByDescending(release => release.Entry.ReleasedOn)
-            .ThenByDescending(release => release.Entry.Version, VersionComparer.Instance)
+    public static async Task<IReadOnlyList<EntryValue<ReleaseItem>>> ReleasesAsync(SiteReader site, CancellationToken cancellationToken = default) =>
+        (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn)
+                .Select(r => new ReleaseItem(r.Version, r.ReleasedOn, r.Headline, r.Summary)).Take(200).ToListAsync(cancellationToken))
+            .OrderByDescending(release => release.Value.ReleasedOn)
+            .ThenByDescending(release => release.Value.Version, VersionComparer.Instance)
             .ToList();
 }
 
