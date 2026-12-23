@@ -37,7 +37,7 @@ steps:
       body: { $markdown: "@texts/launch-notes.md" }
 ```
 
-A `$key` reference points to an entry the same plan creates, forward or backward. `@texts/launch-notes.md` reads Markdown relative to the plan's folder; `@files/hero.jpg` reads an asset file relative to the plan's folder, or to the folder you give with `--files`. The `publish: false` line keeps the changeset open for review.
+A `$key` reference points to an entry the same plan creates, forward or backward. `@texts/launch-notes.md` reads Markdown relative to the plan's folder; use `{ $html: "@texts/launch-notes.html" }` instead when your source exports HTML (links stay external, images are skipped, and unsupported markup unwraps with warnings). `@files/hero.jpg` reads an asset file relative to the plan's folder, or to the folder you give with `--files`. The `publish: false` line keeps the changeset open for review.
 
 ### Start from an export
 
@@ -73,7 +73,7 @@ dotnet aronia apply import/plan.yaml --files original-site/images --no-publish
 With `--files`, `$asset` and `$blob` paths are looked up in that folder instead of the plan's folder:
 
 - Paths must be relative and stay inside the folder: no leading `/`, no drive letter, no `..`, and no symbolic link that resolves outside the folder.
-- `$markdown` files (`@texts/...`) stay relative to the plan's folder.
+- `$markdown` and `$html` files (`@texts/...`) stay relative to the plan's folder.
 - The plan file cannot set the files folder; pass `--files` on the command line.
 
 A missing or non-directory `--files` folder fails with `fileNotFound` before anything is applied.

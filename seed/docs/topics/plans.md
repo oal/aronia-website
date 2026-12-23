@@ -49,7 +49,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 | `date`, `time`, `instant` | `"2027-03-01"`, `"09:30:00"`, `"2027-03-01T09:30:00Z"` |
 | `geo` | `{ "lat": 59.9, "lng": 10.7 }` |
 | `list` | `[ … ]` of the item's value; items can't be `null` |
-| `richText` | `{ "$markdown": "…" }`, `{ "$markdown": "@texts/a.md" }`, or the document itself |
+| `richText` | `{ "$markdown": "…" }`, `{ "$markdown": "@texts/a.md" }`, `{ "$html": "…" }`, `{ "$html": "@texts/page.html" }`, or the document itself |
 | `link` | `{ "kind": "internal", "ref": { "$key": "about" }, "anchor": "team", "query": "a=1" }` or `{ "kind": "external", "href": "https://…" }` |
 | `ref` | `{ "$key": "kari" }`, `{ "id": "…" }`, or the ID as a string (not `{ "$id": … }`) |
 | `refs` | `[ … ]` of `ref` values |
@@ -63,7 +63,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
-- `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` paths are found.
+- `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
 ## Lists of plain objects
@@ -112,7 +112,7 @@ The entry's first publish records that time as its `firstPublishedAt` and `publi
 
 ## Markdown, directives, and assets
 
-Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives. Internal links can target another plan entry with `aronia:$<key>` or `aronia:$<key>#<anchor>`. Links with a query string, or links to an existing entry without a plan key, use `aronia:<id>?<query>#<anchor>` because plan keys may contain `?` and key links split only on `#`. A query or anchor cannot contain `#`, whitespace, control characters, `(`, `)`, `<`, or `>`; a link that breaks that rule is not converted and stays text, reported as unsupported (`unsafeLink`, or `keyLink` for a key link).
+Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). For content imported from another system, they also accept inline HTML or a relative path to an adjacent HTML file (`@texts/page.html` or `@texts/page.htm`). The host converts HTML on write and never stores it: links stay external, `target="_blank"` does not set `newTab`, images are skipped, scripts, styles and comments give no text, unsupported elements unwrap with warnings, and what a field's allow-list doesn't allow is unwrapped or dropped with warnings. Embedded rich-text components use Markdown directives. Internal links can target another plan entry with `aronia:$<key>` or `aronia:$<key>#<anchor>`. Links with a query string, or links to an existing entry without a plan key, use `aronia:<id>?<query>#<anchor>` because plan keys may contain `?` and key links split only on `#`. A query or anchor cannot contain `#`, whitespace, control characters, `(`, `)`, `<`, or `>`; a link that breaks that rule is not converted and stays text, reported as unsupported (`unsafeLink`, or `keyLink` for a key link).
 
 ```text
 :::callout{tone=tip title="Good to know"}
@@ -122,7 +122,7 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 
 Plans can reference local files relative to the plan folder and upload only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, which is the format `export` writes for files in `files/`. A field that takes an asset can instead create one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
-Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
+Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` and `$html` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
 
 The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error using the first refusal's `reason`. The message names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
 
