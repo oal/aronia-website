@@ -243,7 +243,7 @@ Lists a site's page tree in depth-first order from the shared drafts or a change
 
 ### `list_redirects`
 
-Lists a site's redirects. Manual redirect entries (including drafts) come first, ordered by address, followed by unexpired redirects recorded when a page moved (each with its expiry time). A page of results can be empty and still return a `next` cursor because each call scans a bounded number of redirects.
+Lists a site's redirects. Manual redirect entries (including drafts) come first, ordered by address, followed by unexpired redirects recorded when a page moved (each with its expiry time). A page of results can be empty and still return a `next` cursor because each call scans a bounded number of redirects. A redirect with status `410` has no target, so its `to` is `null`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -258,7 +258,7 @@ Lists a site's redirects. Manual redirect entries (including drafts) come first,
 
 ### `check_address`
 
-Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there; `waiting` on a step marks an unpublished draft redirect for that address.
+Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there; `waiting` on a step marks an unpublished draft redirect for that address. A step at a `410` redirect has no `location`, and the outcome is `gone`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
