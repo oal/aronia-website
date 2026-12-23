@@ -495,7 +495,15 @@ function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?:
 
 The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
 
-The middleware resolves the request's public URL once. If Astro's own request URL uses a probe host (`localhost` or an IP address, which the Node adapter falls back to when `security.allowedDomains` does not match `Host`) and the `Host` header names another host, the middleware combines the `Host` header's host and port with Astro's scheme. Otherwise it keeps Astro's URL, which `security.allowedDomains` has already validated.
+The middleware resolves the request's public URL once per request (the revalidate endpoint runs before this lookup). When `security.allowedDomains` matches `Host`, the middleware keeps Astro's validated URL.
+
+When `security.allowedDomains` does not match `Host`, Astro's Node adapter falls back to a probe host (`localhost` or an IP address). If the `Host` header names a different host, the middleware handles it as follows:
+
+- If `Host` is not a probe host, the middleware combines its host and port with Astro's scheme. (A `Host` header matching Astro's URL needs no origin lookup.)
+- If `Host` is itself a probe host (such as `docs.localhost:3000` or `localhost:<port>`), the middleware uses it only when its host and port match a configured origin of a served site (including any locale origin). Ports are compared exactly; an origin without an explicit port uses its scheme's default (`80` or `443`, from the origin's scheme rather than Astro's behind a TLS proxy).
+- If a probe `Host` matches no configured origin, the middleware keeps Astro's URL and serves the first site.
+
+Configured origins are cached for 1 minute; after that, the last known origins answer immediately while a background refresh runs. If reading origins fails, the middleware keeps Astro's URL, sends `Cache-Control: no-store`, and skips the page cache. A first lookup waits at most 1 second before taking that fallback while the read continues in the background. After a failure or timeout, later lookups take the fallback immediately for a few seconds and switch to the loaded origins if an in-flight read succeeds.
 
 The middleware uses that resolved URL for preview routes, site selection, page cache keys, and `resolvePage`. It wraps `GET` and `HEAD` requests with the resolved URL; other methods keep their original request body and expose the URL in `Astro.locals.aronia.url`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
