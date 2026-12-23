@@ -19,7 +19,7 @@ A project made with `dotnet new aronia` sets the version in three places. Update
 In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.18</AroniaVersion>
+<AroniaVersion>0.1.0-preview.19</AroniaVersion>
 ```
 
 ### The CLI
@@ -27,7 +27,7 @@ In `Directory.Packages.props`, every Aronia package takes its version from one p
 The CLI is a local tool pinned in `.config/dotnet-tools.json`. Update it with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.18
+dotnet tool update --local aronia.cli --version 0.1.0-preview.19
 ```
 
 ### npm packages
@@ -35,7 +35,7 @@ dotnet tool update --local aronia.cli --version 0.1.0-preview.18
 If you have a JavaScript front end, install every `@aronia-cms/*` package listed in `package.json` at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.18 @aronia-cms/preview@0.1.0-preview.18 @aronia-cms/react@0.1.0-preview.18 @aronia-cms/richtext@0.1.0-preview.18 @aronia-cms/tanstack-start@0.1.0-preview.18
+npm install --save-exact @aronia-cms/client@0.1.0-preview.19 @aronia-cms/preview@0.1.0-preview.19 @aronia-cms/react@0.1.0-preview.19 @aronia-cms/richtext@0.1.0-preview.19 @aronia-cms/tanstack-start@0.1.0-preview.19
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
