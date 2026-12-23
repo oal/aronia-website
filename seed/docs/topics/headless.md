@@ -342,6 +342,8 @@ The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if 
 
 When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. `s:{site}` purges every page of the site; `x:{site}` is carried by any response whose tags were collapsed over the budget. Give the adapter a `purge` function to purge a CDN's cache by tag too.
 
+A page whose tag is purged while it is being rendered is still sent to that visitor, but the cache does not keep it. If you write your own page cache in a shared store, do the same: record a ticket before rendering and skip storing a page when a tag it read was purged after that ticket. Otherwise a publish during a render can leave the old page cached until it expires.
+
 To set up revalidation in production:
 
 ```sh

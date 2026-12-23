@@ -256,6 +256,8 @@ cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` 
 
 `budgetTags(tags, sites, max = 200)` applies the tag budget to a tag list: unchanged up to `max`, otherwise `s:{site}` and `x:{site}` for each site named by the `r:`, `l:`, `s:`, and `x:` tags or given in `sites`. If no site is known it keeps the first `max` tags rather than collapsing a non-empty list to nothing; a `max` below 1 is treated as 1.
 
+A page whose tag (or site) is purged while it is being rendered is sent as rendered but not kept in the cache.
+
 It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don't include `Vary: *`; `HEAD` requests are served from a cached `GET`. Responses include `X-Aronia-Cache: hit` or `miss`. The cache derives a page's site from its `r:`, `l:`, `s:`, and `x:` tags. The `site` option names the site used when applying the tag budget to tags that name none: Astro passes a function of the request; TanStack Start passes its `site` option and receives the resolved request site through `Aronia-Site`. It indexes every tag a page read, while the response header it stores and sends is capped at `maxTags` (default 200) to `s:{site}` and `x:{site}`. A publish of one entry still purges a large page precisely by its underlying `e:` tags, and `x:{site}` purges a page whose header was collapsed. `s:{site}` purges every page of the site, or every page when no site is known.
 
 | Option | Default | What it does |
