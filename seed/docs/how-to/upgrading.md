@@ -83,6 +83,8 @@ Deploy in this order. If the release's upgrade steps say that hosts of the older
 3. **A headless front end.** If it uses GraphQL, run `dotnet aronia graphql register` against the environment before rolling it out, so the host knows its trusted documents. Registering a document again changes nothing.
 4. **Purge your CDN** if the release changed how pages render.
 
+Editors can leave the admin open during an upgrade. When an older tab navigates to a screen it has not loaded yet, it reloads automatically or shows a **Reload** button. Unsaved changes are never discarded.
+
 Finally, run `dotnet aronia doctor --env production` from your workstation.
 
 ## If you need to roll back
