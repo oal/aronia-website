@@ -1,6 +1,6 @@
 An Aronia host and its Postgres database can run in a few hundred megabytes of RAM or less. By default, .NET, Npgsql, and Postgres assume memory is plentiful. This guide shows the settings that reduce memory usage on a small server, what each setting changes, and the trade-offs.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. Because most visitors hit the cache, a small host can handle normal traffic. A Razor site can do the same in the host with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache); count that memory in the host's share.
+Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. Because most visitors hit the cache, a small host can handle normal traffic. For a Razor site, enable the in-process page cache with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache) and include that size in the host's memory budget.
 
 If one process serves your site, a SQLite file can replace Postgres altogether: see [Keep a small site in SQLite](aronia:$sqlite).
 
