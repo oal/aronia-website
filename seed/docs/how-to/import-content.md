@@ -108,7 +108,7 @@ If publishing requires human approval, a plan with `publish: true` fails with `a
 
 A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`. Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint.
 
-To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default). Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
+To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and `Aronia:Plans:CheckCopyLimit` (1,000,000 copied JSON nodes by default). Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
 
 ## Handle refused files
 
