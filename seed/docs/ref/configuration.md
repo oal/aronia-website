@@ -137,7 +137,7 @@ All configured limits on a grant apply together, and limited grants confer only 
 |---|---|---|
 | `Aronia:Approvals:Required` | `false` | Require human approval for every changeset publish and schedule. |
 | `Aronia:Approvals:FourEyes` | `false` | Prevent anyone who authored edits in a changeset (directly or via an agent) from approving it. |
-| `Aronia:Approvals:StepUpWindow` | `00:10:00` | How recent a passkey or MFA step-up must be to approve changesets, destructive schema plans, or browser-minted tokens. |
+| `Aronia:Approvals:StepUpWindow` | `00:10:00` | How recent a passkey or MFA step-up must be to approve changesets or destructive schema plans, create tokens from the browser, run destructive jobs, change passkeys, or give a person access. |
 | `Aronia:Approvals:AgentChangesets` | `false` | Require approval on any changeset an agent wrote to, even when a human editor publishes it. |
 | `Aronia:Approvals:Clients` | `["agent"]` in `production`, `[]` elsewhere | Client kinds (`agent`, `service`, `person`) that require approval to publish. |
 | `Aronia:Approvals:Sites`, `Types` | `[]` | Require approval whenever a changeset touches entries in these sites or content types. |

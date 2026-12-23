@@ -130,6 +130,9 @@ Sensitive actions require a fresh step-up verification in a browser session (a p
 - Approving destructive [schema plans](aronia:$schema-migrations) outside development (`dotnet aronia schema approve`)
 - Creating personal tokens or service clients, or rotating secrets from a browser session
 - Running destructive background jobs from the admin UI
+- Giving a person access from the admin: inviting them, sending a recovery link, changing their roles, and enabling or deleting an account
+
+Actions that only take access away, such as disabling an account or revoking a token, need no step-up. Neither do tokens without a browser session, such as the CLI's.
 
 Configure when changeset publishing requires approval under `Aronia:Approvals`:
 
