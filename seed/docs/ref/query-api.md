@@ -32,7 +32,7 @@ Rendering a page takes a single call that resolves a URL path to either an entry
 GET /api/query/v1/sites/main/resolve?path=/blog
 ```
 
-The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }` or `{ "kind": "redirect", "location": "…", "status": 301 }`. Redirects are returned as data instead of HTTP redirect responses, leaving the front end in control of the response. On a site using `HostPerLocale`, pass `locale` because the path does not include a locale prefix.
+The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }`, `{ "kind": "redirect", "location": "…", "status": 301 }`, or `{ "kind": "gone", "locale": "en" }` (for a manual `410` redirect). Redirects and gone results return HTTP `200` as data so the front end controls the HTTP response and status; a missing path still returns a `404` problem. On a site using `HostPerLocale`, pass `locale` because the path has no locale prefix.
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
@@ -74,7 +74,7 @@ Supported operators are `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exis
 
 In JSON payloads (such as a batch query or a webhook's `where`), each value must match the field's type. Passing a number or boolean for a text, slug, or time field returns `badInput` with a pointer to the value. The `id` field accepts `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads up to 100 entries by ID.
 
-Search takes the same `where` on the types it searches (content fields need `type`; without it, only system fields are allowed). The filter is applied before search picks its candidates, so matches aren't lost to documents the filter leaves out.
+Search accepts the same `where` filter on the types it searches. Filtering on content fields requires `type`; without `type`, only system fields are allowed. The filter runs before search picks its candidates, so excluded documents do not crowd out matches.
 
 ## Field selection (`select`)
 
@@ -86,7 +86,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 - `*` selects all own fields (the default when `select` is omitted).
 - Unselected references come back as compact **stubs** (`id`, `type`, `sys.title`, `sys.url`, `sys.locale`). Expand them inline with curly braces (`authors{name}`), up to 3 levels deep.
-- References, links, assets, shared components, and breadcrumbs resolve in the reading chain of the locale being read (its fallback chain and each fallback's fallbacks in turn; [Localization](aronia:$localization)), also when the document itself was served from a fallback locale: each target is its first document in the chain, for `sys.title`, `sys.url`, `sys.locale`, and expanded fields. The document's own fields stay in the locale it was served from. A target whose first document in the chain the reader may not see is omitted (`null` for an optional reference).
+- References, links, assets, shared components, and breadcrumbs resolve in the requested locale's [reading chain](aronia:$localization) (its fallback chain plus each fallback's own chain), even when the outer document came from a fallback locale. Each target uses its first live document in that chain for `sys.title`, `sys.url`, `sys.locale`, and expanded fields, while the outer document's own fields stay in the locale it was served from. If the reader cannot access that first document, the target is omitted (`null` for an optional reference).
 - Embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
 - Nested shared components resolve breadth-first (outer levels first) up to 5 levels deep, with a limit of 1,000 components or 4,000,000 JSON characters per entry. Components beyond those limits are returned as stored (`{ key, type, ref }`), without `sys` or `fields`.
 - Request named image presets on asset fields with colons (`hero:card:wide`). This adds a `presets` map to the asset stub.
@@ -120,12 +120,14 @@ Pass `since=latest` to start at the current end of the log instead of draining i
 
 `GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first:
 
-- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields.
+- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields, including fields inside embedded components and plain objects. Shared components are not followed. Fields with a visibility or required permission, withheld personal data, and any fields nested below them are excluded.
 - `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
-- `where` filters like a [listing's `where`](#filtering-where): `where[ancestor]=<id>` limits search to a section, `where[publishedOn][gte]=2026-01-01` to a date range, and so on. It applies to the documents before the candidates are ranked, in full text (including `prefix=true`) and in semantic nearest-neighbor search, so a filtered search keeps its matches past the 1,000 full-text candidates or the nearest vector candidates. When an approximate vector scan comes back short for a filtered search, the host ranks the filtered chunks exactly instead of returning fewer hits. A field must be `[Filterable]` in every searched type; filtering on a field the reader may not see returns `fieldHidden`, and filtering on a field with a [visibility](aronia:$visibility) makes the response `private`. The filter is part of the cursor, so changing it invalidates the cursor.
+- `where` filters like a [listing's `where`](#filtering-where), such as `where[ancestor]=<id>` for a section or `where[publishedOn][gte]=2026-01-01` for a date range.
 - `mode` selects `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; if query embedding budgets are exhausted, the host falls back to `fts` with `Aronia-Search-Fallback: fts`.
-- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item.
+- `snippet=true` attaches `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item. A nested rich-text field's section names its nearest heading, and a component embedded in rich text inherits the heading above it when its own field has none.
+
+A `where` filter applies before candidates are ranked in both full-text search (including `prefix=true`) and semantic search, so excluded documents do not push matches past the 1,000 full-text candidates or the nearest vector candidates. If an approximate vector scan returns too few results for a filtered search, the host ranks the filtered chunks directly instead. Content fields in `where` must be `[Filterable]` in every searched type. Filtering on a field the reader cannot see returns `fieldHidden`, and filtering on a field with a [visibility](aronia:$visibility) marks the response `private`. The filter is part of the cursor, so changing it invalidates the cursor.
 
 ## Counts by a field
 
@@ -193,7 +195,11 @@ Every response emits **cache tags** in the configured header (`Cache-Tag` by def
 
 Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` so the first publish of that type purges it.
 
-Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`). Expanded references and shared components in a single response can total at most 16,000,000 JSON characters (`Aronia:Query:MaxExpandedSize`). That limit is shared across a listing's items, a batch's sub-queries, or a GraphQL operation's root fields; exceeding it fails the entire response with `tooComplex`. For scale, 500 articles with expanded authors, tags, and linked article summaries total about 4 million characters. See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
+Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
+
+Expanded references and shared components in one response can total at most 16,000,000 JSON characters (`Aronia:Query:MaxExpandedSize`). That limit is shared across a listing's items, a batch's sub-queries, or a GraphQL operation's root fields; exceeding it fails the entire response with `tooComplex`. For scale, 500 articles with expanded authors, tags, and linked article summaries total about 4 million characters.
+
+See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
 
 To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent as `private` instead of being publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on a value not every reader gets. See [Members-only content](aronia:$visibility).
 

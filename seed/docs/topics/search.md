@@ -19,6 +19,10 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
+You can also place `[Searchable]` on fields inside embedded components and plain objects at any depth, including components embedded in rich text. Their text is indexed into the parent entry with each field's own weight, up to 20,000 characters across all occurrences of a nested field (the same limit snippets excerpt from).
+
+Shared components are separate entries and are never followed, so their text stays out of the page's index. Fields with a visibility or required permission, personal data withheld from the reader, and everything nested below them are also excluded from the index.
+
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
 ## Full-text search and snippets
@@ -39,12 +43,12 @@ Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results
 GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
 ```
 
-The filter applies to the documents before candidates are chosen (the newest 1,000 full-text matches, or the nearest vector documents), and a filtered vector search falls back to an exact ranking of the filtered chunks when its approximate scan comes back short, so matches aren't lost to nearer documents the filter leaves out. Content fields must be `[Filterable]` in the searched types; a hidden field returns `fieldHidden`, and a filter on a field with a visibility makes the answer private. The filter is part of the pagination cursor.
+The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. If an approximate vector scan returns too few results for a filtered search, Aronia ranks the filtered chunks directly instead. Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
 Two optional query parameters control matching and excerpts:
 
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
-- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping.
+- `snippet=true` (or selecting `hits { node snippet { text section matches { start end } } }` in GraphQL) returns plain-text excerpts with the matching `section` and UTF-16 `start`/`end` offsets instead of raw HTML, so your front end controls escaping. A match in a component's rich-text field names the nearest heading above it; a component embedded in rich text inherits the heading above it when its own field has none.
 
 A results list that displays only titles, URLs, and snippets does not need full document fields. Pass `select=sys` to omit fields, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
 
