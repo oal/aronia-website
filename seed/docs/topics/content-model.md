@@ -25,7 +25,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -119,6 +119,8 @@ Mark a component type with `[Component("banner", Standalone = true)]` to let it 
 
 Place a shared component through a `Component<T>` or `Components<T>` field, not a `Ref<T>`. References only point to entry and page types. In C#, `Component<T>.Shared<Banner>(id)` places a shared component (setting `IsShared` and `SharedEntryId`), and reading it returns the entry's fields as its `Value`. A shared component can be read by ID and listed by type, but it has no route, so it has no URL and `resolve` does not return it. Content that needs its own URL or direct references (such as an author or a downloadable report) belongs in an entry or page type referenced with `Ref<T>`.
 
+A shared component can contain other shared components where its fields allow them, but it cannot reference itself directly or indirectly. Publishing refuses cycles with `fieldInvalid` on the field that closes the loop. Reads resolve nested shared components up to 5 levels deep (see [Query API](aronia:$query-api)).
+
 A components list holds components only. To place an entry among a page's sections, such as a featured article, give the list a component that references it: a teaser with a `Ref<Article>` and the fields that frame it (a heading, a layout).
 
 ```csharp
@@ -133,6 +135,8 @@ public sealed partial record ArticleTeaser : ISection
 ## References
 
 `Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
+
+References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
 A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that. A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
 

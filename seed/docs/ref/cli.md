@@ -297,7 +297,9 @@ Run the project locally without Aspire: Postgres in a container (persistent volu
 |---|---|
 | `--no-web` | Don't start the front end. |
 | `--no-seed` | Don't apply the seed plan once the host is ready. |
-| `--reset` | Start from an empty database (losing local users, passkeys and tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; in a pipe or for an agent the flag is the confirmation. |
+| `--reset` | Start from an empty database (losing all content, local users, passkeys and API tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; elsewhere it stops with what will be lost and needs --confirm with the token a first call returns. |
+| `--dry-run` | With --reset: show what will be lost and get a confirm token without changing or starting anything. |
+| `--confirm` `<token>` | The confirm token from a --dry-run (or a first --reset call) of the same command; a reset needs one when not asked on a terminal. |
 | `--pg-port` `<port>` | The port Postgres listens on, on 127.0.0.1 (default: dev.pgPort in aronia.json, else 55432). Unused with SQLite storage. |
 
 ## `aronia discard <ref>`
@@ -594,6 +596,37 @@ Publish an entry's shared draft (entries.publish), or some locales of it. Confir
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
 
+## `aronia redirects`
+
+A site's redirects: list them, and check where an address leads. Create one with aronia create redirect.
+
+Subcommands: `check`, `ls`.
+
+## `aronia redirects check <address>`
+
+Where an address leads on the published site (redirects.check): each redirect on the way, and whether it ends at a page, another site, a loop, something gone or nothing.
+
+| Option | Description |
+|---|---|
+| `--site` `<site>` | The site (default: the only site, or the one a full URL's host names). |
+| `--locale`, `-l` `<locale>` | The locale a path is in, on a site with a host per locale. |
+| `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
+
+## `aronia redirects ls`
+
+List a site's redirects (redirects.list): those people made, by address, then those moved pages left, a page at a time (meta.next).
+
+| Option | Description |
+|---|---|
+| `--site` `<site>` | The site (default: the only site). |
+| `--q`, `-q` `<text>` | Text to look for in the address, and in the title and URL of what it leads to. |
+| `--origin` `<origin>` | Only those people made (manual), or only those moved pages left (moved). |
+| `--status` `<status>` | Only redirect entries with this status: draft, published, changed, scheduled or deleted. |
+| `--edited-by` `<actor>` | Only redirect entries this actor last wrote: me, or an actor's id. |
+| `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
+| `--limit` `<n>` | How many per page (1 to 100, default 50). |
+| `--cursor` `<cursor>` | The next page: meta.next of the previous one. |
+
 ## `aronia refs <ref>`
 
 Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, and the target changeset's drafts).
@@ -732,6 +765,7 @@ Write the agent skill (SKILL.md and reference.md, from the host's catalog and th
 |---|---|
 | `--user` | Install into your user skills (~/.claude/skills/aronia), for every project, instead of .claude/skills/aronia beside aronia.json. |
 | `--repo` | Install beside aronia.json, as without it, but fail when there is none. |
+| `--out`, `-o` `<dir>` | Write SKILL.md and reference.md into this folder instead of .claude/skills/aronia beside aronia.json. |
 | `--force` | Overwrite an installed copy that has local edits. |
 
 ## `aronia skill print`

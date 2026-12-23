@@ -58,7 +58,7 @@ A plain object is a non-generic class or record declared in the model's source t
 - The class itself cannot carry `[Display]` (`ARN0030`). Place `[Display]` on the parent field and on the object's own fields.
 - Their fields cannot carry `[Localized]` or `[Invariant]` (`ARN0021`). Place localization attributes on the parent field holding the object.
 
-Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. `[Searchable]` is allowed on their text, slug, and rich-text fields: their text is indexed into the entry that holds them (a shared component is a separate entry and is not followed). Inside a list of plain objects, the build reads only editor attributes, `[Searchable]`, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
+Fields inside a plain object or component cannot use `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`. `[Searchable]` is allowed on their text, slug, and rich-text fields; that text is indexed into the parent entry, while shared components remain separate entries and are not followed. Inside a list of plain objects, the build reads only editor attributes, `[Searchable]`, `[Stega]`, `[RenamedFrom]`, `[Retired]`, and localization attributes. Query, constraint, visibility, and permission attributes on those items are ignored without a diagnostic.
 
 ### Rich-text links
 

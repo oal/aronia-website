@@ -66,7 +66,7 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is not indexed for search (full text or vector), whatever `[Searchable]` says, and neither is anything below it in the entry (fields of the components and plain objects it holds), so a search can't find a public entry by a hidden value.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is never indexed for full-text or vector search, regardless of `[Searchable]`, and neither are any components or plain objects nested below it. That prevents search from matching a public entry on a hidden value.
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 

@@ -23,7 +23,7 @@ All numbers are scoped to a single site. On multi-site hosts, switch sites using
 | AI bots ask for an address that doesn't exist | Same as a missing page, but requested by bots. | **Create redirect** so crawlers reach the right URL. |
 | A popular page, not updated in a year | Viewed at least 50 times in the period, and last published over a year ago. | **Open page** to verify the content is still accurate. |
 
-Once a redirect is published, its missing-URL finding clears from the list.
+Once a redirect is published, its missing-URL finding clears from the list. A `410` redirect clears the finding too, because the address is retired and no longer reported as missing. To see all redirects for the site, open [Redirects](aronia:$admin-content) in Content.
 
 A dismissed finding reappears if its count doubles or after 90 days. Click **Undo** to restore it immediately.
 

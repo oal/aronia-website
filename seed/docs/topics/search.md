@@ -19,7 +19,9 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-Searchable fields can also be inside embedded components and plain objects, at any depth, including components embedded in rich text. Their text is indexed into the entry that holds them, each with its own weight. A shared component is an entry of its own and is never followed, so its text stays out of the page's index. A field with a visibility or a required permission, personal data withheld from the reader, and everything below such a field stay out of the index. A nested field's occurrences together index at most 20,000 characters, the same limit snippets are excerpted from.
+You can also place `[Searchable]` on fields inside embedded components and plain objects at any depth, including components embedded in rich text. Their text is indexed into the parent entry with each field's own weight, up to 20,000 characters across all occurrences of a nested field (the same limit snippets excerpt from).
+
+Shared components are separate entries and are never followed, so their text stays out of the page's index. Fields with a visibility or required permission, personal data withheld from the reader, and everything nested below them are also excluded from the index.
 
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
@@ -34,6 +36,14 @@ GET /api/query/v1/search?site=main&locale=en&q="field-level"+merge+-draft&type=a
 The `q` parameter (1–256 characters) accepts web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms.
 
 Results are ranked best match first (using `ts_rank_cd` on PostgreSQL) and honor visitor visibility rules. Search reads a single locale with no cross-locale fallback, and supports `select` projection and cursor pagination. On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules; word forms work in 28 languages, while stop words apply only in English.
+
+Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results to a section, a category, a date range, or any other filterable field:
+
+```http
+GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
+```
+
+The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. If an approximate vector scan returns too few results for a filtered search, Aronia ranks the filtered chunks directly instead. Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
 Two optional query parameters control matching and excerpts:
 
