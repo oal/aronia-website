@@ -19,7 +19,7 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename. Titles and `[Sortable]` text fields sort by the language's alphabet of the document's own locale, with numbers in text sorted by value and missing or empty text last ascending and first descending; `where` still compares values as before.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
@@ -158,7 +158,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
-| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
+| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). A `[Sortable]` text field is indexed by its stored language key and may be longer than 2,048 bytes; a text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) may not. |
 | `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
 | `[Computed]` | A read-only get-only property evaluated at publish time and stored as a public field. It is not restricted by the visibility of its inputs (`[Visibility]` on a computed property is refused, `ARN0036`). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
