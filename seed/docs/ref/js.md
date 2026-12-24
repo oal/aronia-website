@@ -51,7 +51,7 @@ const result = await cms.resolve("/about");
 const articles = await cms.entries("article", { sort: ["-publishedAt"], limit: 10 });
 ```
 
-`aroniaUrl(development)` returns `ARONIA_URL`. Under a development server and in tests, it falls back to the address you pass (`http://localhost:5180` by default). Anywhere else it throws when the variable is missing, so a deployment that forgot it says so instead of looking for a CMS on its own machine. `cms.baseUrl` is the address the client uses.
+`aroniaUrl(development)` returns `ARONIA_URL`. Under a development server and in Vitest, it falls back to the address you pass (`http://localhost:5180` by default). Anywhere else it throws when the variable is missing, so a deployment that forgot it says so instead of looking for a CMS on its own machine. `cms.baseUrl` is the address the client uses.
 
 The client is server-side code: a read token must never reach a browser.
 
@@ -665,7 +665,7 @@ Outside development, leaving `cache` at its default without a revalidation secre
 
 #### `contentSecurity`
 
-`contentSecurity` takes lists of sources, each an origin (`https://plausible.io`), a scheme (`https:`), or the hash of an inline script (`'sha256-…'`): `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (what scripts may fetch), `frames` (what the page may show in an `<iframe>`), and `forms`. `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers). A source with a space, comma, or semicolon stops the server from starting.
+`contentSecurity` takes lists of sources, each an origin (`https://plausible.io`), a scheme (`https:`), or the hash of an inline script (`'sha256-…'`): `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (what scripts may fetch), `frames` (what the page may show in an `<iframe>`), and `forms`. `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers). A source with a space, comma, semicolon, or non-ASCII character stops the server from starting; write an internationalized hostname in its `xn--` form.
 
 In TanStack Start, the router writes inline scripts, so give it its nonce. Without it, those scripts are blocked and the page doesn't hydrate:
 

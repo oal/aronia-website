@@ -20,7 +20,7 @@ Add `--starter blog` to either for a finished blog, with cursor paging, search, 
 
 The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, or `--web-port`), and the host runs on port 5180 (`--cms-port`).
 
-The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only development has a default address: the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
+The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 

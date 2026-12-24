@@ -190,6 +190,16 @@ With `contentSecurity` (`ContentSecurity` in Razor), pages get a full policy. Th
 
 If your app sets a `Content-Security-Policy` on a response, that policy replaces the one from `contentSecurity`. It only gets a `frame-ancestors` added when it has none.
 
+The exception is a page in Astro with `contentSecurity`: Astro writes its own policy over one set with `Astro.response.headers`. To forbid framing for one page, add this to the page's frontmatter:
+
+```ts
+Astro.csp?.insertDirective("frame-ancestors 'none'");
+```
+
+The rest of the policy stays, and `frameAncestors` isn't added. It has no effect under Astro's development server, which sends no policy. To send a whole policy of your own, set it on an endpoint's `Response`, or in a middleware that runs after `aroniaMiddleware` in a `sequence`.
+
+A page nobody may frame can't be shown in the admin's preview pane either.
+
 The headers don't cover:
 
 - Files the front end's static server sends itself, such as stylesheets and `public/`.
