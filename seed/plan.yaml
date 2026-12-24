@@ -1009,7 +1009,7 @@ steps:
 
           - Connect coding agents through [`dotnet aronia`](#the-cli) (which auto-switches to an agent token in detected agent environments), remote clients via OAuth 2.1 at [`/mcp`](#mcp), or editors through [the admin assistant](#the-admin-assistant).
           - Run `dotnet aronia skill install` to write [the generated skill](#the-generated-skill) (`SKILL.md` and `reference.md`) with your project's content types, plan formats, and safety rules.
-          - By default, agent edits land in an isolated changeset, and publishing or destructive commands stop with exit code `6` (`needs_confirmation`) until confirmed with a single-use `--confirm <token>` ([built-in guardrails](#built-in-guardrails)).
+          - By default, untargeted agent edits land in an isolated changeset. In the CLI, publishing or destructive commands that need a confirm token stop with exit code `6` (`needs_confirmation`) until confirmed with a single-use `--confirm <token>` ([built-in guardrails](#built-in-guardrails)).
           - Non-terminal CLI runs (or `--json`) return a single JSON object with stable [exit codes](#cli-output-contract-and-exit-codes); exit code `3` (`refused`) is a final permission or policy refusal that agents should report rather than retry.
       body: { $markdown: "@docs/topics/agents.md" }
 
