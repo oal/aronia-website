@@ -776,7 +776,7 @@ steps:
           Sign image URLs only for dynamic transforms that cannot be named ahead of time, such as content-driven crops or PNG exports. Always sign on the server so the media signing key never reaches the browser.
 
           - Declare an `[ImagePreset]` for fixed crops first, because [you may not need to sign anything](#you-may-not-need-to-sign-anything) and built-in image helpers never sign URLs.
-          - Check [what needs a signature](#what-needs-a-signature): `h`, `fit`, `q`, `fp`, `dpr=3`, `fmt=png`, and widths outside the configured buckets return `403` without a valid `sig`, and only signed transforms can enlarge an image past its original size.
+          - Check [what needs a signature](#what-needs-a-signature): `h`, `fit`, `q`, `fp`, `dpr=3`, `fmt=png` outside a preset's formats, and widths outside the configured buckets return `403` without a valid `sig`, and only signed transforms can enlarge an image past its original size.
           - Build `sig` from the asset's current `url` (including `v`, excluding `sig`, `access`, and `preview`) in [C#](#sign-in-c) or [JavaScript](#sign-in-javascript).
           - Set `Aronia:Media:SigningKey` explicitly whenever an external front end signs URLs, and plan ahead before rotating [the signing key](#the-signing-key) because there is no two-key grace period.
       body: { $markdown: "@docs/how-to/signed-image-urls.md" }
