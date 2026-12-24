@@ -205,7 +205,7 @@ See [Headless front ends](aronia:$headless) for how adapters purge pages by tag 
 
 ### Cost budget
 
-Aronia estimates what a request asks for before reading anything, and refuses it with `usage`/`tooComplex` when the estimate is over `Aronia:Query:CostBudget` (20,000 by default). The message says what each part cost. The same rule covers a single read, a whole batch (over the budget, none of its queries run), and a whole GraphQL operation:
+Aronia estimates request cost before reading any data and refuses requests over `Aronia:Query:CostBudget` (default `20000`) with `usage`/`tooComplex`. The error message shows the cost of each part. The budget applies to a single read, an entire batch (none of the queries run if the batch exceeds it), and an entire GraphQL operation:
 
 | What | Cost |
 |---|---|

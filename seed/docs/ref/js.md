@@ -704,7 +704,9 @@ Outside development, leaving `cache` at its default without a revalidation secre
 
 #### `contentSecurity`
 
-`contentSecurity` takes lists of sources, each an origin (`https://plausible.io`), a scheme (`https:`), or the hash of an inline script (`'sha256-…'`): `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (what scripts may fetch), `frames` (what the page may show in an `<iframe>`), and `forms`. `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers). A source with a space, comma, semicolon, or non-ASCII character stops the server from starting; write an internationalized hostname in its `xn--` form.
+`contentSecurity` accepts source lists for `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (fetch targets), `frames` (`<iframe>` sources), and `forms`. Each entry can be an origin (`https://plausible.io`), a scheme (`https:`), or an inline script hash (`'sha256-…'`). Passing `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers).
+
+A source containing a space, comma, semicolon, or non-ASCII character stops the server from starting; write internationalized hostnames in Punycode (`xn--`) form.
 
 In TanStack Start, the router writes inline scripts, so give it its nonce. Without it, those scripts are blocked and the page doesn't hydrate:
 

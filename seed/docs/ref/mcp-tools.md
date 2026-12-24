@@ -661,7 +661,7 @@ The remote server keeps a session in memory for each connected client:
 
 At the limit, a new session ends the person's own session that has been idle longest. A session with a request running, such as one waiting for a confirmation, is never ended to make room. If every session is busy, the server answers `429` `rate_limited`/`tooManySessions`. A client whose session ended gets `404` and starts a new one, as the protocol describes.
 
-A message can carry up to 64 KiB beside a tool call's arguments, and a client's name and version up to 200 characters each. Arguments follow the operation's own [size limits](aronia:$authoring-api).
+Each MCP message may include up to 64 KiB outside tool arguments, and client names and versions may be up to 200 characters each. Tool arguments follow each operation's [body size limits](aronia:$authoring-api).
 
 ### One replica, or session affinity
 

@@ -74,7 +74,7 @@ On a headless front end, asset URLs are relative by default (`/api/query/v1/asse
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN. Don't compress inside a TanStack Start app before `aroniaHandler`: it can't read a compressed page, so it sends the page without its `Content-Security-Policy`.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN. Do not compress responses inside a TanStack Start app before `aroniaHandler`: the handler cannot inspect a compressed page, so it sends the response without a `Content-Security-Policy` header.
 
 With Caddy:
 

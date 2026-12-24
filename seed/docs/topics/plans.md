@@ -195,7 +195,7 @@ Local `$asset`, `$blob`, and `$markdown` files are resolved before the check. A 
 
 `--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. It exits `0` when the plan is valid (even with publishing warnings) and `5` when it finds problems. With `--json`, the result is in the usual `data` envelope: `valid`, `problems` (at most 100, with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines (a key reported as missing is not also listed as unresolved). The CLI text prints each problem, publishing warning, unresolved key, and the `notChecked` list.
 
-Names longer than 200 characters in a listed path, and messages longer than 2,000, are shortened and end in `…`. A field the type doesn't have is reported once, without what is inside it.
+Path names longer than 200 characters and messages longer than 2,000 characters are truncated with `…`. An unknown field is reported once without inspecting its contents.
 
 `plans.check` needs only the `content:read` scope because it reads the content model, entry heads, changeset states and the named changeset's changes and draft parts in bulk. It is rate-limited like the rest of the Authoring API. MCP hosts call it through the generic operation call because plans are not curated MCP tools.
 

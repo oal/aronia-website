@@ -10,14 +10,14 @@
 
 When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. A link that was added, changed, or removed shows as deleted and inserted text, followed by where it goes: an external link's whole address, or the title and address of the entry (its ID if it has no address). The title and address are the ones this changeset gives the entry, so a page the changeset creates or moves is named too. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
+Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
 Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
 
 | Content | How changes appear |
 |---|---|
 | Formatting and line breaks | Kept words whose formatting changed are marked and labeled **Formatting changed**. Inserted, deleted, or changed code line breaks show a visible `↵`. |
-| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry title with its query and anchor. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks. |
+| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry's title and address (with its query and anchor, or its ID if it has no address). Titles and addresses reflect this changeset, so pages created or moved by the changeset are named too. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks. |
 | Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
 | Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
 
