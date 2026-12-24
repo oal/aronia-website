@@ -368,7 +368,7 @@ steps:
 
           - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up); when an agent runs the CLI, Aronia detects the agent's environment markers (`ARONIA_AGENT`, `CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, or `GEMINI_CLI`) and switches to an agent token.
           - You can [ask for a revision](#ask-for-a-revision) in plain language or simulate an agent with `ARONIA_AGENT=1`, then check `meta.changeset` to see where the draft landed.
-          - Under the [rules enforced by the core](#rules-enforced-by-the-core), agents write to an isolated changeset by default, must confirm destructive operations and any change to published content with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
+          - Under the [Guardrails](#guardrails), agents write to an isolated changeset by default, must confirm destructive operations and any change to published content with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
 
   - create: docPage
@@ -1347,7 +1347,7 @@ steps:
           - When [reviewing a changeset](#reviewing-a-changeset), approval requires step-up authentication (passkey or IdP MFA) and binds to the exact content hash, so any later edit invalidates it.
           - [Compare on the pages](#compare-on-the-pages) places before and after side by side with content-aligned scrolling and outlined changes, and works for [published changesets](#published-changesets) from Home too, where a site has a preview address and you may create preview tokens.
           - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals, and clear automatically when that entry is edited, while the other ticks stay.
-          - Comparisons need a current preview package for outlines and synced scrolling, [do not show](#what-a-comparison-doesnt-show) visibility changes, and do not outline title-only references.
+          - Comparisons need a current preview package for outlines and synced scrolling, [do not show](#what-a-comparison-doesn-t-show) visibility changes, and do not outline title-only references.
       body: { $markdown: "@docs/topics/admin/review.md" }
 
   - create: docPage
@@ -1549,7 +1549,7 @@ steps:
           - When no valid token is stored, on a development host over loopback, commands sign in as the local developer automatically; elsewhere, run [`aronia login`](#aronia-login) with a browser, `--device`, or `--token`.
           - Most publishing and destructive commands support `--dry-run` to preview without saving, and require `--confirm <token>` from a prior `--dry-run` when no interactive confirmation is possible and the dry run issues a token.
           - The CLI cannot approve changesets or destructive schema plans itself; [`aronia cs approve`](#aronia-cs-approve-changeset) and [`aronia schema approve`](#aronia-schema-approve) open the browser approval page for passkey step-up.
-          - Run [`aronia doctor`](#aronia-doctor) to check host reachability, sign-in, schema, and `aronia.gen.ts`, or use [`aronia op`](#aronia-op-name-propertyvalue) to call any host operation directly.
+          - Run [`aronia doctor`](#aronia-doctor) to check host reachability, sign-in, schema, and `aronia.gen.ts`, or use [`aronia op`](#aronia-op-name-property-value) to call any host operation directly.
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
