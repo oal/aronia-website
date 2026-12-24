@@ -4,7 +4,7 @@ This guide uses the project from [Create a project](aronia:$create-a-project), n
 
 ## The test project you start with
 
-`dotnet new aronia` creates a test project next to the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, `xunit.runner.visualstudio`, and the test SDK. Its `SiteTests.cs` has two working tests by default — a published page resolving on the Query API and an event handler queuing a job — three with `--frontend razor` (adding a page rendered by its Razor template), and four with `--starter blog` and `--frontend razor`.
+`dotnet new aronia` creates a test project next to the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, `xunit.runner.visualstudio`, and the test SDK. Its `SiteTests.cs` has two working tests by default: a published page resolving on the Query API and an event handler queuing a job. It has three with `--frontend razor` (adding a page rendered by its Razor template), and four with `--starter blog` and `--frontend razor`.
 
 Run them like any .NET tests. Unless the project uses SQLite or `ARONIA_TEST_POSTGRES` names a server you run, you need Podman or Docker, as `dotnet aronia dev` does:
 
@@ -255,7 +255,7 @@ Code that reads content instead of rendering HTML, such as a docs search helper,
 - Global setup applies a seed plan. Its IDs are deterministic, so running it again repairs any drift without changing other entries.
 - Each worker gets its own changeset and a preview token for it. The fixture's `context` (not a context made with `browser.newContext()`) carries the token in the `aronia_preview` cookie (the same cookie set by the preview handshake), so the site displays the worker's drafts over published content without exposing other workers' drafts.
 - The `cms` fixture writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
-- A worker's published sandbox, under a parent page you choose, is created on first use — the first `published: true` create or request for the `sandbox` fixture — and deleted when the worker exits.
+- A worker's published sandbox, under a parent page you choose, is created on first use (on the first `published: true` create or request for the `sandbox` fixture) and deleted when the worker exits.
 
 ```sh
 npm install -D @aronia-cms/testing @playwright/test

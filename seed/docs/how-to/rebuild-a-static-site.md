@@ -29,7 +29,7 @@ Handle the webhook in your build service:
 
 ## Build from published content
 
-A full build reads every route and resolves each page. `routes` is paged — 50 per page by default, up to 500 with `limit` — so page through it with `limit` and `cursor` until `next` is null:
+A full build reads every route and resolves each page. `routes` is paged: 50 per page by default, up to 500 with `limit`. Page through it with `limit` and `cursor` until `next` is null:
 
 ```http
 GET /api/query/v1/sites/main/routes?locale=en&limit=500
@@ -43,7 +43,7 @@ Read as an anonymous visitor for public content, or pass a read token if the sta
 To avoid rebuilding every page on each publish, keep a cursor and apply only changes:
 
 1. On the first build, request the change feed with `since=latest` first (`GET /api/query/v1/feed?site=main&since=latest`), then read every route (paged, as above) and resolve each page. That returns `{ "items": [], "next": "<cursor>", "more": false }`; save `next`.
-2. On later builds, read the feed from the saved cursor. Feed items carry only `kind`, `id`, `type`, `locale`, and `at` — no path — so look an `upsert`'s entry up by id to get its current URL before resolving it, and keep an id→path map from the full build to know which file a `remove` deletes. Save the new `next`. Follow `more` until it is `false`. If the host rejects the cursor with `badCursor` (for example, after a reset or a [move to another database server](aronia:$backups)), run a full build.
+2. On later builds, read the feed from the saved cursor. Feed items carry only `kind`, `id`, `type`, `locale`, and `at` (no path), so look an `upsert`'s entry up by id to get its current URL before resolving it, and keep an id→path map from the full build to know which file a `remove` deletes. Save the new `next`. Follow `more` until it is `false`. If the host rejects the cursor with `badCursor` (for example, after a reset or a [move to another database server](aronia:$backups)), run a full build.
 3. Pass a read token to include restricted pages; the feed applies the same visibility rules as other Query API reads.
 
 [Headless front ends](aronia:$headless) explains static builds with the content layer loader, and the [Query API change feed](aronia:$query-api) lists the fields and cursor rules.

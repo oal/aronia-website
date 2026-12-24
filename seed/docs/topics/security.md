@@ -161,7 +161,7 @@ Give the CMS its own hostname alongside the site's origin:
 }
 ```
 
-`Aronia:Admin:Origin` is where people open the CMS; when it isn't set, the issuer's origin is used. Set `Aronia:Identity:Issuer` to the same hostname, because sign-in, its links, and the OAuth metadata live at the issuer's hostname. With separate hostnames, each hostname serves only its own routes — except that if `Identity:Issuer` is a different host from `Admin:Origin`, the issuer host also serves the CMS surfaces. The example above keeps them identical:
+`Aronia:Admin:Origin` is where people open the CMS; when it isn't set, the issuer's origin is used. Set `Aronia:Identity:Issuer` to the same hostname, because sign-in, its links, and the OAuth metadata live at the issuer's hostname. With separate hostnames, each hostname serves only its own routes, except that if `Identity:Issuer` is a different host from `Admin:Origin`, the issuer host also serves the CMS surfaces. The example above keeps them identical:
 
 - The admin, the Authoring and Query APIs, sign-in, MCP, and `/.well-known` are served on the CMS hostname (and on the issuer hostname when it is a different host), and their cookies belong to those hostnames alone.
 - The site's pages are served on the site hostname, so scripts on public pages cannot run on the admin's origin, and `/admin` or `/api` on the site hostname remain free for pages.
@@ -174,4 +174,4 @@ Two hostnames under one domain (`www.example.com` and `cms.example.com`) are eno
 
 Successful writes, publishes, approvals, role changes, and token creations append their events to the event log inside the same database transaction as the change. Refused operations are recorded as `operation.refused` in their own transaction. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 
-By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a Query API token for that site on every Query API call to that site — a read token (`arr_…`) or a preview token (`arp_…`). To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).
+By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a Query API token for that site on every Query API call to that site: a read token (`arr_…`) or a preview token (`arp_…`). To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).
