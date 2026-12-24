@@ -195,7 +195,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.19, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.20, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1194,7 +1194,7 @@ steps:
     fields:
       slug: 0-1-0-preview-20
       version: 0.1.0-preview.20
-      releasedOn: 2026-12-23
+      releasedOn: 2026-12-24
       headline: Filtered search, and a check before you give someone access
       summary: "Search takes the same filters as listings, and references follow the language being read. The admin asks you to verify your identity before you give someone access, and shared components have limits. A database must have been started on preview.19 first."
       highlights:
