@@ -576,7 +576,7 @@ steps:
           Native AOT is optional and requires Aronia `0.1.0-preview.9` or later. Standard publishing remains the default because AOT builds take longer, require a C toolchain, and disallow reflection in your code.
 
           - `Aronia.Razor` and `Aronia.EntityFrameworkCore` cannot use native AOT, and your own code must use source-generated JSON serialization ([Check that your host can use it](#check-that-your-host-can-use-it)).
-          - Set `PublishAot` and `RuntimeIdentifiers` in the host `.csproj`, keep `StartupHookSupport` in Debug for hot reload, and [update `packages.lock.json`](#update-the-lock-file) with the exact SDK version CI uses.
+          - Set `PublishAot` in the host `.csproj`, keep `StartupHookSupport` in Debug for hot reload, and [update the separate AOT lock file](#update-the-lock-file) with a restore using the same SDK version CI uses.
           - [Publish](#publish-it) on the target OS and architecture with `clang` and `zlib` headers installed, omit `-r` on `dotnet publish`, and install `libgssapi-krb5-2` in a `runtime-deps` container for Npgsql.
           - Treat `IL` trim/AOT warnings as errors and [run every custom job and event handler once](#check-that-it-worked) after publishing, since they are most likely to fail under AOT.
       body: { $markdown: "@docs/how-to/native-aot.md" }
