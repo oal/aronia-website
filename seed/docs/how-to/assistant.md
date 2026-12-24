@@ -1,10 +1,10 @@
 `Aronia.Assistant` adds an AI agent to the admin. Editors request changes in plain language, and the assistant applies edits inside a changeset for review and publishing. This guide shows how to install `Aronia.Assistant`, configure a model provider, set usage limits, and test it. For the editor workflow, see [The assistant](aronia:$admin-assistant).
 
-The assistant runs inside your host and calls the model provider using an API key stored only on the host. If your team already uses an external AI tool, they can also connect it via [MCP](aronia:$agents); both work side by side.
+The assistant runs inside your host and calls the model provider using an API key stored only on the host. If your team already uses an external AI tool, they can also connect it via [MCP](aronia:$agents); both work side by side. MCP needs its own setup: call `AddMcp()` from the `Aronia.Mcp` package in addition to `AddAssistant()`.
 
 ## Before you start
 
-Messages written by users and content read by the assistant are sent to your configured model provider. Members-only content is included whenever the signed-in user has access to it. Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles, search snippets, or slugs. Review your provider's data retention terms, or host a model on your own network.
+Messages written by users and content read by the assistant are sent to your configured model provider. Members-only content is included whenever the signed-in user has access to it. Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles or slugs. Review your provider's data retention terms, or host a model on your own network.
 
 ## Install and register it
 
@@ -37,7 +37,7 @@ The assistant stays off until a model is configured.
 
 ## Choose a model
 
-You can name your model configurations freely. The entry named `default` is used unless a user picks another model from the panel when starting a conversation.
+You can name your model configurations freely. The entry named `default` is used unless a user picks another model from the panel when starting a conversation. If no model is named `default`, the first model by name is used.
 
 ### Anthropic
 
@@ -114,7 +114,7 @@ System instructions are prepended to every conversation to set tone, terminology
 - Leave the terms and conditions page alone.
 ```
 
-The path is resolved relative to the host's content root, so ensure the file is copied to your publish output. For short inline text in configuration, use `Instructions` instead. Instructions guide model behavior but do not enforce access boundaries; enforce restrictions with [permissions](aronia:$permissions).
+The path is resolved relative to the host's content root, so ensure the file is copied to your publish output. For short inline text in configuration, use `Instructions` instead. Set only one of them: setting both stops the host from starting. Instructions guide model behavior but do not enforce access boundaries; enforce restrictions with [permissions](aronia:$permissions).
 
 ## Decide who may use it
 
@@ -146,9 +146,9 @@ Set `DailyBudget` to cap how many weighted tokens each user can spend per UTC da
 }
 ```
 
-Token weights approximate provider pricing: input tokens count as `1`, cache writes as `1.25`, cache reads as `0.1`, and output tokens as `5`. Override `Weights` on a model if its pricing differs. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate.
+Token weights approximate provider pricing: input tokens count as `1`, cache writes as `1.25`, cache reads as `0.1`, and output tokens as `5`. Cache writes count as `2` instead of `1.25` when the global `CacheTtl` is `"1h"` and the model sets no `Weights`. Override `Weights` on a model if its pricing differs. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate.
 
-Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 turns per minute (`Aronia:RateLimits:Assistant`). See [Configuration](aronia:$configuration) for the full list.
+Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor (and 20 per network) per window (1 minute by default), counted per replica and off by default in development (`Aronia:RateLimits:Assistant`). See [Configuration](aronia:$configuration) for the full list.
 
 The host stores daily token counts per user and model for 90 days, and does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
 
@@ -160,11 +160,11 @@ You can expose operations from your own modules to both the assistant and MCP by
 [McpTool("check_stock", Assistant = true, Title = "Check stock", Description = "How many of a product are in stock.")]
 ```
 
-The tool runs with the signed-in user's permissions. If its input model includes a `changeset` property, it receives the active conversation's changeset ID. While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. Mark tools with lasting side effects as destructive and provide a dry run so the admin prompts the user for confirmation before executing them.
+The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID; the model never sees the property. A read tool keeps the `changeset` property, and the model supplies it. While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, set `Destructive = true` on its `[Operation]` (or use a publish, destructive, or external effect) and have its dry run return a confirm token.
 
 ## Check that it works
 
-Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. The assistant is disabled when:
+Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. Doctor only reports on the assistant when it can connect to a host environment with a token holding `assistant.use`; otherwise it prints no assistant finding. The assistant is disabled when:
 
 - No model is configured.
 - The database was restored from another environment and has not been [adopted](aronia:$sync).
@@ -194,11 +194,12 @@ await using var host = await AroniaTestHost.StartAsync<SiteModel>(
         cms.AddSite<MainSite>().AddIdentity().AddAssistant();
         cms.Services.AddKeyedSingleton<IChatClient>("default", model);
     },
-    listen: true,
+    listen: false,
     configuration: new Dictionary<string, string?>
     {
+        ["Aronia:Access:Grants:kari@example.com:Roles:0"] = "editor",
         ["Aronia:Assistant:Models:default:Model"] = "scripted",
     });
 ```
 
-After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. Because only an admin-authenticated user can start a turn (`POST /api/authoring/v1/assistant/turns`), start the test host with `listen: true`, sign in using [`SignInBrowser`](aronia:$testing), and pass the token from `SessionTokenAsync`.
+After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. A turn needs a session-bound token for a signed-in user holding `assistant.use` — the `admin` role is not required. The shipped tests grant a test user the `editor` role, seed a user and a live session for that user, issue a session-bound token with `AuthorizationServer.IssueSessionTokenAsync`, and call the turn endpoint through `host.CreateAuthoringClient(token)`.
