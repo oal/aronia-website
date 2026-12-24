@@ -26,6 +26,8 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia cs preview          # generate a link showing the site with this changeset applied
    ```
 
+   On a host serving more than one site, pass `--site <site>`. If the site has no preview address (`Aronia:Sites:{site}:PreviewUrl`) or origin, the command prints a preview token instead of a link.
+
 2. Open the preview link to review the site with the changeset applied.
 
 3. Publish every change in one transaction:
@@ -34,7 +36,7 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia cs publish          # publish every change in one transaction
    ```
 
-If publishing requires approval, publishing without human approval is refused with `approvalRequired`. See [Drafts and changesets](aronia:$changesets) for the approval rules.
+If publishing requires approval, publishing without human approval is refused with `approvalRequired`. If the changeset was approved and then edited, or the approval was voided or the approver can no longer approve, it is refused with `approvalStale` instead. See [Drafts and changesets](aronia:$changesets) for the approval rules.
 
 ## Validate a changeset
 
@@ -44,9 +46,9 @@ Run `dotnet aronia cs validate` before publishing, especially when a changeset t
 dotnet aronia cs validate
 ```
 
-Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns the problems found in that phase. Entries and routes collect their problems across entries, pages, and redirects, except that a path that can't be planned at all and the moves check after the route checks stop that phase at the first. The scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does.
+Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns the problems found in that phase. Entries and routes collect their problems across entries, pages, and redirects, except that a path that can't be planned at all, the followed-page (moved-under) reserved/taken check, and the moves check after the route checks stop that phase at the first. The scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does.
 
-Plain-text output prints one line per problem with the entry's ID and type, capped at 100 problems with the total count. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), and `problemCount`.
+Plain-text output prints one line per problem, naming the entry's ID — and its type when that can be resolved — or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`.
 
 `dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`.
 
@@ -79,20 +81,20 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 
 ## Remove an entry from a changeset
 
-`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts and structural changes from a changeset. If the entry was created inside the changeset, it exists nowhere else, so removing it deletes the entry.
+`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry; with other `parts`, only those parts are discarded.
 
-Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages created in the changeset sit under it (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
+Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it — drafted or moved there, not only pages created in the changeset (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
 
 ## Inspect version history and restore a version
 
 Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft (whole or per `--field`).
 
-Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites. Checkpoints are saved automatically every 10 minutes (`Aronia:History:AutosaveInterval`), as well as on explicit saves, review requests, and discards.
+Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites. Autosave is not a timer: the first write to a draft in a new `Aronia:History:AutosaveInterval` bucket (default 10 minutes) first checkpoints the draft as it stood at the end of its previous bucket. Checkpoints are also written on explicit saves and review requests, and on discards of parts with changed fields.
 
 ## How to check it worked
 
-- After `dotnet aronia cs preview`, the preview link shows the site with the changeset applied.
+- After `dotnet aronia cs preview`, the preview link shows the site with the changeset applied (or a preview token is printed when the site has no preview address or origin).
 - After `dotnet aronia cs publish`, the changeset is `published` and its changes are live.
-- After `dotnet aronia cs validate`, the result is `valid` or lists every problem from the first failing phase.
+- After `dotnet aronia cs validate`, the result is `valid` or lists up to 100 problems from the first failing phase, with the total count when there were more.
 - After `dotnet aronia cs unschedule`, the changeset takes edits again, in `approved` or `open`.
 - `dotnet aronia history <ref>` lists the past versions of the entry.
