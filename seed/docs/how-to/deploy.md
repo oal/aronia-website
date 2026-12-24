@@ -1,4 +1,4 @@
-A production Aronia deployment requires PostgreSQL 18 and a place to store blobs (Amazon S3, an S3-compatible store, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is needed. For a small single-process site, you can [use a SQLite file](aronia:$sqlite) instead of PostgreSQL.
+A production Aronia deployment requires PostgreSQL 18 or later and a place to store blobs (Amazon S3, an S3-compatible store, Azure Blob Storage, or a persistent disk on a single server). No Redis, message broker, or separate search cluster is needed. For a small single-process site, you can [use a SQLite file](aronia:$sqlite) instead of PostgreSQL.
 
 This guide walks through the configuration needed for any production deployment. For memory-constrained VPS or container hosts, also see [Run Aronia on a small server](aronia:$small-server). Headless hosts can be [published with native AOT](aronia:$native-aot) for faster startup and a smaller image. When upgrading to a new release later, see [Upgrade Aronia](aronia:$upgrading).
 
@@ -9,9 +9,9 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | Setting | Required? | What happens if it is missing or wrong |
 |---|---|---|
 | PostgreSQL connection (`ConnectionStrings:aronia`) or `UseSqlite(path)` | Yes | The host has no content store and won't start. |
-| `Aronia:Environment` | No, but set it explicitly | Defaults from the ASP.NET Core environment name (`Development`, `Staging`, `Test`, and `Testing` map to their kinds; other names map to `production`). Explicit `Aronia:Environment` accepts `development`, `test`, `staging`, or `production`; any other value fails startup. |
+| `Aronia:Environment` | No, but set it explicitly | Defaults from the ASP.NET Core environment name (`Development`, `Staging`, `Test`, and `Testing` map to their kinds; other names map to `production`). Explicit `Aronia:Environment` accepts `development`, `test`, `staging`, or `production` (case-insensitively); any other value fails startup. |
 | `Aronia:Identity:Issuer` | Yes outside development for a CMS host (not a site-only host) | Startup stops. OAuth metadata, passkey checks, and invitation and recovery links need the public CMS address. |
-| `Aronia:Sites:{site}:Origin` (and `Locales:{locale}:Origin` on a host-per-locale site) | Recommended (required for a host-per-locale site outside development and test) | A multi-site host outside development logs one startup warning naming each missing key, while API-only hosts still start. Without origins, a multi-site front end can't pick a site by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site missing any locale origin fails startup outside development and test. |
+| `Aronia:Sites:{site}:Origin` (and `Locales:{locale}:Origin` on a host-per-locale site) | Recommended (required for a host-per-locale site named under `Aronia:Sites` outside development and test) | A multi-site host outside development logs one startup warning naming each missing key, while API-only hosts still start. Without origins, a multi-site front end can't pick a site by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site named under `Aronia:Sites` and missing any locale origin fails startup outside development and test; an unnamed host-per-locale site only logs the warning. |
 | `Aronia:Sites:{site}:Aliases` | No | Alias host names don't redirect to the origin. |
 | `Aronia:Sites:{site}:Indexable` | No | Defaults to `true` in `production` and `false` elsewhere, so a staging copy stays out of search engines. |
 | `Aronia:Media:BaseUrl` | No | Asset URLs are relative (`/api/query/v1/assets/…`) and share images (`og:image`) use the site's origin. On a headless front end, your reverse proxy must forward `/api/query/v1/assets/…` to the CMS so crawlers can fetch the image. If you set `Aronia:Media:BaseUrl`, use a publicly reachable URL because `og:image` uses it (`aronia dev` and Aspire set it to the CMS's local address). |
@@ -20,7 +20,7 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | `Aronia:Access:Grants` or OIDC role mappings | Yes to administer the host | No administrator can sign in. The local developer works only in development. |
 | Blob storage (`UseS3Blobs()`, `UseAzureBlobs()`, or a persistent local volume) | Yes for multiple replicas or ephemeral containers | Uploads and transforms are lost or differ between replicas. Local disk works for one node with a persistent volume. |
 | `Aronia:Sites:{site}:PreviewUrl` | No | Defaults to the site origin's standard preview route. A headless site with no origin and no `PreviewUrl` has no preview, which the admin reports. An invalid value fails startup. |
-| `ARONIA_REVALIDATE_SECRET` on a front end, together with a revalidate webhook | Yes to turn on the page cache | The revalidate endpoint returns `404`, the cache stays off outside development, and the adapter logs one warning at the first request naming the variable and `cache: null`. Pass `cache: null` when a CDN caches pages to silence it. |
+| `ARONIA_REVALIDATE_SECRET` on a front end, together with a revalidate webhook | Yes to turn on the page cache | The revalidate endpoint returns `404`, the default page cache is off in development and without a secret, and outside development the adapter logs one warning at the first request naming the variable and `cache: null`. Pass `cache: null` when a CDN caches pages to silence it. |
 | `ARONIA_ALLOWED_HOSTS` in an Astro build | Yes for an Astro production build | Astro's `security.allowedDomains` stays empty instead of listing your hosts. See [Trust your reverse proxy](#3-trust-your-reverse-proxy). |
 
 ## 1. Set the environment and public issuer
@@ -32,7 +32,7 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`) and optionally `Aronia:EnvironmentName` (such as `staging-eu`). Aronia stamps that identity into the database on first startup. Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, event handlers, jobs, email, embedding calls, and sync's blob fall-through. Hosts configured as `production` never enter restored mode. See [Back up, restore, and copy production to staging](aronia:$backups).
+If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind — the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup. Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, and event handlers that do not set `RunsWhenRestored`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
 
 ## 2. Configure site origins and indexability
 
@@ -50,7 +50,7 @@ Aronia__Sites__main__Indexable=true
 
 For sites using `UrlStrategy.HostPerLocale`, configure origins per locale instead (`Aronia__Sites__main__Locales__en__Origin=https://www.example.com` and `…__nb__Origin=https://www.example.no`).
 
-When a host serves multiple sites, set an `Origin` for every site in each environment. Outside development, the host logs a single startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site configured under `Aronia:Sites` without every locale's origin still fails startup.
+When a host serves multiple sites, set an `Origin` for every site in each environment. Outside development, the host logs a single startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site configured under `Aronia:Sites` without every locale's origin still fails startup outside development and test.
 
 ## 3. Trust your reverse proxy
 
@@ -71,7 +71,7 @@ On a headless front end, asset URLs are relative by default (`/api/query/v1/asse
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. The admin bundle and Razor's embedded script text assets are also Brotli-compressed in memory by `EmbeddedFile` when the client accepts `br`, distinct from `MapStaticAssets()` precompression. Enable compression at the reverse proxy or CDN.
 
 With Caddy:
 
@@ -162,7 +162,7 @@ By default, a single container runs both `web` and `worker` roles (`Aronia:Roles
 |---|---|
 | `Aronia__Roles=web` | Horizontally scaled API, admin, and Razor rendering pods without background worker loops. |
 | `Aronia__Roles=worker` | Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing. |
-| `Aronia__Roles=site` | Read-only `Aronia.Razor` front-end host that serves only the public website (no `/admin`, `/api`, or `/mcp`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts). |
+| `Aronia__Roles=site` | Read-only `Aronia.Razor` front-end host that serves only the public website (no CMS surfaces at the top level — `/admin`, `/api`, or `/mcp`; the Query API and health checks live under `/__aronia`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts). |
 
 ## 8. Verify the deployment
 
@@ -176,4 +176,4 @@ By default, a single container runs both `web` and `worker` roles (`Aronia:Roles
    ```
    `doctor` verifies reachability, sign-in, schema status, site origins, event-consumer lag, parked handler failures, and preview URLs.
 
-For a complete Docker Compose example running PostgreSQL 18 and an `Aronia.Razor` host behind a reverse proxy on a single machine, see [the example `docker-compose.yml` in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml).
+For a complete Docker Compose example running PostgreSQL 18 or later and an `Aronia.Razor` host behind a reverse proxy on a single machine, see [the example `docker-compose.yml` in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml).
