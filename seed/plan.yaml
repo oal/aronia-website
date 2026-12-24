@@ -1085,12 +1085,12 @@ steps:
       group: "Rendering"
       atAGlance:
         $markdown: |
-          Both in-process Razor sites and headless front ends read the same published content and support live preview, click-to-edit, and tag-based cache invalidation. Scaffold any option with `dotnet new aronia --frontend <tanstack|astro|razor|none>` (add `--starter blog` for a full example).
+          Both in-process Razor sites and headless front ends read the same published content and support live preview, click-to-edit, and — when revalidation is configured — tag-based cache invalidation. Scaffold any option with `dotnet new aronia --frontend <tanstack|astro|razor|none>` (add `--starter blog` for a full example).
 
           - Pick [`Aronia.Razor`](#razor-in-the-host) to render directly inside the .NET host with no Node.js runtime, second deployment, or codegen step.
-          - Pick [`@aronia-cms/astro` or `@aronia-cms/tanstack-start`](#astro-or-tanstack-start) for a separate JavaScript front end with a catch-all route, template registry, preview routes, and a tag-purged page cache (or wire the [framework-agnostic packages](#other-frameworks) yourself).
-          - Run `dotnet aronia codegen` to generate `aronia.gen.ts` for JavaScript front ends so model renames fail TypeScript compilation; queries over 4,000 characters switch to uncached `POST` batches ([typed end to end](#typed-end-to-end)).
-          - Every rendered page emits `Cache-Tag` headers: headless adapters purge on signed `/__aronia/revalidate` webhooks, while Razor renders from the database by default (or purges its optional in-memory cache from publish events) ([tag-based revalidation](#tag-based-revalidation)).
+          - Pick [`@aronia-cms/astro` or `@aronia-cms/tanstack-start`](#astro-or-tanstack-start) for a separate JavaScript front end with a catch-all route, template registry, preview routes, and, when revalidation is configured, a tag-purged page cache (or wire the [framework-agnostic packages](#other-frameworks) yourself).
+          - Run `dotnet aronia codegen` to generate `aronia.gen.ts` for JavaScript front ends so model renames fail TypeScript compilation; batchable queries over 4,000 characters switch to uncached `POST` batches ([typed end to end](#typed-end-to-end)).
+          - Pages that read content emit a cache-tag header (`Cache-Tag` by default): headless adapters purge on signed `/__aronia/revalidate` webhooks when revalidation is configured, while Razor renders from the database by default (or purges its optional in-memory cache from publish events) ([tag-based revalidation](#tag-based-revalidation)).
       body: { $markdown: "@docs/topics/front-ends.md" }
 
   - create: docPage
