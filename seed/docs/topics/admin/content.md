@@ -23,7 +23,7 @@ Every other entry type gets its own list. Filter it by status, locale, or **Edit
 
 ## Redirects
 
-**Redirects** in the content types list shows every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, or 308), and status.
+**Redirects** in the content types list shows every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, 308, or 410), and status. A 410 redirect says that the address is gone for good, so it has no target.
 
 Redirects recorded for moved pages are read-only and show how long Aronia keeps them. Manual redirects open in the entry editor when clicked, and you can publish them from their row when working in the shared draft.
 
@@ -36,17 +36,17 @@ Type in the search box to filter the list by address or target page. If you ente
 | A page | A published page answers, either directly or after the redirects listed. |
 | Another site | A redirect points to another site. Aronia does not follow external sites. |
 | A loop | Redirects cycle back to an address already visited, or exceed 20 hops. |
-| Gone | What was at the address is no longer published. |
+| Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. |
 | Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in. |
 
-Each step shows the redirect that forwards the visitor. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
+Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
 
 ### Add a redirect
 
 1. Click **New redirect**.
 2. Enter the old address. End it with `/*` to match everything under that prefix.
 3. Enter the destination URL, or click **Choose a page**. Redirects to a page keep working if that page moves later.
-4. Choose the redirect type and create the redirect.
+4. Choose the redirect type and create the redirect. With **410 Gone** there is no destination to enter: visitors get your not-found page.
 5. Publish it. In a changeset, the redirect goes live when the changeset is published.
 
 For address syntax and validation rules, see [Pages and routes](aronia:$routes).
