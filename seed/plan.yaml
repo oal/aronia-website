@@ -1686,8 +1686,8 @@ steps:
         $markdown: |
           Every change appends an `EventRecord` to the event log in the same database transaction. `Audit` events are kept permanently, `Draft` events are kept for 90 days by default, and payloads never contain secrets.
 
-          - [Filters](#how-filters-match) on `Sites`, `Types`, `Kinds`, and `Locales` only narrow events that carry those fields; narrow `Events` too, or `*` with `Types = ["article"]` will still deliver user and token events.
-          - A [changeset publish](#changeset-publishes) emits one event per entry plus one `changeset.published` event; `revalidate` webhooks skip the per-entry events and send the combined cache tags (split at 250 tags per delivery).
+          - [Filters](#how-filters-match) on `Sites`, `Types`, `Kinds` (event handlers only), and `Locales` only narrow events that carry those fields; narrow `Events` too, or `*` with `Types = ["article"]` will still deliver user and token events.
+          - A [changeset publish](#changeset-publishes) emits entry events for changed entries plus one `changeset.published` event; `revalidate` webhooks skip the per-entry events and send the combined cache tags (split at 250 tags per delivery).
           - [Verify deliveries](#verify-a-delivery) against the raw body before parsing JSON using HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{body}` and reject timestamps more than five minutes off.
           - [Deliveries](#retries-and-backoff) are at least once and can arrive out of order: deduplicate with `webhook-id`, return `2xx` within 10 seconds, and watch for webhooks disabled after 20 consecutive failures over 24 hours.
       body: { $markdown: "@docs/ref/events.md" }
