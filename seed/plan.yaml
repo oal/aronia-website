@@ -366,9 +366,9 @@ steps:
         $markdown: |
           Coding agents use the same operations as human editors, with guardrails enforced by the domain core across the CLI, MCP, and admin UI.
 
-          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up); when an agent runs the CLI, Aronia detects its environment variable and switches to an agent token.
+          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up); when an agent runs the CLI, Aronia detects the agent's environment markers (`ARONIA_AGENT`, `CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, or `GEMINI_CLI`) and switches to an agent token.
           - You can [ask for a revision](#ask-for-a-revision) in plain language or simulate an agent with `ARONIA_AGENT=1`, then check `meta.changeset` to see where the draft landed.
-          - Under the [rules enforced by the core](#rules-enforced-by-the-core), agents write to an isolated changeset by default, must confirm destructive operations with a dry-run token, and can only request a review whenever publishing requires human approval (the default in production).
+          - Under the [rules enforced by the core](#rules-enforced-by-the-core), agents write to an isolated changeset by default, must confirm destructive operations and any change to published content with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
 
   - create: docPage
