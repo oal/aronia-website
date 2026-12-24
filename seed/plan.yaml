@@ -1567,7 +1567,7 @@ steps:
           Both the remote HTTP server (`/mcp`) and the stdio server (`dotnet aronia mcp`) act as agents, so any write without `changeset` or `target` goes to the agent's per-client changeset. Most tools run through the same operation executor, permissions, and validation as the Authoring API.
 
           - Tokens for [the remote server](#remote-server-authentication) are bound to `/mcp` and rejected by the Authoring API (and vice versa); because sessions are stateful, run one replica or enable [session affinity](#one-replica-or-session-affinity).
-          - Tools that publish, delete, or act externally run a dry run first and require [user confirmation](#dry-runs-confirmations-and-approvals) via elicitation or a 10-minute `confirmToken`, while [approvals](#approvals) always require a person in the browser.
+          - Tools that publish, delete, or act externally, when called without `dryRun` or `confirmToken`, run a dry run first; where the dry run returns a confirm token, they require [user confirmation](#dry-runs-confirmations-and-approvals) via elicitation or a 10-minute `confirmToken`, while [approvals](#approvals) always require a person in the browser.
           - Local developer tools (`upload_asset`, `schema_status`, `schema_plan`, and `codegen`) are [stdio-only](#stdio-only-tools) and are not exposed on `/mcp`.
           - To [add your own tools](#add-your-own-tools) with permissions and confirmations on both servers, mark an operation with `[McpTool]` (and `[HttpEndpoint]` for stdio) rather than using raw SDK `WithTools<T>()`.
       body: { $markdown: "@docs/ref/mcp-tools.md" }
