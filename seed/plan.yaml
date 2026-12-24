@@ -435,10 +435,10 @@ steps:
         $markdown: |
           Site-only hosts apply only to `Aronia.Razor` sites on PostgreSQL; headless front ends are already separate processes, and SQLite runs in one process. Both hosts run from the same container image, with `Aronia:Roles=site` restricting what `MapAronia()` maps.
 
-          - `site` cannot be combined with `web` or `worker`, and a site-only host performs no database writes or migrations, so the CMS host must start first to prepare the database and [create signing and Data Protection keys](#3-share-the-keys).
+          - `site` cannot be combined with `web` or `worker`, and a site-only host performs no database writes or migrations, so a site-only host can serve only once a CMS host has prepared the database and [created signing and Data Protection keys](#3-share-the-keys) (until then it answers 503).
           - Set `Aronia:Admin:Origin` on the site-only host so the admin preview pane can embed previews, and point both hosts at the same database and [blob store](#2-configure-the-site-only-host).
           - Probe `/__aronia/health/live` and `/__aronia/health/ready` instead of `/health/*`, which belong to the site on a [site-only host](#4-probe-the-right-health-endpoints).
-          - [Deploy the CMS host first](#5-deploy-the-cms-host-first) when upgrading Aronia; site-only hosts keep no [in-memory page cache](#caching-across-replicas), so purge your CDN via a `revalidate` webhook on publish (or shorten `s-maxage`).
+          - [Deploy the CMS host first](#5-deploy-the-cms-host-first) when upgrading Aronia; site-only hosts keep no [in-memory page cache](#caching-across-replicas) by default, so purge your CDN via a `revalidate` webhook on publish (or shorten `s-maxage`).
       body: { $markdown: "@docs/how-to/site-only-hosts.md" }
 
   - create: docPage
