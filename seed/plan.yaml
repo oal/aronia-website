@@ -1364,9 +1364,9 @@ steps:
           The optional built-in assistant lets editors without an MCP client draft content changes from the admin panel, using only your own permissions.
 
           - Nothing goes live automatically: on its first write it creates a changeset (or writes to one you pick beforehand) in [where its changes go](#where-its-changes-go), and it can never publish, approve, or write to the shared draft ([what it can and can't do](#what-it-can-and-can-t-do)).
-          - Deletes and moves that widen who can read a page pause for your confirmation in [when it asks you first](#when-it-asks-you-first), with a 10-minute timeout.
+          - Deletes, and moves that widen who can read a page, pause for your confirmation in [when it asks you first](#when-it-asks-you-first), with a 10-minute timeout.
           - Use **Point** in preview to [point at something on the page](#point-at-something-on-the-page) so the assistant targets that exact field after saving your latest edits.
-          - Under [privacy and limits](#privacy-and-limits), conversations live only in your browser tab, read content goes to your host's AI provider (excluding personal-data fields on a best-effort basis), and only one response runs at a time.
+          - Under [privacy and limits](#privacy-and-limits), conversations live only in your browser tab, read content goes to your host's AI provider (excluding personal-data fields by default on a best-effort basis), and only one response runs at a time.
       body: { $markdown: "@docs/topics/admin/assistant.md" }
 
   - create: docPage
