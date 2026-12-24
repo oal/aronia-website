@@ -815,10 +815,10 @@ steps:
         $markdown: |
           Use a changeset with the Aronia CLI when edits span multiple entries and must go live in one transaction. Run `dotnet aronia cs new "..." --use` to start one and route subsequent edits into it.
 
-          - Run `dotnet aronia cs validate` to [validate a changeset](#validate-a-changeset) before publishing, because `cs publish` stops at the first error instead of listing all problems in a phase.
+          - Run `dotnet aronia cs validate` to [validate a changeset](#validate-a-changeset) before publishing, because `cs publish` stops at the first problem, while validate collects problems phase by phase.
           - [Schedule a changeset](#schedule-a-changeset) to check for conflicts against earlier scheduled releases upfront; unscheduling returns it to `approved` or `open` so you can edit or fix it.
           - Unschedule before you [abandon a changeset](#abandon-a-changeset): abandonment cannot be undone, leaves no checkpoint, and requires `--dry-run` plus `--confirm <token>` in scripts.
-          - When you [remove an entry from a changeset](#remove-an-entry-from-a-changeset), entries created inside it are deleted, and removal is refused if other drafts in the changeset reference them (`referenced`) or pages created in the changeset sit under them (`draftedChildren`).
+          - When you [remove an entry from a changeset](#remove-an-entry-from-a-changeset) with no `parts` (or `parts` including `invariant`), an entry created inside it is deleted, and that removal is refused if other drafts in the changeset reference it (`referenced`) or pages drafted or moved under it in the changeset sit under it (`draftedChildren`).
       body: { $markdown: "@docs/how-to/work-a-changeset.md" }
 
   - create: docPage
