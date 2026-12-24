@@ -455,8 +455,8 @@ steps:
         $markdown: |
           Adding a site keeps both sites in one Aronia install, with the same team and front end. Each site starts with an empty page tree and is selected per request by its hostname or preview token.
 
-          - Pick the site ID carefully because it cannot be changed later, and use `[AllowedIn]` to limit site-specific types when [declaring the site](#1-declare-the-site-in-the-model).
-          - Set `Origin` for every site in every environment when [configuring site addresses](#3-give-each-site-its-addresses), including `appsettings.Development.json` locally.
+          - Pick the site ID carefully because it cannot be changed later, and use `[AllowedIn<…>]` to limit site-specific types when [declaring the site](#1-declare-the-site-in-the-model).
+          - Set `Origin` for every site in every environment when [configuring site addresses](#3-give-each-site-its-addresses), including `appsettings.Development.json` locally (per locale, as `Locales:{locale}:Origin`, for a host-per-locale site).
           - The `addSite` schema step applies automatically on [startup](#4-start-the-host), then create and publish a root page so the site responds.
           - Existing users keep access to the new site unless their grants are scoped to a site (`site=<id>`) when [giving people access](#7-give-people-access); site-scoped grants cannot edit shared types.
       body: { $markdown: "@docs/how-to/add-a-site.md" }
