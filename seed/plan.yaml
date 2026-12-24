@@ -1404,10 +1404,10 @@ steps:
         $markdown: |
           When the optional statistics module is installed, **Statistics** tracks per-site visitor views, searches, missing pages, and AI bot fetches, turning them into editorial tasks.
 
-          - [To do](#to-do) highlights findings from the last 28 days (such as zero-result searches, 404s, and stale popular pages) with one-click fixes; dismissed findings return if their count doubles or after 90 days.
-          - [Pages](#pages) covers every published page across 7, 28, or 90 days (including zero-view pages), and those metrics also appear in the editor's **Details** tab and delete confirmations.
+          - [To do](#to-do) highlights findings from the last 28 days (such as zero-result searches, 404s, and stale popular pages) with action buttons that start the fix; dismissed findings return if their count doubles or after 90 days.
+          - [Pages](#pages) covers every published page across 7, 28, or 90 days (including zero-view pages), and those metrics also appear in the editor's **Details** tab and unpublish or delete confirmations.
           - Under [what you can see](#what-you-can-see), every built-in role can view statistics, though roles scoped to part of a site only see their own pages and do not see site-wide tabs.
-          - If counts suddenly drop to zero, check [when something looks wrong](#when-something-looks-wrong): the front end's service token was likely revoked and needs to be recreated by an administrator.
+          - If counts suddenly drop to zero, check [when something looks wrong](#when-something-looks-wrong): the front end's service token was likely revoked and needs to be recreated by someone with `tokens.manage`.
       body: { $markdown: "@docs/topics/admin/statistics.md" }
 
   - create: docPage
