@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:a7651b01a50a66cc21900d5f66a4d21c2bce859a7a922547f2368479fea5620f",
+  "hash": "sha256:759811b1b6abab4d3bd20ba7a071e24b068ead1381bc662e3030c98ac650966e",
   "sites": [
     {
       "id": "main",
@@ -758,6 +758,29 @@
           "builtIn": false,
           "label": "Group",
           "description": "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\"."
+        },
+        {
+          "key": "atAGlance",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "At a glance",
+          "description": "Optional: a sentence or two and up to five bullets with what a new reader most needs to know, in a box above the text. Left empty, the page has no box."
         },
         {
           "key": "body",

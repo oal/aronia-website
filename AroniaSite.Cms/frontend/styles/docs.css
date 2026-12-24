@@ -1,6 +1,6 @@
 /* The docs and the changelog: reading pages on the same ground. One column of text at a reading measure, the
    navigation tree beside it and the page's contents on the right; hairlines, never boxes, except code (something to
-   copy, so it gets the command block's container, in the demos' code colours). */
+   copy, so it gets the command block's container, in the demos' code colours) and "At a glance". */
 .docs { display: grid; grid-template-columns: 240px minmax(0, 46rem) 200px; justify-content: center; gap: 0 clamp(32px, 4vw, 64px); max-width: var(--max); margin: 0 auto; padding: clamp(32px, 5svh, 56px) var(--gutter) clamp(72px, 9vw, 130px); }
 .docs-main, .changelog, .release { min-width: 0; }
 .changelog { max-width: 46rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); box-sizing: content-box; }
@@ -49,6 +49,20 @@
 .crumbs li + li::before { content: "/"; margin: 0 10px; color: var(--ink-3); }
 .crumbs a { color: var(--ink-2); text-decoration: none; padding-block: 6px; }
 .crumbs a:hover { color: var(--ink); }
+
+/* "At a glance" (Components/Docs/AtAGlanceView.razor): a box a step lighter than the page, folded by its title row. */
+.glance { margin: 0 0 36px; border-radius: 12px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); }
+.glance > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 24px; border-radius: 12px; cursor: pointer; list-style: none; color: var(--ink); font: 700 19px/1.25 var(--display); transition: color .2s var(--ease); }
+.glance > summary::-webkit-details-marker { display: none; }
+.glance > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s var(--ease); }
+.glance[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.glance > summary:hover { color: var(--peri); }
+.glance .prose { padding: 0 24px 22px; }
+.glance .prose :is(p, ul, ol) { margin-bottom: 12px; }
+.glance .prose li > p { margin: 0; }
+.glance .prose > :last-child { margin-bottom: 0; }
+@media (max-width: 560px) { .glance > summary { padding-inline: 18px; } .glance .prose { padding-inline: 18px; } }
+@media (prefers-reduced-motion: reduce) { .glance > summary, .glance > summary::after { transition: none; } }
 
 /* Text at reading size. */
 .prose { color: var(--ink-2); }
