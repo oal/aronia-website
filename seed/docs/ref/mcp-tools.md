@@ -110,9 +110,9 @@ Other writes run directly. If one turns out to need confirmation (such as `set_e
 
 ### Approvals
 
-Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user.
+Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user. The question lasts at most 10 minutes, the confirm token's lifetime. If nobody answers, the result still carries the URL and the approval is reported as timed out rather than lost.
 
-The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host cannot open URLs, so the agent should give the user the link. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message", "timedOut" }`. When `elicited` is `false`, the host could not open URLs (or nobody answered before the question timed out), so the agent should give the user the link. A timed-out answer has `timedOut: true` and `action: "timeout"`. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including the timed-out result. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
