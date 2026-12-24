@@ -7,6 +7,8 @@ The bridge requires PostgreSQL and refuses to run on [SQLite storage](aronia:$sq
 The examples below use this model of localized articles with an optional reference to a shared author:
 
 ```csharp
+public sealed partial class ShopModel : IContentModel;
+
 [Site("main", "en", "nb")]
 public sealed partial class MainSite : ISite;
 
@@ -48,7 +50,11 @@ Reference the package from the host project (`MySite.Cms.csproj`):
 <PackageReference Include="Aronia.EntityFrameworkCore" />
 ```
 
-This package brings in `Npgsql.EntityFrameworkCore.PostgreSQL`. Add `Microsoft.EntityFrameworkCore.Design` as well if you run `dotnet ef` for your own migrations.
+This package brings in `Npgsql.EntityFrameworkCore.PostgreSQL`. Add `Microsoft.EntityFrameworkCore.Design` as well if you run `dotnet ef` for your own migrations, pinning its version separately from `$(AroniaVersion)` and marking the reference `PrivateAssets="all"`:
+
+```xml
+<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+```
 
 ## Add Aronia to your DbContext
 
@@ -102,6 +108,8 @@ GRANT USAGE ON SCHEMA aronia TO shop_app;
 GRANT SELECT ON aronia.published_documents TO shop_app;
 ```
 
+The bridge also does not run trimmed or as native AOT: it builds types and queries at runtime, so publish this host without `PublishAot`.
+
 ## Refer to entries from your own tables
 
 A `Ref<T>` property on your entity maps to a `uuid` column. It behaves as a scalar property rather than an EF navigation, and supports comparisons, joins, and indexes as a `uuid`:
@@ -134,7 +142,7 @@ Each row returns a keyless, untracked `PublishedDocument<T>`:
 | `Id` | The entry ID as a `Ref<T>`, for joining with your own `Ref<T>` columns. |
 | `SiteId` | The site ID, or `null` for a shared type (one document per locale serves every site). |
 | `Locale` | The document's locale: the requested locale, or the first live locale in its fallback chain. |
-| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any, `"a&b"` for all) on tree pages. Use `visibility_admits` instead of comparing this string directly. |
+| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and — for tree pages — ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
 | `Document` | The raw stored JSON (`sys` and `fields`). Prefer `Field` or `Entry`. |
 | `Entry` | The entry materialized as its C# type in memory. |
@@ -162,7 +170,7 @@ var rows = await db.Reviews
     .ToListAsync();
 ```
 
-Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them regardless of which site you pass.
+Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them for any served site in a locale that site has (site and locale are still validated, as above).
 
 ## Filter and sort on fields
 
@@ -173,9 +181,9 @@ What `Field` reads:
 | Field kind | In a query |
 |---|---|
 | Text, slug, number, boolean, date, time, instant | Compare, sort, test for `null`, or check `Contains` on a collection of values. |
-| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `>`, sorting, `Min`, and `Max` are rejected just as in the Query API. |
+| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `<=`, `>`, `>=`, sorting, `Min`, and `Max` are rejected just as in the Query API. |
 | Reference (`Ref<T>`) | Evaluates to the target's `Ref<T>` for joins and `null` checks. Not indexed. |
-| Enums, lists, components, assets, rich text | Rejected when the query compiles; select `Entry` instead. |
+| Enums, links, reference lists, assets, components, objects, lists, geo, JSON, blobs, and rich text | Rejected when the query compiles; select `Entry` instead. |
 
 Other limits:
 
@@ -185,7 +193,7 @@ Other limits:
 - **Query-only.** Calling `Field` in memory (outside an EF Core expression tree) throws an exception.
 - **Field renames.** `Field` automatically resolves the field's current key, so documents published before a rename are still matched.
 
-Unsupported `Field` usage throws a `NotSupportedException` naming the field when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately.
+Unsupported `Field` usage throws when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately. Most such errors are `NotSupportedException` naming the field; a property that isn't a content field throws `InvalidOperationException` instead, and decimal refusals name the translated SQL expression.
 
 ## Read the whole entry
 
