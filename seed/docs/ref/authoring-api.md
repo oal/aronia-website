@@ -71,7 +71,11 @@ Each endpoint has a method and a path from the catalog. Operation inputs are bou
 | Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
 | Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
 
-If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. The only exception is the page payload received by `sync.push`, which may come from a host on a newer version. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
+If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
+
+:::callout{tone=note title="sync.push accepts a page payload from a newer host"}
+The only exception to refusing unknown properties inside nested objects is the page payload received by `sync.push`, which may come from a host on a newer version.
+:::
 
 ```http
 PATCH /api/authoring/v1/entries/0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90?dryRun=true
@@ -155,13 +159,19 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
 | `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
-`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults. If a field requires a permission the caller lacks and currently holds a non-default value, omitting it fails with `missingPermission`; send the field back as read. Omitted fields inside a nested object follow the rules in [Permissions](aronia:$permissions). The request must send the exact current revision [from the write target](#write-targets) or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
+:::callout{tone=warning title="replacePart resets omitted fields to defaults"}
+`PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults.
+:::
+
+If a field requires a permission the caller lacks and currently holds a non-default value, omitting it fails with `missingPermission`; send the field back as read. Omitted fields inside a nested object follow the rules in [Permissions](aronia:$permissions). The request must send the exact current revision [from the write target](#write-targets) or fail with `conflict`/`revisionMismatch`. Changeset operations that take `version` read `If-Match` as the changeset's row version. Approving or publishing a changeset takes the reviewed `contentHash` and returns `conflict`/`contentChanged` if the changeset's content changed since review.
 
 ## Idempotency keys
 
 Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, typically a UUID per request. For 24 hours, retries from the same actor with the same key and input return the stored result with `Aronia-Idempotent-Replay: true` without running the operation again.
 
+:::callout{tone=warning title="A replay does not return a secret shown once"}
 A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
+:::
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
 
@@ -191,7 +201,11 @@ Every client needs a confirm token to:
 
 Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
 
-Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. While the `destructiveSteps` reason's hint below still mentions a confirm token, the host checks for this approval instead. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
+Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
+
+:::callout{tone=note title="Destructive schema apply checks approval, not the hint's confirm token"}
+While the `destructiveSteps` reason's hint below still mentions a confirm token, the host checks for this approval instead.
+:::
 
 ```sh
 curl -X POST "$HOST/api/authoring/v1/entries/$ID/publish?dryRun=true" -H "Authorization: Bearer $TOKEN" -i

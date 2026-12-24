@@ -46,7 +46,11 @@ Non-nullable optional fields need a default that the manifest can record, or the
 
 Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists as non-nullable with `= []`, or mark them `required` to require at least one item. A list of plain objects cannot be `required`.
 
-Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change. A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
+Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change.
+
+:::callout{tone=note title="Retired fields are never checked"}
+A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
+:::
 
 ### Plain objects
 
@@ -135,7 +139,9 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[ReadOnly]` | Any field | Admin only: shown read-only in the UI, still writable via the API | `ARN0030` on a computed property |
 | `[Stega(false)]` | Text, rich text, and lists of text | Preview only: omits stega markers from values compared or computed by the front end | `ARN0033` |
 
+:::callout{tone=warning title="Alias Aronia's attributes when both namespaces are imported"}
 `[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` share names with attributes in `System.ComponentModel` and `System.ComponentModel.DataAnnotations`. The generator reads only Aronia's attributes. In a file importing both namespaces, alias Aronia's attribute (`using DisplayAttribute = Aronia.DisplayAttribute;`).
+:::
 
 ## Diagnostics
 

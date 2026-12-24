@@ -30,7 +30,13 @@ query Article($path: String!) {
 | `/api/query/v1/graphql` | `POST` | Accepts a JSON body: `{ "documentId": "…", "variables": { … } }`, `{ "id": "…", "variables": { … } }`, or `{ "query": "…", "operationName": "…", "variables": { … } }`, with optional `extensions`. `query` and a trusted-document id (`documentId` or `id`) are mutually exclusive. Shared caches do not cache `POST` responses. |
 | `/api/query/v1/graphql/schema` | `GET` | Serves the current schema SDL (`application/graphql; charset=utf-8`) with an `ETag` of the read schema's manifest hash. |
 
-Responses use `application/graphql-response+json`, or `application/json` if the client accepts only `application/json`. Under `application/graphql-response+json`, executor request errors (parse, validation, variable coercion, and shape/cost limit failures) return HTTP `400` (`200` under `application/json`). Other pre-execution endpoint failures (invalid token, ad-hoc refusal, bad document id) keep their problem status. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
+Responses use `application/graphql-response+json`, or `application/json` if the client accepts only `application/json`.
+
+:::callout{tone=note title="Request errors are 400 only under the GraphQL media type"}
+Under `application/graphql-response+json`, executor request errors (parse, validation, variable coercion, and shape/cost limit failures) return HTTP `400` (`200` under `application/json`).
+:::
+
+Other pre-execution endpoint failures (invalid token, ad-hoc refusal, bad document id) keep their problem status. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
 
 ## Root query fields
 
@@ -59,7 +65,11 @@ Building the model project writes the GraphQL SDL to `aronia.graphql` alongside 
 - Component interfaces become GraphQL unions only when they have members; reference interfaces become GraphQL interfaces implementing `Entry`, carrying only shared fields whose rendered type is identical across all implementers. A field that allows multiple component types also gets a per-field union.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
-- Computed values become output fields beside the type's fields and return their stored published values. They are public stored fields and are not restricted by the visibility of the fields they derive from.
+- Computed values become output fields beside the type's fields and return their stored published values.
+
+:::callout{tone=warning title="Computed values do not inherit source visibility"}
+Computed values are public stored fields and are not restricted by the visibility of the fields they derive from. Give a computed value its own `[Visibility]` if it derives from restricted fields.
+:::
 
 ## Trusted documents
 
@@ -77,7 +87,11 @@ Run `dotnet aronia graphql ls` to check a page of registered documents against t
 
 In `development`, ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled automatically.
 
-In every non-development environment, introspection is always disabled and returns `refused`/`introspectionOff`. Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead. Ad-hoc queries are also disabled by default (`refused`/`adHocDocumentsOff`), though a site can enable them for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
+:::callout{tone=note title="Introspection is off outside development"}
+In every non-development environment, introspection is always disabled and returns `refused`/`introspectionOff`.
+:::
+
+Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead. Ad-hoc queries are also disabled by default (`refused`/`adHocDocumentsOff`), though a site can enable them for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
 
 ## Caching and limits
 
