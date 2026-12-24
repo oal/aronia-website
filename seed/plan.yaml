@@ -382,12 +382,12 @@ steps:
       summary: "Inspect the agent's diff, preview it on the site, and publish the changeset."
       atAGlance:
         $markdown: |
-          Every changeset can be diffed, previewed on the live front end, and then published atomically or discarded.
+          An open, in-review, approved, or scheduled changeset can be diffed, previewed on the live front end, and then published atomically or discarded.
 
-          - Run `dotnet aronia cs ls` and `dotnet aronia cs diff <changeset>` to [inspect the diff](#inspect-the-diff) across every modified entry and field.
-          - Generate a shareable link with `dotnet aronia cs preview <changeset>` to [preview it on the site](#preview-it-on-the-site); the page reloads automatically if the agent edits again.
+          - Run `dotnet aronia cs ls` and `dotnet aronia cs diff <changeset> --all` to [inspect the diff](#inspect-the-diff) across every modified entry and field.
+          - With `dotnet aronia cs preview <changeset>`, sites with a preview address get a shareable link (otherwise only a token) to [preview it on the site](#preview-it-on-the-site); the link expires after 1 hour by default, and a front end wired with the preview bridge refreshes when the agent edits again.
           - Run `dotnet aronia cs publish <changeset>` as yourself (using `ARONIA_AGENT=0` inside an agent session) or `cs abandon` to [publish or discard](#publish-or-discard) after confirmation.
-          - For [approvals in production](#approvals-in-production), agents must request a review and a human approves with a passkey in the admin UI; any edit after approval invalidates it.
+          - For [approvals in production](#approvals-in-production), when an agent publishes in production, it must first request a review and a human approves in the admin UI with a recent step-up (passkey or provider MFA); any edit after approval invalidates it.
       body: { $markdown: "@docs/tutorial/review-and-publish.md" }
 
   - create: docPage
