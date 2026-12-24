@@ -22,7 +22,7 @@ flowchart TD
 
 ### Astro or TanStack Start
 
-The `@aronia-cms/astro` and `@aronia-cms/tanstack-start` adapters provide a JavaScript front end with a catch-all route, a template registry per page type, preview support, and a page cache that purges by tag when content is published. See [Headless front ends](aronia:$headless).
+The `@aronia-cms/astro` and `@aronia-cms/tanstack-start` adapters provide a JavaScript front end with a catch-all route, a template registry per page type, preview support, and — when revalidation is configured — a page cache that purges by tag when content is published. See [Headless front ends](aronia:$headless).
 
 ### Other frameworks
 
@@ -60,17 +60,17 @@ All three options support [live preview and click-to-edit](aronia:$preview). A p
 
 With `Aronia.Razor`, your templates reference your C# content model directly with no codegen step.
 
-For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` directly from your C# model. It produces an interface for each [content type](aronia:$content-model), discriminated unions for component lists, the `AnyComponent`, `AnyStandaloneComponent`, and `AnyEmbeddedComponent` unions of component types, and the `Schema` type used by the client. Each image preset in the generated `schema` carries `width` and `height` as `number | null`. If you rename a field in C#, TypeScript flags every template that needs updating.
+For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aronia.gen.ts` from the schema manifest built from your C# model. It produces an interface for each [content type](aronia:$content-model), discriminated unions for component lists, the `AnyComponent`, `AnyStandaloneComponent`, and `AnyEmbeddedComponent` unions of component types, and the `Schema` type used by the client. Each image preset in the generated `schema` carries `width` and `height` as `number | null`. If you rename a field in C#, TypeScript flags every template that needs updating.
 
 `cms.entries(["article", "news"], { … })` queries multiple types under one sort and one cursor, typed as a union of their entries. `select` takes a fragment per type (`"...article": { … }`), while `where` and `sort` allow only the fields that all listed types filter or sort the same way.
 
-If a query URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api). It returns the same response, but shared caches do not cache `POST` requests and the client does not retry them.
+If a query URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api) when the query is one a batch can hold — all kinds except `feed`, `site`, and `sites`. It returns the same response, but shared caches do not cache `POST` requests and the client does not retry them.
 
 ## Tag-based revalidation
 
 Every read returns the cache tags of the entries it read, and a rendered page includes the tags of everything it read in a `Cache-Tag` header. When content is published, the host knows which tags the publish touched.
 
-For headless front ends, publishing sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags to `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN if you configure its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. Pages whose tags exceed the budget carry `s:{site}` and `x:{site}`, and every publish that can change a site's content sends `x:{site}`, so collapsed pages are purged too. See [Headless front ends](aronia:$headless) for the page cache (bounded by 1,000 pages or 64 MiB of bodies) and endpoint.
+For headless front ends, when revalidation is configured — a revalidate webhook on the host and a secret on the front end — publishing sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags to `/__aronia/revalidate`. The adapter purges only the pages that read those entries from its page cache (and from a CDN if you configure its `purge` option), so the next visitor gets fresh HTML while unrelated pages stay cached. Without a revalidate secret, the default page cache stays off and the endpoint answers 404. Pages whose tags exceed the budget carry `s:{site}` and `x:{site}`, and every publish that can change a site's content sends `x:{site}`, so collapsed pages are purged too. See [Headless front ends](aronia:$headless) for the page cache (bounded by 1,000 pages or 64 MiB of bodies) and endpoint.
 
 By default, Razor sites render each request from the database, so the host itself never serves a stale page. If you do not run a CDN, you can [cache rendered pages in the host's memory](aronia:$configuration#razor-page-cache-aronia-pagecache) instead. Each host watches for publish events in the database and purges only the pages that read changed content, typically within milliseconds.
 
