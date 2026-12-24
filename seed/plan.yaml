@@ -348,9 +348,9 @@ steps:
         $markdown: |
           Every page type maps to a typed template, resolved through a single catch-all route in headless front ends or directly by the host in Razor.
 
-          - Missing templates fail at build or typecheck time until you [register a template per page type](#register-a-template-per-page-type) (`web/src/templates/index.ts` for headless, or inheriting `PageTemplate<T>` for Razor).
+          - Missing templates fail at build or typecheck time until you [register a template per page type](#register-a-template-per-page-type) (`web/src/templates/index.ts` for headless, or inheriting `PageTemplate<T>` for Razor) — headless, unless the registry has a `fallback`; Razor, in the generated project, where `ARN0034` is a warning treated as an error there.
           - Mark fields with `useEditable`, `editableFor`, or `Edit(...)` when you [write the template](#write-the-template) so clicking them in the admin preview opens the field in the editor.
-          - [After a publish](#after-a-publish), headless front ends re-render affected cached pages via a signed webhook, while Razor serves the updated content immediately.
+          - [After a publish](#after-a-publish), headless front ends purge the cache tags of affected pages via a signed revalidate webhook (when configured), so affected pages re-render on the next request, while Razor serves the updated content immediately.
       body: { $markdown: "@docs/tutorial/render-it.md" }
 
   - create: docPage
