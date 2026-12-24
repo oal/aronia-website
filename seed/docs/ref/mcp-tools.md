@@ -714,7 +714,7 @@ builder.AddAronia(cms => cms
 
 - `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
 - Every `[Operation]` must name its `Effect` and its `Scope`; the build fails with `ARN0105` otherwise. Use `Scope = Scopes.None` when signing in is enough.
-- Name the operation's `Permissions` too when its scope is `admin`, one of your own, or `Scopes.None`. Those scopes ask for no permission by themselves, so without `Permissions` everyone who can sign in to the admin can run the operation, whatever their role.
+- Name the operation's `Permissions` too when its scope is `admin`, one of your own, or `Scopes.None`. Those scopes ask for no permission by themselves, so without `Permissions` everyone who can sign in to the admin can run the operation, whatever their role. The build warns (`ARN0106`) when such an operation writes. If it is meant for everyone, put `#pragma warning disable ARN0106` before its `[Operation]`.
 - The operation's `Effect`, `Destructive`, and `Idempotent` set the annotations, and whether a call goes through the confirmation flow. Declare `Effect.External` for anything that reaches outside Aronia, such as sending email: agents then need a confirm token for it on every surface, the Authoring API included.
 - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
 - Set `Assistant = true` to offer the tool to the [admin assistant](aronia:$add-assistant) too.
