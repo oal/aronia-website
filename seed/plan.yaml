@@ -875,10 +875,10 @@ steps:
         $markdown: |
           Write mode is an admin-only layout for long-form entry and page types. Adding `[WriteMode]` changes nothing in storage, the APIs, or the schema plan.
 
-          - Add `[WriteMode]` to the record when you [mark the type](#mark-the-type), and keep at least one ungrouped text, rich-text, or component-list field or the build fails with `ARN0039`.
-          - Control what flows down the document and what sits in chips under the title using `Group` when you [arrange the fields](#arrange-the-fields).
-          - Set `Placeholder` on `[Display]` to [add placeholders](#add-placeholders) for any field (with or without write mode), and translate them with `{type}.{field}:placeholder`.
-          - Editors can switch between **Write** and **Canvas** in the header when you [check that it worked](#check-that-it-worked); the choice is saved per type in their browser.
+          - Add `[WriteMode]` to the record when you [mark the type](#mark-the-type), and keep at least one ungrouped text, rich-text, or component-list field that is not hidden or retired or the build fails with `ARN0039`.
+          - Control what flows down the document and what sits in chips under the title using `Group` (built-in, computed and retired fields are chips even without one) when you [arrange the fields](#arrange-the-fields).
+          - Set `Placeholder` on `[Display]` to [add placeholders](#add-placeholders) for any non-computed field (with or without write mode), and translate them with `{type}.{field}:placeholder`.
+          - Editors can switch between **Write** and **Canvas** in the header when you [check that it worked](#check-that-it-worked); the choice is saved per person and type in their browser.
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
