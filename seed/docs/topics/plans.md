@@ -61,6 +61,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 | `components` | `[ … ]` of `component` values |
 | `json` | Any JSON, such as `{ "key": "value" }` or `[ 1, 2 ]` |
 
+- A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit.
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
 - `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` paths are found.
