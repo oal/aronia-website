@@ -104,7 +104,7 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 | `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. |
 | `Search<T>(text)` | A [full-text search](aronia:$search) in the page's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
-| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
+| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedGone` (a manual redirect with status `410`), `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `Title`, `Url`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, and `UpdatedAt`.
 
@@ -248,7 +248,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<SiteHead />` | Goes in `App.razor`'s `<head>`. Writes what `<PageHead>` says, Blazor's `PageTitle` and `HeadContent`, and the structured data. |
 | `<PageView DefaultLayout="…" />` | Goes in `App.razor`'s `<body>`. Renders the page's template (or the 404, error, or app page) in its layout, and in preview the overlay. |
 | `<PageHead Title Description Canonical NoIndex XDefault Image>` | The page's title, description, canonical URL, `hreflang` alternates, and `noindex` where search engines shouldn't have it (a preview, any environment but production, a 404). `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. `Image` is the page's [share image](#share-images). Its child content adds more tags (the rest of Open Graph, a feed link). The last one rendered counts. |
-| `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark. |
+| `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark; a link mark has `Href`, `Title`, and `NewTab`. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
 | `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
@@ -346,7 +346,7 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 | `SiteName` | none | The site's name in the pages' structured data. |
 | `Organization` | none | Who publishes the site, as a schema.org `Organization` `JsonObject`, in the structured data. |
 | `StructuredData` | `true` | Whether pages have a JSON-LD graph. `false` for a site that writes its own. |
-| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects and 404s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
+| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |
 | `Culture` | The culture named as the locale (`CultureOf`) | `SiteRequest → CultureInfo?`: the culture a page renders in. Returning null leaves the culture as it is; setting the option to null leaves it for every page. |
 
