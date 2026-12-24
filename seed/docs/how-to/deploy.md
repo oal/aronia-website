@@ -20,6 +20,7 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | Blob storage (`UseS3Blobs()`, `UseAzureBlobs()`, or a persistent local volume) | Yes for multiple replicas or ephemeral containers | Uploads and transforms are lost or differ between replicas. Local disk works for one node with a persistent volume. |
 | `Aronia:Sites:{site}:PreviewUrl` | No | Defaults to the site origin's standard preview route. A headless site with no origin and no `PreviewUrl` has no preview, which the admin reports. An invalid value fails startup. |
 | `ARONIA_REVALIDATE_SECRET` on a front end, together with a revalidate webhook | Yes to turn on the page cache | The revalidate endpoint returns `404`, the cache stays off outside development, and the adapter logs one warning at the first request naming the variable and `cache: null`. Pass `cache: null` when a CDN caches pages to silence it. |
+| `ARONIA_URL` on a TanStack Start or Astro front end | Yes | The built server exits with a message naming the variable. A static Astro build, or one with a prerendered page, needs it while building too. |
 | `ARONIA_ALLOWED_HOSTS` in an Astro build | Yes for an Astro production build | Astro's `security.allowedDomains` stays empty instead of listing your hosts. See [Trust your reverse proxy](#3-trust-your-reverse-proxy). |
 
 ## 1. Set the environment and public issuer
@@ -70,7 +71,7 @@ Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public hos
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN. Don't compress inside a TanStack Start app before `aroniaHandler`: it can't read a compressed page, so it sends the page without its `Content-Security-Policy`.
 
 With Caddy:
 
@@ -152,6 +153,31 @@ Each site previews at its **preview address**, which defaults to its origin (`Ar
   2. Register a revalidation webhook pointing at `https://www.example.com/__aronia/revalidate` (`dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate`) and set the printed signing secret as `ARONIA_REVALIDATE_SECRET` on the front end.
   3. If your front end calls the Query API from a fixed IP range, add that range to `Aronia:RateLimits:ExemptNetworks` or authenticate reads with a read token (`arr_…`).
   4. If you use GraphQL, run `dotnet aronia graphql register` in your deployment pipeline before rolling out the new front end.
+
+### Allow scripts from other sites
+
+The starters send a `Content-Security-Policy` with every page, so the browser blocks scripts from other sites and logs each one in its console. To add an analytics script or a video player, list its address in one place:
+
+| Front end | Where |
+|---|---|
+| Razor | `site.ContentSecurity` in `Program.cs` |
+| TanStack Start | `contentSecurity` in `web/src/server.ts` |
+| Astro | `contentSecurity` in `web/astro.config.mjs` |
+
+For example, in TanStack Start:
+
+```ts
+const aronia = aroniaHandler({
+  contentSecurity: {
+    scripts: ["https://plausible.io"],
+    connect: ["https://plausible.io"], // where the script sends its data
+    frames: ["https://www.youtube-nocookie.com"], // what pages may embed
+  },
+  frameAncestors: ["https://partner.example.com"], // who may embed your pages
+});
+```
+
+Test the change in a production build, because development allows more. [The site's own headers](aronia:$security#the-sites-own-headers) describes the full policy and what it doesn't cover.
 
 ## 7. Split roles when scaling (optional)
 

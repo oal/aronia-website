@@ -176,6 +176,28 @@ Give the CMS its own hostname alongside the site's origin:
 
 Two hostnames under one domain (`www.example.com` and `cms.example.com`) are enough because browsers treat them as two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's hostname as a note (`sharedHostName`), not as a warning, and outside development the host logs a warning at startup for each site it renders at the CMS's own address. If you keep a single hostname, avoid loading third-party scripts on the site's pages and send a strict Content Security Policy there.
 
+## The site's own headers
+
+`Aronia.Razor` and the Astro and TanStack Start adapters send these headers with the site's pages, unless your app sets them itself:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Content-Security-Policy: frame-ancestors 'self'`, so no other site can show your pages in a frame. In the admin's preview pane, the admin's origin is added automatically.
+
+To let another site frame your pages, list it in `frameAncestors` (`FrameAncestors` in Razor).
+
+With `contentSecurity` (`ContentSecurity` in Razor), pages get a full policy. The starters set it; an existing site gets it when you add the option. It allows the site's own files, inline styles, and images and media over `https`, and blocks other sites' scripts, styles, fonts, frames, and form targets until you [list them](aronia:$deploy#allow-scripts-from-other-sites). Inline scripts are blocked too, except the ones the framework writes, which are allowed by hash.
+
+If your app sets a `Content-Security-Policy` on a response, that policy replaces the one from `contentSecurity`. It only gets a `frame-ancestors` added when it has none.
+
+The headers don't cover:
+
+- Files the front end's static server sends itself, such as stylesheets and `public/`.
+- Pages Astro prerenders. Their policy is a `<meta>` element, which can't say who may frame them. Add the headers in the web server in front.
+- `Strict-Transport-Security`, which belongs to your proxy.
+
+If your images are served over plain `http` from another address, list that address in `images`.
+
 ## Audit trail and visitor visibility
 
 Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. An event names the user, the client, and whether the admin assistant acted; it holds no IP address or session. Refusals that repeat are recorded at most once a minute. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
