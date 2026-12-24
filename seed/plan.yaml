@@ -1211,7 +1211,7 @@ steps:
           - By default, each job runs one at a time (`ConcurrencyKey` defaults to the job name), times out after 10 minutes, and runs up to 3 attempts total; make side effects safe to repeat because [retries and lease expiration](#retries-timeouts-and-leases) can run a job more than once.
           - When [queuing a run from code](#queuing-a-run-from-code), use `Key` to collapse duplicate queued requests into one run, or `ConcurrencyKey` to serialize runs per item.
           - To [change content from a job](#change-content-from-a-job), call `context.ExecuteAsync` with an idempotency key and grant roles to `system:{job name}` in `Aronia:Access:Grants`.
-          - Jobs run on replicas with the `worker` role and pause on [restored databases](#restored-databases) until you run `dotnet aronia env adopt`.
+          - Jobs run on replicas with the `worker` role; outside `production`, they pause on [restored databases](#restored-databases) until you run `dotnet aronia env adopt`.
       body: { $markdown: "@docs/topics/jobs.md" }
 
   - create: docPage
