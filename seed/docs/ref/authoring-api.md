@@ -164,7 +164,7 @@ Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, 
 
 A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
 
-The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
+The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. An external operation can act before it stores its result, so concurrent external requests with one key can act more than once; its confirm token's claim keeps one token to one action. Reads and dry runs ignore the key.
 
 Include an idempotency key when retrying writes, because a `503` `unavailable`/`databaseUnavailable` response (with `Retry-After`) means the connection may have dropped after the write committed.
 
@@ -177,6 +177,8 @@ When an operation changes published content, is destructive or external, or requ
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
+- An operation with effect `external` (such as testing or redelivering a webhook) claims the token and checks the dry run's state before its preparation or handler runs. If the state changed, it returns `409` `conflict`/`approvalStale` without acting. A preparer sends outside the operation's transaction; a handler that sends holds its transaction while it sends. An external operation whose sending isn't in a preparer is never rerun once its handler is entered: a failure after it may have sent returns a typed problem saying so. One with a preparer may rerun its handler, because the preparer ran once.
+- A call that fails after the claim leaves the token spent, and the same token never acts again. While another call holds the claim without a stored result, this one returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia; check there (for a webhook, at its receiver) before confirming again with a new dry run. When a call fails after it may have sent, its answer says the message was sent or may have been.
 
 A call that requires a confirm token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
 
@@ -568,7 +570,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
 | `entryExists` | An entry with the ID exists already. | Update it instead, or use another key. |
 | `entryInAnotherChangeset` | The entry exists only in another changeset that isn't finished, so the plan can't create or update it in its own. | Publish or abandon that changeset (named in 'changeset'; abandoning removes the entries created in it; unschedule a scheduled one first), then apply the plan again; an open one can also take the plan (changeset.id). |
-| `concurrentChange` | A concurrent change got there first (or the same idempotency key is still running). | Retry; read the current state first. |
+| `concurrentChange` | A concurrent change got there first, the same idempotency key or confirm token is still claimed, or an external operation failed after it may have acted outside Aronia. | Retry; read the current state first. If an external operation may already have acted outside Aronia, check there (for a webhook, at its receiver) before confirming again with a new dry run. |
 | `variantExists` | The entry already has a variant in the locale. | Update that variant instead. |
 | `changesetNotOpen` | The changeset is scheduled, published, failed, or abandoned, so it takes no writes. | Unschedule it, or write into another changeset. |
 | `contentChanged` | The changeset's content changed since the content hash sent. | Review the changeset again (`changesets.diff`) and send its new contentHash. |

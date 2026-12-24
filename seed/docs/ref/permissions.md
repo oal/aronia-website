@@ -225,7 +225,7 @@ An agent acts with its user's grants, narrowed by its token's scopes, under the 
 Agent restrictions:
 
 - An agent's writes go to its own per-client changeset unless it names a changeset or the shared draft.
-- Every change an agent makes to published content, and every destructive operation, needs the confirm token from a dry run.
+- Every change an agent makes to published content, every destructive operation, and every operation that acts outside Aronia, needs the confirm token from a dry run.
 - The [admin assistant](aronia:$admin-assistant) writes to a changeset per conversation instead, and only there. It can't publish or approve at all.
 - In production, publishing what an agent wrote needs a person's approval by default (`Aronia:Approvals`).
 - An agent can't approve a changeset or a schema plan, can't receive an invitation or recovery link (`--link`), can't change passkeys, and can't change its user's preferences. These are refused as `refused`/`personRequired`.
