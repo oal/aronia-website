@@ -676,9 +676,9 @@ steps:
           `Aronia.Testing` runs .NET tests in-process against a real database and fake clock without mocks, while `@aronia-cms/testing` isolates parallel Playwright workers on a running host.
 
           - `AroniaTestHost.StartAsync<TModel>` skips `Program.cs`, so register sites, handlers, and jobs in the callback when you [start a host](#start-a-host), and keep it deterministic for the shared template database.
-          - PostgreSQL starts automatically in a container unless you call `AroniaSqlite.UseInTests()` to [test on SQLite](#test-on-sqlite).
+          - PostgreSQL starts automatically in a container unless you call `AroniaSqlite.UseInTests()` to [test on SQLite](#test-on-sqlite) or `ARONIA_TEST_POSTGRES` names a server you run; a test that names a PostgreSQL server still runs on PostgreSQL after `UseInTests()`.
           - The test host runs only the `web` role by default, so trigger [scheduled publishing](#control-time-and-scheduled-publishing), [event handlers and jobs](#run-event-handlers-and-jobs), and search indexing directly in tests.
-          - For JavaScript front ends, [end-to-end tests with `@aronia-cms/testing`](#end-to-end-tests-with-aronia-cms-testing) use `ARONIA_URL` and `ARONIA_TOKEN` to give each worker its own previewed changeset and published sandbox.
+          - For JavaScript front ends, [end-to-end tests with `@aronia-cms/testing`](#end-to-end-tests-with-aronia-cms-testing) by default use `ARONIA_URL` and `ARONIA_TOKEN` to give each worker its own previewed changeset, and a published sandbox when one is configured and first used.
       body: { $markdown: "@docs/how-to/testing.md" }
 
   - create: docPage
