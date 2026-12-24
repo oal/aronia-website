@@ -220,6 +220,12 @@ A search that exceeds its budgets or the caller's `Search` rate limit falls back
 
 The next page of a search that fell back continues in full text. A front end can show the results as they are or tell the visitor that results are ranked by words for now.
 
+## Exact ranking and its deadline
+
+When a semantic or hybrid search's vector index scan returns fewer chunks than its candidate limit, Postgres ranks all matching chunks exactly instead. That happens when the scan stops at `hnsw.max_scan_tuples`, or when the site has fewer matching chunks than the limit. The ranking has its own deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less).
+
+If the deadline runs out, the search returns the hits its vector index scan found instead of failing. A hybrid search keeps its full-text hits too. The response has `Cache-Control: no-store` and a `searchApproximate` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL), beside `searchFallback`.
+
 ## Restored databases
 
 A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode the host does not call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text with the header and warning above. Once the copy is adopted, the indexer catches up.
