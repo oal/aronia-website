@@ -24,7 +24,7 @@ Payloads are a public contract. New members may be added over time, while existi
 
 ## Event types
 
-The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events — the types the catalog marks as entry events (`entry` in `events.types`) — allow `include`, `where`, and `select`.
+The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events, the types the catalog marks as entry events (`entry` in `events.types`), allow `include`, `where`, and `select`.
 
 ### Entries and drafts
 
@@ -104,7 +104,7 @@ None of these payloads contain secrets.
 
 ## Payloads
 
-Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Every record below is read with `e.Payload<T>()` — all are in the source-generated JSON context — in the namespace listed for each; only a caller-defined type needs the `Payload(jsonTypeInfo)` overload.
+Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Every record below is read with `e.Payload<T>()` (all are in the source-generated JSON context) in the namespace listed for each; only a caller-defined type needs the `Payload(jsonTypeInfo)` overload.
 
 ### Entry payloads (`Aronia.Events`)
 
