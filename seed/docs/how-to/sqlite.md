@@ -104,7 +104,7 @@ As with PostgreSQL, a copy that starts in another environment is in [restored mo
 
 ## Upgrade it
 
-When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it — unless the database is empty or there is no room for the copy, in which case it upgrades without one. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days, once `storage.backup` runs.
+When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it, unless the database is empty or there is no room for the copy, in which case it upgrades without one. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days, once `storage.backup` runs.
 
 ## Check the result
 

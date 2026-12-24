@@ -10,7 +10,7 @@ You need an embedding model. Each published document is embedded when published 
 
 You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index — it only finds one the CMS host made, and reports `notSupported` until that host has started.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made, and reports `notSupported` until that host has started.
 
 ## Install and register it
 

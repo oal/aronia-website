@@ -29,7 +29,7 @@ Without a preset, the unsigned set requires a bucket `w`; `fmt` or `dpr` on thei
 
 Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Once a request reaches transform parsing — a published asset with a matching `v` and any `access`/`preview` grant already accepted — an invalid parameter (such as `fit=stretch` or an unknown parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not. A duplicate parameter returns `400` before those checks.
+A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Once a request reaches transform parsing (a published asset with a matching `v` and any `access`/`preview` grant already accepted), an invalid parameter (such as `fit=stretch` or an unknown parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not. A duplicate parameter returns `400` before those checks.
 
 ### Read the policy
 
