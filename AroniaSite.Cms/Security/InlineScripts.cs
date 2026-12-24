@@ -10,7 +10,7 @@ public static class InlineScripts
 {
     /// <summary>Every inline script body the site renders, for the policy's hashes. A new one belongs here too.</summary>
     public static IReadOnlyList<string> All =>
-        [Speculation, Fold, Topics, .. FrontEnds.All.Select(frontEnd => FirstPaint(frontEnd.Key))];
+        [Speculation, Fold, Glance, Topics, .. FrontEnds.All.Select(frontEnd => FirstPaint(frontEnd.Key))];
 
     /// <summary>Prerender a page when the pointer rests on a link to it: the site's own pages, not the CMS's or search.</summary>
     public const string Speculation =
@@ -22,6 +22,27 @@ public static class InlineScripts
         (function () {
           var nav = document.querySelector(".docs-nav");
           if (nav && window.matchMedia("(max-width: 860px)").matches) nav.removeAttribute("open");
+        })();
+        """;
+
+    /// <summary>
+    /// Keeps "At a glance" closed for a reader who has closed it, on every docs page and before it paints, until they open it
+    /// again. A page shown again from the back/forward cache, a prerendered one and one open in another tab catch up.
+    /// </summary>
+    public const string Glance = """
+        (function () {
+          var glance = document.querySelector('.glance'), key = 'aronia-glance';
+          function follow() {
+            try { glance.open = localStorage.getItem(key) !== 'closed'; } catch (e) {}
+          }
+          follow();
+          // The click comes before the box opens or closes. (The toggle event also fires when the page is parsed.)
+          glance.querySelector('summary').addEventListener('click', function () {
+            try { if (glance.open) localStorage.setItem(key, 'closed'); else localStorage.removeItem(key); } catch (e) {}
+          });
+          addEventListener('pageshow', function (event) { if (event.persisted) follow(); });
+          document.addEventListener('prerenderingchange', follow);
+          addEventListener('storage', function (event) { if (event.key === key) follow(); });
         })();
         """;
 
@@ -77,6 +98,8 @@ public static class InlineScripts
         """;
 
     public static string FoldScript => $"<script>{Fold}</script>";
+
+    public static string GlanceScript => $"<script>{Glance}</script>";
 
     public static string TopicsScript => $"<script>{Topics}</script>";
 
