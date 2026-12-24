@@ -1516,9 +1516,9 @@ steps:
           Because every entry keeps a permanent UUID across environments, Aronia syncs changes incrementally through its change feed instead of overwriting whole databases.
 
           - [Pulling from a source](#pulling-content-from-a-source-environment) applies changes in a changeset, leaves locally modified entries untouched on conflict unless you pass `--theirs`, and fetches asset files lazily on demand (run `dotnet aronia sync files` before retiring the source).
-          - [Pushing changes](#pushing-changes-to-another-environment) uploads missing asset blobs first and lands as a changeset awaiting human approval on `staging` and `production`.
+          - [Pushing changes](#pushing-changes-to-another-environment) uploads missing asset blobs first and lands as a changeset awaiting human approval on any target except `development`.
           - Outside `development`, `Aronia:Sync:RequireScrub` is on by default so [personal data is scrubbed](#scrubbing-personal-data-personaldata) on the source before leaving the host, unless you disable it and grant `sync.readPersonalData`.
-          - [Restoring a production backup](#restoring-production-databases-safely) into staging or development automatically enters restored mode and pauses outbound work until you run `dotnet aronia env adopt`.
+          - [Restoring a production backup](#restoring-production-databases-safely) into any non-`production` environment automatically enters restored mode and pauses outbound work until you run `dotnet aronia env adopt`.
       body: { $markdown: "@docs/topics/sync.md" }
 
   - create: docPage
