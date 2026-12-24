@@ -51,14 +51,14 @@ builder.AddAronia(cms => cms
 
 ### 3. Configure it
 
-On AWS, configure `Bucket` and `Region`. The AWS SDK resolves credentials from its default chain (environment variables, shared profile, or the IAM role of your container, task, or instance).
+On AWS, only `Bucket` is required; `Region` is optional and defaults to the AWS SDK default when omitted. The AWS SDK resolves credentials from its default chain (environment variables, shared profile, or the IAM role of your container, task, or instance).
 
 ```text
 Aronia__Blobs__S3__Bucket=example-cms-uploads
 Aronia__Blobs__S3__Region=eu-north-1
 ```
 
-For an S3-compatible store, also set `ServiceUrl`, plus `AccessKey` and `SecretKey` if credentials are not in the SDK chain. Setting `ServiceUrl` enables path-style URLs (`{endpoint}/{bucket}/{key}`) by default and signs requests for `Region` (`us-east-1` by default).
+For an S3-compatible store, also set `ServiceUrl`, plus `AccessKey` and `SecretKey` together if credentials are not in the SDK chain (setting only one is ignored). Setting `ServiceUrl` enables path-style URLs (`{endpoint}/{bucket}/{key}`) by default and signs requests for `Region` (`us-east-1` by default).
 
 Cloudflare R2:
 
@@ -87,7 +87,7 @@ Aronia__Blobs__S3__CreateBucket=true
 | `Region` | AWS SDK default | The AWS region. With `ServiceUrl`, the region requests are signed for (`us-east-1` by default). |
 | `ServiceUrl` | AWS | An S3-compatible store's endpoint. |
 | `ForcePathStyle` | `true` with `ServiceUrl`, else `false` | Use path-style URLs instead of virtual-host-style URLs. |
-| `AccessKey`, `SecretKey` | none | Static credentials. Omit them on AWS and use an IAM role. |
+| `AccessKey`, `SecretKey` | none | Static credentials. Set both together; one alone is ignored. Omit them on AWS and use an IAM role. |
 | `CreateBucket` | `false` | Create the bucket on first write if it does not exist. Intended for local stores and tests. |
 | `PartSize` | 16 MiB | Multipart upload threshold. Files larger than this upload in parts (minimum 5 MiB). |
 
@@ -113,7 +113,7 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-The host sends `HEAD` requests (`s3:GetObject`) to check whether keys exist before writing, during re-uploads, and when serving files or transforms. On AWS S3, missing `s3:ListBucket` permission causes `HEAD` requests for missing keys to return `403 Forbidden` instead of `404 Not Found`. As a result, uploads fail and missing transforms or files return errors instead of re-rendering or returning `404`. Add `s3:CreateBucket` only if you enable `CreateBucket`.
+The host sends `HEAD` requests (`s3:GetObject`) to check whether keys exist before writing, during re-uploads, and when serving files or transforms. On AWS S3, a missing `s3:ListBucket` permission can cause `HEAD` requests for missing keys to return `403 Forbidden` instead of `404 Not Found`; that is AWS behaviour, and Aronia treats only `404` as missing. As a result, uploads fail and missing transforms or files return errors instead of re-rendering or returning `404`. Add `s3:CreateBucket` only if you enable `CreateBucket`.
 
 Do not enable public access, CORS rules, or static website hosting on the bucket. Uploads stream through the host, and the host serves all files.
 
@@ -168,7 +168,7 @@ Assign the **Storage Blob Data Contributor** role on the container (or storage a
 
 ## Move existing files off the filesystem
 
-Aronia does not have a built-in command to copy blobs between arbitrary stores. If the old host is configured as a [sync source](aronia:$sync), `dotnet aronia sync files` (added in `0.1.0-preview.10`) copies missing files into the new store. You can also copy the files directly because blob keys are identical across stores: the filesystem store places each key at the same relative path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root directory's contents to the target bucket or container (under `Prefix`, if configured).
+Aronia does not have a built-in command to copy blobs between arbitrary stores. If the old host is configured as a [sync source](aronia:$sync) and a pull into the new host has recorded fall-through blobs, `dotnet aronia sync files` (added in `0.1.0-preview.10`) fetches only those files that still fall through and are still used by an asset — not every file in the old store. A store switch on the same database, or a host that has not pulled first, has no fall-through rows for it to fetch. You can also copy the files directly because blob keys are identical across stores: the filesystem store places each key at the same relative path under its root (`/data/blobs/blobs/ab/cd/…`), so copy the root directory's contents to the target bucket or container (under `Prefix`, if configured).
 
 What the copy must preserve:
 
@@ -197,4 +197,4 @@ What you can leave behind:
 4. Open several assets (such as images in the admin) to verify they load. Any missing file returns `404` with `"file is missing from the blob store"`.
 5. Keep the old volume until you have verified all files.
 
-A background job deletes unreferenced blobs after `Aronia:Media:BlobGracePeriod` (one day by default, from last upload) and cached renders after `Aronia:Media:TransformCacheRetention` (30 days) across all store types. See [Media](aronia:$media) for details on assets and transforms.
+Two background jobs handle cleanup across all store types: `blobs.collect` deletes unreferenced blobs after `Aronia:Media:BlobGracePeriod` (one day by default, from last upload), and `transforms.cleanup` deletes cached renders after `Aronia:Media:TransformCacheRetention` (30 days, from last use). Pregenerated AVIF renders are kept by `transforms.cleanup` and go with their blob when `blobs.collect` removes it. See [Media](aronia:$media) for details on assets and transforms.
