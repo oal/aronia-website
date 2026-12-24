@@ -1498,7 +1498,7 @@ steps:
           - [People and bots are counted in different places](#people-and-bots-are-counted-in-different-places): browsers report visible page views and settled searches, while the site server counts bot fetches by `User-Agent`, and the two are never combined.
           - Treat totals as trends rather than exact accounting because delivery is best-effort and [numbers differ from other tools](#why-the-numbers-differ-from-other-tools); previews, redirects, and `401`, `403`, or `5xx` responses are excluded.
           - [Pages served from a CDN cache](#pages-from-a-cdn) still count human views but hide bot fetches unless bots bypass the CDN cache, and [fully static sites](#static-sites) are not supported.
-          - [Stored aggregates](#what-is-stored) expire after 25 months or 90 days depending on the metric, and heuristic filters drop search terms or URLs that look like emails, long numbers, or tokens.
+          - [Stored aggregates](#what-is-stored) expire after 25 months or 90 days by default, depending on the metric, and heuristic filters drop search terms or URLs that look like emails or long numbers, and URLs with segments that look like tokens.
       body: { $markdown: "@docs/topics/statistics.md" }
 
   - create: docPage
