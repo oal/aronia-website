@@ -206,7 +206,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 |---|---|---|
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`. |
-| `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest the exact ranking of a semantic or hybrid search may run, or what is left of `StatementTimeout` if that is less. When it runs out, the search returns the hits its vector index scan found, uncached and with a `searchApproximate` warning. |
+| `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest the exact ranking of a semantic or hybrid search may run, or what is left of `StatementTimeout` if that is less. When it runs out, the search returns the hits its vector index scan found, uncached and with a `searchApproximate` warning. `0` never ranks exactly, so every search with a short scan is answered that way. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
 | `Aronia:Query:CostBudget` | `20000` | Maximum estimated work of one request: a REST read, a whole batch, or a whole GraphQL operation (see [what a request costs](aronia:$query-api#cost-budget)). |
 | `Aronia:Query:MaxExpandedSize` | `16000000` | Maximum JSON characters that expanded references and shared components can add to one response. Larger responses fail with `tooComplex`. |
