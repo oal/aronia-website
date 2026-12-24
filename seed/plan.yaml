@@ -1546,10 +1546,10 @@ steps:
         $markdown: |
           Every command talks to the environment in `--env` (defaulting to `ARONIA_ENV`, `local`, or the only entry in `aronia.json`) and switches to `--json` automatically when stdout is not a terminal. Pass `--text` to keep readable output when piping.
 
-          - On a development host over loopback, commands sign in as the local developer automatically; elsewhere, run [`aronia login`](#aronia-login) with a browser, `--device`, or `--token`.
-          - Publishing and destructive commands support `--dry-run` to preview without saving, and require `--confirm <token>` when not confirmed on a terminal.
+          - When no valid token is stored, on a development host over loopback, commands sign in as the local developer automatically; elsewhere, run [`aronia login`](#aronia-login) with a browser, `--device`, or `--token`.
+          - Most publishing and destructive commands support `--dry-run` to preview without saving, and require `--confirm <token>` from a prior `--dry-run` when no interactive confirmation is possible and the dry run issues a token.
           - The CLI cannot approve changesets or destructive schema plans itself; [`aronia cs approve`](#aronia-cs-approve-changeset) and [`aronia schema approve`](#aronia-schema-approve) open the browser approval page for passkey step-up.
-          - Run [`aronia doctor`](#aronia-doctor) to check host reachability, sign-in, schema, and `aronia.gen.ts`, or use [`aronia op`](#aronia-op-name-property-value) to call any host operation directly.
+          - Run [`aronia doctor`](#aronia-doctor) to check host reachability, sign-in, schema, and `aronia.gen.ts`, or use [`aronia op`](#aronia-op-name-propertyvalue) to call any host operation directly.
       body: { $markdown: "@docs/ref/cli.md" }
 
   - create: docPage
