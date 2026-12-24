@@ -192,7 +192,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Email:From` | `null` | Sender address (`Aronia <no-reply@example.com>`). Required when using SMTP. |
-| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp` or `development`). |
+| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp`, `development`, or `none`). `development` writes the links to the log, so a host outside `development` refuses to start with it. |
 | `Aronia:Email:Directory` | `null` | Directory where the development sender writes `.eml` files. |
 | `Aronia:Email:Smtp:Host`, `Port`, `Security`, `UserName`, `Password`, `Timeout` | `null`, `587`, `"auto"`, `null`, `null`, `00:00:30` | SMTP relay settings (`Security`: `auto`, `starttls`, `tls`, or `none`). |
 
@@ -248,7 +248,7 @@ These responses are always rendered fresh and never cached:
 - Pages for signed-in users or visitors with visibility groups
 - Responses that set a cookie, use a `nonce`, or vary on any header other than `Host`, `Origin`, or `Accept-Encoding`
 - Pages where a template caught a failed read and rendered fallback content (also sent with `Cache-Control: no-store` so a CDN does not cache them)
-- Redirects, 404 and 410 responses, page endpoints, and your application's own pages
+- Redirects, 404 responses, page endpoints, and your application's own pages
 
 On every host, publishing purges the pages that read changed content, typically within milliseconds and within about 2 seconds at most. If a host cannot read the event log for 1 minute, it stops serving from its cache.
 
@@ -285,7 +285,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
 | `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
-| `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`). |
+| `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
@@ -306,6 +306,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | Key | Default | Purpose |
 |---|---|---|
 | `Url` | *(required)* | Target URL. Private addresses follow `AllowPrivateTargets`. |
+| `AllowPrivateTargets` | `false` | Set to `true` to let this webhook reach a private address, whatever `Aronia:Webhooks:AllowPrivateTargets` says. |
 | `Secret` | *(required)* | Signing secret, `whsec_` followed by base64 of at least 24 bytes. |
 | `Kind` | `"events"` | `events` (each matching event) or `revalidate` (cache tags for each publish). |
 | `Events` | `[]` (all) | Event types for an `events` webhook; `entry.*` and `*` match by prefix. Ignored for `revalidate`. |

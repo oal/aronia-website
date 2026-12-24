@@ -166,9 +166,7 @@ A browser keeps at most eight slots' cookies. The badge and the overlay set this
 
 The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `-a` or `-b` after it, so the two sides keep their own cookies.
 
-The site's preview overlay outlines the changed parts of the selected entry wherever it appears on the page, and keeps the two pages scrolled to the same content. Inside formatted text, it outlines each changed block or table row separately, highlighting the active change more strongly. Outlines follow sticky and fixed elements as the page scrolls.
-
-The overlay locates changed parts using the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs no extra setup. A reference shown only by a title, such as a byline, has no mark and is not outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS. Older preview packages still outline the entire field region instead of individual blocks.
+The site's preview overlay outlines the changed parts of each entry, wherever the entry appears on the page, and keeps the two pages scrolled to the same content. It finds the parts by the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs nothing more. A reference shown only by a title, such as a byline, has no mark and isn't outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS.
 
 This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview`, the adapters, and `Aronia.Razor`. With an older release, the admin still shows both pages and highlights the selected entry, but doesn't outline changes or scroll the pages together.
 

@@ -80,7 +80,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
@@ -184,7 +184,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 ### The catch-all route and templates
 
-A server function resolves the path with `loadPage`. It sets the response's cache headers and throws redirects as the router's `redirect`, missing routes as `notFound`, and gone paths as `notFound` with status `410`:
+A server function resolves the path with `loadPage`, which sets the response's cache headers and throws a redirect or a missing route as the router's own `redirect` and `notFound`:
 
 ```ts
 // src/server/page.ts

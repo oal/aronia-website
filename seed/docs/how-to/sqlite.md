@@ -17,7 +17,7 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 | Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content do not wait. |
 | [Semantic search](aronia:$semantic-search) | Needs pgvector. Full-text [search](aronia:$search) works. |
 | [The EF Core bridge](aronia:$ef-core) | Written for PostgreSQL. Keep your app's own tables in a separate database. |
-| Language-aware sorting of other text | Titles sort by the language's alphabet; other `[Sortable]` text fields still sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
+| Language-aware sorting | Titles sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
 | Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
 
 Choose PostgreSQL if you need any of these, or if many people edit at once.

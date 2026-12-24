@@ -64,7 +64,7 @@ Write tools take `changeset` (a changeset ID) and `target` (`"shared"` for the s
 
 ### Rich text
 
-A rich-text field takes a ProseMirror-shaped document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, with nothing else in the object, at most 200,000 characters of Markdown or HTML. A Markdown directive writes a component (`:::callout{tone=tip} … :::`). HTML is converted in the host: links stay external and `target="_blank"` does not set `newTab`, images are skipped, scripts, styles and comments give no text, and unsupported elements or marks unwrap with `htmlUnsupported` warnings that name what was dropped and where. This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, and `set` and inserted items in `update_entry`. File references (`@texts/hello.md`, `@texts/page.html`) work only in [plans](aronia:$plans).
+A rich-text field takes a ProseMirror-shaped document or `{ "$markdown": "…" }`, at most 200,000 characters of Markdown, with nothing else in the object. A directive writes a component (`:::callout{tone=tip} … :::`). This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, and `set` and inserted items in `update_entry`. File references (`@texts/hello.md`) work only in [plans](aronia:$plans).
 
 ### Results
 
@@ -243,7 +243,7 @@ Lists a site's page tree in depth-first order from the shared drafts or a change
 
 ### `list_redirects`
 
-Lists a site's redirects. Manual redirect entries (including drafts) come first, ordered by address, followed by unexpired redirects recorded when a page moved (each with its expiry time). A page of results can be empty and still return a `next` cursor because each call scans a bounded number of redirects. A redirect with status `410` has no target, so its `to` is `null`.
+Lists a site's redirects. Manual redirect entries (including drafts) come first, ordered by address, followed by unexpired redirects recorded when a page moved (each with its expiry time). A page of results can be empty and still return a `next` cursor because each call scans a bounded number of redirects.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -258,7 +258,7 @@ Lists a site's redirects. Manual redirect entries (including drafts) come first,
 
 ### `check_address`
 
-Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there. A redirect's `origin` is `manual`, `moved`, `fallback`, `alias`, or `letterCase` when the address differs only in letter case from the one that answered. `waiting` on a step marks an unpublished draft redirect for that address. A step at a `410` redirect has no `location`, and the outcome is `gone`.
+Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there; `waiting` on a step marks an unpublished draft redirect for that address.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
