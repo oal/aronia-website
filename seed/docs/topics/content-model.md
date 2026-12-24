@@ -156,11 +156,11 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
 | `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
 | `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
-| `[Computed]` | A read-only get-only property evaluated at publish time and stored as a public field. It is not restricted by the visibility of its inputs (`[Visibility]` on a computed property is refused, `ARN0036`). |
+| `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
 | `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
-| `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync). |
+| `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
 | `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
 

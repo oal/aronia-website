@@ -622,6 +622,19 @@ Use `Aronia:Mcp:Instructions` for what is particular to your site:
 
 `preview_link` builds links from each site's preview address (`Aronia:Sites:{site}:PreviewUrl`), not from `Aronia:Mcp`. Setting the removed `Aronia:Mcp:PreviewUrl` key stops the host at startup. The stdio server reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
 
+### Sessions
+
+The remote server keeps a session in memory for each connected client:
+
+| Key | Default | Description |
+|---|---|---|
+| `Aronia:Mcp:SessionIdleTimeout` | `00:30:00` | How long a session can be idle before it ends. |
+| `Aronia:Mcp:MaxSessionsPerPerson` | `50` | Sessions one person can have on a replica, across all their clients. |
+
+At the limit, a new session ends the person's own session that has been idle longest. A session with a request running, such as one waiting for a confirmation, is never ended to make room. If every session is busy, the server answers `429` `rate_limited`/`tooManySessions`. A client whose session ended gets `404` and starts a new one, as the protocol describes.
+
+A message can carry up to 64 KiB beside a tool call's arguments, and a client's name and version up to 200 characters each. Arguments follow the operation's own [size limits](aronia:$authoring-api).
+
 ### One replica, or session affinity
 
 The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.

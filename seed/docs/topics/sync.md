@@ -65,6 +65,8 @@ public sealed partial record Person : IEntry
 
 When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
 
+A computed value that reads personal data needs `[PersonalData]` too, or it is sent as it is; the build warns when it is missing (`ARN0041`).
+
 At build time, the model analyzer (`ARN0029`) verifies that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
 
 Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).

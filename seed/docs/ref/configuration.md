@@ -16,6 +16,8 @@ Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAu
 | `Aronia:Worker:SearchIndexInterval` | `00:00:02` | Polling interval for the full-text search indexer. |
 | `Aronia:Plans:DryRunStepLimit` | `500` | Maximum steps applied in a single transaction and eligible for dry run; larger [plans](aronia:$plans) run in chunks. |
 | `Aronia:Plans:ChunkSize` | `100` | Steps per transaction during a chunked plan run. |
+| `Aronia:Plans:MaxUnfinishedRuns` | `5` | Maximum queued and running plan runs per actor. |
+| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply` and `sync.push`. |
 | `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names lagging consumers. Advisory consumers calling external services (such as a vector indexer) report `degraded` instead and keep `/health/ready` ready. |
 
 ### PostgreSQL storage options
@@ -255,7 +257,7 @@ Introspection and unauthenticated ad-hoc documents are enabled only in `developm
 | Section | Key settings & defaults |
 |---|---|
 | `Aronia:Admin` | `Origin` sets the origin where people open the admin (defaults to the origin of `Identity:Issuer`, or the request origin when unset). Previews use each site's `Aronia:Sites:{site}:PreviewUrl`; setting the removed `Aronia:Admin:PreviewUrl` stops the host at startup. |
-| `Aronia:Mcp` | `Instructions` appends extra guidance to MCP server instructions. Preview links come from each site's preview address; setting the removed `Aronia:Mcp:PreviewUrl` stops the host at startup. |
+| `Aronia:Mcp` | `Instructions` appends extra guidance to MCP server instructions. `SessionIdleTimeout` (`00:30:00`) ends idle sessions, and `MaxSessionsPerPerson` (`50`) limits each person's sessions per replica (see [Sessions](aronia:$mcp-tools#sessions)). Preview links come from each site's preview address; setting the removed `Aronia:Mcp:PreviewUrl` stops the host at startup. |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
@@ -332,6 +334,7 @@ Read by `Aronia.Assistant` (`AddAssistant()`); see [Add the admin assistant](aro
 | `Aronia:Assistant:SendPersonalData` | `false` | Whether to include `[PersonalData]` field values in prompts sent to the model. |
 | `Aronia:Assistant:RequestTimeout` | `00:05:00` | Timeout waiting for the provider's response to begin. |
 | `Aronia:Assistant:StreamIdleTimeout` | `00:01:30` | Maximum idle time on a response stream before failing the turn. |
+| `Aronia:Assistant:StreamTimeout` | `01:00:00` | Maximum time for one model answer, from when it starts. |
 
 Each model sits under a key name of 1 to 40 letters, digits, dashes, or underscores. The model named `default` is used by default; if none is named `default`, the first model by name is used.
 

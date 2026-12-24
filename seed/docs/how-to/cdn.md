@@ -19,6 +19,8 @@ Every response built from published content includes headers specifying cache li
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
 
+`/sitemap.xml` and `/robots.txt` also send `Vary: Host`, because each hostname has its own. When a site has no configured origin, they are `no-store`, because their URLs then come from the request.
+
 Any `private` or `no-store` header set by your own code or template is preserved.
 
 ### Query API

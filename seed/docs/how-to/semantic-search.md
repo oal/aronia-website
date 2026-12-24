@@ -44,7 +44,14 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+
+### What the provider receives
+
+- The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
+- What visitors search for in `semantic` and `hybrid` mode.
+
+Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
 
 ## Choose a model
 
@@ -142,6 +149,12 @@ The first time the host starts with vector search enabled, it creates the index 
 Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
 
 Changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
+
+When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule:
+
+```sql
+UPDATE aronia.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
+```
 
 Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
 

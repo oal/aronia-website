@@ -162,7 +162,7 @@ import { clientForRequest } from "@aronia-cms/tanstack-start/server";
 
 export async function robotsResponse(request: Request): Promise<Response> {
   const site = await (await clientForRequest(cms, request)).site();
-  return new Response(robots(site, { sitemap: "/sitemap.xml" }), { headers: { "Content-Type": "text/plain" } });
+  return new Response(robots(site, { sitemap: "/sitemap.xml" }), { headers: { "Content-Type": "text/plain", "Vary": "Host" } });
 }
 ```
 

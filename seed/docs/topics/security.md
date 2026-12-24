@@ -14,7 +14,7 @@ By default (`Aronia:Identity:BuiltInUsers: true`), Aronia maintains a minimal bu
 
 Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Without SMTP, pass `--link` to print a single-use 24-hour link, or `--open` to register your own passkey.
 
-Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
+Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour, or until they next sign in), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
 
 Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
 

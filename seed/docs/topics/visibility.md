@@ -70,7 +70,18 @@ A field with a visibility must be nullable or a list, and can't be the title or 
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
-Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`). Derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
+A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it the same `[Visibility]`; the build warns when you don't (`ARN0041`). Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
+
+```csharp
+[Visibility("members")]
+public string? MemberNote { get; init; }
+
+[Computed, Visibility("members")]
+public partial string? MemberNoteLine { get; }
+private string? ComputeMemberNoteLine() => MemberNote?.ToUpperInvariant();
+```
+
+Changing a computed value's visibility is a [schema plan](aronia:$schema-migrations) step, as it is for a stored field.
 
 Field visibility is set in code only, not by editors.
 

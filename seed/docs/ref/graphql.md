@@ -59,7 +59,7 @@ Building the model project writes the GraphQL SDL to `aronia.graphql` alongside 
 - Component interfaces become GraphQL unions; reference interfaces become GraphQL interfaces implementing `Entry`.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
-- Computed values become output fields beside the type's fields and return their stored published values. They are public stored fields and are not restricted by the visibility of the fields they derive from.
+- Computed values become output fields beside the type's fields and return their stored published values. They do not inherit the visibility of the fields they derive from, but can have a `[Visibility]` of their own.
 
 ## Trusted documents
 
