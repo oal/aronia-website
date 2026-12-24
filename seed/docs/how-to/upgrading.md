@@ -6,6 +6,8 @@ There is no upgrade command: update the version numbers yourself using the steps
 
 Each release in the [Release notes](aronia:$changelog) has an **Upgrade** section with the steps for that version, and a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
 
+A database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later. Start 0.1.0-preview.19 on it once first, which runs the older migrations, then move on. The same goes for an older backup you restore. A later version refuses such a database at startup, names the version to start first, and changes nothing.
+
 ## 2. Back up production
 
 The host migrates the database when it starts on the new version, and there are no down migrations. Back up the database and blob store first, as in [Back up, restore, and copy production to staging](aronia:$backups). That backup is also how you roll back (see [If you need to roll back](#if-you-need-to-roll-back)).
@@ -19,7 +21,7 @@ A project made with `dotnet new aronia` sets the version in three places. Update
 In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.19</AroniaVersion>
+<AroniaVersion>0.1.0-preview.20</AroniaVersion>
 ```
 
 ### The CLI
@@ -27,7 +29,7 @@ In `Directory.Packages.props`, every Aronia package takes its version from one p
 The CLI is a local tool pinned in `.config/dotnet-tools.json`. Update it with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.19
+dotnet tool update --local aronia.cli --version 0.1.0-preview.20
 ```
 
 ### npm packages
@@ -35,7 +37,7 @@ dotnet tool update --local aronia.cli --version 0.1.0-preview.19
 If you have a JavaScript front end, install every `@aronia-cms/*` package listed in `package.json` at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.19 @aronia-cms/preview@0.1.0-preview.19 @aronia-cms/react@0.1.0-preview.19 @aronia-cms/richtext@0.1.0-preview.19 @aronia-cms/tanstack-start@0.1.0-preview.19
+npm install --save-exact @aronia-cms/client@0.1.0-preview.20 @aronia-cms/preview@0.1.0-preview.20 @aronia-cms/react@0.1.0-preview.20 @aronia-cms/richtext@0.1.0-preview.20 @aronia-cms/tanstack-start@0.1.0-preview.20
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
@@ -73,6 +75,8 @@ When the host starts on the new version, it runs the system migrations before it
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
+
+Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 

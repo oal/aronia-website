@@ -146,7 +146,7 @@ Filters require every condition to hold. `.Where(p => p.Field, value)` checks eq
 
 System fields are named by key: `.Where("parent", id)` finds a page's children, `.Where("ancestor", id)` finds every page below it at any depth, and `.Where("publishedAt", Is.AtLeast, from)` compares a date. `.WhereIn("id", ids)` and `.WhereIn("parent", ids)` filter on IDs, while `.WhereIn("type", …)` and `.WhereIn("locale", …)` filter on names.
 
-Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Up to four calls break ties. Without a sort, the newest published entries come first.
+Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Titles and `[Sortable]` text fields follow the language's alphabet, as in the Query API. Up to four calls break ties. Without a sort, the newest published entries come first.
 
 `Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
 
