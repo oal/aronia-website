@@ -539,7 +539,7 @@ export default defineConfig({
 | `contentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`. Astro sends no policy under its development server, so try a change in a production build. See [`contentSecurity`](#contentsecurity). |
 | `requireUrl` | `true` | Whether the built server refuses to start without `ARONIA_URL`. Set `false` if your client gets its address another way. |
 
-The integration is optional. Without it, pages still get the [three basic headers](aronia:$security#the-sites-own-headers) from the middleware, but no policy on what they load, and a missing address shows up at the first request rather than at startup. A build that prerenders even one page needs `ARONIA_URL` while building.
+The integration is optional. Without it, pages still get the [three basic headers](aronia:$security#the-site-s-own-headers) from the middleware, but no policy on what they load, and a missing address shows up at the first request rather than at startup. A build that prerenders even one page needs `ARONIA_URL` while building.
 
 ### `aroniaMiddleware` options
 
@@ -566,7 +566,7 @@ The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` fro
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | The client's `baseUrl` | The host's base URL, for the preview check and stream. |
-| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-sites-own-headers). |
+| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). A prerendered page reads this site, else the client's own. |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret (`whsec_…`). Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off, for a CDN to cache instead; a cache you pass is used in development too. The default cache receives `tagHeader`, `maxTags`, and the request's resolved site, indexes full tags, and stores and sends the capped header. |
@@ -688,7 +688,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 |---|---|---|
 | `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` in development only | The host's base URL. Outside development, the server does not start without one. If your client gets its address another way, pass `cms.baseUrl`. |
 | `contentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`. See [`contentSecurity`](#contentsecurity). |
-| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-sites-own-headers). |
+| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret. Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off; a cache you pass is used in development too. The default cache receives `tagHeader`, `maxTags`, and the handler's `site`, indexes full tags, and stores and sends the capped header. |
 | `purge` | none | Purges elsewhere too, after the page cache. |
@@ -704,7 +704,7 @@ Outside development, leaving `cache` at its default without a revalidation secre
 
 #### `contentSecurity`
 
-`contentSecurity` accepts source lists for `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (fetch targets), `frames` (`<iframe>` sources), and `forms`. Each entry can be an origin (`https://plausible.io`), a scheme (`https:`), or an inline script hash (`'sha256-…'`). Passing `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers).
+`contentSecurity` accepts source lists for `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (fetch targets), `frames` (`<iframe>` sources), and `forms`. Each entry can be an origin (`https://plausible.io`), a scheme (`https:`), or an inline script hash (`'sha256-…'`). Passing `{}` allows nothing beyond [the default policy](aronia:$security#the-site-s-own-headers).
 
 A source containing a space, comma, semicolon, or non-ASCII character stops the server from starting; write internationalized hostnames in Punycode (`xn--`) form.
 

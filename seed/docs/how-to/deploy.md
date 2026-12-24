@@ -180,7 +180,7 @@ const aronia = aroniaHandler({
 });
 ```
 
-Test the change in a production build, because development allows more. [The site's own headers](aronia:$security#the-sites-own-headers) describes the full policy and what it doesn't cover.
+Test the change in a production build, because development allows more. [The site's own headers](aronia:$security#the-site-s-own-headers) describes the full policy and what it doesn't cover.
 
 ## 7. Split roles when scaling (optional)
 
