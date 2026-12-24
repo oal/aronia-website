@@ -2353,7 +2353,7 @@ steps:
             title: Edit any field over the page
             text:
               $markdown: |
-                Full-screen preview now supports inline editing for images, rich text, links, and lists—not just plain text. Double-click any editable region in your template to open its field next to the page using the same editor as the form view.
+                Full-screen preview now supports inline editing for images, rich text, links, lists, and plain text. Double-click any editable region in your template to open its field next to the page using the same editor as the form view.
 
                 On mobile, tap a region and select **Edit** to open the field in a drawer below the page.
 
@@ -2545,7 +2545,7 @@ steps:
             title: One listing, several types
             text:
               $markdown: |
-                Build combined listings—such as a "latest" feed mixing articles and news—without running separate queries or reconciling mismatched cursors. `cms.entries(["article", "news"], …)` runs a single query with one sort order and cursor, typed as a union with per-type `select` fragments. `where` and `sort` restrict you to fields that every listed type filters or sorts the same way.
+                Build combined listings (such as a "latest" feed mixing articles and news) without running separate queries or reconciling mismatched cursors. `cms.entries(["article", "news"], …)` runs a single query with one sort order and cursor, typed as a union with per-type `select` fragments. `where` and `sort` restrict you to fields that every listed type filters or sorts the same way.
             samples:
               - key: multi-type-ts
                 fields:
@@ -2578,7 +2578,7 @@ steps:
             title: Results while typing
             text:
               $markdown: |
-                Pass `prefix=true` (`"prefix": true` in a batch, `prefix: true` in GraphQL) to match partial words as a visitor types. The final term matches any word starting with it—so `redir` matches "redirects" and `usin` matches "using"—while earlier terms match normally and snippets highlight the matched prefixes.
+                Pass `prefix=true` (`"prefix": true` in a batch, `prefix: true` in GraphQL) to match partial words as a visitor types. The final term matches any word starting with it: `redir` matches "redirects" and `usin` matches "using". Earlier terms match normally and snippets highlight the matched prefixes.
 
                 Prefixes match against each document's original words, which the search index now stores alongside their stems:
 
@@ -2804,7 +2804,7 @@ steps:
             title: Render your site in the host, without Node.js
             text:
               $markdown: |
-                With `Aronia.Razor`, .NET teams can render their site directly inside the ASP.NET Core host using static Razor components typed against their C# model—no separate JavaScript app required. Templates inherit `PageTemplate<T>`, component views inherit `ComponentView<T>`, and `AddRazorSite<App>()` wires everything up.
+                With `Aronia.Razor`, .NET teams can render their site directly inside the ASP.NET Core host using static Razor components typed against their C# model, with no separate JavaScript app required. Templates inherit `PageTemplate<T>`, component views inherit `ComponentView<T>`, and `AddRazorSite<App>()` wires everything up.
 
                 - Typed reads, rich text, image presets, SEO head tags, sitemaps, and `robots.txt`
                 - Per-locale hostnames and admin live preview with click-to-edit
@@ -3114,7 +3114,7 @@ steps:
             title: Join published content in your own EF Core queries
             text:
               $markdown: |
-                Join application tables—such as product reviews or course orders—directly with published CMS content in a single SQL query. The new `Aronia.EntityFrameworkCore` package exposes published Aronia content alongside your `DbContext` tables in the same database.
+                Join application tables (such as product reviews or course orders) directly with published CMS content in a single SQL query. The new `Aronia.EntityFrameworkCore` package exposes published Aronia content alongside your `DbContext` tables in the same database.
 
                 - A `Ref<T>` property on your entity maps to a `uuid` column you can join on
                 - `db.Published<T>(site, locale)` matches Query API listings, including locale fallback chains

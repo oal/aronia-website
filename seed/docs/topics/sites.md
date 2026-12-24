@@ -52,9 +52,9 @@ Front ends identify sites by hostname. A Razor site in the host, `@aronia-cms/as
 2. If only one site is served, that site.
 3. In preview, the preview token's site.
 4. Otherwise, the site whose origin matches the request's hostname.
-5. Otherwise, the site whose alias matches the hostname — a separate lookup, via `resolve?url=` in the JavaScript front ends (Razor matches configured alias hosts); skipped on probe hosts (localhost or an IP address).
+5. Otherwise, the site whose alias matches the hostname. The alias lookup is separate: via `resolve?url=` in the JavaScript front ends (Razor matches configured alias hosts); skipped on probe hosts (localhost or an IP address).
 
-A host no site has falls back to the first site on a probe host or when the first site isn't indexable; otherwise the request is not found. Pages whose site is picked per request (preview, origin, alias, or that fallback) — and pages on a site with a host per locale — include `Vary: Host`. The Razor page cache is off by default (`Aronia:PageCache:Megabytes` defaults to 0); when enabled, it keeps one copy per site, host, and query. CDNs already key caches by hostname. See [Add a second site](aronia:$add-a-site) for each front end.
+A host no site has falls back to the first site on a probe host or when the first site isn't indexable; otherwise the request is not found. Pages whose site is picked per request (preview, origin, alias, or that fallback) and pages on a site with a host per locale include `Vary: Host`. The Razor page cache is off by default (`Aronia:PageCache:Megabytes` defaults to 0); when enabled, it keeps one copy per site, host, and query. CDNs already key caches by hostname. See [Add a second site](aronia:$add-a-site) for each front end.
 
 The [Query API](aronia:$query-api) and [GraphQL](aronia:$graphql) take the site on each read (`site=`, `/sites/{site}/…`, or the `site:` argument). `resolve?url=` picks the site from a full URL, so other front ends can serve several sites the same way.
 
@@ -70,7 +70,7 @@ With more than one site, the admin's switcher lists each site plus **All sites**
 
 - Home, Changesets, and search follow the selected site.
 - Media, People, and System cover every site.
-- Content belongs to one site at a time, and its page tree needs a site; under **All sites**, Content asks you to pick one. Its index still lists shareable types — entries that may be shared, and assets.
+- Content belongs to one site at a time, and its page tree needs a site; under **All sites**, Content asks you to pick one. Its index still lists shareable types: entries that may be shared, and assets.
 
 A changeset can hold entries from several sites, and the Changesets list shows which sites each changeset touches. See [The admin UI](aronia:$admin).
 
