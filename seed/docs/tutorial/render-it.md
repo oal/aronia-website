@@ -3,7 +3,7 @@ The TanStack Start front end uses a single catch-all route at `web/src/routes/$.
 
 ```tsx
 export const Route = createFileRoute("/$")({
-  loader: ({ location }) => resolvePage({ data: location.pathname }),
+  loader: ({ location }) => resolvePage({ data: { path: location.pathname } }),
   component: CatchAll,
 });
 
