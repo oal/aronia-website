@@ -189,7 +189,7 @@ Every client needs a confirm token to:
 - make content more public (`entries.setVisibility`, or a move that widens visibility)
 - return an invitation or recovery link in the response instead of emailing it
 
-Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
+Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`, and for every operation that acts outside Aronia, such as `webhooks.test` and `webhooks.redeliver`.
 
 Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. While the `destructiveSteps` reason's hint below still mentions a confirm token, the host checks for this approval instead. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
 

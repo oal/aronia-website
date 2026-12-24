@@ -103,7 +103,7 @@ In the front-end libraries:
 - `@aronia-cms/client` throws a `RestrictedError` (test with `isRestrictedError`). Its `signedIn` is `false` for a `401` and `true` for a `403`, and `visibility` holds the requirements.
 - Astro's `resolvePage` returns `{ kind: "restricted", error, response }`, where `response` is the bare `401` or `403`; render your own "sign in to read this" page with it.
 - In .NET typed reads, resolving a path gives a `ResolvedRestricted`, with `SignedIn` and `Visibility`, and reading an entry throws the problem.
-- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` before it runs.
+- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` unless you set a `private` header of your own; it is never public.
 
 ## Restricted files
 

@@ -180,7 +180,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0040` | Warning | New content depends on a `[Retired]` field or type. Applies to retired fields nobody can set (a route pattern field on the page or a referenced entry, a collection's mount reference, or a singleton's `Key`) and retired types nobody can create (a mount's settings type, or every target type a mount or route-segment reference can point to). See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `ARN0041` | Warning | A `[Computed]` property reads a field with `[Visibility]` or `[PersonalData]` and doesn't have that attribute itself. Only direct reads in the getter are checked. If the value is meant for everyone, suppress it with `#pragma warning disable ARN0041`. |
 
-The same generator reports `ARN0101`–`ARN0104` (errors) for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, or an `[Operation]` class that does not implement `IOperation<TResult>`.
+The same generator reports `ARN0101`–`ARN0105` (errors) for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, an `[Operation]` class that does not implement `IOperation<TResult>`, or one that does not name both its `Effect` and its `Scope`.
 
 Three additional diagnostics come from packages that read the model:
 
