@@ -202,7 +202,7 @@ var document = await db.Published<Article>(MainSite.Definition, "en").SingleOrDe
 var article = document?.Entry;
 ```
 
-Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. `d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Entry` brings stored values to your code's shape through the key history, while `Field` reads the applied model's field for that key. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
+Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. `d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Field` resolves the field by key history and reads that field's value, while `Entry` reads what is stored under the key now (through your code manifest's upgrade), so on a host running an older model it can show another field's value. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
 
 ## Visibility: what the bridge reads
 
