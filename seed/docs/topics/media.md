@@ -64,4 +64,4 @@ Configure blob storage in `Program.cs`:
 | S3 or S3-compatible (R2, MinIO, Spaces) | Install `Aronia.Blobs.S3`, call `cms.UseS3Blobs()`, and configure `Aronia:Blobs:S3`. |
 | Azure Blob Storage | Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` with Managed Identity (`ServiceUri` and `DefaultAzureCredential`) or a `ConnectionString`. |
 
-Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove cached image transforms unused for `Aronia:Media:TransformCacheRetention` (default 30 days), measured from last use, not creation — except pregenerated AVIF preset renders, which go with their blob.
+Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove cached image transforms unused for `Aronia:Media:TransformCacheRetention` (default 30 days), measured from last use, not creation. Pregenerated AVIF preset renders are the exception: they go with their blob.

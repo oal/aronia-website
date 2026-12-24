@@ -30,9 +30,9 @@ ARONIA_AGENT=1 dotnet aronia set <id> heading="Hello again"
 
 ## Guardrails
 
-The CLI, MCP, and admin UI each dry-run publish and destructive calls first, and the core then refuses agent calls — and a few unconditional operations, such as abandoning a changeset — without the dry run's confirmation token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
+The CLI, MCP, and admin UI each dry-run publish and destructive calls first, and the core then refuses agent calls and a few unconditional operations, such as abandoning a changeset, without the dry run's confirmation token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
 
-- Agents write to an isolated changeset by default, not the shared draft or the live site — unless a changeset or `--shared` is named or `aronia cs use` has set a write target.
+- Agents write to an isolated changeset by default, not the shared draft or the live site, unless a changeset or `--shared` is named or `aronia cs use` has set a write target.
 - Publish and destructive calls go through a dry run first; the core refuses agent calls (and a few unconditional operations) without the dry run's confirmation token.
 - Whenever publishing requires human approval (the default in production for agent clients), the agent must first request a review and wait for a person's approval before it can publish.
 

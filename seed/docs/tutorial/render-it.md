@@ -76,7 +76,7 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=razor}
-You already registered the template in the previous part by inheriting `PageTemplate<BlogPost>`. The `ARN0034` warning — a build failure in this project, which treats warnings as errors — catches page types without a `PageTemplate<T>`, just as TypeScript's typecheck does for headless front ends.
+You already registered the template in the previous part by inheriting `PageTemplate<BlogPost>`. The `ARN0034` warning (a build failure in this project, which treats warnings as errors) catches page types without a `PageTemplate<T>`, just as TypeScript's typecheck does for headless front ends.
 :::
 
 ## Write the template

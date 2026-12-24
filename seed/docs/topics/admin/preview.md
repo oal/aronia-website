@@ -16,7 +16,7 @@ Here is the full-screen preview, shown with sample content:
 
 :::adminShot{shot=preview pins="bar devices edit exit"}
 1. **Bar:** sits along the bottom and shows the language and whether you are viewing the shared draft or a changeset.
-2. **Device widths:** desktop, tablet, and phone — except on a phone-width window, where there is no device control: the phone itself is the device.
+2. **Device widths:** desktop, tablet, and phone, except on a phone-width window, where there is no device control: the phone itself is the device.
 3. **Edit:** open the page in the editor.
 4. **Exit:** return to where you came from.
 :::
