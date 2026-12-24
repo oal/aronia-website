@@ -25,9 +25,11 @@ A preset defines its own height, fit, and formats, and anyone can request it by 
 | | `fp` (a focal point `x,y`, both from `0` to `1`) |
 | | `fmt=png` |
 
+Without a preset, the unsigned set requires a bucket `w`; `fmt` or `dpr` on their own needs a signature.
+
 Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). An invalid parameter (such as `fit=stretch`, an unknown parameter, or a duplicate parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not.
+A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Once a request reaches transform parsing — a published asset with a matching `v` and any `access`/`preview` grant already accepted — an invalid parameter (such as `fit=stretch` or an unknown parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not. A duplicate parameter returns `400` before those checks.
 
 ### Read the policy
 
@@ -83,7 +85,7 @@ An image's `url` field from the Query API looks like this:
 
 Parameter order in the final URL does not matter because the host sorts them before verifying. Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
 
-Like unsigned transforms, a signed transform with `v` is served as immutable for one year, rendered once, and stored in the host's transform cache.
+For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps such renders in memory instead, an AVIF request over the AVIF budget is served as WebP with `Cache-Control: no-store`, and a render whose store write fails is served without caching and rendered again next time.
 
 ## Sign in C#
 
