@@ -31,6 +31,11 @@ html:not(.js) .bench-controls { display: none; }
 .bench-scale span:first-child { transform: none; }
 .bench-scale span:last-child { transform: translateX(-100%); }
 .bench-task { appearance: none; width: 100%; padding: 13px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bench-task:has(+ .bench-task) { padding-bottom: 6px; border-bottom: 0; }
+.bench-task + .bench-task { padding-top: 0; }
+.bench-task + .bench-task .bench-what { color: var(--ink-2); font-size: 14px; font-weight: 400; }
+.bench-task + .bench-task:hover .bench-what { color: var(--peri); }
+.bench-task + .bench-task .bench-track { height: 8px; }
 .bench-what { font-weight: 600; transition: color .2s var(--ease); }
 .bench-task:hover .bench-what { color: var(--peri); }
 .bench-what small { display: block; color: var(--ink-3); font-size: 14px; font-weight: 400; }

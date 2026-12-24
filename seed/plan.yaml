@@ -179,7 +179,12 @@ steps:
             shows: tasks
             text: Each bar fills in real time at the measured duration. Click any task to replay it, or slide to an earlier release.
             note:
-              $markdown: Each figure is the median server-side time across multiple runs, excluding network latency and page caching. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run it yourself.
+              $markdown: |-
+                Each figure is the median server-side time across multiple runs, excluding network latency. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run it yourself.
+
+                "From the page cache" is the same page served from the Razor host's [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache), which is off until you set its size. Everything else is measured with it off. The first visitor after a publish gets a freshly rendered page.
+
+                These benchmarks run the Razor front end. The TanStack Start and Astro adapters have an in-memory page cache of their own, so expect cached pages to be about as fast there.
         - type: benchmarks
           key: memory
           fields:
