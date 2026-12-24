@@ -1584,12 +1584,12 @@ steps:
       group: "APIs"
       atAGlance:
         $markdown: |
-          All endpoints live under `/api/query/v1` and serve published content without a token. Pass a read token (`arr_…`) for private sites or members-only content, or a preview token (`arp_…`) to overlay drafts.
+          All endpoints live under `/api/query/v1` (under `/__aronia/api/query/v1` in a Razor/site-only host) and serve published content without a token. Pass a read token (`arr_…`) for private sites or members-only content, or a preview token (`arp_…`) to overlay drafts.
 
           - [Path and URL resolution](#resolve-a-path-or-url) returns redirects as JSON (`kind: "redirect"`) instead of HTTP redirects, so the front end controls the response.
-          - [`where` filters](#filtering-where) and `sort` only accept system fields and fields marked `[Filterable]` or `[Sortable]`; references return as stubs unless expanded with [`select`](#field-selection-select) (up to 3 levels deep).
-          - Public responses include strong `ETag` headers and [cache tags](#caching-and-limits) (`e:`, `l:`, `r:`, `a:`, `s:`, `x:`) that collapse to `s:{site}` and `x:{site}` past 200 tags, while preview and restricted responses are `private`.
-          - [Batched queries](#batching) run up to 10 sub-queries in one round trip (use `GET` with canonical JSON for shared caching), and reads enforce a 5-second statement timeout and a 16,000,000-character expanded size limit.
+          - [`where` filters](#filtering-where) only accept system fields and fields marked `[Filterable]`, and `sort` only system fields and fields marked `[Sortable]` (not decimals, references, or lists); references return as stubs unless expanded with [`select`](#field-selection-select) (up to 3 levels deep).
+          - Public engine reads include strong `ETag` headers and [cache tags](#caching-and-limits) (`e:`, `l:`, `r:`, `a:`, `s:`, `x:`) that collapse to `s:{site}` and `x:{site}` past the default 200 tags, while preview responses are `private, no-store` and restricted responses are `private`.
+          - [Batched queries](#batching) run up to 10 sub-queries in one round trip (use `GET` with canonical JSON for shared caching), and reads enforce a default 5-second statement timeout and a default 16,000,000-character expanded size limit.
       body: { $markdown: "@docs/ref/query-api.md" }
 
   - create: docPage
