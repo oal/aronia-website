@@ -348,7 +348,7 @@ steps:
         $markdown: |
           Every page type maps to a typed template, resolved through a single catch-all route in headless front ends or directly by the host in Razor.
 
-          - Missing templates fail at build or typecheck time until you [register a template per page type](#register-a-template-per-page-type) (`web/src/templates/index.ts` for headless, or inheriting `PageTemplate<T>` for Razor) — headless, unless the registry has a `fallback`; Razor, in the generated project, where `ARN0034` is a warning treated as an error there.
+          - Missing templates fail at build or typecheck time until you [register a template per page type](#register-a-template-per-page-type) (`web/src/templates/index.ts` for headless, or inheriting `PageTemplate<T>` for Razor). In headless front ends, missing templates are allowed only when the registry has a `fallback`. In the generated Razor project, `ARN0034` is a warning treated as an error.
           - Mark fields with `useEditable`, `editableFor`, or `Edit(...)` when you [write the template](#write-the-template) so clicking them in the admin preview opens the field in the editor.
           - [After a publish](#after-a-publish), headless front ends purge the cache tags of affected pages via a signed revalidate webhook (when configured), so affected pages re-render on the next request, while Razor serves the updated content immediately.
       body: { $markdown: "@docs/tutorial/render-it.md" }
@@ -515,7 +515,7 @@ steps:
         $markdown: |
           There is no automated upgrade command, and system migrations are forward-only with no down migrations. Always read the release notes for every version you cross and back up production before starting the new host.
 
-          - Databases last started on `0.1.0-preview.18` or earlier cannot jump straight to `0.1.0-preview.20` or later; start `0.1.0-preview.19` once first — `0.1.0-preview.18` first if you skipped preview.17 and preview.18 and ever reused a renamed field's or enum member's key, then preview.19 (see [Read the release notes](#1-read-the-release-notes)).
+          - Databases last started on `0.1.0-preview.18` or earlier cannot jump straight to `0.1.0-preview.20` or later; start `0.1.0-preview.19` once first: start `0.1.0-preview.18` first if you skipped preview.17 and preview.18 and ever reused a renamed field's or enum member's key, then preview.19 (see [Read the release notes](#1-read-the-release-notes)).
           - Match the exact version across `Directory.Packages.props`, `.config/dotnet-tools.json`, and `@aronia-cms/*` packages (plus `aronia-cms` if you use the JavaScript CLI), then commit updated lockfiles and regenerated schema files (`aronia.schema.json` and `aronia.graphql`), TypeScript (JavaScript front ends), and skill files (if you use an agent skill) ([Build, regenerate, and test](#4-build-regenerate-and-test)).
           - Wait until the CMS host's `/health/ready` is healthy before rolling out site-only hosts or headless front ends, and run `dotnet aronia graphql register` before deploying a GraphQL front end that sends trusted-document ids ([Deploy the CMS host first](#5-deploy-the-cms-host-first)).
           - To [roll back](#if-you-need-to-roll-back), restore the pre-upgrade database and blob backup and deploy the previous build; an older host from `0.1.0-preview.9` onward refuses to start against a newer database unless `Aronia:Storage:AllowNewerDatabase` is set to `true`.
@@ -538,7 +538,7 @@ steps:
           - Enable the [workstation GC and `ConserveMemory`](#switch-to-the-workstation-garbage-collector-and-conserve-memory) (`DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=9`), which cuts memory the most; projects created on `0.1.0-preview.10` or later already set both.
           - Cap Npgsql's [connection pool](#cap-the-connection-pool) (for example, `Maximum Pool Size=6`) and [tune Postgres](#tune-postgres-for-low-memory) (`shared_buffers=16MB`, `max_connections=20`, parallel workers and JIT off) so a burst is less likely to push Postgres past its memory limit.
           - Set `MALLOC_ARENA_MAX=2` so glibc [returns memory after image transforms](#return-memory-after-image-transforms), and limit [image decoding](#images) to one concurrent transform and one libvips thread.
-          - Measure real spikes with `memory.peak` while publishing and uploading ([Verify under load](#verify-under-load)), and leave `DOTNET_GCHeapHardLimit` unset — it doesn't help, since most of what is needed isn't the heap.
+          - Measure real spikes with `memory.peak` while publishing and uploading ([Verify under load](#verify-under-load)), and leave `DOTNET_GCHeapHardLimit` unset. It doesn't help, since most of what is needed isn't the heap.
       body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
@@ -988,7 +988,7 @@ steps:
 
           - Opening an entry in the admin acquires a renewable [edit lease](#the-shared-draft) (advisory by default; set `Aronia:Leases:Blocking: true` to block concurrent editors).
           - Because drafts store [field-level patches](#field-level-patches), edits to different top-level fields on the same entry merge cleanly on publish, while edits to the same field pause with a conflict marker.
-          - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed`, `abandoned`; `publishing` is listed by the API but never entered — a publish goes straight to `published`); any edit to an `approved` changeset drops its approval back to `in_review`.
+          - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed`, `abandoned`; `publishing` is listed by the API but never entered: a publish goes straight to `published`); any edit to an `approved` changeset drops its approval back to `in_review`.
           - Agent writes default to an [isolated changeset](#isolated-changesets-for-agents), and by default an agent client requires human approval with a step-up check to publish in `production` (set `Aronia:Approvals:AgentChangesets: true` to require approval even when a human publishes it).
           - Before publishing, [validation](#validation) checks entries, routes, and scheduled changesets in order; run `dotnet aronia cs validate` to see the problems from the first failing phase at once.
       body: { $markdown: "@docs/topics/changesets.md" }
@@ -1027,7 +1027,7 @@ steps:
         $markdown: |
           Plans let you declare content creates, updates, moves, unpublishes, and deletes in YAML or JSON (`.json` files) and apply them together in one changeset. A `create` step with a `key` gets a deterministic UUIDv5 entry ID from the plan's `namespace` and `key` (an explicit `id` wins instead), so re-applying an unchanged keyed plan is a no-op; a `create` with neither `key` nor `id` gets a fresh ID each time.
 
-          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to stage a reviewable changeset; plans over 500 steps run in 100-step async chunks and cannot be dry-run — except an agent's dry run of a publishing plan, which applies nothing and returns just a confirm token ([applying plans and large runs](#applying-plans-and-large-runs)).
+          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to stage a reviewable changeset; plans over 500 steps run in 100-step async chunks and cannot be dry-run, except an agent's dry run of a publishing plan, which applies nothing and returns just a confirm token ([applying plans and large runs](#applying-plans-and-large-runs)).
           - Reference entries forward or backward with `$key`, and load local files with `@file` paths relative to the plan folder (use `--files <dir>` to redirect `$asset` and `$blob` lookups) ([Markdown, directives, and assets](#markdown-directives-and-assets)).
           - Preserve original publish dates on imports by setting `publishedAt` on `create` steps; this requires the `content.backdate` permission, which `admin`'s `*` does not include ([keeping original publish dates](#keeping-original-publish-dates)).
           - Use `dotnet aronia export` to serialize content into a reviewable plan (`publish: false`), or `--into seed/plan.yaml` to write CMS edits back into your seed ([exporting back to plans](#exporting-back-to-plans)).
@@ -1050,7 +1050,7 @@ steps:
           - Omit `Route` for a [tree page](#tree-pages-vs-mounted-collections) arranged by editors, or define a pattern with `.MountedAt` on a `[Singleton]` settings type, optionally `.Segment`, and `.Slug()` for a collection mounted under the tree page that reference points to.
           - Changing a published page's slug, moving it, or moving a collection mount records [automatic redirects](#automatic-redirects); use the built-in `Redirect` entry type for manual redirects (including `/*` prefixes) and trace them with `dotnet aronia redirects check`.
           - `/__aronia` is always a [reserved URL prefix](#reserved-url-prefixes), and when a site shares a hostname with the CMS, `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, `/.well-known` (plus `/health` for in-process sites) fail publish with `addressReserved`.
-          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a non-root tree page requires its parent to have a canonical route — live, not just a fallback route — in the same locale), and configure [per-environment site origins](#per-environment-site-origins), aliases, and `Indexable` in settings rather than in code.
+          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a non-root tree page requires its parent to have a canonical route (live, not a fallback route) in the same locale), and configure [per-environment site origins](#per-environment-site-origins), aliases, and `Indexable` in settings rather than in code.
       body: { $markdown: "@docs/topics/routes.md" }
 
   - create: docPage
@@ -1085,7 +1085,7 @@ steps:
       group: "Rendering"
       atAGlance:
         $markdown: |
-          Both in-process Razor sites and headless front ends read the same published content and support live preview, click-to-edit, and — when revalidation is configured — tag-based cache invalidation. Scaffold any option with `dotnet new aronia --frontend <tanstack|astro|razor|none>` (add `--starter blog` for a full example).
+          Both in-process Razor sites and headless front ends read the same published content and support live preview, click-to-edit, and tag-based cache invalidation when revalidation is configured. Scaffold any option with `dotnet new aronia --frontend <tanstack|astro|razor|none>` (add `--starter blog` for a full example).
 
           - Pick [`Aronia.Razor`](#razor-in-the-host) to render directly inside the .NET host with no Node.js runtime, second deployment, or codegen step.
           - Pick [`@aronia-cms/astro` or `@aronia-cms/tanstack-start`](#astro-or-tanstack-start) for a separate JavaScript front end with a catch-all route, template registry, preview routes, and, when revalidation is configured, a tag-purged page cache (or wire the [framework-agnostic packages](#other-frameworks) yourself).
@@ -1129,7 +1129,7 @@ steps:
           Create the Aronia client in a server-only module using `ARONIA_URL` (and `ARONIA_READ_TOKEN` if needed) so credentials never reach the browser, and run `npm run codegen` after C# model changes to refresh `src/aronia.gen.ts`.
 
           - Both [`@aronia-cms/astro`](#astro) and [`@aronia-cms/tanstack-start`](#tanstack-start) wire a single catch-all route to a typed `defineTemplates` registry, where missing page templates are TypeScript errors unless the registry has a `fallback`, and missing [component views](#component-views) are TypeScript errors in `ComponentList`/`ComponentItem` (and in React `RichText`; in Astro `RichText`, only when typed with `RichTextComponents<C>`).
-          - The in-memory page cache (1,000 pages or 64 MiB per process) and `/__aronia/revalidate` endpoint are off by default until revalidation is configured — via `ARONIA_REVALIDATE_SECRET` or the adapter's `revalidateSecret` option (an explicit `cache` is used regardless, and there is no default cache in development); for multi-replica deployments, pass `cache: null` and a `purge` callback to purge a CDN instead ([caching and revalidation](#caching-and-revalidation)).
+          - The in-memory page cache (1,000 pages or 64 MiB per process) and `/__aronia/revalidate` endpoint are off by default until revalidation is configured: via `ARONIA_REVALIDATE_SECRET` or the adapter's `revalidateSecret` option (an explicit `cache` is used regardless, and there is no default cache in development); for multi-replica deployments, pass `cache: null` and a `purge` callback to purge a CDN instead ([caching and revalidation](#caching-and-revalidation)).
           - In Astro production builds, set `ARONIA_ALLOWED_HOSTS` rather than allowing all hosts in `security.allowedDomains`, and for static Astro builds use `@aronia-cms/astro/loader`, triggering a rebuild with an `events` publish webhook ([the middleware](#the-middleware), [static builds](#static-builds-the-content-layer-loader)).
           - Omit `site` on the client to serve [several sites from one app](#several-sites-in-one-app) by hostname (requires `Aronia:Sites:{site}:Origin` on the host, plus `Aronia:Sites:{site}:Locales:{locale}:Origin` for each locale of a `HostPerLocale` site), and because the host renders no Razor views, you can compile it as a native AOT binary ([the host on its own](#the-host-on-its-own)).
       body: { $markdown: "@docs/topics/headless.md" }
@@ -1166,7 +1166,7 @@ steps:
       group: "APIs and the host"
       atAGlance:
         $markdown: |
-          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication and caching, and — on PostgreSQL — separate database connections. Pick the API that matches whether you are serving a site or changing content.
+          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication and caching, and separate database connections on PostgreSQL. Pick the API that matches whether you are serving a site or changing content.
 
           - Use [the Query API](#the-query-api) (`/api/query/v1`) for published reads over REST or read-only GraphQL; public reads need no token unless the site is in `Aronia:Query:PrivateSites` or the content is restricted.
           - Use [the Authoring API](#the-authoring-api) (`/api/authoring/v1`) for creating, editing, reviewing, and publishing content; it requires a bearer token and refuses Query API read and preview tokens.
@@ -1478,7 +1478,7 @@ steps:
           - Every entry's `[Title]` is indexed automatically at weight `A`; [mark extra fields as `[Searchable]`](#marking-fields-as-searchable) with weights `A` through `D` (fields with a visibility are never indexed) so the background indexer includes them after publish, on its next pass.
           - [Full-text search](#full-text-search-and-snippets) reads one locale at a time with no cross-locale fallback, honors visitor visibility, and supports `where` filters, `prefix=true`, and plain-text `snippet=true` excerpts; use `dotnet aronia search` to search drafts.
           - [Semantic and hybrid search](#semantic-and-hybrid-vector-search) chunk the title and `[Searchable]` fields into an HNSW index (up to 2,000 dimensions) and rebuild the index automatically on startup of a host with the CMS when you change `Model` or `Dimensions`.
-          - If a replica's query-embedding budget is exhausted (rate or concurrency), [vector fallback](#how-vector-indexing-and-fallback-work) drops back to full-text search instead of failing — with `Aronia-Search-Fallback: fts` on REST and batch, or a `searchFallback` warning in GraphQL `extensions.warnings` — while provider errors return `503` on REST (GraphQL reports them in `errors` with HTTP 200).
+          - If a replica's query-embedding budget is exhausted (rate or concurrency), [vector fallback](#how-vector-indexing-and-fallback-work) drops back to full-text search instead of failing: with `Aronia-Search-Fallback: fts` on REST and batch, or a `searchFallback` warning in GraphQL `extensions.warnings`, while provider errors return `503` on REST (GraphQL reports them in `errors` with HTTP 200).
       body: { $markdown: "@docs/topics/search.md" }
 
   - create: docPage
@@ -1606,9 +1606,9 @@ steps:
         $markdown: |
           Every operation endpoint under `/api/authoring/v1` is projected from the host's operation catalog (`GET /operations` and `GET /openapi.json`). Operation requests require a bearer token (`aru_`, `ars_`, or `aro_`), and Query API or `/mcp` tokens are rejected.
 
-          - Untargeted entry writes go to the shared draft for people and to a per-client changeset for agents; read `sys.revision` (`baseRevision`) from the [write target](#write-targets) you plan to update — one read in another view fails with `revisionMismatch`, as does a non-current one for a full part replacement.
+          - Untargeted entry writes go to the shared draft for people and to a per-client changeset for agents; read `sys.revision` (`baseRevision`) from the [write target](#write-targets) you plan to update: one read in another view fails with `revisionMismatch`, as does a non-current one for a full part replacement.
           - Use `PATCH /entries/{entry}` for [field patches](#field-patches) (`set`, `unset`, `ops`) that merge concurrent edits to different fields, and `PUT .../parts/{locale}` only when replacing an entire part.
-          - Send an [`Idempotency-Key`](#idempotency-keys) header when retrying writes after a `503` `databaseUnavailable`, and run [`?dryRun=true`](#dry-runs-and-confirm-tokens) to get the 10-minute `Aronia-Confirm-Token` — required from agents for destructive or published-content changes, and for a few other actions (such as abandoning a changeset) from anyone.
+          - Send an [`Idempotency-Key`](#idempotency-keys) header when retrying writes after a `503` `databaseUnavailable`, and run [`?dryRun=true`](#dry-runs-and-confirm-tokens) to get the 10-minute `Aronia-Confirm-Token`, required from agents for destructive or published-content changes, and for a few other actions (such as abandoning a changeset) from anyone.
           - Switch on `code` and `reason` in RFC 9457 [problem responses](#problems) rather than message text; many errors include a `fix` object naming the exact operation to run next.
       body: { $markdown: "@docs/ref/authoring-api.md" }
 
@@ -1704,7 +1704,7 @@ steps:
       group: "The content model"
       atAGlance:
         $markdown: |
-          A field is a public instance property with a getter and a public or internal `init` or `set` accessor, keyed in camelCase. Unsupported C# types such as `DateTime`, `float`, `Guid`, or `IReadOnlyList<Ref<T>>` fail the build with `ARN0001`; use `DateTimeOffset` or `DateOnly` for `DateTime`, `double` for `float`, and `Refs<T>` or `Components<T>` for lists of references or components instead — `Guid` has no field type.
+          A field is a public instance property with a getter and a public or internal `init` or `set` accessor, keyed in camelCase. Unsupported C# types such as `DateTime`, `float`, `Guid`, or `IReadOnlyList<Ref<T>>` fail the build with `ARN0001`; use `DateTimeOffset` or `DateOnly` for `DateTime`, `double` for `float`, and `Refs<T>` or `Components<T>` for lists of references or components instead. `Guid` has no field type.
 
           - Field types, allowed components, reference targets, and `[RichText]` features are checked on every write, while `required` and value constraints are enforced on publish (draft writes return warnings).
           - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) (`= []`, `= RichText.Empty`, `= new()`, or a constant; numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`) or the build fails with `ARN0012`; lists are never `null`.
