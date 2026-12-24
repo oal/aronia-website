@@ -1304,12 +1304,12 @@ steps:
       summary: "Generated forms from your content model, rich text, live preview with click-to-edit, autosave, history, and edit leases."
       atAGlance:
         $markdown: |
-          Opening an entry shows a model-driven form beside a live preview, or a single document view for types marked `[WriteMode]`.
+          Opening an entry shows a model-driven form with a live preview, or a single document view for types marked `[WriteMode]`.
 
-          - Use [Check for problems](#check-for-problems) to validate the whole changeset (or dry-run the shared draft) and jump directly to each failing field, locale, or component.
+          - Use [Check for problems](#check-for-problems) to validate the whole changeset (or dry-run the shared draft) and jump directly to each failing field, locale, or component of this entry.
           - In [Write mode](#write-mode), ungrouped fields flow down the document while grouped fields sit as chips under the title; each editor can switch between Write and Canvas per type.
-          - Type `/` in rich text to insert headings, tables, or inline components, and click any marked element in the [live preview](#live-preview-and-click-to-edit) to jump to its field.
-          - Changes [autosave](#autosave-and-history) as field-level patches with 10-minute checkpoints, while [edit leases](#edit-leases) warn teammates by default or block concurrent edits when `Aronia:Leases:Blocking` is enabled.
+          - Type `/` in rich text to insert headings, tables, or embedded components, and click a marked region (Alt-click on a link) in the [live preview](#live-preview-and-click-to-edit) to jump to its field.
+          - Changes [autosave](#autosave-and-history) as field-level patches with 10-minute-bucket checkpoints (by default), while [edit leases](#edit-leases) warn teammates by default or block concurrent edits when `Aronia:Leases:Blocking` is enabled.
       body: { $markdown: "@docs/topics/admin/editor.md" }
 
   - create: docPage
