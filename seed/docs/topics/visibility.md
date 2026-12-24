@@ -118,7 +118,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 | Surface | Behavior |
 |---|---|
 | Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are not indexed. |
-| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with `withVisitor(null)` on a client that has a read token. |
+| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
 | Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |

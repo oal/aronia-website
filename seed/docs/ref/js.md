@@ -64,7 +64,7 @@ function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaC
 | `baseUrl` | (required) | The host's base URL, such as `https://cms.example.com`. Without one, `createClient` throws a `TypeError`. |
 | `site` | The schema's only site, when `schema` is given | The default site for queries that do not specify one (`cms.siteId`). Without it and without a single-site `schema`, a query without a site throws a `TypeError` pointing to `forSite`. Omit this option in an app that serves [several sites](aronia:$sites) so the adapters select each request's site. |
 | `token` | none | A read token (`arr_…`). Optional for a public site. |
-| `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only when `token` is set. Without it, the token reads with all its groups. |
+| `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only when `token` is set. Without it, the token reads with all its groups. A group name that a read token can't hold (`public`, `signedIn`, or one with a comma or space) makes the reads fail with a `TypeError`. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. |
@@ -204,8 +204,9 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 ```ts
 import { sitemap, type RouteItem } from "@aronia-cms/client";
 
+const visitor = cms.withVisitor(null); // public pages only
 const routes: RouteItem[] = [];
-for await (const page of cms.pages(cms.q.routes())) routes.push(...page.items);
+for await (const page of visitor.pages(visitor.q.routes())) routes.push(...page.items);
 const xml = sitemap(routes, { site: await cms.site() });
 ```
 
@@ -493,7 +494,7 @@ export const onRequest = aroniaMiddleware(cms);
 function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?: AroniaMiddlewareOptions): MiddlewareHandler;
 ```
 
-The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
+The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only, and it reads as a signed-out visitor.
 
 The middleware resolves the request's public URL once. If Astro's own request URL uses a probe host (`localhost` or an IP address, which the Node adapter falls back to when `security.allowedDomains` does not match `Host`) and the `Host` header names another host, the middleware combines the `Host` header's host and port with Astro's scheme. Otherwise it keeps Astro's URL, which `security.allowedDomains` has already validated.
 
@@ -642,7 +643,7 @@ Outside development, leaving `cache` at its default without a revalidation secre
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` (the full set until `aroniaHandler` caps it) and `Cache-Control`. Several server functions in one page load share the request's tags. It passes the request's resolved site in the internal `Aronia-Site` header, which the handler removes before the response leaves.
 - `pathInput(path)` validates a path sent to a server function.
-- `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites.
+- `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
 
 TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.

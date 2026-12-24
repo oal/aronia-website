@@ -155,7 +155,7 @@ export const siteChrome = createServerFn({ method: "GET" })
 
 Reading a singleton whose type is excluded from the current site by `[AllowedIn]` fails with `unknownType`. Only read the main site's settings when `client.siteId === "main"`.
 
-For server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, get a site-bound client with `clientForRequest`:
+For server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, get a site-bound client with `clientForRequest`. It reads as a signed-out visitor:
 
 ```ts
 import { clientForRequest } from "@aronia-cms/tanstack-start/server";
