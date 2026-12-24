@@ -1149,9 +1149,9 @@ steps:
           Preview renders the live site with unpublished drafts overlaid across every query, listing, menu, and route, returning `private, no-store` so shared caches never store drafts.
 
           - A [preview link](#preview-links-and-tokens) carries its token in the URL fragment, exchanges it for an HttpOnly cookie (1 hour default, 24 hours max), and can overlay a single changeset, up to 10 stacked changesets, or the shared draft.
-          - Set `Aronia:Sites:{site}:PreviewUrl` only when previews run on a different host than the site's origin; `<PageView>` enables [the badge and live-refresh bridge](#the-preview-badge-and-the-bridge) automatically in Razor, while Astro and TanStack Start render `<AroniaPreview>` ([where each site is previewed](#where-each-site-is-previewed)).
+          - Set `Aronia:Sites:{site}:PreviewUrl` only when previews run somewhere other than the site's origin; `<PageView>` enables [the badge and live-refresh bridge](#the-preview-badge-and-the-bridge) automatically in Razor, while Astro and TanStack Start render `<AroniaPreview>` ([where each site is previewed](#where-each-site-is-previewed)).
           - Text fields support [click-to-edit](#click-to-edit) automatically via invisible [stega marks](#stega-marks), while images, sections, and lists need `Edit(...)` (Razor) or `editable(...)` (JavaScript); always pass marked text through `stegaClean` before comparing, slicing, or using it in URLs or keys.
-          - Up to eight admin tabs can preview different stacks at once using [slots](#slots), and [side-by-side comparison](#comparing-a-changeset) reuses the same marks and `data-aronia` attributes to outline changes.
+          - Up to sixteen slots can preview different stacks at once using [slots](#slots), and [side-by-side comparison](#comparing-a-changeset) reuses the same marks and `data-aronia` attributes to outline changes.
       body: { $markdown: "@docs/topics/preview.md" }
 
   - create: docPage
