@@ -330,9 +330,9 @@ steps:
           A page type is a C# `partial record` with a URL route, while a plain entry has no route.
 
           - Use C# types and [attributes](#how-the-attributes-work) to control publish-time requirements (`required`), optionality (`string?`), localization (`[Localized]`, `[Invariant]`), and Query API filtering and sorting.
-          - Additive schema changes apply automatically when you [save and restart](#save-and-let-the-schema-update), while removals ask for confirmation.
-          - Headless front ends update TypeScript types via watch-mode codegen; Razor sites fail to build with `ARN0034` until you add a `PageTemplate<BlogPost>` stub.
-          - New entries from `dotnet aronia create` land in the shared draft, so run `dotnet aronia publish <id>` to [publish the post](#create-and-publish-a-post).
+          - Non-destructive schema changes apply automatically when you [save and restart](#save-and-let-the-schema-update); a change that removes stored data leaves the plan pending until you apply it explicitly with `aronia schema apply --allow-destructive`.
+          - Headless front ends update TypeScript types via watch-mode codegen; in the generated starter, Razor sites fail to build with `ARN0034` (a warning promoted to an error by `TreatWarningsAsErrors`) until you add a `PageTemplate<BlogPost>` stub.
+          - By default, new entries from `dotnet aronia create` land in the shared draft (unless a changeset is the current target), so run `dotnet aronia publish <id>` to [publish the post](#create-and-publish-a-post).
       body: { $markdown: "@docs/tutorial/model-a-content-type.md" }
 
   - create: docPage
