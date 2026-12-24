@@ -496,9 +496,9 @@ steps:
           Aronia keeps its state in the database (including Data Protection keys, signing keys, and API-created webhook secrets) and the blob store, while configuration secrets stay in your secret store. Use a database dump for disaster recovery, and environment sync to keep staging content current without copying users or personal data.
 
           - Back up the [blob store after the database dump](#back-up-the-blob-store) and match their retention, or `blobs.collect` can delete files referenced by older backups.
-          - Set `Aronia:Environment` explicitly on non-production hosts before starting on a production dump; hosts treated as `production` never enter [restored mode](#copy-production-to-staging-from-a-backup) and will keep sending webhooks and email.
+          - Set `Aronia:Environment` explicitly on non-production hosts before starting on a production dump; hosts treated as `production` keep outbound work on and will keep sending webhooks and email.
           - In restored mode, outbound webhooks, jobs, email, and embeddings are held back until you run `dotnet aronia env adopt` to [adopt the copy](#adopt-the-copy), which also drops pending deliveries, revokes copied tokens, and disables API-created webhooks.
-          - Moving to [another database server](#restore-on-another-database-server) renumbers the event log at startup and can require resetting change-feed and sync cursors.
+          - Moving to [another database server](#restore-on-another-database-server) may renumber the event log at startup and can require resetting change-feed and sync cursors.
       body: { $markdown: "@docs/how-to/backups.md" }
 
   - create: docPage
