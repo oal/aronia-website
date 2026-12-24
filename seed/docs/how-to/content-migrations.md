@@ -54,7 +54,7 @@ If an entry's published data cannot be deserialized as `T` (for example, due to 
 | Method | What it does |
 |---|---|
 | `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, enums, slugs, rich text, references, links, components, `GeoPoint`s, `JsonElement`/`JsonNode` values, or lists of these. |
-| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for plain objects and whole replacements — values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported type. |
+| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for plain objects and whole replacements: values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported type. |
 
 Both methods return the plan so you can chain calls: `plan.Set(p => p.SeoTitle, …).Set(p => p.Summary, …)`.
 
@@ -130,7 +130,7 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 ### Large migrations
 
-Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code — and hence the plan — is unchanged; changed code starts a new run. Otherwise, it starts over.
+Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
 Migrations above `DryRunStepLimit` cannot be dry-run. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
 

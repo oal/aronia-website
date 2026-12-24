@@ -74,7 +74,7 @@ Restoring into the original environment, such as recovering production after an 
 
 Use the same steps to move a database to another PostgreSQL server. Stop all hosts before taking the final dump so no new writes occur, and keep every host stopped until `pg_restore` finishes.
 
-On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume from where the dump left off. On a large event log, this adds time to startup — 500,000 events took 6 seconds in the measurement recorded in ADR 0022 — and logs a warning with the number of adjusted events and consumers.
+On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume from where the dump left off. On a large event log, this adds time to startup: 500,000 events took 6 seconds. It logs a warning with the number of adjusted events and consumers.
 
 External consumers that track their own cursors must reset, because the change feed rejects cursors from the old server with `badCursor`:
 

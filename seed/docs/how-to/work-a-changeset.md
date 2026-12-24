@@ -48,7 +48,7 @@ dotnet aronia cs validate
 
 Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns the problems found in that phase. Entries and routes collect their problems across entries, pages, and redirects, except that a path that can't be planned at all, the followed-page (moved-under) reserved/taken check, and the moves check after the route checks stop that phase at the first. The scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does.
 
-Plain-text output prints one line per problem, naming the entry's ID — and its type when that can be resolved — or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`.
+Plain-text output prints one line per problem, naming the entry's ID (and its type when that can be resolved) or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`.
 
 `dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`.
 
@@ -83,7 +83,7 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 
 `changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry; with other `parts`, only those parts are discarded.
 
-Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it — drafted or moved there, not only pages created in the changeset (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
+Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
 
 ## Inspect version history and restore a version
 
