@@ -1025,9 +1025,9 @@ steps:
       group: "Content"
       atAGlance:
         $markdown: |
-          Plans let you declare content creates, updates, moves, unpublishes, and deletes in YAML or JSON (`.json` files) and apply them together in one changeset. Because every step ID is a deterministic UUIDv5 from the plan's `namespace` and `key`, re-applying an unchanged plan is a no-op.
+          Plans let you declare content creates, updates, moves, unpublishes, and deletes in YAML or JSON (`.json` files) and apply them together in one changeset. A `create` step with a `key` gets a deterministic UUIDv5 entry ID from the plan's `namespace` and `key` (an explicit `id` wins instead), so re-applying an unchanged keyed plan is a no-op; a `create` with neither `key` nor `id` gets a fresh ID each time.
 
-          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to stage a reviewable changeset; plans over 500 steps run in 100-step async chunks and cannot be dry-run ([applying plans and large runs](#applying-plans-and-large-runs)).
+          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to stage a reviewable changeset; plans over 500 steps run in 100-step async chunks and cannot be dry-run — except an agent's dry run of a publishing plan, which applies nothing and returns just a confirm token ([applying plans and large runs](#applying-plans-and-large-runs)).
           - Reference entries forward or backward with `$key`, and load local files with `@file` paths relative to the plan folder (use `--files <dir>` to redirect `$asset` and `$blob` lookups) ([Markdown, directives, and assets](#markdown-directives-and-assets)).
           - Preserve original publish dates on imports by setting `publishedAt` on `create` steps; this requires the `content.backdate` permission, which `admin`'s `*` does not include ([keeping original publish dates](#keeping-original-publish-dates)).
           - Use `dotnet aronia export` to serialize content into a reviewable plan (`publish: false`), or `--into seed/plan.yaml` to write CMS edits back into your seed ([exporting back to plans](#exporting-back-to-plans)).
