@@ -188,7 +188,7 @@ Other limits:
 - **Inline property expressions.** Pass a direct property access on `T` in the lambda (optionally cast to nullable), such as `d.Field(a => a.Heading)`.
 - **Null semantics.** A JSON `null` value and a field missing from an older document both read as `null`.
 - **Query-only.** Calling `Field` in memory (outside an EF Core expression tree) throws an exception.
-- **Field renames.** `Field` automatically resolves the field's current key, so documents published before a rename are still matched; a `[Sortable]` text field sorts by the key stored under its current name. On a host running an older model than the one the database has applied, it follows the applied model: the field is found by key history under its applied key and with the applied model's kind and sort rule. A field the applied model removed, or one that can't be told apart, is refused when the query compiles with an error naming the field and saying the host runs an older model, never returned as empty.
+- **Field renames.** `Field` automatically resolves the field's current key, so documents published before a rename are still matched; a `[Sortable]` text field sorts by the key stored under its current name. On a host running an older model than the one the database has applied, it follows the applied model: the field is found by key history under its applied key and with the applied model's kind and sort rule. A field the applied model removed, or one that can't be told apart, is refused when the query compiles with an error naming the field and saying the host runs an older model, never returned as empty once the host has followed the plan. Between another host applying a plan and this host noticing it (the schema follower checks every ten seconds), the host still reads with its previous view: a field the plan just renamed reads as null, and filters on it match nothing, for that window.
 
 Unsupported `Field` usage throws a `NotSupportedException` naming the field when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately.
 
@@ -202,7 +202,7 @@ var document = await db.Published<Article>(MainSite.Definition, "en").SingleOrDe
 var article = document?.Entry;
 ```
 
-Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
+Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. `d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Entry` brings stored values to your code's shape through the key history, while `Field` reads the applied model's field for that key. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
 
 ## Visibility: what the bridge reads
 
