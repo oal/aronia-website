@@ -12,7 +12,7 @@ effective rights = grants(user) ∩ scopes(token) ∩ policy(client kind, enviro
 
 By default (`Aronia:Identity:BuiltInUsers: true`), Aronia maintains a minimal built-in user store centered on passkeys (WebAuthn discoverable credentials with user verification).
 
-Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Without SMTP, pass `--link` to print a single-use 24-hour link, or `--open` to register your own passkey.
+Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Pass `--link` to print a single-use 24-hour link instead of emailing it, or `--open` to open it in your browser to register your own passkey; both work whether or not SMTP is configured.
 
 Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
 
@@ -20,7 +20,7 @@ Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your i
 
 ### OIDC providers and SSO
 
-Configure one or more OpenID Connect providers (such as Microsoft Entra ID, Google, Okta, or Keycloak) under `Aronia:Identity:Providers:{name}` (or the legacy single-provider key `Aronia:Identity:Oidc`). Each provider gets a callback at `/oauth/callback/{name}` and supports these behaviors:
+Configure one or more OpenID Connect providers (such as Microsoft Entra ID, Google, Okta, or Keycloak) under `Aronia:Identity:Providers:{name}` (or the legacy single-provider key `Aronia:Identity:Oidc`). Named providers get a callback at `/oauth/callback/{name}`; the legacy `Aronia:Identity:Oidc` provider uses `/oauth/callback`. Each provider supports these behaviors:
 
 Just-in-time provisioning is enabled by default (`Provisioning: true`). Set `Provisioning: false` for invite-only sign-in.
 
@@ -55,9 +55,9 @@ Permissions are fine-grained (`content.write`, `content.publish`, `content.visib
 | Role | Permissions included |
 |---|---|
 | `admin` | All permissions except `content.backdate` and `sync.readPersonalData` |
-| `editor` | Content, publishing, visibility, and approvals |
-| `author` | Writing drafts and uploading |
-| `viewer` | Reading |
+| `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload`, `assistant.use`, `statistics.read` |
+| `author` | `content.read`, `content.write`, `assets.upload`, `assistant.use`, `statistics.read` |
+| `viewer` | `content.read`, `statistics.read` |
 
 Define more roles in `Aronia:Access:Roles`; keeping roles in configuration deploys them consistently across environments. [Permissions and scopes](aronia:$permissions) lists every permission, the operations it gates, and what each scope covers.
 
@@ -161,9 +161,9 @@ Give the CMS its own hostname alongside the site's origin:
 }
 ```
 
-`Aronia:Admin:Origin` is where people open the CMS; when it isn't set, the issuer's origin is used. Set `Aronia:Identity:Issuer` to the same hostname, because sign-in, its links, and the OAuth metadata live at the issuer's hostname. With separate hostnames, each hostname serves only its own routes:
+`Aronia:Admin:Origin` is where people open the CMS; when it isn't set, the issuer's origin is used. Set `Aronia:Identity:Issuer` to the same hostname, because sign-in, its links, and the OAuth metadata live at the issuer's hostname. With separate hostnames, each hostname serves only its own routes — except that if `Identity:Issuer` is a different host from `Admin:Origin`, the issuer host also serves the CMS surfaces. The example above keeps them identical:
 
-- The admin, the Authoring and Query APIs, sign-in, MCP, and `/.well-known` are served on the CMS hostname, and its cookies belong to that hostname alone.
+- The admin, the Authoring and Query APIs, sign-in, MCP, and `/.well-known` are served on the CMS hostname (and on the issuer hostname when it is a different host), and their cookies belong to those hostnames alone.
 - The site's pages are served on the site hostname, so scripts on public pages cannot run on the admin's origin, and `/admin` or `/api` on the site hostname remain free for pages.
 - Any other hostname, such as the IP address a load balancer probes, gets the site's pages and `/health`.
 - The app's own endpoints and static files respond on every hostname, except that a page your app renders as the site from an endpoint (such as a search page) returns `404` on the CMS hostname.
@@ -172,6 +172,6 @@ Two hostnames under one domain (`www.example.com` and `cms.example.com`) are eno
 
 ## Audit trail and visitor visibility
 
-Every write, publish, approval, role change, token creation, and refused operation is appended to the event log inside the same database transaction as the change. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
+Successful writes, publishes, approvals, role changes, and token creations append their events to the event log inside the same database transaction as the change. Refused operations are recorded as `operation.refused` in their own transaction. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 
-By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a read token (`arr_…`) for every Query API call to that site. To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).
+By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a Query API token for that site on every Query API call to that site — a read token (`arr_…`) or a preview token (`arp_…`). To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).
