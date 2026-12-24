@@ -1604,11 +1604,11 @@ steps:
       group: "APIs"
       atAGlance:
         $markdown: |
-          Every endpoint under `/api/authoring/v1` maps to an operation in the host's catalog (`GET /operations` and `GET /openapi.json`). Requests require a bearer token (`aru_`, `ars_`, or `aro_`), and Query API or `/mcp` tokens are rejected.
+          Every operation endpoint under `/api/authoring/v1` is projected from the host's operation catalog (`GET /operations` and `GET /openapi.json`). Operation requests require a bearer token (`aru_`, `ars_`, or `aro_`), and Query API or `/mcp` tokens are rejected.
 
-          - Untargeted entry writes go to the shared draft for people and to a per-client changeset for agents; always read `sys.revision` (`baseRevision`) from the [write target](#write-targets) you plan to update, or the request fails with `revisionMismatch`.
+          - Untargeted entry writes go to the shared draft for people and to a per-client changeset for agents; read `sys.revision` (`baseRevision`) from the [write target](#write-targets) you plan to update — one read in another view fails with `revisionMismatch`, as does a non-current one for a full part replacement.
           - Use `PATCH /entries/{entry}` for [field patches](#field-patches) (`set`, `unset`, `ops`) that merge concurrent edits to different fields, and `PUT .../parts/{locale}` only when replacing an entire part.
-          - Send an [`Idempotency-Key`](#idempotency-keys) header when retrying writes after a `503` `databaseUnavailable`, and run [`?dryRun=true`](#dry-runs-and-confirm-tokens) to get the 10-minute `Aronia-Confirm-Token` needed for destructive or published-content actions.
+          - Send an [`Idempotency-Key`](#idempotency-keys) header when retrying writes after a `503` `databaseUnavailable`, and run [`?dryRun=true`](#dry-runs-and-confirm-tokens) to get the 10-minute `Aronia-Confirm-Token` — required from agents for destructive or published-content changes, and for a few other actions (such as abandoning a changeset) from anyone.
           - Switch on `code` and `reason` in RFC 9457 [problem responses](#problems) rather than message text; many errors include a `fix` object naming the exact operation to run next.
       body: { $markdown: "@docs/ref/authoring-api.md" }
 
