@@ -413,9 +413,9 @@ steps:
       group: "Deploy and operate"
       atAGlance:
         $markdown: |
-          Production needs PostgreSQL 18 (or SQLite for a small single-process site) and blob storage, with no Redis, message broker, or separate search cluster. Startup validators check all options up front and print every failure in one report before stopping.
+          Production needs PostgreSQL 18+ (or SQLite for a small single-process site) and blob storage, with no Redis, message broker, or separate search cluster. Startup validators check all options up front and print every failure in one report before stopping.
 
-          - Set `Aronia:Identity:Issuer` outside development or a CMS host [refuses to start](#1-set-the-environment-and-public-issuer), and set `Aronia:Sites:{site}:Origin` so hostnames, canonical links, and sitemaps resolve.
+          - Set `Aronia:Identity:Issuer` outside development or a CMS host [refuses to start](#1-set-the-environment-and-public-issuer), and set `Aronia:Sites:{site}:Origin` (per-locale `Locales:{locale}:Origin` for host-per-locale sites) on multi-site hosts, so hostname site selection, canonical links, and sitemaps get absolute URLs.
           - Configure `Aronia:ForwardedHeaders` for your proxy instead of `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which lets callers spoof IPs, and enable [response compression](#compress-responses) at the proxy or CDN.
           - Switch to S3 or Azure in [blob storage](#4-choose-blob-storage) for multiple replicas or ephemeral containers, and grant an initial admin role before registering a passkey via [`recovery-link`](#5-bootstrap-the-first-administrator) or SMTP.
           - Check `/health/ready` and run `dotnet aronia doctor --env production` to [verify the deployment](#8-verify-the-deployment).
