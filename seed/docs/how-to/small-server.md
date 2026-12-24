@@ -31,11 +31,19 @@ Projects made from the template set both starting in 0.1.0-preview.10. For an ol
 
 Alternatively, set `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9` in the environment to apply them without rebuilding.
 
-Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32. On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
+Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32.
+
+:::callout{tone=tip title="Use the server collector on a large burst machine"}
+On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
+:::
 
 ## Cap the connection pool
 
-By default, the host can open 6 Postgres connections per processor, with a minimum of 10 and a maximum of 65. On a 2-core server that is 12 connections: 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint until the connection closes (idle connections close after a minute). Under traffic bursts, a large pool can push Postgres past its memory limit and trigger an OOM kill.
+By default, the host can open 6 Postgres connections per processor, with a minimum of 10 and a maximum of 65. On a 2-core server that is 12 connections: 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint until the connection closes (idle connections close after a minute).
+
+:::callout{tone=warning title="A large pool can push Postgres out of memory"}
+Under traffic bursts, a large pool can push Postgres past its memory limit and trigger an OOM kill.
+:::
 
 Set `Maximum Pool Size` in your connection string. The host treats that number as its total budget, reserving roughly a quarter for operations (at least 2) and the rest for reads:
 
