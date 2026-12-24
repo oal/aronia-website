@@ -41,7 +41,9 @@ Write a `from` path as you read it (`/blåbær`, `/old page`) or percent-encoded
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`. A redirect that loops back to itself, directly or through other manual or prefix redirects, returns `redirectLoop`. A prefix redirect also cannot point below its own prefix.
 
+:::callout{tone=warning title="A prefix redirect published after an exact redirect can loop undetected"}
 One edge case is not caught: if an exact redirect sends a path back under a prefix, and you publish the prefix redirect afterward, the loop is not detected. For example, if `/new/a` to `/old/a` is already live, publishing `/old/*` to `/new` succeeds and `/old/a` will loop.
+:::
 
 A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While the redirect is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain.
 

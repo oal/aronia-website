@@ -64,7 +64,9 @@ For JavaScript front ends, [`dotnet aronia codegen`](aronia:$cli) generates `aro
 
 `cms.entries(["article", "news"], { … })` queries multiple types under one sort and one cursor, typed as a union of their entries. `select` takes a fragment per type (`"...article": { … }`), while `where` and `sort` allow only the fields that all listed types filter or sort the same way.
 
+:::callout{tone=note title="Long query URLs fall back to a single-item POST batch"}
 If a query URL exceeds `batchGetLimit` (4,000 characters by default), the client sends it as a single-item `POST` [batch](aronia:$query-api) when the query is one a batch can hold: all kinds except `feed`, `site`, and `sites`. It returns the same response, but shared caches do not cache `POST` requests and the client does not retry them.
+:::
 
 ## Tag-based revalidation
 

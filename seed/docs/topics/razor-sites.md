@@ -207,7 +207,11 @@ The query throws an `ArgumentException` naming the member, method, or path if a 
 - passes an entry, reference, component, or collection or container of them to a helper; or
 - coalesces or switches on one.
 
-A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. Computed values are public stored fields, so they are not restricted by the visibility of the fields they derive from. The generator refuses `[Visibility]` on a computed property (`ARN0036`). Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. The generator refuses `[Visibility]` on a computed property (`ARN0036`).
+
+:::callout{tone=warning title="Computed values are public even when derived from restricted fields"}
+Computed values are public stored fields, so they are not restricted by the visibility of the fields they derive from. Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+:::
 
 When a selector reads a subset of fields, the host parses only the selected fields and the type's computed values, and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
 

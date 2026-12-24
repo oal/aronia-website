@@ -51,4 +51,8 @@ Edits autosave as field-level patches. Aronia also captures immutable draft chec
 
 ## Edit leases
 
-While an editor has an entry open, the admin holds a renewable edit lease so teammates can see who is editing it. Leases renew every 30 seconds and expire after 2 minutes. By default, leases are advisory: they show a warning and allow one-click takeover, which is recorded in the event log. To make them blocking, set `Aronia:Leases:Blocking`.
+While an editor has an entry open, the admin holds a renewable edit lease so teammates can see who is editing it. Leases renew every 30 seconds and expire after 2 minutes.
+
+:::callout{tone=note title="Leases do not lock by default"}
+By default, leases are advisory: they show a warning and allow one-click takeover, which is recorded in the event log. To make them blocking, set `Aronia:Leases:Blocking`.
+:::

@@ -27,13 +27,23 @@ Nothing the assistant does is live until a person publishes it.
 
 By default, the assistant creates a new changeset for each conversation on its first write, owned by you and named after your request. A card at the top of the panel shows **Open** for its review page. **Preview** for the site with its changes appears when you may create preview tokens and the changeset's sites have a preview address here. Choose **Work in it** to see the changes in the form and the preview as they land.
 
-Before you send the first message, **Work in** lets you pick an open changeset instead. The assistant then becomes one of its authors: the changeset requires the approvals configured for agent work, and the assistant's first edit invalidates any existing approval.
+Before you send the first message, **Work in** lets you pick an open changeset instead. The assistant then becomes one of its authors: the changeset requires the approvals configured for agent work.
+
+:::callout{tone=warning title="The assistant's first edit clears an existing approval"}
+Its first edit invalidates any existing approval.
+:::
 
 **New conversation** starts over. If the changeset was made in this conversation and still has entries, you choose whether to keep it or abandon it; an empty or finished changeset, and a changeset you chose to work in, are left as they are. You publish the changeset from [Changesets](aronia:$changesets), under the same approval rules as any other.
 
 ## When it asks you first
 
-Deleting an entry, or a move that widens who can read a page, requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**. The confirmation prompt expires after 10 minutes. If it expires, answer **Don't** first. An **Apply** after it expires changes nothing. Then ask again.
+Deleting an entry, or a move that widens who can read a page, requires confirmation. The assistant shows what the change will do, and you choose **Apply** or **Don't**.
+
+:::callout{tone=note title="Expired confirmations change nothing"}
+The confirmation prompt expires after 10 minutes. An **Apply** after it expires changes nothing, so ask again.
+:::
+
+If it expires, answer **Don't** first.
 
 ## What it can and can't do
 
@@ -60,6 +70,10 @@ In the full-screen preview, the page follows the assistant to its changeset on a
 ## Privacy and limits
 
 - The conversation is stored in your browser tab, not on the server. It is gone when you close the tab or sign out.
-- Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. Search excerpts leave them out too. This exclusion is best effort: titles and slugs can still contain personal data.
+- Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. Search excerpts leave them out too.
 - A daily budget may apply. When one is set, the panel shows how much you have left and resets at midnight UTC.
 - Only one response can run at a time. If the assistant is already responding in another tab, wait for it to finish or stop it there.
+
+:::callout{tone=warning title="The personal-data exclusion is best effort"}
+Titles and slugs can still contain personal data.
+:::

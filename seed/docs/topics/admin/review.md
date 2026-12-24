@@ -25,7 +25,11 @@ Each entry's card also has small before-and-after pictures of its page. An entry
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
+Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in).
+
+:::callout{tone=warning title="Any edit after approval drops it"}
+Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
+:::
 
 ## Compare on the pages
 

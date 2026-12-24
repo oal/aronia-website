@@ -46,7 +46,11 @@ In a list, **All of …** shows the whole list instead of the one item. Closing 
 
 Content that belongs to another entry, such as a shared block, opens in the editor: click it, then **Edit** in the bar.
 
-While you type, colleagues see that you are editing the page, as they do when you have its form open. If someone else is already editing it, the bar says who, and the page does not accept changes until they are done.
+While you type, colleagues see that you are editing the page, as they do when you have its form open.
+
+:::callout{tone=warning title="A page another editor holds takes no edits"}
+If someone else is already editing it, the bar says who, and the page does not accept changes until they are done.
+:::
 
 If a change can't be saved, the bar offers **Try again**. If a change was refused or someone changed the same field, the bar links to the first such field in the editor, where you choose what to keep. Navigating to another page doesn't lose the text: while an edit left behind is still unsaved, the bar keeps an **Unsaved edit** indicator with **Go back** and **Discard** linking back to it.
 

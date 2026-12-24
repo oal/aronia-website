@@ -54,7 +54,11 @@ The middleware handles the preview routes and the revalidation endpoint, and att
 
 By default, Astro buffers the full page before sending it so reads by components rendered after the page's frontmatter can still add cache tags. Pass `stream: true` to stream the response instead. Declare the locals type in `src/env.d.ts` with `AroniaLocals<Schema>`, as shown in the [JavaScript packages reference](aronia:$js-client).
 
-In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
+In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host.
+
+:::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
+Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
+:::
 
 Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache: any `Host` that is not itself a probe host is used as-is, and a probe `Host` is used only when it matches a configured origin by host and port (a portless origin counting its scheme's default port). Site and locale selection then match the request's host against configured origins by host, and by port only where the origin names a port. A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
@@ -344,7 +348,11 @@ The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if 
 
 When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. `s:{site}` purges every page of the site; `x:{site}` is carried by any response whose tags were collapsed over the budget. Give the adapter a `purge` function to purge a CDN's cache by tag too.
 
-If a page's tag is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it. If you write your own page cache in a shared store, do the same: record a ticket before rendering and skip storing a page when a tag it read was purged after that ticket. Keep the purge record in the shared store as well, because the webhook reaches only one process, and check the record and write the page in a single atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
+If a page's tag is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
+
+:::callout{tone=warning title="A publish during a render can cache a stale page"}
+For a page cache in a shared store, record a ticket before rendering, keep the purge record in the same store, and skip storing when a tag it read was purged after that ticket. Check the record and write the page in a single atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
+:::
 
 To set up revalidation in production:
 
