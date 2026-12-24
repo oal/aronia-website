@@ -984,13 +984,13 @@ steps:
       group: "Editing"
       atAGlance:
         $markdown: |
-          Every write lands in a draft before going live, stored as a patch of only the fields you changed. Use the shared draft for quick single-entry edits, and a changeset to preview and publish multi-entry work as one atomic transaction.
+          Field writes land in a draft before going live, stored as a patch of only the fields you changed. Use the shared draft for quick single-entry edits, and a changeset to preview and publish multi-entry work as one atomic transaction.
 
           - Opening an entry in the admin acquires a renewable [edit lease](#the-shared-draft) (advisory by default; set `Aronia:Leases:Blocking: true` to block concurrent editors).
-          - Because drafts store [field-level patches](#field-level-patches), edits to different fields on the same entry merge cleanly on publish, while edits to the same field pause with a conflict marker.
-          - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `published`, `failed`, `abandoned`); any edit to an `approved` changeset drops its approval back to `in_review`.
+          - Because drafts store [field-level patches](#field-level-patches), edits to different top-level fields on the same entry merge cleanly on publish, while edits to the same field pause with a conflict marker.
+          - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed`, `abandoned`; `publishing` is listed by the API but never entered — a publish goes straight to `published`); any edit to an `approved` changeset drops its approval back to `in_review`.
           - Agent writes default to an [isolated changeset](#isolated-changesets-for-agents), and by default an agent client requires human approval with a step-up check to publish in `production` (set `Aronia:Approvals:AgentChangesets: true` to require approval even when a human publishes it).
-          - Before publishing, [validation](#validation) checks entries, routes, and scheduled changesets in order; run `dotnet aronia cs validate` to see all problems from the first failing phase at once.
+          - Before publishing, [validation](#validation) checks entries, routes, and scheduled changesets in order; run `dotnet aronia cs validate` to see the problems from the first failing phase at once.
       body: { $markdown: "@docs/topics/changesets.md" }
 
   - create: docPage
