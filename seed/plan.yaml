@@ -1704,12 +1704,12 @@ steps:
       group: "The content model"
       atAGlance:
         $markdown: |
-          A field is a public instance property with `init` or `set`, keyed in camelCase. Unsupported C# types such as `DateTime`, `float`, `Guid`, or `IReadOnlyList<Ref<T>>` fail the build with `ARN0001`; use `DateTimeOffset`, `DateOnly`, `Refs<T>`, and `Components<T>` instead.
+          A field is a public instance property with a getter and a public or internal `init` or `set` accessor, keyed in camelCase. Unsupported C# types such as `DateTime`, `float`, `Guid`, or `IReadOnlyList<Ref<T>>` fail the build with `ARN0001`; use `DateTimeOffset` or `DateOnly` for `DateTime`, `double` for `float`, and `Refs<T>` or `Components<T>` for lists of references or components instead — `Guid` has no field type.
 
           - Field types, allowed components, reference targets, and `[RichText]` features are checked on every write, while `required` and value constraints are enforced on publish (draft writes return warnings).
-          - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) (`= []`, `= RichText.Empty`, `= new()`, or a constant) or the build fails with `ARN0012`; lists are never `null`.
+          - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) (`= []`, `= RichText.Empty`, `= new()`, or a constant; numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`) or the build fails with `ARN0012`; lists are never `null`.
           - [Plain objects](#plain-objects) need a parameterless constructor (no positional records), and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`.
-          - Because `[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` collide with `System.ComponentModel` names, alias Aronia's [field attributes](#field-attributes) whenever both namespaces are in scope.
+          - Because `[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` collide with `System.ComponentModel.DataAnnotations` names (and `System.ComponentModel` for `[ReadOnly]`), alias Aronia's [field attributes](#field-attributes) whenever both namespaces are in scope.
       body: { $markdown: "@docs/ref/field-types.md" }
 
   - create: docPage
