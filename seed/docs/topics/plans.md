@@ -161,7 +161,7 @@ The exception is an agent's dry run of a plan that publishes, which it needs for
 
 ## Check a plan before applying it
 
-Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only operation `plans.check`. It writes nothing, takes no locks, emits no events, and has no transaction or low dry-run limit. It checks plans up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and refuses plans that copy more than `Aronia:Plans:CheckCopyLimit` JSON nodes of values it checks (1,000,000 by default); over either it fails with `usage`/`tooComplex`. Sets on a large entry copy only the field they change, so many small changes stay linear.
+Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only operation `plans.check`. It writes nothing, takes no locks, emits no events, and has no transaction or low dry-run limit. It checks plans up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default). Its work budget is fixed relative to the plan: 1,000,000 JSON nodes plus 20 times the plan's own nodes, covering both copied and walked values. Sets of a simple scalar copy only that field and stay linear on a large entry; a component, rich-text, object, list or JSON set walks the entry's components and copies the field, all charged to that budget, so changes that repeat over a large entry stop there with `usage`/`tooComplex`. Split the plan into smaller plans, or run `dotnet aronia apply --dry-run`, if it stops.
 
 ```sh
 dotnet aronia apply seed/plan.yaml --check
