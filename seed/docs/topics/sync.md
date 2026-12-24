@@ -6,7 +6,7 @@ Entries carry permanent UUIDs: UUIDv7 for authored entries and deterministic UUI
 
 ### Pulling content from a source environment
 
-Configure trusted source environments on the target host under `Aronia:Sync:Sources` using a read-only `content:read` token of the source:
+Configure trusted source environments on the target host under `Aronia:Sync:Sources` using a read-only `content:read` token of the source. The token's user must be able to read every site there: Aronia refuses a token limited to some sites, because the content it leaves out would look deleted.
 
 ```json
 {
@@ -73,7 +73,7 @@ Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses
 
 On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**.
 
-Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
+Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). `sync pull` is refused. Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
 
 A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
 

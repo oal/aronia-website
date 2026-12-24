@@ -202,6 +202,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
+| `Aronia:Query:CostBudget` | `20000` | Maximum estimated work of one request: a REST read, a whole batch, or a whole GraphQL operation (see [what a request costs](aronia:$query-api#cost-budget)). |
 | `Aronia:Query:CursorKey` | `null` | Key that signs pagination cursors (any string, hashed with SHA-256). When unset, a random key is generated once and stored in the database (`system_keys`) so all replicas share it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
 | `Aronia:Query:BatchConcurrency`, `OverlayLimit`, `TreeBudget` | `4`, `200`, `2000` | Concurrency for batched sub-queries, max overlapping entries merged in preview stacks, and hidden-page scan budget in trees. |
@@ -214,7 +215,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 
 ### GraphQL limits (`Aronia:GraphQL`)
 
-Document size is checked before parsing, query shape before validation, and query cost after variable binding:
+Document size is checked before parsing, query shape before validation, and query cost after variable binding. The cost limit is `Aronia:Query:CostBudget`, shared with REST:
 
 | Key | Default | Purpose |
 |---|---|---|
@@ -226,7 +227,6 @@ Document size is checked before parsing, query shape before validation, and quer
 | `Aronia:GraphQL:MaxAliases` | `64` | Aliases a document can define. |
 | `Aronia:GraphQL:MaxDepth` | `16` | Deepest selection set, counted from the root fields. |
 | `Aronia:GraphQL:MaxRootFields` | `10` | Root fields one operation runs. |
-| `Aronia:GraphQL:CostBudget` | `10000` | Maximum work one operation can request, summed over its root fields: the entries each can return times what each entry expands. |
 
 Introspection and unauthenticated ad-hoc documents are enabled only in `development`. `Aronia:GraphQL:AdHoc=false` and `Aronia:GraphQL:Introspection=false` turn them off there too; no setting turns them on elsewhere.
 

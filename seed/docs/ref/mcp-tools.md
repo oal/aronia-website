@@ -103,8 +103,8 @@ Every write tool mapped from an operation also takes two arguments in addition t
 When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
-2. If the MCP host supports elicitation, the server asks the user through form elicitation. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
-3. Otherwise, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
+2. If the MCP host supports form elicitation (it declares `elicitation.form`, or `elicitation` with no modes), the server asks the user with a form. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token and the permissions they hold at that moment. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
+3. Otherwise, including for a host that declares only `elicitation.url`, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
 
 Other writes run directly. If one turns out to need confirmation (such as `set_entry_visibility` making an entry more public), the server runs the same flow.
 

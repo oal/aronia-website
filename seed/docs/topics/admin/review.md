@@ -10,7 +10,7 @@
 
 When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict.
+Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. A link that was added, changed, or removed shows as deleted and inserted text, with its address beside it. If a field conflicts with something published in the meantime, the card links to the conflict.
 
 Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
 

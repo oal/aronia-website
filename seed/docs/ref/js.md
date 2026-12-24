@@ -89,7 +89,7 @@ Every method accepts the query's options alongside the request options: `signal`
 | `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
 | `entry(id, { site, type, locale, select })` | The entry | `type`, when known, types the result and the selection. |
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
-| `tree({ site, root, depth, locale, select, maxNodes })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. If the tree changes while it pages, it starts over once. |
+| `tree({ site, root, depth, locale, select, maxNodes, pageSize })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. `pageSize` (1 to 500, default 500) sets how many pages each request asks for. If the tree changes while it pages, it starts over once. |
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
 | `search(q, { site, type, locale, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
 | `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
@@ -263,7 +263,7 @@ It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don'
 | `ttlMs` | One hour | How long a page is kept without a purge. |
 | `maxEntries` | `1000` | The most pages kept; the oldest go first. |
 | `maxBytes` | 64 MiB | The most bytes of bodies kept; the oldest go first. A single body over a quarter of this (16 MiB by default) isn't kept. |
-| `maxVariantsPerPath` | `8` | The most variants kept per path, across query strings and `Vary` headers. |
+| `maxVariantsPerPath` | `8` | The most variants kept per path, across query strings and `Vary` headers. A further variant replaces an expired one, or the least recently used one with a query string. Variants without a query string are kept. |
 | `key` | `defaultCacheKey` | The cache key of a URL: the path and the sorted query string, without tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`, `mc_cid`, `mc_eid`). |
 | `tagHeader` | `Cache-Tag` | The response header that contains the page's cache tags; used to read, cap, and write it. The adapters pass their `tagHeader` to the default cache. |
 | `maxTags` | `200` | The most tags the stored and sent header carries before collapsing to `s:{site}` and `x:{site}`. |
