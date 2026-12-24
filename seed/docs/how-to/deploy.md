@@ -32,7 +32,7 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind — the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup. Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, and event handlers that do not set `RunsWhenRestored`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
+If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind: the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup. Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, and event handlers that do not set `RunsWhenRestored`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
 
 ## 2. Configure site origins and indexability
 
@@ -109,10 +109,10 @@ If you also put a CDN in front of the proxy, see [Put a CDN in front](aronia:$cd
 In `Program.cs`, switch from local filesystem storage to object storage whenever you run multiple replicas or ephemeral containers:
 
 ```csharp
-// S3 or S3-compatible (R2, MinIO, DigitalOcean Spaces) — package Aronia.Blobs.S3
+// S3 or S3-compatible (R2, MinIO, DigitalOcean Spaces): package Aronia.Blobs.S3
 cms.UseS3Blobs();
 
-// Azure Blob Storage — package Aronia.Blobs.Azure
+// Azure Blob Storage: package Aronia.Blobs.Azure
 cms.UseAzureBlobs();
 ```
 
@@ -162,7 +162,7 @@ By default, a single container runs both `web` and `worker` roles (`Aronia:Roles
 |---|---|
 | `Aronia__Roles=web` | Horizontally scaled API, admin, and Razor rendering pods without background worker loops. |
 | `Aronia__Roles=worker` | Dedicated background worker for scheduled publishes, chunked plan runs, event handlers, webhooks, jobs, and search indexing. |
-| `Aronia__Roles=site` | Read-only `Aronia.Razor` front-end host that serves only the public website (no CMS surfaces at the top level — `/admin`, `/api`, or `/mcp`; the Query API and health checks live under `/__aronia`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts). |
+| `Aronia__Roles=site` | Read-only `Aronia.Razor` front-end host that serves only the public website (no CMS surfaces at the top level: `/admin`, `/api`, or `/mcp`; the Query API and health checks live under `/__aronia`) and can connect with a read-only PostgreSQL user. See [Serve the site from site-only hosts](aronia:$site-only-hosts). |
 
 ## 8. Verify the deployment
 
