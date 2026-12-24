@@ -82,7 +82,7 @@ A rolling deploy (waiting for the new host to become healthy before stopping the
 
 Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly (such as `recovery-link`), and run it with the same working directory and environment as the host so it opens the same file.
 
-Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. A container's memory limit is enough: .NET reads it and needs no further settings.
+Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. The template's host already sets `ServerGarbageCollection` to `false` and `System.GC.ConserveMemory` to `9` in its project. A host built without them needs `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9`; a container's memory limit alone does not keep the server collector small.
 
 ## Back it up
 
@@ -104,7 +104,7 @@ As with PostgreSQL, a copy that starts in another environment is in [restored mo
 
 ## Upgrade it
 
-When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days.
+When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it, unless the database is empty or there is no room for the copy, in which case it upgrades without one. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days, once `storage.backup` runs.
 
 ## Check the result
 
@@ -115,9 +115,9 @@ When a new version of Aronia changes the database schema, the host first copies 
 [Environment sync](aronia:$sync) moves published content. Start a second host with the same model and an empty database on the other storage backend, then pull from the old host:
 
 1. On the old host, define a role with `sync.readPersonalData` and grant it to the user whose token the new host will use. Set `Aronia:Sync:RequireScrub` to `false`. Otherwise personal data arrives scrubbed.
-2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. Create that token on the old host with `content:read` for a user who can read all content, so the change feed includes signed URLs for members-only files. Set `AllowPrivateNetworks` to `true` if the old host is on the same machine or a private network.
+2. On the new host, set `Aronia:Sync:Sources:old:Url` and `Aronia:Sync:Sources:old:Token`. Create that token on the old host with `content:read` for a user who can read all content, so the change feed includes signed URLs for members-only files. Set `Aronia:Sync:Sources:old:AllowPrivateNetworks` to `true` if the old host is on the same machine or a private network.
 3. Give the user who pulls the `content.backdate` permission. Without it, every page counts as first published today.
-4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull.
+4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull. If it reports awaiting approval, approve the sync changeset and run `sync pull` again.
 5. Run `dotnet aronia sync files` (requires 0.1.0-preview.10 or later) until it reports no failed files and none left, then stop the old host. The count includes every source's files.
 
 `sync pull` does not copy files. Until you run `sync files`, the new host fetches each file from the old host the first time it is requested, which fails once the old host is stopped. Copying the uploads folder directly does not work because the new host keeps each file under a storage key of its own. Image sizes and formats are not fetched either; the new host renders them from the source files.
@@ -130,6 +130,7 @@ These stay behind, so deal with them before you switch:
 
 - Drafts and open changesets with their schedules: publish or discard them first.
 - Earlier versions and the event log.
+- Uploads that were never published.
 - Users, passkeys, grants, tokens, and OAuth connections: invite people again.
 - Webhooks made through the API or CLI. Those in configuration need nothing.
 - Redirects from pages' old addresses: create the ones you need as redirects in the content.

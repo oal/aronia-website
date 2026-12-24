@@ -10,7 +10,7 @@ A site lists its locales in `[Site]`. The first one is the site's **default loca
 public sealed partial class MainSite : ISite;
 ```
 
-A locale code is a language of two or three lowercase letters, optionally followed by subtags (`en`, `nb-NO`, `de-CH`). The build refuses a site with no locales, an invalid or repeated code, or `UrlStrategy.SingleLocale` with more than one locale (`ARN0017`).
+A locale code is a language of two or three lowercase letters, optionally followed by subtags, each of two to eight alphanumeric characters (`en`, `nb-NO`, `de-CH`). The build refuses a site with no locales, an invalid or repeated code, or `UrlStrategy.SingleLocale` with more than one locale (`ARN0017`).
 
 `UrlStrategy` sets how a locale appears in the site's URLs:
 
@@ -116,7 +116,7 @@ An entry is **live** in a locale when its invariant part is published and, if it
 
 ### Adding a locale to an entry
 
-A variant is created by the first write in its locale, or explicitly with `entries.addLocale`. It starts empty or as a copy of another locale's current values (`from`), with optional first values, as a draft: nothing is published. A copy leaves out fields you don't have the [permission](aronia:$permissions) to set, and a `fieldNotCopied` warning names each one.
+A variant is created by the first write in its locale, or explicitly with `entries.addLocale`. It starts empty (apart from values a field carried before it was localized, which it keeps) or as a copy of another locale's current values (`from`), with optional first values, as a draft: nothing is published. A copy leaves out fields you don't have the [permission](aronia:$permissions) to set, and computed and retired fields; a `fieldNotCopied` warning names each permission-denied one.
 
 ```sh
 dotnet aronia locale add /about nb --from en     # the nb variant, copied from en
@@ -140,7 +140,7 @@ A tree page can be published in a locale only where its parent is live in that l
 
 The [admin](aronia:$admin)'s editor has a locale switcher next to the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created as a draft in the shared draft or in the changeset you are working in.
 
-**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field (the site's default locale by default). Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. Invariant fields are not repeated.
+**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field (the site's default locale by default, unless the form is already in it: then the locale last opened for that entry, else the first other variant). Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. Invariant fields are not repeated.
 
 To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.
 

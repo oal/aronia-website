@@ -1,6 +1,6 @@
-Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia response includes `Cache-Control` and cache tags, and every publish sends a webhook listing the changed tags so the CDN can purge only affected pages.
+Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia content response (pages, Query API reads, and assets) includes `Cache-Control` and, when it read content, cache tags, and every publish sends a webhook listing the changed tags when a `revalidate` webhook is configured, so the CDN can purge only affected pages.
 
-A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$configuration#razor-page-cache-aronia-pagecache), and publishing clears them without a webhook. getaronia.com runs that way. A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts.
+A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$configuration#razor-page-cache-aronia-pagecache), and publishing clears them without a webhook. The page cache is off until `Aronia:PageCache:Megabytes` is set above 0 (the default is 0). getaronia.com runs that way. A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts.
 
 This guide covers the cache headers Aronia sends, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. Examples use Cloudflare, though the same steps apply to any CDN that supports tag purging.
 
@@ -14,14 +14,18 @@ Every response built from published content includes headers specifying cache li
 |---|---|
 | A page, a redirect, a `404` or `410` that read content | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` |
 | A page in preview | `private, no-store` |
-| A page read for a signed-in visitor with visibility groups, or from a private site | `private, max-age=0` |
+| A page read for a signed-in visitor (with or without visibility groups), from a private site, or whose reads hit restricted content | `private, max-age=0` |
 | A members-only page the visitor isn't allowed to see | `private, no-store` |
 | An error, a response that read no content, or a request to a hostname that isn't the site's | `no-store` |
 | A page endpoint (`{page}/{name}`) | As its page |
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
 
+The `/sitemap.xml` and `/robots.txt` values above apply on the site's origin, with a configured origin for the locale. A private site's sitemap is `private, max-age=0`; off-origin or no-origin requests are `no-store`, and a preview is `private, no-store`.
+
 Any `private` or `no-store` header set by your own code or template is preserved.
+
+Finished 200 `GET`/`HEAD` pages (not page endpoints) also carry a weak `W/"…"` ETag, computed from the finished HTML. A request whose `If-None-Match` matches it gets a `304` instead of the page. No ETag is set when the response already has one, sets a cookie, or is `no-store` (which covers previews).
 
 ### Query API
 
@@ -38,11 +42,11 @@ The Query API also sends a strong `ETag` (`If-None-Match` returns `304`) and `Va
 
 ### Assets
 
-Asset URLs under `/api/query/v1/assets/…` that include a version parameter (`?v=`) return `public, max-age=31536000, immutable` because a new file receives a new URL. Every asset URL Aronia generates includes `?v=`. Requests without `v` return `public, max-age=60, s-maxage=300`, and restricted assets return `private`. If an AVIF render is not ready yet, the host serves WebP with `no-store` so the CDN does not cache WebP in place of AVIF.
+Asset URLs under `/api/query/v1/assets/…` return `public, max-age=31536000, immutable` only when the URL is public and unsigned and its version parameter (`?v=`) is at least 8 characters and a prefix of the current blob's SHA-256; a `v` that does not match is a `404`. Every asset URL Aronia generates includes `?v=`. A restricted asset returns `private, max-age=<seconds left on its signed URL>`, and a public asset requested with an `access` parameter returns `private, max-age=3600`, even with `?v=`. Requests without `v` return `public, max-age=60, s-maxage=300`, and preview assets return `private, no-store`. If an AVIF render is not ready yet, the host serves WebP with `no-store` so the CDN does not cache WebP in place of AVIF.
 
 ### CMS pages and APIs
 
-The admin UI, Authoring API, sign-in and OAuth pages (`/auth`, `/oauth`), and preview routes under `/__aronia/preview` all return `no-store`. Versioned static files and blob downloads are the exceptions and return `immutable` or `private`.
+The admin UI pages, Authoring API, and sign-in and OAuth pages (`/auth`, `/oauth`) return `no-store`; preview routes under `/__aronia/preview` return `private, no-store`. The bare `/admin` → `/admin/` redirect sets no `Cache-Control`. Versioned static files and blob downloads are exceptions and return `immutable` or `private`. So are `/__aronia/preview/overlay.js` (`public, max-age=31536000, immutable` when its `?v=` matches, else `no-cache`), the `/auth/assets/*` files (`public, max-age=604800`) and the identity stylesheet (`immutable` or `no-cache` by `?v=`), and `/.well-known/*` metadata (`public, max-age=300` or `3600`).
 
 ### Cache tags
 
@@ -101,7 +105,7 @@ On a Razor site, images are served under `/__aronia/api/query/v1/assets/`. Exclu
 On Cloudflare, use two Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. The example bypasses all of `/api`, for a Razor site where no public traffic calls it; if a front end or asset hostname goes through your CDN, match `/api/authoring` instead. Because Cloudflare applies the last matching rule, place the bypass rule second:
 
 ```text
-(http.request.uri.path in {"/admin" "/api" "/auth" "/oauth" "/mcp" "/__aronia"})
+(http.request.uri.path in {"/admin" "/api" "/auth" "/oauth" "/mcp" "/.well-known" "/__aronia"})
 or starts_with(http.request.uri.path, "/admin/")
 or starts_with(http.request.uri.path, "/api/")
 or starts_with(http.request.uri.path, "/auth/")
@@ -110,7 +114,11 @@ or starts_with(http.request.uri.path, "/mcp/")
 or starts_with(http.request.uri.path, "/.well-known/")
 or (starts_with(http.request.uri.path, "/__aronia/")
     and not starts_with(http.request.uri.path, "/__aronia/api/query/v1/assets/"))
+or http.cookie contains "aronia_preview"
+or http.request.headers["authorization"] ne ""
 ```
+
+Add a matching `http.cookie contains "<your sign-in cookie>"` clause for your application's sign-in cookie, and bypass requests carrying an `aronia_slot` query parameter as well: the expression above cannot name either.
 
 To verify the rule, request an image twice with `curl -sD - -o /dev/null "<url>"`. The second response should return `cf-cache-status: HIT`, while `/admin/` should never return `HIT`.
 
@@ -210,7 +218,7 @@ Publish a change and inspect the delivery log with `dotnet aronia webhooks deliv
 
 ### A headless front end
 
-In a headless setup, the front end renders pages and sets `Cache-Control` and `Cache-Tag` headers from Query API responses. The Aronia adapter already handles the revalidate webhook at `/__aronia/revalidate` (see [Deploy Aronia to production](aronia:$deploy)). Pass a `purge` callback to call your CDN's purge API, and disable the adapter's in-memory cache with `cache: null` since the CDN is handling caching:
+In a headless setup, the front end renders pages and sets `Cache-Control` and `Cache-Tag` headers from Query API responses. The Aronia adapter already handles the revalidate webhook at `/__aronia/revalidate` (see [Deploy Aronia to production](aronia:$deploy)). Pass a `purge` callback to call your CDN's purge API, and disable the adapter's in-memory cache with `cache: null` since the CDN is handling caching. Set `revalidateSecret` (or `ARONIA_REVALIDATE_SECRET`); without one, `/__aronia/revalidate` answers `404` and `purge` never runs.
 
 ```ts
 // src/middleware.ts (Astro)
@@ -231,7 +239,7 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts the same `cache` and `purge` options (`tagHeader` and `cacheControl` are passed to `loadPage` or `renderPage`). See [JavaScript packages](aronia:$js-client).
+`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts `cache`, `purge`, `tagHeader`, `maxTags`, and `revalidateSecret` (default `ARONIA_REVALIDATE_SECRET`); `cacheControl` and `tagHeader` for a page go on the `loadPage`/`withRequest` request options, not on the handler. There is no `renderPage`. See [JavaScript packages](aronia:$js-client).
 
 ## 4. Keep the visitor's real IP address
 

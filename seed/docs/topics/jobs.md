@@ -83,7 +83,7 @@ Each job's name is unique in the host. A job and an event handler can't share a 
 | `ConcurrencyKey` | the job's name | Runs with the same key run one at a time. By default, a job never runs twice at once. |
 | `Destructive` | `false` | The job removes data, so running it manually needs `--allow-destructive` (below). Its scheduled runs aren't affected. |
 | `InputOptional` | `false` | For an `IJob<TInput>`: it runs without input too (`input` is null then). A scheduled run passes none, so a job with input and a schedule must set it; registration fails otherwise. |
-| `Description` | `""` | Shown by `dotnet aronia jobs ls` and in the admin. |
+| `Description` | `""` | Shown in the admin and in `jobs ls`' JSON output. |
 
 ### Schedules
 
@@ -136,6 +136,7 @@ Pick `Key` when the latest request is all that matters (rebuild an index once, h
 |---|---|
 | `Run` | The run's record. `Run.Id` is the same on every attempt, `Run.Attempts` is the attempt number (starting at `1`), and `Run.Trigger` is `schedule`, `manual`, or `code`. Also provides `Run.Input`, `Run.Key`, `Run.ConcurrencyKey`, and `Run.NotBefore`. |
 | `Clock` | The host's `TimeProvider`. |
+| `Storage` | For Aronia's built-in jobs. A site's jobs change content only through `ExecuteAsync`. |
 | `Services` | The dependency injection scope for this run. |
 | `HeartbeatAsync(ct)` | Extends the run's lease. The scheduler sends a heartbeat automatically every third of the lease, so you only need to call this between long batches if you want an extra extension. |
 | `ExecuteAsync(operation, ct, idempotencyKey)` | Runs an [operation](aronia:$apis) as the job. |
@@ -186,7 +187,7 @@ A web-only host still accepts `jobs.run` and queues from code; a worker runs wha
 
 ### Restored databases
 
-A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. Outside production, adopting marks every queued and running run as failed and clears the stored inputs so work from the other environment does not run. See [Environment sync](aronia:$sync).
+A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. Outside production, adopting marks every queued and running run as failed and clears the stored inputs of all runs, so work from the other environment does not run. See [Environment sync](aronia:$sync).
 
 ## Running jobs manually
 
@@ -195,7 +196,7 @@ From the [CLI](aronia:$cli):
 ```sh
 dotnet aronia jobs ls                                      # every job: schedule, destructive, next and latest run
 dotnet aronia jobs show articles.announce                  # a job's recent runs, and its input schema
-dotnet aronia jobs run sitemap.ping                        # queue a run and follow it to its end
+dotnet aronia jobs run sitemap.ping                        # queue a run and follow it for up to 10 minutes
 dotnet aronia jobs run articles.announce --input @input.json
 dotnet aronia jobs run blobs.collect --allow-destructive
 ```
@@ -215,6 +216,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 | `retention.expired` | `5m` | Removes expired idempotency keys, confirm tokens, sign-in leftovers, and lapsed edit leases. |
 | `retention.prune` | `30 3 * * *` | Applies the retention table: draft-class events, webhook deliveries, job runs, and expired redirects. |
 | `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default). Destructive. |
+| `previews.pruneOverlays` | `45 3 * * *` | Removes stored version overlays no preview token needs any more. |
 | `runs.prune` | `20 3 * * *` | Removes runs of large plans, with the plan each was given, 30 days after they finish (`Aronia:Retention:Runs`). A failed run that is removed can't be resumed. Destructive. |
 | `assistant.usage.prune` | `45 3 * * *` | Removes admin assistant token usage rows older than 90 days (when `Aronia.Assistant` is registered). Destructive. |
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references anymore, after a day's grace. Destructive. |
@@ -222,8 +224,8 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 | `statistics.prune` | `15 4 * * *` | Removes expired [statistics](aronia:$statistics) and counts belonging to purged entries or removed sites (when `Aronia.Statistics` is registered). Destructive. |
 | `storage.backup` | `45 2 * * *` | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |
 | `transforms.avif` | `*/15 * * * *` | Generates AVIF renders in the background. |
-| `users.recovery` | `5m` | Sends the recovery links users requested (with `Aronia.Identity`). |
-| `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused (with `Aronia.Identity`). |
+| `users.recovery` | `5m` | Sends queued account emails: recovery links people asked for, invitations and administrator recovery links (with `Aronia.Identity`). |
+| `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused or whose connections have all ended (with `Aronia.Identity`). |
 
 ## Testing jobs
 

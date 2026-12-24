@@ -1,9 +1,9 @@
-Use a plan to bring existing content into Aronia from files or from another Aronia site. One plan can hold any number of entries and asset files, and it applies as a single [changeset](aronia:$changesets), so nothing goes live until you review and publish it. This guide shows how to write or export the plan, apply it without publishing, handle refused files, and keep original publish dates.
+Use a plan to bring existing content into Aronia from files or from another Aronia site. One plan can hold any number of entries and asset files, and it applies as a single [changeset](aronia:$changesets), so with `publish: false` nothing goes live until you review and publish it. This guide shows how to write or export the plan, apply it without publishing, handle refused files, and keep original publish dates.
 
 ## What you need
 
 - The Aronia CLI (`dotnet aronia`).
-- A token with `content:write`, plus `content:publish` if you publish in the same step.
+- A token with `content:write`, plus `content:publish` whenever you publish: in the same apply or with a later `cs publish`.
 - `content.backdate` if your plan sets `publishedAt`. The `admin` role's `*` does not include it; the local developer has it.
 
 For the content types and field names of your site, see [The content model](aronia:$content-model). For the value syntax of each field kind, see [Plans](aronia:$plans).
@@ -55,7 +55,7 @@ Name a JSON plan with a `.json` extension. Aronia reads files ending in `.json` 
 
 ## Keep original publish dates
 
-When imported posts were already published elsewhere, put `publishedAt` on each `create` step with the time they first went live. The entry's first publish records that time as `firstPublishedAt` and `publishedAt`, so listings keep their original order instead of sorting every imported post at the import date. Later publishes record their own time and keep `firstPublishedAt`.
+When imported posts were already published elsewhere, put `publishedAt` on each `create` step with the time they first went live. The entry's first publish records that time as `firstPublishedAt` and `publishedAt`, so listings keep their original order instead of sorting every imported post at the import date. Later publishes record their own time and keep `firstPublishedAt`. A variant first published later records its own `firstPublishedAt`.
 
 - `publishedAt` belongs to the entry, not to one locale. If two `create` steps for the same entry give different times, the plan is refused before any write and names both steps. Give the entry the same time on every `create` step, or leave it off the others.
 - A time later than now is refused. To publish something in the future, schedule its changeset instead.
@@ -90,15 +90,15 @@ dotnet aronia cs preview <changeset>
 dotnet aronia cs publish <changeset>
 ```
 
-Replace `<changeset>` with the ID the apply printed. Validation checks the state publishing would create, and the preview shows the site with the changeset applied. When you are satisfied, publish it, or request a review and let an approver publish it. See [Work a changeset](aronia:$work-a-changeset).
+Replace `<changeset>` with the ID the apply printed. Validation checks the state publishing would create, and the preview shows the site with the changeset applied. Preview includes the shared drafts by default; use `--no-shared` for the changeset over published content only. When you are satisfied, publish it, or request a review and let an approver publish it. See [Work a changeset](aronia:$work-a-changeset).
 
-If publishing requires human approval, a plan with `publish: true` fails with `approvalRequired` and saves nothing. Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
+If publishing requires human approval, a plan with `publish: true` within the dry-run limit fails with `approvalRequired` and saves nothing. A larger publishing plan keeps the chunks it already wrote in an open changeset when its final publish is refused. Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
 
 `dotnet aronia seed` applies the project's seed plan and accepts the same `--no-publish`, `--files <dir>`, and `--skip-refused-files` options.
 
 ### Large imports
 
-A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`. Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint.
+A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`, except an agent's dry run of a publishing plan (see below). Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint, as long as its changeset is still open; a published or abandoned changeset starts a new one.
 
 To check a large import before publishing, apply it with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
 
@@ -111,12 +111,12 @@ The error names up to ten refused files relative to the lookup folder (the plan'
 Pass `--skip-refused-files` to skip refused files that are the sole value of an optional field (including inside components and plain objects) or an item in a reference list:
 
 - The field or list item is omitted, and a `set` step keeps the entry's existing value. The result includes a `skippedFile` warning for each skipped file with its JSON Pointer (`/steps/<index>/fields/...`), step, place, and file path. The CLI prints warnings to stderr in text output and includes them in `meta.warnings` in JSON output.
-- The plan is still refused (and nothing is applied) if a refused file is in a required field, is the last item of a required list, is the file of a new asset entry, or sits inside rich text. `details.notSkippable` lists those locations.
+- The plan is still refused (and nothing is applied) if a refused file is in a required field, is in a required list when skipping it would leave the list empty, is the file of a new asset entry, sits inside rich text, is in a field the model doesn't name, or sits in a value holding more than the file. `details.notSkippable` lists those locations.
 - Only refusals of the file itself are skipped. A host that cannot be reached or cannot store files, a missing permission, a rate limit, or a host without a blob store stops the command immediately.
 
 ## Fix a file and apply again
 
-After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset.
+After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan within the dry-run limit that changes nothing creates no changeset. A large plan leaves an (empty) changeset behind instead.
 
 If an earlier apply left an open changeset and you want the fixed plan to write into it, give that changeset's ID at the top of the fixed plan:
 
@@ -135,6 +135,6 @@ While an import is still an open changeset, remove the old entry with `changeset
 ## Check that it worked
 
 - `dotnet aronia cs validate <changeset>` reports `valid`, and `dotnet aronia cs diff <changeset>` lists the imported entries and fields.
-- `dotnet aronia cs preview <changeset>` shows the imported pages with the changeset applied. After `dotnet aronia cs publish <changeset>`, they are live with their original publish dates when `publishedAt` was set.
-- Applying the same plan again reports `unchanged` for every step and creates no changeset.
+- `dotnet aronia cs preview <changeset>` shows the imported pages with the changeset applied, and by default the shared drafts too; use `--no-shared` for the changeset over published content only. After `dotnet aronia cs publish <changeset>`, they are live with their original publish dates when `publishedAt` was set.
+- Applying the same plan again reports `unchanged` for every step and, within the dry-run limit, creates no changeset; a large plan leaves an (empty) changeset behind.
 - With `--skip-refused-files`, check the `skippedFile` warnings, fix those files, and apply again to fill the fields.

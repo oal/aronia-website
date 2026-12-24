@@ -39,7 +39,7 @@ stateDiagram-v2
 | State | Meaning |
 |---|---|
 | `open` | Accepting edits, entry additions, and structural changes (moves, unpublishes, deletes). A changeset in review or approved accepts them too. |
-| `in_review` | Submitted with `dotnet aronia cs review`. A draft checkpoint is captured for every entry and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`. |
+| `in_review` | Submitted with `dotnet aronia cs review`. A checkpoint is captured for every drafted part in the changeset, on the move from `open` to `in_review`, and an approval page link is produced. A reviewer approves it, or rejects it with a comment, which sends it back to `open`. |
 | `approved` | Signed off by a reviewer after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). Any subsequent edit invalidates the approval and drops it back to `in_review` (`changeset.approvalDropped`). It can still be rejected, too. |
 | `scheduled` | Queued for automatic atomic publication at `publishAt`. It takes no edits. `dotnet aronia cs unschedule` returns it to `approved` if it still has a valid approval, or to `open` otherwise. |
 | `published` | Live. A changeset can be published from `open`, `in_review`, or `approved` (only when approved if [approval is required](#isolated-changesets-for-agents)), or when its scheduled time arrives. |
@@ -54,15 +54,15 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
 
-`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Fields marked `[PersonalData]` are withheld from all problem details.
+`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `contentHash`, `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. `[PersonalData]` values are withheld from problem details for actors that don't read personal data; actors that can write but not read content have all field values withheld instead.
 
 Validation also evaluates `[Computed]` properties against the projected published state. If a getter throws, `changesets.validate`, review requests, approvals, scheduling, and dry runs report the same `fieldInvalid` problem as publishing, naming the entry. This check runs for every locale where the entry will be live, because publishing an entry rewrites all of its published documents.
 
 A changeset's move can be fine when you make it and still fail later. If the changeset moves page A under page B, and someone then publishes B under A, publishing the changeset would put each page under the other. Validation and publishing refuse that with `treeCycle` and name the pages. Move one of them elsewhere in the changeset, then validate again.
 
-Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `dotnet aronia cs validate`.
+Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`, which the `dotnet aronia cs validate` command runs.
 
-In the admin, the changeset page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when other entries are invalid. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+In the admin, the changeset page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when this entry has no problems but others do. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 
@@ -84,12 +84,12 @@ flowchart TD
 
 When an [AI agent](aronia:$agents) writes through the CLI or MCP, its changes go into an isolated changeset by default. They do not touch the shared draft or live content. You can review the diff, browse a [live preview](aronia:$preview), compare its pages before and after [in the admin](aronia:$admin-review), and choose to publish or abandon it.
 
-When publishing requires approval, publishing or scheduling a changeset without human approval is refused with `approvalRequired`. Request a review with `dotnet aronia cs review` and have a reviewer approve it. Publishing directly without a changeset is also refused wherever approval is required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
+When publishing requires approval, publishing or scheduling a changeset without human approval is refused with `approvalRequired`, or with `approvalStale` when an approval was given but has been dropped or voided. Request a review with `dotnet aronia cs review` and have a reviewer approve it. Publishing directly without a changeset is also refused wherever approval is required. By default, approval is required only in `production` and only when an agent client attempts to publish. Configure stricter rules under `Aronia:Approvals`:
 
 | Setting | Effect |
 |---|---|
 | `AgentChangesets: true` | Require approval for any changeset an agent wrote to, even when a human editor publishes it. |
-| `FourEyes: true` | Require a second reviewer. Anyone who wrote to the changeset (directly or through an agent) cannot approve it. |
+| `FourEyes: true` | Require a non-author approver (one approval still suffices). Anyone who wrote to the changeset (directly or through an agent) cannot approve it. |
 | `Required: true` | Enforce approval globally. |
 | `Sites`, `Types`, `Clients` | Enforce approval for specific sites, content types, or client kinds. |
 

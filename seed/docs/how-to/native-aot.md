@@ -10,7 +10,7 @@ Native AOT needs Aronia 0.1.0-preview.9 or later.
 
 | Support | Components |
 |---|---|
-| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Postgres`, `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
+| Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Postgres`, `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Statistics`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
 | Doesn't work | In-host sites rendered with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core) (`Aronia.EntityFrameworkCore`), because both depend on reflection |
 
 Your own code and any other packages you reference must also work under native AOT:
@@ -18,7 +18,7 @@ Your own code and any other packages you reference must also work under native A
 - Serialize JSON through a source-generated `JsonSerializerContext`, as a [job's input](aronia:$jobs) already does. Reflection-based serialization is disabled.
 - Avoid finding or creating types with reflection at runtime.
 
-Aronia's end-to-end tests run a native host on Linux x64. They do not exercise S3, Azure Blob Storage, or vector search, so test those yourself before relying on them. Other platforms may work, but are not tested.
+Aronia's end-to-end tests run a native host on Linux x64. They do not exercise S3 or vector search at runtime: the sample references both packages, so their AOT analyzers run on every build, but neither is configured in the test. The sample does not reference Azure Blob Storage at all, so for that package only the build's analyzers stand guard. Test all three yourself before relying on them. Other platforms may work, but are not tested.
 
 If your host cannot use native AOT, [ReadyToRun](aronia:$small-server) gives part of the startup improvement without these limits.
 
@@ -40,11 +40,11 @@ Set `PublishAot` in the host's project file, along with the platform you deploy 
 
 ### Update the lock file
 
-Run `dotnet restore` and commit the updated `packages.lock.json`. The lock file pins the native compiler to the version bundled with your SDK. Keep two things in mind:
+Run `dotnet restore` and commit the updated `packages.lock.json`. Publishing as native AOT also restores the native compiler's packages, so keep a separate AOT lock file for that graph instead of letting the publish restore rewrite `packages.lock.json`. The sample host, when `$(ExampleAot)` is true, points `NuGetLockFilePath` at `obj/packages.aot.lock.json` and sets `RestoreLockedMode` to `false`; `src/Aronia.Cli` instead commits a `packages.aot.lock.json` and points `NuGetLockFilePath` at it when `PublishAot` is true. The AOT lock file pins the native compiler to the version bundled with your SDK. Keep two things in mind:
 
-If you build in locked mode (projects from the template do when `ContinuousIntegrationBuild` is set), restore with the same SDK version that your CI build uses. Pin that exact version in the build's SDK image instead of using the moving `10.0` tag. After an SDK update, run `dotnet restore` again and commit the lock file.
+If you build in locked mode (projects from the template do when `ContinuousIntegrationBuild` is set), restore with the same SDK version that your CI build uses. Pin that exact version in the build's SDK image instead of using the moving `10.0` tag. After an SDK update, run `dotnet restore` again, with `PublishAot` on so the AOT lock file refreshes too, and commit the updated lock files.
 
-If your SDK comes from a Linux distribution's packages, it may supply its own copies of the compiler packages that do not match nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props`, delete `microsoft.dotnet.ilcompiler` and `microsoft.net.illink.tasks` from `~/.nuget/packages`, and run `dotnet restore --force-evaluate`.
+If your SDK comes from a Linux distribution's packages, it may supply its own copies of the compiler packages that do not match nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props` and run `dotnet restore --force-evaluate`.
 
 ## Publish it
 
@@ -61,7 +61,7 @@ Check the build warnings. Any warning starting with `IL` flags code that compile
 In a container, build on the SDK image and run on `runtime-deps`, which includes the system libraries without .NET:
 
 ```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends clang zlib1g-dev
 WORKDIR /src
 COPY . .

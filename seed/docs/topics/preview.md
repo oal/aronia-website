@@ -137,7 +137,7 @@ A shared component's fields belong to its own entry, so clicking one opens that 
 
 ## Stega marks
 
-A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read. A marked response includes `Aronia-Stega: on` and varies by the header.
+A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only on a preview read (a stack, a published-only token, or a version overlay), never on a published read without a preview token. A marked response includes `Aronia-Stega: on` and varies by the header.
 
 Marks are for the admin's preview pane, so a preview opened in its own browser tab has plain text. Set `Aronia:Preview:Stega` to `false` (default `true`) to have the host ignore the header, or pass `stega: false` to an adapter whose front end cannot handle marked strings.
 
@@ -160,15 +160,15 @@ Razor pages, and Astro pages buffered in full (without `stream`), keep marks onl
 
 Two admin tabs can preview different stacks of the same site at the same time. Each preview pane names a slot, and every request its frame makes includes that slot: fetches send the `aronia-preview-slot` header, and full-page loads pass the `aronia_slot` query parameter. This lets each tab read with its own token.
 
-A browser keeps at most eight slots' cookies. The badge and the overlay set this up automatically. See the [JavaScript packages reference](aronia:$js-client) for the helpers if you write your own preview code.
+A browser keeps at most sixteen slots' cookies. The badge and the overlay set this up automatically. See the [JavaScript packages reference](aronia:$js-client) for the helpers if you write your own preview code.
 
 ## Comparing a changeset
 
 The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `-a` or `-b` after it, so the two sides keep their own cookies.
 
-The site's preview overlay outlines the changed parts of each entry, wherever the entry appears on the page, and keeps the two pages scrolled to the same content. It finds the parts by the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs nothing more. A reference shown only by a title, such as a byline, has no mark and isn't outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS.
+The site's preview overlay outlines every changed entry wherever it appears on the page (the changed parts of each entry in an open changeset, and in a published one the changed parts of the selected entry and the whole of each other changed entry) and keeps the two pages scrolled to the same content. It finds the parts by the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs nothing more. A reference shown only by a title, such as a byline, has no mark and isn't outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS.
 
-This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview`, the adapters, and `Aronia.Razor`. With an older release, the admin still shows both pages and highlights the selected entry, but doesn't outline changes or scroll the pages together.
+This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview` and `Aronia.Razor`. With an older release, the admin shows one side at a time in flip mode, with the selected entry highlighted and a note that the site's Aronia packages should be updated, but doesn't outline changes or scroll the pages together.
 
 The review page also shows small before-and-after previews of each page. These are preview frames loaded with `static=1`: they open no event stream and draw no overlay, and at most three pairs load at a time.
 

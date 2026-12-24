@@ -10,7 +10,7 @@ Reference pages document Aronia's APIs, tools, configuration, and content model.
 - [Query API](aronia:$query-api)
 - [GraphQL](aronia:$graphql)
 - [Authoring API](aronia:$authoring-api)
-- [JavaScript packages](aronia:$js-client) wrapping the APIs
+- [JavaScript packages](aronia:$js-client)
 
 ## Host
 

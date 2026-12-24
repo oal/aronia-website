@@ -23,7 +23,7 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
-When an uploaded image has coordinates anywhere in its metadata, Aronia re-encodes it without them before storing it. The color profile, orientation, animation frames, and credits stay. Images without coordinates are stored as uploaded. Images stored by versions before 0.1.0-preview.20 keep what they have, so upload one again to have its coordinates removed. A host without an image processor can't check images, so it refuses them with `usage`/`notSupported`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
+When an uploaded raster image (JPEG, PNG, GIF, WebP, AVIF, or HEIC) has coordinates anywhere in its metadata, Aronia re-encodes it without them before storing it. The color profile, orientation, animation frames, and credits stay. Images without coordinates are stored as uploaded. Images stored by versions before 0.1.0-preview.20 keep what they have, so upload one again to have its coordinates removed. A host without an image processor can't check raster images, so it refuses them with `usage`/`notSupported`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
 
 ## Image presets and transforms
 
@@ -45,12 +45,12 @@ For link previews, `shareImageOf(asset, preset?)` builds a page's share image in
 
 | Transform mode | What it allows |
 |---|---|
-| Unsigned | Any named `preset` (with an optional width bucket and one of the preset's formats), or a configured width bucket `w` (default `[64..3840]`) with `fmt=avif`, `webp`, or `jpeg` (AVIF within its CPU budget) and `dpr` 1–2. Never enlarges past the source dimensions. |
-| Signed (`sig`) | Arbitrary height, crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, and custom focal points (`fp=x,y`). |
+| Unsigned | Any named `preset` (with an optional width bucket and one of the preset's formats), or a configured width bucket `w` (default 64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2560, 3840) with `fmt=avif`, `webp`, or `jpeg` (AVIF within its CPU budget) and `dpr` 1–2. Never enlarges past the source dimensions. |
+| Signed (`sig`) | Height bounded by `Aronia:Media:MaxDimension` (default 8192 pixels on a side, after `dpr`), crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, custom focal points (`fp=x,y`), and may enlarge the source. |
 
 Editors can set a focal point (`x` and `y` from `0` to `1`) on an image's `Blob` in the admin UI. `cover` crops use it automatically so subjects stay centered across aspect ratios.
 
-Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is reached, Aronia serves WebP immediately with `Cache-Control: no-store` and `Aronia-Transform-Fallback: webp`, and a background job generates the AVIF variant for later requests.
+Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is reached, Aronia serves WebP immediately with `Cache-Control: no-store` and `Aronia-Transform-Fallback: webp`. On a host that writes the transform cache, a background job generates the AVIF variant for later requests; a site-only host keeps renders in memory only and generates no background AVIF.
 
 Inspect the active transform policy and limits at `GET /api/query/v1/media/policy`. For memory-constrained hosts, see [Run Aronia on a small server](aronia:$small-server).
 
@@ -64,4 +64,4 @@ Configure blob storage in `Program.cs`:
 | S3 or S3-compatible (R2, MinIO, Spaces) | Install `Aronia.Blobs.S3`, call `cms.UseS3Blobs()`, and configure `Aronia:Blobs:S3`. |
 | Azure Blob Storage | Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` with Managed Identity (`ServiceUri` and `DefaultAzureCredential`) or a `ConnectionString`. |
 
-Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove unused cached image transforms after `Aronia:Media:TransformCacheRetention` (default 30 days).
+Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove cached image transforms unused for `Aronia:Media:TransformCacheRetention` (default 30 days), measured from last use, not creation. Pregenerated AVIF preset renders are the exception: they go with their blob.

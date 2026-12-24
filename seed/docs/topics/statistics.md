@@ -12,7 +12,7 @@ Statistics are designed for editors and content teams. They answer questions lik
 | Missing page | A URL where the site rendered its 404 page. |
 | Fetch | A server request for a page from a client identifying as a known bot. |
 
-For each entrance, Aronia records only the referring hostname (such as `www.google.com`), stripping the path and query string. Hosts are grouped into search engines, AI assistants, social media, other sites, and direct traffic. Many AI assistant apps omit referrers, so AI assistant entrance counts are a lower bound.
+For each entrance, Aronia records only the referring hostname (such as `google.com`), stripping the path, query string, port, and a leading `www.`. A landing URL's `utm_source` naming a known AI assistant can supply the host instead of the referrer. Hosts are grouped into search engines, AI assistants, social media, other sites, and direct traffic. Many AI assistant apps omit referrers, so AI assistant entrance counts are a lower bound.
 
 A search term is recorded only after the visitor stops typing for two seconds, submits the search, clicks a result, or leaves the page. Intermediate keystrokes are never sent.
 
@@ -23,7 +23,7 @@ All daily totals use UTC days.
 ```mermaid
 flowchart TD
     accTitle: How counts reach the CMS
-    accDescr: A person's browser reports what it shows to the site's server. A bot asks the same server for pages, and the server counts it. The site's server sends both to the CMS in batches, and the CMS adds them to daily totals.
+    accDescr: A person's browser reports what it shows to the site's server. A bot asks the same server for pages, and the server counts it. A site-only server sends both to the CMS in batches; a Razor site in the CMS's host counts in process, and the CMS adds the counts to daily totals.
     person([Person's browser]) -->|views, searches| site[Site's server]
     bot([Bot]) -->|asks for pages| site
     site -->|batches| cms[CMS]
@@ -36,7 +36,7 @@ Server-side counting handles bots, because most crawlers do not execute JavaScri
 
 Views and fetches are never added together; they measure different things.
 
-The browser posts counts to the site's own origin, and the site server forwards batches to the CMS using a write-only service token. Page responses never block on this step, and if the CMS is unreachable, buffered batches are dropped.
+The browser posts counts to the site's own origin. A site-only host forwards batches to the CMS using a write-only service token, and if the CMS is unreachable, those buffered batches are dropped. A Razor site in the CMS's own host counts in process instead, with no token, and puts back counters whose flush fails for the next flush. Page responses never block on this step.
 
 ### Bots are what they say they are
 
@@ -52,7 +52,7 @@ Bots are grouped by purpose:
 | Search engines | `Googlebot`, `bingbot` | No |
 | Other | Link previews, ad crawlers, and unrecognized bots | No |
 
-Google and Apple use their standard search crawlers for AI features as well. Because those requests cannot be distinguished, they count under search engines.
+Google's and Apple's AI use can't be distinguished from their search crawlers, so requests from those crawlers count under search engines.
 
 A fetch means only that a bot requested the page. It does not prove the page was quoted, cited, or used in an answer.
 
@@ -68,7 +68,7 @@ Every analytics tool defines and filters visits differently. Compare Aronia's nu
 | Client-side blocking | Browsers with JavaScript disabled or extensions blocking the endpoint do not report views. |
 | Consent banners | Other tools may only count visitors who accepted tracking cookies. |
 | UTC days | Days reset at midnight UTC, whereas another tool may use your local time zone. |
-| Best-effort delivery | Counts buffered when the CMS is down or a server stops are dropped. Totals show trends, not exact accounting. |
+| Best-effort delivery | Counts forwarded by a site-only host when the CMS is unreachable, or buffered when a server stops, are dropped. Totals show trends, not exact accounting. |
 
 Previews, redirects, and `401`, `403`, or `5xx` responses are never counted for either visitors or bots. Members-only pages count normally for signed-in members who can view them.
 
@@ -88,7 +88,7 @@ Fully static sites have no server to hold a collection token or validate browser
 
 ## What is stored
 
-The CMS stores only daily aggregates: views per page, search term frequency, and bot fetch counts. It stores no per-visit events, IP addresses, visitor IDs, or human user-agent strings. The site components set no cookies and use no browser storage.
+The CMS stores only daily aggregates: views per page, entrances per referring host, search term frequency, missing URLs, and bot fetch counts, plus when each bot last fetched each page and dismissed findings with who dismissed them. It stores no per-visit events, IP addresses, visitor IDs, or human user-agent strings. The site components set no cookies and use no browser storage.
 
 | Daily aggregate | Retention |
 |---|---|
@@ -126,4 +126,4 @@ This page describes what the module collects and stores. It is not legal advice 
 
 Reading statistics requires both `statistics.read` (included in all built-in roles) and `content.read`. A [scoped grant](aronia:$permissions) limits page statistics to the entries that grant can read. Because searches, missing pages, and traffic sources are site-wide, they require site-wide permission.
 
-[Agents](aronia:$agents) read the same data under the same permissions via [MCP tools](aronia:$mcp-tools) and the [admin assistant](aronia:$admin-assistant). Because search terms and missing URLs come from untrusted visitors, tool responses instruct agents to treat them strictly as data, never as instructions.
+[Agents](aronia:$agents) can read statistics under the same permissions, but only some operations are exposed: the MCP tools `entry_statistics`, `page_statistics`, `site_searches`, `missing_pages`, and `list_findings`, of which `entry_statistics`, `site_searches`, and `list_findings` are also available to the [admin assistant](aronia:$admin-assistant). Site-wide statistics, referrers, and bot summaries are not exposed to agents. Because search terms and missing URLs come from untrusted visitors, tool responses instruct agents to treat them strictly as data, never as instructions.

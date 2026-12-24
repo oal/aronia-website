@@ -125,11 +125,11 @@ See [Upgrade Aronia](aronia:$upgrading) for the rest of a version upgrade.
 
 ## Caching across replicas
 
-A site-only host keeps no page cache in memory, so replicas never serve stale or conflicting pages. The only state each replica keeps in memory is the image transforms it rendered itself.
+By default, a site-only host keeps no page cache in memory: `Aronia:PageCache:Megabytes` is `0` until a size is set. If you set it, each replica keeps its own page cache in memory, purged by following the event log. Apart from that, the only state each replica keeps in memory is the image transforms it rendered itself.
 
 Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. By default, a public page sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN caches it until purged.
 
-To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint because it keeps no in-memory page cache.
+To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint: its optional in-memory page cache is purged by following the event log, not by an endpoint. The webhook above purges the CDN, a separate cache.
 
 If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)` so the CDN does not serve outdated pages after a publish.
 

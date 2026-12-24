@@ -4,13 +4,13 @@ You can generate embeddings with OpenAI, an Ollama model on your own machine, an
 
 ## What it needs
 
-You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. At startup, the host runs `CREATE EXTENSION IF NOT EXISTS vector` in Aronia's schema. Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in. Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
+You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. When the `vector` extension is not already installed, the host creates it in Aronia's schema at startup. Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in. Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
 
 You need an embedding model. Each published document is embedded when published and again whenever it changes, and each new search query is embedded once. Hosted models charge per API call; see [Budgets and fallback](#budgets-and-fallback) for rate and concurrency limits.
 
 You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made, and reports `notSupported` until that host has started.
 
 ## Install and register it
 
@@ -44,11 +44,11 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and its `[Searchable]` fields without a visibility. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ## Choose a model
 
-`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. Models that support shortening their embeddings, such as OpenAI's `text-embedding-3` models, are asked for that length.
+`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. The built-in generators (and Aronia's calls to a custom generator) always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of exactly that length.
 
 ### OpenAI
 
@@ -139,9 +139,9 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
 
 The first time the host starts with vector search enabled, it creates the index and the worker embeds every published document. After that, the indexer embeds changed entries a few seconds after each publish and removes unpublished entries from the index. Until a document is embedded, semantic search will not find it, so vector search trails publishing just as full-text search does.
 
-Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
+Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. Short paragraphs are packed together into a chunk, and when a paragraph longer than `ChunkCharacters` is cut, the next chunk repeats `ChunkOverlap` characters (`200` by default) from the end of the previous one. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
 
-Changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
+On a host with the CMS, changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
 
 Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
 
@@ -156,7 +156,7 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
+Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
@@ -178,7 +178,7 @@ In a preview, drafted entries rank by full text only because embeddings are not 
 
 | Response | When |
 |---|---|
-| `400` `usage`, reason `notSupported` | The host has no vector search, or startup hasn't created the index yet. |
+| `400` `usage`, reason `notSupported` | The host has no vector search, the index isn't ready yet, or (on a site-only host) the CMS host hasn't made an index for this model and dimensions yet. |
 | `400` `usage`, reason `badInput` | `mode` isn't `fts`, `semantic`, or `hybrid`. |
 | `503` `unavailable`, reason `embeddingsUnavailable` | The provider failed to embed the search text. Try again, or search with `mode=fts`. |
 
@@ -209,7 +209,7 @@ The next page of a search that fell back continues in full text. A front end can
 
 ## Restored databases
 
-A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode the host does not call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text with the header and warning above. Once the copy is adopted, the indexer catches up.
+A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode, except in a production environment (whose policy keeps outbound work on, so a restored database there is still embedded and searched by meaning), the host does not call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text with the header and warning above. Once the copy is adopted, the indexer catches up.
 
 ## Test it
 
@@ -259,8 +259,11 @@ using System.Text.Json.Nodes;
 using Aronia.Search;
 using Aronia.Search.Vector;
 using Aronia.Testing;
+using AroniaStarter.Model;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+
+private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 [Fact]
 public async Task A_search_finds_a_page_by_meaning()

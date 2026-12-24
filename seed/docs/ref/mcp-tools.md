@@ -112,7 +112,7 @@ Other writes run directly. If one turns out to need confirmation (such as `set_e
 
 Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user.
 
-The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host cannot open URLs, so the agent should give the user the link. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+The result's `approval` object shows what happened: `{ "url", "elicited", "message" }`, plus `action` when `elicited` is `true`. When `elicited` is `false`, the host cannot open URLs, so the agent should give the user the link. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -146,7 +146,7 @@ Creates a preview of changesets over the shared drafts through `preview.createTo
 | `site` | string | No | The site. Default: the host's only site; required when it serves several. |
 | `shared` | boolean | No | Include the shared drafts under the changesets. Default `true`. |
 
-The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is built by `preview.createToken` from `Aronia:Sites:{site}:PreviewUrl`, or from the site's origin with the standard preview route (see [Live preview](aronia:$preview)). A site with no preview address receives a `note` instead of a `url`. The stdio server returns `token`, `url` (the same link, or `null`), `expiresAt`, `site`, `changesets`, and `query` (a Query API resolve URL for the site's root).
+The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is built by `preview.createToken` from `Aronia:Sites:{site}:PreviewUrl`, or from the site's origin with the standard preview route (see [Live preview](aronia:$preview)). A site with no preview address gets `url: null` plus a `note`. The stdio server returns `token`, `url` (the same link, or `null`), `expiresAt`, `site`, `changesets`, and `query` (a Query API resolve URL for the site's root).
 
 ## Entry tools
 
@@ -406,8 +406,8 @@ What changed between two states of an entry, per part, field by field, and compo
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `entry` | entry ref | Yes | The entry. |
-| `from` | string | No | A version ID, `draft`, or `published`. Default `published`. |
-| `to` | string | No | A version ID, `draft`, or `published`. Default `draft`. |
+| `from` | string | No | A version ID, `draft`, `published`, or `none` (nothing: every field is new). Default `published`. |
+| `to` | string | No | A version ID, `draft`, `published`, or `none`. Default `draft`. |
 | `changeset` | uuid | No | The changeset whose draft `draft` means. Default: the shared draft. |
 | `locale` | string | No | The variant compared alongside the invariant part. Default: the entry's default locale. |
 
@@ -446,6 +446,7 @@ Changesets, most recently updated first.
 | `kind` | string | No | Only changesets of this kind. |
 | `owner` | string | No | Only those this actor owns: `me`, or an actor's ID. |
 | `author` | string | No | Only those this actor wrote to, directly or through an agent: `me`, or an actor's ID. |
+| `authorClient` | string | No | Only those written to through this client, such as `aronia-assistant`: by the `author` when one is named, else by anyone. |
 | `awaitingMyReview` | boolean | No | Only those in review that you can approve and didn't write to. |
 | `sort` | string | No | `-updatedAt` (the default) or `publishAt`: only those with a publish time, soonest first. |
 | `limit` | integer | No | 1 to 200. Default 50. |
