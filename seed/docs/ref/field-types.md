@@ -172,7 +172,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0029` | Error | Scrubbing cannot assign a `[PersonalData]` field a publishable value. |
 | `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) does not apply in its location, or a `[Display]` text is empty. On a site class, `[Display]` accepts only `Name`. |
 | `ARN0031` | Error | Invalid `Labels.{language}.resx` file: unknown key, duplicate key, empty text, entry without a name or string value, two files for one language, non-language-code filename, or invalid `.resx` XML. |
-| `ARN0032` | Warning | A labels file does not translate every `[Display]` text; the default text is used instead. |
+| `ARN0032` | Warning | A labels file does not translate every `[Display]` text of your own types; the default text is used instead. Aronia's built-in types are left out. |
 | `ARN0033` | Error | `[Stega]` is placed on a field that is never marked. |
 | `ARN0036` | Error | Invalid `[Visibility]` or `[assembly: VisibilityGroup]`: undeclared group, `public`, combining `signedIn` or `nobody` with other names, placement on a component, nested field, non-nullable field, title, route field, or computed property, duplicate group declaration, or renaming from a group that is still declared. |
 | `ARN0037` | Info | A page, entry, or standalone component type has no `[Title]` field. Singletons and assets are not reported. |
