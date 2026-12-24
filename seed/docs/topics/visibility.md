@@ -32,7 +32,9 @@ Groups are declared in the model assembly, once each:
 [assembly: VisibilityGroup("staff", Label = "Staff")]
 ```
 
-A group name starts with a lowercase letter and holds letters, digits, and hyphens; `public`, `signedIn`, and `nobody` are reserved. The schema manifest records the groups, and read tokens, the visitor header, and Razor's visitor groups are checked against them.
+Declared group names must be 1 to 64 ASCII characters, starting with a lowercase letter followed by ASCII letters, digits, or hyphens. `public`, `signedIn`, and `nobody` are reserved.
+
+Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups, and once the model declares any, read tokens, the visitor header, and Razor's visitor groups are checked against them.
 
 To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups:
 
