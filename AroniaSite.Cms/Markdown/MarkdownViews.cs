@@ -134,7 +134,8 @@ public static partial class MarkdownViews
                     .Where(child => child.Url is not null)
                     .Select(child => Item(child.Title ?? "", links.Markdown(child.Url!), child.Summary))
                     .ToList();
-                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links),
+                var glance = RichText(doc, "atAGlance", links);
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), string.IsNullOrWhiteSpace(glance) ? null : Quoted("At a glance", glance.Trim()), RichText(doc, "body", links),
                     children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);

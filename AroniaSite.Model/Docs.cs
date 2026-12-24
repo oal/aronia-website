@@ -73,6 +73,10 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
     [MaxLength(60), Display("Group", Description = "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\".")]
     public string? Group { get; init; }
 
+    // Not searchable: it repeats what the text says, and a match here would link to the page instead of the section that says it.
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("At a glance", Description = "Optional: a sentence or two and up to five bullets with what a new reader most needs to know, in a box above the text. Left empty, the page has no box.")]
+    public RichText AtAGlance { get; init; } = RichText.Empty;
+
     [Searchable(SearchWeight.C), Display("Text")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
 }

@@ -44,6 +44,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); pointing at a pin or its line lights up
   its element, and "Expand" opens the picture in a dialog. The package has each shot at several widths (`sources` in
   `shots.json`), which become the picture's `srcset` here and on the front page: a new shot or width needs no change here.
+  A `docPage` with text in `atAGlance` shows it in a box above its text (`Components/Docs/AtAGlanceView.razor`), open until
+  the reader closes one; `seed/docs/AGENTS.md` says what to write there.
   Releases (`release`) are mounted under the release notes page
   (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, up to three
   highlights (copy beside a code window with a tab per file) and its notes, whose top-level headings (Upgrade, Breaking

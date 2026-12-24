@@ -573,7 +573,7 @@
       },
       {
         "name": "The Hairline Not Card Rule",
-        "body": "Lists, points, numbers and feature rows are separated by 1px rules (`line` or `rule`), never boxed. Only things that show the product or hold something to copy get a container: the demo frame, the changeset card, the command block, code.",
+        "body": "Lists, points, numbers and feature rows are separated by 1px rules (`line` or `rule`), never boxed. Only things that show the product or hold something to copy get a container: the demo frame, the changeset card, the command block, code. The one exception is \"At a glance\" on docs pages, boxed so readers can tell it from the text and skip it.",
         "section": "elevation"
       }
     ],

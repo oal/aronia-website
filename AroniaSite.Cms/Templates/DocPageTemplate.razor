@@ -1,4 +1,4 @@
-@* A docs page: breadcrumbs, the heading and summary, the text, the pages under it, and previous/next in reading order. *@
+@* A docs page: breadcrumbs, the heading and summary, "At a glance" when it has one, the text, the pages under it, and previous/next in reading order. *@
 @inherits PageTemplate<DocPage>
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
@@ -13,6 +13,11 @@
     @if (Entry.Summary is not null)
     {
         <p class="lede" @attributes="Edit(d => d.Summary)">@Entry.Summary</p>
+    }
+    @* By its words: an editor who deletes the text leaves an empty paragraph, which IsEmpty counts as content. *@
+    @if (Entry.AtAGlance.WordCount() > 0)
+    {
+        <AtAGlanceView><div @attributes="Edit(d => d.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(DocPage.AtAGlance)" Class="prose" /></div></AtAGlanceView>
     }
     <div @attributes="Edit(d => d.Body)"><Prose Value="Entry.Body" Field="@nameof(DocPage.Body)" Headings="_headings" /></div>
     @if (_children.Count > 0)

@@ -10,7 +10,7 @@ public static class InlineScripts
 {
     /// <summary>Every inline script body the site renders, for the policy's hashes. A new one belongs here too.</summary>
     public static IReadOnlyList<string> All =>
-        [Speculation, Fold, Topics, .. FrontEnds.All.Select(frontEnd => FirstPaint(frontEnd.Key))];
+        [Speculation, Fold, Glance, Topics, .. FrontEnds.All.Select(frontEnd => FirstPaint(frontEnd.Key))];
 
     /// <summary>Prerender a page when the pointer rests on a link to it: the site's own pages, not the CMS's or search.</summary>
     public const string Speculation =
@@ -22,6 +22,15 @@ public static class InlineScripts
         (function () {
           var nav = document.querySelector(".docs-nav");
           if (nav && window.matchMedia("(max-width: 860px)").matches) nav.removeAttribute("open");
+        })();
+        """;
+
+    /// <summary>Closes "At a glance" before it paints, for a reader who has closed it before (site.js remembers that).</summary>
+    public const string Glance = """
+        (function () {
+          try {
+            if (localStorage.getItem("aronia-glance") === "closed") document.querySelector(".glance").removeAttribute("open");
+          } catch (e) {}
         })();
         """;
 
@@ -77,6 +86,8 @@ public static class InlineScripts
         """;
 
     public static string FoldScript => $"<script>{Fold}</script>";
+
+    public static string GlanceScript => $"<script>{Glance}</script>";
 
     public static string TopicsScript => $"<script>{Topics}</script>";
 

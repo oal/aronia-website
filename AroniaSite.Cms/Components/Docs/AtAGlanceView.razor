@@ -1,0 +1,13 @@
+@* "At a glance": what a new reader most needs from a docs page, in a box above its text. Open until the reader closes it;
+   then it stays closed on every page (site.js) until they open it again. *@
+
+<details class="glance" open>
+    <summary>At a glance</summary>
+    @ChildContent
+</details>
+@((MarkupString)InlineScripts.GlanceScript)
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

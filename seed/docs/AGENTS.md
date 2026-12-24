@@ -30,6 +30,28 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
 
+## At a glance
+
+A page can open with a box of what a new reader most needs to know: the optional field `atAGlance`, above the text. Without
+it, the page has no box.
+
+- One or two sentences, then three to five bullets. Paragraphs, lists, bold, italic, inline code and links only.
+- Pick what the reader must not miss: what it is for, what to do first, what goes wrong. It is not a list of the sections.
+- Say nothing that isn't in the text too. The search doesn't read the box, so a fact only there can't be found.
+- Don't repeat the summary, which is right above it. If the text's introduction then says the same, shorten the introduction.
+- Link a bullet to the section it is about: `[Set up purging](#3-purge-by-tag-on-publish)`.
+- Leave it out of a short page and of the kinds' `index.md` pages.
+
+In `seed/plan.yaml` it goes before `body`:
+
+```yaml
+      atAGlance:
+        $markdown: |
+          A sentence or two.
+
+          - A bullet.
+```
+
 ## Pictures
 
 - **A ```` ```mermaid ```` fence** for how things relate or follow each other: states, the order of messages, what runs where.

@@ -215,6 +215,21 @@
     }));
   }
 
+  // "At a glance" on a docs page (Components/Docs/AtAGlanceView.razor) stays closed on the pages after the one it was closed
+  // on; an inline script there closes it before the page paints. A page shown again from the back/forward cache and a
+  // prerendered one catch up.
+  const glance = document.querySelector('.glance');
+  if (glance) {
+    const GLANCE_KEY = 'aronia-glance';
+    // The click comes before the box opens or closes. (The toggle event also fires when the page is parsed.)
+    glance.querySelector('summary').addEventListener('click', () => {
+      try { if (glance.open) localStorage.setItem(GLANCE_KEY, 'closed'); else localStorage.removeItem(GLANCE_KEY); } catch (e) {}
+    });
+    const catchUp = () => { try { glance.open = localStorage.getItem(GLANCE_KEY) !== 'closed'; } catch (e) {} };
+    window.addEventListener('pageshow', (e) => { if (e.persisted) catchUp(); });
+    document.addEventListener('prerenderingchange', catchUp);
+  }
+
   // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows
   // it. The button is in the markup hidden, so its space is already reserved and showing it doesn't move the page.
   if (navigator.clipboard) {
