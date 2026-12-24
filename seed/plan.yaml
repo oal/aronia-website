@@ -796,8 +796,8 @@ steps:
           Content migrations run on demand through `migrations.run` and never execute automatically at startup. Every migrated value goes through normal editor validation inside a changeset.
 
           - Skip writing a migration if you are only renaming a field; use `[RenamedFrom]` to [rename instead](#rename-instead).
-          - Keep `Migrate` synchronous and I/O-free when you [write a migration](#write-a-migration): it reads published entries leniently (ignoring open drafts) and runs once per published locale.
-          - Register the class in `Program.cs` and preview it with `--dry-run` when you [run it](#run-it); migrations over 500 steps cannot be dry-run and execute asynchronously in chunks on the worker.
+          - Keep `Migrate` synchronous and I/O-free when you [write a migration](#write-a-migration): it reads published entries leniently (ignoring open drafts) and runs once per published locale for localized types.
+          - Register the class in `Program.cs` and preview it with `--dry-run` when you [run it](#run-it); migrations over the default 500-step limit cannot be dry-run and execute asynchronously in chunks on the worker.
           - Once the migration changeset is published, later runs return `alreadyApplied: true`, and you can safely delete the migration class during an [expand, migrate, contract](#change-a-field-s-shape-expand-migrate-contract) cleanup.
       body: { $markdown: "@docs/how-to/content-migrations.md" }
 
