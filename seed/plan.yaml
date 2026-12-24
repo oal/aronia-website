@@ -853,12 +853,12 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          Aronia does not sign website visitors in: your front end handles visitor accounts, and Aronia checks their model-declared groups on every read. Keep the read token on the server and never send it to a browser.
+          Aronia does not sign website visitors in: your front end handles visitor accounts, and Aronia narrows visitor groups to the read token's groups, checking them against the model's declared groups when the model declares any. Keep the read token on the server and never send it to a browser.
 
           - Changing visibility needs `content.visibility`, and widening requires a dry-run confirm token when you [set an entry's visibility](#set-an-entry-s-visibility); in the shared draft, changing a live entry publishes immediately.
           - Publishing fails with `referenceRestricted` if a required reference points to a more restricted target; see the [publishing check](#publishing-check).
           - Create one server-side read token per site and narrow it per request with [the visitor header](#the-visitor-header) (`Aronia-Visitor-Groups`).
-          - In [headless front ends](#headless-front-ends), always pass `visitor` on `@aronia-cms/client` (omitting it reads with all of the token's groups), or map your own visitor auth scheme in [Razor](#razor).
+          - In [headless front ends](#headless-front-ends), always pass `visitor` on `@aronia-cms/client` (omitting it reads with all of the token's groups; the Astro and TanStack Start adapters instead fail closed, reading as an anonymous visitor without one), or map your own visitor auth scheme in [Razor](#razor).
       body: { $markdown: "@docs/how-to/restrict-content.md" }
 
   - create: docPage
