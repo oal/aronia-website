@@ -967,8 +967,8 @@ steps:
           On startup, the host diffs your compiled `aronia.schema.json` against the latest revision in `schema_revisions` to build a schema plan. Non-destructive steps apply automatically, while any destructive step holds the entire plan until you approve and apply it.
 
           - Commit `aronia.schema.json` and `aronia.graphql` to git, and inspect pending changes anytime with `dotnet aronia schema plan` ([from C# build to schema plan](#from-c-build-to-schema-plan)).
-          - Use `[RenamedFrom("oldKey")]` for renames and `[Retired]` before removing fields so old front ends keep working; renaming without `[RenamedFrom]` turns into a destructive prune ([safe schema evolution](#safe-schema-evolution-expand-contract)).
-          - When a plan has a destructive step, the host starts in `schemaPending`: reads keep serving the previous schema while writes return `503` until you approve and run `dotnet aronia schema apply` ([applying plans and rolling deploys](#applying-plans-and-rolling-deploys)).
+          - Use `[RenamedFrom("oldKey")]` for renames and `[Retired]` before removing fields so old front ends keep working; renaming without `[RenamedFrom]` plans as an `addField` plus a `prune`, destructive when stored values exist ([safe schema evolution](#safe-schema-evolution-expand-contract)).
+          - When a plan has a destructive step, the host starts in `schemaPending`: reads keep serving the previous schema while writes return `503` until you approve it and run `dotnet aronia schema apply --allow-destructive` (in development) or, outside development, `dotnet aronia schema apply --plan <planHash>` after a person approves the plan ([applying plans and rolling deploys](#applying-plans-and-rolling-deploys)).
           - For field-kind changes, `localized` to `invariant`, or backfilling newly required fields, run a typed `ContentMigration<T>`, which stages a reviewable changeset instead of mutating published history directly ([content migrations](#content-migrations)).
       body: { $markdown: "@docs/topics/schema-migrations.md" }
 
