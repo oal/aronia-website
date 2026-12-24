@@ -1456,9 +1456,9 @@ steps:
           Webhooks deliver signed HTTP `POST` notifications from Aronia's event log so you can purge front-end caches or trigger external systems without writing C# event handlers.
 
           - Pick from [two webhook kinds](#two-webhook-kinds): `events` for lifecycle notifications like `entry.published` or `changeset.published`, and `revalidate` for batched cache tags sent to a headless front end's `/__aronia/revalidate` endpoint.
-          - Add `--include document` for [document payloads](#document-payloads) shaped with `--select` and filtered with `--where`; set `Visibility` to `public` on config-declared webhooks if they should only deliver public content.
+          - Add `--include document` for [document payloads](#document-payloads) shaped with `--select` and filtered with `--where`; set `Include: document` and `Visibility` to `public` on config-declared webhooks to deliver only public content.
           - Follow [Standard Webhooks verification](#signatures-and-verification) by checking both `webhook-signature` and a short tolerance on `webhook-timestamp`, and save the signing secret when you create the webhook because it is printed only once.
-          - Deliveries run at least once and endpoints auto-disable after 20 consecutive failures over 24 hours; [safety rules](#retries-failures-and-safety) require `https` and block private or loopback addresses outside `development`, and pause deliveries on production databases restored into staging or development until `dotnet aronia env adopt`.
+          - Deliveries run at least once and endpoints auto-disable after 20 consecutive failed attempts spanning at least 24 hours; [safety rules](#retries-failures-and-safety) require `https` and block private or loopback addresses outside `development`, unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, and pause deliveries when a database stamped by another environment is restored into a non-production host until `dotnet aronia env adopt`.
       body: { $markdown: "@docs/topics/webhooks.md" }
 
   - create: docPage
