@@ -66,7 +66,7 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is not indexed for search (full text or vector), whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is never indexed for full-text or vector search, regardless of `[Searchable]`, and neither are any components or plain objects nested below it. That prevents search from matching a public entry on a hidden value. When a field gains or loses a visibility and any searchable field at or below it (in the old or new schema, including one inside a component or plain object it holds, or a component's or plain object's own field) is affected, applying the schema plan drops the search documents and vector chunks of every entry type that can hold it, before the indexers rebuild them.
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
@@ -117,7 +117,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 | Surface | Behavior |
 |---|---|
-| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are not indexed. |
+| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed; changing a field's visibility drops the affected entry types' search documents and vector chunks, including a component's or plain object's field, so nothing is found through it before the indexers rebuild. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
 | Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |

@@ -71,14 +71,17 @@ Restoring into the original environment, such as recovering production after an 
 
 ### Restore on another database server
 
-The same steps move a database to another PostgreSQL server. Stop the host before you make the final dump, so that nothing is written to the old database afterward, and keep every host stopped until `pg_restore` has finished: the first CMS host to start adjusts the event log to the new server. Webhooks, event handlers, and search then continue where they were when the dump was made. With a large event log, that first start takes a little longer (a few seconds for 500,000 events), and the host logs a warning with the number of events and consumers it adjusted.
+Use the same steps to move a database to another PostgreSQL server. Stop all hosts before taking the final dump so no new writes occur, and keep every host stopped until `pg_restore` finishes.
 
-Consumers that keep a cursor of their own must start over, because the change feed refuses cursors from the old server with `badCursor`:
+On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume from where the dump left off. On a large event log, this adds a few seconds to startup (around a few seconds per 500,000 events) and logs a warning with the number of adjusted events and consumers.
 
-- Static builds that read the [change feed](aronia:$query-api) need one full build. The Astro loader does this by itself.
-- Environments that sync from this one need `dotnet aronia sync pull --reset` once.
+External consumers that track their own cursors must reset, because the change feed rejects cursors from the old server with `badCursor`:
 
-Environments this one pushes to need `dotnet aronia sync push --reset` once. If the new server had already been in use for longer than the old one, the old cursors keep working and nobody needs to start over.
+- Static builds reading the [change feed](aronia:$query-api) need one full rebuild (the Astro loader handles this automatically).
+- Environments pulling from this one need `dotnet aronia sync pull --reset` once.
+- Environments this one pushes to need `dotnet aronia sync push --reset` once.
+
+If the new PostgreSQL server already has higher transaction IDs than the old server, existing cursors keep working and no reset is needed.
 
 ## Copy production to staging from a backup
 

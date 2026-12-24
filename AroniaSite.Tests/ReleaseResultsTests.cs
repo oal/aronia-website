@@ -28,7 +28,7 @@ public sealed class ReleaseResultsTests
         }
     }
 
-    /// <summary>The CDN keeps a page until its content changes, so new numbers need the page's text to change with them.</summary>
+    /// <summary>A CDN would keep a page until its content changes, so new numbers need the page's text to change with them.</summary>
     [Fact]
     public void The_seed_names_the_latest_release_measured()
     {

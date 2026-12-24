@@ -19,9 +19,11 @@
     // Each scene's screenshot, decoded before it is shown. Without that, switching scenes faded in the old frame's
     // empty background while the new image loaded. A job's shot starts loading as soon as the pointer or focus is on it.
     const shots = new Map();
-    const shotOf = (url) => {
+    const shotOf = ({ shot: url, srcset }) => {
       if (!shots.has(url)) {
         const img = new Image();
+        // Before src, or the full picture is fetched as well.
+        if (srcset) { img.sizes = frame.dataset.sizes; img.srcset = srcset; }
         img.src = url;
         shots.set(url, (img.decode ? img.decode() : Promise.resolve()).then(() => img, () => img));
       }
@@ -61,9 +63,8 @@
       if (!agent) open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
       if (stage) stage.setAttribute('data-tour-mode', agent ? 'agent' : 'admin');
       caption.replaceChildren(...$('.tour-more p', button.closest('li')).cloneNode(true).childNodes);
-      const shot = button.dataset.shot;
-      if (shot) {
-        const next = await shotOf(shot);
+      if (button.dataset.shot) {
+        const next = await shotOf(button.dataset);
         if (token !== target) return;
         if (poster !== next) {
           next.alt = button.dataset.alt || '';
@@ -82,7 +83,7 @@
     const chosen = () => buttons.find((b) => b.getAttribute('aria-expanded') === 'true') || buttons[0];
     buttons.forEach((b) => {
       b.addEventListener('click', () => { if (b !== chosen()) choose(b); });
-      const warm = () => { if (b.dataset.shot) shotOf(b.dataset.shot); };
+      const warm = () => { if (b.dataset.shot) shotOf(b.dataset); };
       b.addEventListener('pointerenter', warm);
       b.addEventListener('pointerdown', warm);
       b.addEventListener('focus', warm);

@@ -42,7 +42,7 @@
                         }
                         else
                         {
-                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@ShotOf(scene)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
+                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@Shots.Find(scene)?.Url(Assets)" data-srcset="@Shots.Find(scene)?.SrcSet(Assets)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
                         }
                         @* Not on the li: in the preview a click inside what can be edited edits it, and the button has to open the job. *@
                         <div class="tour-more" id="@($"{HeadingId}-job-{i}")" @attributes='EditItem("jobs", i)'><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
@@ -57,10 +57,10 @@
                             <span class="admin-shot-url">example.com/admin</span>
                             <span></span>
                         </div>
-                        <div class="tour-frame" data-frame>
-                            @if (ShotOf(first) is { } src)
+                        <div class="tour-frame" data-frame data-sizes="@Sizes">
+                            @if (Shots.Find(first) is { } shot)
                             {
-                                <img src="@src" width="1280" height="800" alt="@Shots.Find(first)?.Alt" fetchpriority="high" data-poster />
+                                <img src="@shot.Url(Assets)" srcset="@shot.SrcSet(Assets)" sizes="@(shot.Sources.Count > 0 ? Sizes : null)" width="1280" height="800" alt="@shot.Alt" fetchpriority="high" data-poster />
                             }
                         </div>
                     </div>
@@ -91,6 +91,6 @@
     /// <summary>A scene by the name the admin demo and its screenshots have for it.</summary>
     private static string SceneOf(TourJob job) => job.Scene.ToString().ToLowerInvariant();
 
-    /// <summary>A scene's screenshot by its fingerprinted URL, which browsers and Cloudflare keep for a year.</summary>
-    private string? ShotOf(string scene) => Shots.Find(scene) is { } shot ? Assets[AdminShots.Root + shot.Src] : null;
+    /// <summary>How wide the frame is (home.css): beside the jobs, and under them from 1000px down. home.js gives it to the other jobs' pictures.</summary>
+    private const string Sizes = "(min-width: 1420px) 978px, (min-width: 1001px) calc(90.6vw - 302px), calc(93.2vw - 12px)";
 }

@@ -28,6 +28,7 @@ Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAu
 |---|---|---|
 | `Schema` | `"aronia"` | PostgreSQL schema containing Aronia's tables, keeping them separate from host application tables. |
 | `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Total pooled connections opened by this process, split between Query API reads (majority) and operations (about one quarter, min `2`). Leaves headroom under PostgreSQL's default `max_connections` of `100`. Idle connections close after one minute unless the connection string sets `Connection Idle Lifetime`. |
+| `PrepareStatements` | `null` (on, unless PgBouncer is detected) | Keeps the query plans of the most common page lookups on each connection. Set `false` behind a connection pooler that the host can't detect. Set `true` behind PgBouncer only with its `max_prepared_statements` above `0` and `No Reset On Close=true` in the connection string: without them, reads can fail or return wrong rows. |
 
 ### Storage (`Aronia:Storage`)
 
@@ -207,6 +208,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
 | `Aronia:Query:CostBudget` | `20000` | Maximum estimated work of one request: a REST read, a whole batch, or a whole GraphQL operation (see [what a request costs](aronia:$query-api#cost-budget)). |
+| `Aronia:Query:MaxExpandedSize` | `16000000` | Maximum JSON characters that expanded references and shared components can add to one response. Larger responses fail with `tooComplex`. |
 | `Aronia:Query:CursorKey` | `null` | Key that signs pagination cursors (any string, hashed with SHA-256). When unset, a random key is generated once and stored in the database (`system_keys`) so all replicas share it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
 | `Aronia:Query:BatchConcurrency`, `OverlayLimit`, `TreeBudget` | `4`, `200`, `2000` | Concurrency for batched sub-queries, max overlapping entries merged in preview stacks, and hidden-page scan budget in trees. |
@@ -233,6 +235,28 @@ Document size is checked before parsing, query shape before validation, and quer
 | `Aronia:GraphQL:MaxRootFields` | `10` | Root fields one operation runs. |
 
 Introspection and unauthenticated ad-hoc documents are enabled only in `development`. `Aronia:GraphQL:AdHoc=false` and `Aronia:GraphQL:Introspection=false` turn them off there too; no setting turns them on elsewhere.
+
+## Razor page cache (`Aronia:PageCache`)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `Aronia:PageCache:Megabytes` | `0` | Memory budget (in megabytes) for caching rendered `Aronia.Razor` pages. `0` disables the cache. |
+
+Each host maintains its own in-memory cache and starts empty. When the cache is full, it evicts the least recently used page first. Pages larger than a quarter of the cache are not cached. Responses include an `X-Aronia-Cache` header set to `hit` or `miss`.
+
+The cache stores entry pages whose `Cache-Control` header allows shared caching, provided the site has a [configured origin](#sites-aronia-sites-site). Each page is kept for its `s-maxage` duration (or `max-age` if `s-maxage` is absent), up to 1 hour.
+
+These responses are always rendered fresh and never cached:
+
+- Previews
+- Pages for signed-in users or visitors with visibility groups
+- Responses that set a cookie, use a `nonce`, or vary on any header other than `Host`, `Origin`, or `Accept-Encoding`
+- Pages where a template caught a failed read and rendered fallback content (also sent with `Cache-Control: no-store` so a CDN does not cache them)
+- Redirects, 404 and 410 responses, page endpoints, and your application's own pages
+
+On every host, publishing purges the pages that read changed content, typically within milliseconds and within about 2 seconds at most. If a host cannot read the event log for 1 minute, it stops serving from its cache.
+
+Before enabling the cache, check that no template renders visitor-specific content (such as a name or basket from a cookie) or your application's own data. Any such page must set `Cache-Control: private` or `no-store`, just as it must behind a CDN.
 
 ## Media and blob storage
 
@@ -353,29 +377,29 @@ Each model sits under a key name of 1 to 40 letters, digits, dashes, or undersco
 
 ## Statistics (`Aronia:Statistics`)
 
-Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia:$add-statistics). A value outside its range stops the host at startup.
+Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia:$add-statistics). An out-of-range value prevents the host from starting.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Enabled` | `false` in `development`, `true` elsewhere | Whether counts are recorded. A database restored from another environment counts nothing until adopted, regardless of this setting. Reading always works. |
-| `People` | `true` | Count views, entrances, referring hosts, and the missing pages people open. |
-| `Search` | `true` | Count searches and the results opened from them. |
-| `Bots` | `true` | Count bots' fetches, and the missing pages they ask for. |
-| `FlushInterval` | `00:00:10` | How often counts are written to the database (1 second to 5 minutes). A process that is killed loses at most what it counted since the last write. |
-| `MinTermSearches` | `3` | Minimum searches in the requested period before a term is shown (1 or more). |
-| `MaxTermsPerDay` | `1000` | Different terms kept per site and day (1 to 100,000). The rest count together as "other". |
-| `MaxReferrersPerDay` | `500` | Different referring hosts kept per site and day (1 to 100,000). |
-| `MaxMissingPerDay` | `1000` | Different missing addresses kept per site and day, for people and for bots each (1 to 100,000). |
-| `SearchDays` | `90` | Days that terms and their clicks are kept (7 to 366). |
-| `MissingDays` | `90` | Days that missing addresses are kept (7 to 366). |
-| `BotPageDays` | `90` | Days that fetches per page and bot are kept (7 to 366). |
-| `MonthsKept` | `25` | Months that views, referring hosts, each bot's total, and a page's last fetch by each bot are kept (3 to 60). |
-| `KnownBots:{name}:Token` | The name | Substring matched in the bot's user agent (4 to 100 characters). Adds a bot to the built-in list or replaces the entry with that name. |
-| `KnownBots:{name}:Kind` | *(required)* | Why the bot fetches: `person`, `aiSearch`, `training`, `search`, or `other`. |
-| `Forward:Url` | `null` | The CMS's origin, for a [site-only host](aronia:$site-only-hosts) to send its counts to. Setting it on a host with the CMS stops startup. |
-| `Forward:Token` | `null` | A service token with the scope `statistics:collect`, for a site-only host. |
+| `Enabled` | `false` in `development`, `true` elsewhere | Enables recording counts. A database restored from another environment pauses collection until adopted, regardless of this setting. Reading always works. |
+| `People` | `true` | Records page views, entrances, referring hosts, and visitor 404s. |
+| `Search` | `true` | Records search terms, result counts, and result clicks. |
+| `Bots` | `true` | Records bot fetches and bot 404s. |
+| `FlushInterval` | `00:00:10` | How often buffered counts are written to the database (`1s` to `5m`). An abrupt shutdown loses at most one interval of buffered counts. |
+| `MinTermSearches` | `3` | Minimum searches in the requested period before a term appears in reports (`1` or more). |
+| `MaxTermsPerDay` | `1000` | Distinct search terms retained per site per day (`1` to `100,000`). Overflow counts group under "other". |
+| `MaxReferrersPerDay` | `500` | Distinct referring hosts retained per site per day (`1` to `100,000`). |
+| `MaxMissingPerDay` | `1000` | Distinct 404 URLs retained per site per day, separately for visitors and bots (`1` to `100,000`). |
+| `SearchDays` | `90` | Days to retain search terms and clicks (`7` to `366`). |
+| `MissingDays` | `90` | Days to retain 404 URLs (`7` to `366`). |
+| `BotPageDays` | `90` | Days to retain per-page bot fetches (`7` to `366`). |
+| `MonthsKept` | `25` | Months to retain page views, referring hosts, per-bot totals, and each bot's last fetch per page (`3` to `60`). |
+| `KnownBots:{name}:Token` | `{name}` | Case-insensitive substring matched against `User-Agent` (`4` to `100` characters). Adds a bot or overrides the built-in entry with that name. |
+| `KnownBots:{name}:Kind` | *(required)* | Bot category: `person`, `aiSearch`, `training`, `search`, or `other`. |
+| `Forward:Url` | `null` | CMS origin for a [site-only host](aronia:$site-only-hosts) to forward counts to. Setting this on a CMS host stops startup. |
+| `Forward:Token` | `null` | Service token with the `statistics:collect` scope for a site-only host. |
 
-An Astro or TanStack Start front end reads its token from `ARONIA_STATISTICS_TOKEN`, and the CMS's address from `ARONIA_URL`.
+Astro and TanStack Start front ends read the token from `ARONIA_STATISTICS_TOKEN` and the CMS origin from `ARONIA_URL`.
 
 ## Project configuration (`aronia.json`) and CLI variables
 

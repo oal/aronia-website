@@ -1,6 +1,8 @@
 Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia response includes `Cache-Control` and cache tags, and every publish sends a webhook listing the changed tags so the CDN can purge only affected pages.
 
-This guide covers the cache headers Aronia sends, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. Examples use Cloudflare, as this site does, though the same steps apply to any CDN that supports tag purging.
+A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$configuration#razor-page-cache-aronia-pagecache), and publishing clears them without a webhook. getaronia.com runs that way. A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts.
+
+This guide covers the cache headers Aronia sends, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. Examples use Cloudflare, though the same steps apply to any CDN that supports tag purging.
 
 ## What Aronia sends
 
@@ -94,11 +96,11 @@ Configure the CDN to honor origin `Cache-Control` headers and bypass the cache c
 - **Signed-in visitors:** Any request with your application's sign-in cookie, if your site serves members-only content.
 - **Authenticated Query API requests:** Any Query API request with an `Authorization` header, if the CDN sits in front of the Query API.
 
-Match each CMS path exactly or with a slash after it (`/admin` and `/admin/…`). A rule for every path that starts with `/admin` also bypasses the cache for a page such as `/administration`.
+Match each CMS path either exactly or with a trailing slash (`/admin` and `/admin/...`). Matching a bare prefix like `/admin` would accidentally bypass caching for unrelated pages such as `/administration`.
 
-On a Razor site, images are served under `/__aronia/api/query/v1/assets/`. Leave that path out of the bypass so the CDN can keep them. Their own [cache headers](#assets) already keep restricted images out of shared caches. Every image response also carries its entry's cache tag, so a publish that changes the image purges it.
+On a Razor site, images are served under `/__aronia/api/query/v1/assets/`. Exclude that path from the bypass rule so the CDN can cache images. Restricted images already send [cache headers](#assets) that keep them out of shared caches, and each image response carries its entry's cache tag so updates purge it automatically.
 
-This site uses two Cloudflare Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. It bypasses all of `/api`, because nothing public on this site reads from there. If a front end or an asset host name goes through your CDN, match `/api/authoring` instead. Cloudflare applies the last matching rule, so the bypass comes second. Its paths are matched with this expression:
+On Cloudflare, use two Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. The example bypasses all of `/api`, for a Razor site where no public traffic calls it; if a front end or asset hostname goes through your CDN, match `/api/authoring` instead. Because Cloudflare applies the last matching rule, place the bypass rule second:
 
 ```text
 (http.request.uri.path in {"/admin" "/api" "/auth" "/oauth" "/mcp" "/__aronia"})
@@ -112,7 +114,7 @@ or (starts_with(http.request.uri.path, "/__aronia/")
     and not starts_with(http.request.uri.path, "/__aronia/api/query/v1/assets/"))
 ```
 
-To check it, request an image twice with `curl -sD - -o /dev/null "<url>"`. The second response should have `cf-cache-status: HIT`. `/admin/` should never have it.
+To verify the rule, request an image twice with `curl -sD - -o /dev/null "<url>"`. The second response should return `cf-cache-status: HIT`, while `/admin/` should never return `HIT`.
 
 ## 3. Purge by tag on publish
 
@@ -158,7 +160,7 @@ sequenceDiagram
 
 ### A Razor site
 
-In a Razor site, the Aronia host renders pages directly, so your app has no separate front-end server to receive webhooks. Point the webhook at a small receiver that calls your CDN's purge API. This site uses a Cloudflare Worker ([`deploy/cloudflare/purge-worker.js`](https://github.com/oal/aronia-website/blob/main/deploy/cloudflare/purge-worker.js)):
+In a Razor site, the Aronia host renders pages directly, so your app has no separate front-end server to receive webhooks. Point the webhook at a small receiver that calls your CDN's purge API. On Cloudflare, a small Worker can do it ([`deploy/cloudflare/purge-worker.js`](https://github.com/oal/aronia-website/blob/main/deploy/cloudflare/purge-worker.js)):
 
 ```js
 export default {
@@ -274,4 +276,24 @@ Aronia__Media__BaseUrl=https://media.example.com
 
 All asset URLs generated by Aronia will then start with that origin. Because versioned asset URLs are immutable, the CDN can cache them for a year without purging.
 
-Bots that get a page from the CDN's cache never reach your server, so [statistics](aronia:$statistics) don't count those fetches.
+## Count bots (optional)
+
+Bot requests served from the CDN cache never reach your origin server, so [statistics](aronia:$statistics) do not count those fetches. Views by people are counted either way, because the browser reports them.
+
+To count bots too, have the CDN bypass its cache for them. On Cloudflare, add a third Cache Rule, after the other two, that bypasses the cache for:
+
+```text
+lower(http.user_agent) contains "bot"
+or lower(http.user_agent) contains "crawler"
+or lower(http.user_agent) contains "spider"
+or lower(http.user_agent) contains "-user"
+or lower(http.user_agent) contains "-agent"
+or lower(http.user_agent) contains "mistralai-"
+or lower(http.user_agent) contains "meta-"
+or lower(http.user_agent) contains "google-"
+or lower(http.user_agent) contains "googleother"
+or lower(http.user_agent) contains "facebookexternalhit"
+or lower(http.user_agent) contains "+http"
+```
+
+The match can be loose: Aronia decides which bot it was, and a wrong match only costs a request to your server. Bots then get their pages from your server, so on a Razor site turn on the [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) to keep those requests cheap.

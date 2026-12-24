@@ -58,7 +58,7 @@ By default, Astro buffers the full page before sending it so reads by components
 
 In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
 
-Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
 ### The catch-all page and templates
 
@@ -82,7 +82,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
@@ -186,7 +186,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 ### The catch-all route and templates
 
-A server function resolves the path with `loadPage`, which sets the response's cache headers and throws a redirect or a missing route as the router's own `redirect` and `notFound`:
+A server function resolves the path with `loadPage`. It sets the response's cache headers and throws redirects as the router's `redirect`, missing routes as `notFound`, and gone paths as `notFound` with status `410`:
 
 ```ts
 // src/server/page.ts
@@ -343,6 +343,8 @@ Use a CDN instead of the in-memory cache when you run several front-end replicas
 The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if you want to keep the revalidation endpoint while delegating caching to an external CDN.
 
 When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. `s:{site}` purges every page of the site; `x:{site}` is carried by any response whose tags were collapsed over the budget. Give the adapter a `purge` function to purge a CDN's cache by tag too.
+
+If a page's tag is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it. If you write your own page cache in a shared store, do the same: record a ticket before rendering and skip storing a page when a tag it read was purged after that ticket. Keep the purge record in the shared store as well, because the webhook reaches only one process, and check the record and write the page in a single atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
 
 To set up revalidation in production:
 

@@ -120,7 +120,7 @@ A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `p
 
 ### Long-running operations
 
-`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint.
+`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint. Use `plans.check` to check a plan before applying it without a transaction or run, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values.
 
 Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
 
@@ -150,7 +150,7 @@ List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null
 
 | Property | Behavior |
 |---|---|
-| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document or `{ "$markdown": "…" }`, references accept an entry ID, and lists are replaced in full. |
+| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full. |
 | `unset` | Restores the listed paths to their default values. |
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
@@ -342,7 +342,8 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
-| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. |
+| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
+| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Returns `valid`, up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines. It writes nothing, takes no locks, emits no events, and has no transaction or low dry-run limit (up to `Aronia:Plans:CheckStepLimit`, 50,000 steps by default, and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes). |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
@@ -423,29 +424,29 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
 | `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and that their asset still uses (`source`, `after`, `limit` 1–100, default 20). Each file's `outcome` is `fetched`, `present` (it was here already), `wouldFetch` (a dry run), `removed` (nothing used it any more by the time it arrived) or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`); `left` counts the files that still fall through from every source. An unknown `source` is `not_found`/`syncSource`. Call it with `after` set to `next` until `more` is false. On a restored database it answers `unavailable`/`restoredDatabase`. |
-| `GET /status` | `system.status` | `content:read` | The host's health, as `aronia doctor` reads it, with the storage's own findings in `storage` (on SQLite: the backups, the size of the file, and the disk it is on). |
+| `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and up to 50 published manual redirects whose `from` path contains a query or fragment in `redirects`. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
 
 ### Statistics
 
-On a host with [`Aronia.Statistics`](aronia:$add-statistics); without it these paths return `404`. Each needs `statistics.read` and `content.read`. In the OpenAPI document they carry `x-aronia-module: "statistics"`.
+Available when [`Aronia.Statistics`](aronia:$add-statistics) is registered; otherwise these endpoints return `404`. Each requires `statistics.read` and `content.read`, and is tagged `x-aronia-module: "statistics"` in the OpenAPI document.
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `GET /statistics/findings` | `statistics.findings` | `content:read` | Actionable findings from the last 28 days, highest priority first (`limit` 1 to 20). `limited` is `true` when the caller's grant excludes site-wide findings. |
-| `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Dismiss a finding for everyone on the site until its count doubles or 90 days pass. Pass `undo: true` to restore it. |
-| `GET /statistics/site` | `statistics.site` | `content:read` | Daily views, entrances, and AI fetches for a site, plus `collecting` status showing which kinds are active and since when. |
-| `GET /statistics/entries/{entry}` | `statistics.entry` | `content:read` | One entry's views, publishes, fetches by bot, and the searches people opened it from. An unpublished or deleted entry keeps its numbers. |
-| `GET /statistics/pages` | `statistics.pages` | `content:read` | A site's published pages sorted by `views` or `fetches` (`sort`), narrowed with `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (not read for 90 days). |
-| `GET /statistics/searches` | `statistics.searches` | `content:read` | What people search for, with results, clicks, and the entries they opened. `filter`: `withoutResults` or `fewClicks`. |
-| `GET /statistics/missing` | `statistics.missing` | `content:read` | Addresses `people` or `bots` (`by`) asked for that don't exist. One that leads somewhere now is left out unless `includeResolved` is set. |
-| `GET /statistics/referrers` | `statistics.referrers` | `content:read` | Where people came from: entrances by group and by host. |
-| `GET /statistics/bots` | `statistics.bots` | `content:read` | Bot fetches grouped by purpose and by the bot name each request identifies as. |
+| `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Dismiss a finding for the site until its count doubles or 90 days pass. Pass `undo: true` to restore it. |
+| `GET /statistics/site` | `statistics.site` | `content:read` | Daily views, entrances, and AI bot fetches for a site, plus `collecting` status showing active collectors and their last activity. |
+| `GET /statistics/entries/{entry}` | `statistics.entry` | `content:read` | Views, publishes, bot fetches, and referring searches for one entry. Historical counts remain after unpublishing or soft-deleting. |
+| `GET /statistics/pages` | `statistics.pages` | `content:read` | Published pages sorted by `views` or `fetches` (`sort`), optionally filtered by `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (no views in 90 days). |
+| `GET /statistics/searches` | `statistics.searches` | `content:read` | Site search terms with result counts, clicks, and clicked entries. `filter`: `withoutResults` or `fewClicks`. |
+| `GET /statistics/missing` | `statistics.missing` | `content:read` | 404 URLs requested by `people` or `bots` (`by`). URLs that now resolve are omitted unless `includeResolved` is `true`. |
+| `GET /statistics/referrers` | `statistics.referrers` | `content:read` | Entrances grouped by source category and referring hostname. |
+| `GET /statistics/bots` | `statistics.bots` | `content:read` | Bot fetches grouped by purpose and reported bot name. |
 
-All endpoints except `statistics.findings` and `statistics.dismiss` accept `days`: `7`, `28` (default), or `90`, including today in UTC. You can omit `site` on a single-site host. `change` compares the daily average against the previous period as a fraction (`0.12` means 12% higher), and is `null` when there is no full prior period to compare.
+All endpoints except `statistics.findings` and `statistics.dismiss` accept `days`: `7`, `28` (default), or `90`, including today in UTC. Omit `site` on single-site hosts. `change` expresses the daily average change against the prior period as a fraction (`0.12` = +12%), or `null` when no full prior period exists.
 
-`POST /statistics/collect` takes the counts that a site's server sends. It isn't an operation, and it isn't in the OpenAPI document. The adapters call it for you.
+`POST /statistics/collect` accepts count batches from front-end servers. It is not a catalog operation and is omitted from the OpenAPI document; the front-end adapters call it automatically.
 
 ## Reasons
 
@@ -474,7 +475,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `imageTooLarge` | The image's dimensions exceed the pixel limit (read from its header, before decoding). | Scale the image down before uploading it (`Aronia:Media:MaxPixels`). |
 | `badDocument` | A GraphQL document doesn't parse, isn't valid against the schema (aronia.graphql), or doesn't say which operation to run. | Check the document against the committed aronia.graphql; `errors[]` includes the locations. |
 | `badVariables` | A GraphQL operation's variables don't coerce to their declared types (a missing required one, an unknown input field, a wrong type). | Send variables that match the operation's declarations; the error names the variable and the path inside it. |
-| `tooComplex` | A request is over a limit: a GraphQL document's length, tokens, fields, aliases, depth, or root fields, the cost budget of what a read, a batch, or a GraphQL operation asks for; a where with too many terms; a request body that is too large; a plan whose steps come before too many of the parents they need. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:CostBudget`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`). |
+| `tooComplex` | A request is over a limit: a GraphQL document's length, tokens, fields, aliases, depth, or root fields, the cost budget of what a read, a batch, or a GraphQL operation asks for; a where with too many terms; a request body that is too large; a response whose expanded references and shared components exceed the size limit; a plan whose steps come before too many of the parents they need. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:CostBudget`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`, `Aronia:Query:MaxExpandedSize`). |
 | `unsafeUrl` | A webhook URL isn't an absolute http(s) URL, or points to a private, loopback, or link-local address outside development. | Use a public https URL, or allow private targets in development (`Aronia:Webhooks:AllowPrivateTargets`). |
 | `methodNotAllowed` | The API has the path, but not for the request's method (HTTP 405). | Use a method the Allow header lists. |
 | `badConfirmToken` | The confirm token is unknown, expired, or was issued for another actor, operation, or input. | Run the operation with dryRun=true again and confirm with the token it returns. |
@@ -542,7 +543,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `webhook` | There is no webhook with the ID. | List the webhooks with `webhooks.list`. |
 | `handler` | No event handler of the name is declared here, and none has a cursor. | List the event handlers with `handlers.list` (`aronia handlers ls`). |
 | `handlerFailure` | The event handler has no parked event (or failing one) with the ID. | List its parked events with `handlers.failures` (`aronia handlers failures`). |
-| `finding` | The site's statistics hold no finding with the ID now. | List the findings with `statistics.findings`: one goes away once what it asked for is done. |
+| `finding` | No active finding with that ID exists for the site. | List current findings with `statistics.findings`; findings clear automatically once resolved. |
 | `delivery` | There is no webhook delivery with the ID (deliveries are kept 30 days). | List a webhook's deliveries with `webhooks.deliveries`. |
 | `blob` | No uploaded file has the SHA-256. | Upload the file first (`POST /uploads`, aronia upload). |
 | `asset` | The asset isn't published, has no file, or its file changed since the URL was made. | Read the asset again for its current URL; publish it to serve it. |

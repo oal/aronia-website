@@ -44,7 +44,7 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds each entry's `[Title]` and `[Searchable]` fields. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and `[Searchable]` fields, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ### What the provider receives
 
@@ -169,7 +169,7 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search: readers find only entries they are allowed to read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
+Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 

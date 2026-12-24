@@ -18,6 +18,9 @@ query Post($path: String!) {
       location
       status
     }
+    ... on Gone {
+      locale
+    }
   }
 }
 ```
@@ -38,13 +41,13 @@ The generated `Query` type mirrors the REST Query API:
 
 | Field | Return type | Purpose |
 |---|---|---|
-| `resolve(site, path!, locale)` | `ResolveResult` (`EntryRoute \| Redirect`) | Resolve a path to an entry, route, and breadcrumbs, or a redirect. |
+| `resolve(site, path!, locale)` | `ResolveResult` (`EntryRoute \| Redirect \| Gone`) | Resolve a path to an entry, route, and breadcrumbs, a redirect, or `Gone` (`410`). |
 | `entry(id!, site, locale)` | `Entry` | Fetch one entry by UUID (including standalone components). |
 | `entries(site, locale, types, where, sort, first, after)` | `EntryConnection` | List entries across multiple types using system filters and sorts. |
 | `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). |
 | `<singletonType>(site, key, locale)` | `<Type>` | Fetch a site singleton. Keyed singletons such as `menu` take a required `key: String!`; unkeyed ones have no `key` argument. |
 | `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). |
-| `search(site, locale, q!, types, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields (`FTS`, `SEMANTIC`, `HYBRID`); pass `prefix: true` for search-as-you-type. Select `hits { node snippet { text section matches { start end } } }` for excerpts. |
+| `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS`, `SEMANTIC`, and `HYBRID` modes, `EntryWhere` system-field filtering, `prefix: true` for search-as-you-type, and `hits { node snippet { text section matches { start end } } }` for excerpts. |
 | `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). `by` is a per-type enum (`PostCountBy`) of countable fields (`[Filterable]` references, lists, enums, and booleans). Returns `items { count value }`, where `value` is `CountedEntry`, `CountedString`, `CountedNumber`, or `CountedBoolean`, plus `more` indicating whether `first` (default 50, max 500) omitted any values. |
 
 Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query, which costs 2,000 in the cost budget. `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`. Neither has `totalCount`.

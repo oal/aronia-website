@@ -26,7 +26,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Query published content from EF Core](aronia:$ef-core) alongside your own tables (PostgreSQL only)
 - [Add semantic search](aronia:$semantic-search) (PostgreSQL only)
 - [Add the admin assistant](aronia:$add-assistant)
-- [Turn on statistics](aronia:$add-statistics) of how people and AI find and read the site
+- [Turn on statistics](aronia:$add-statistics) to track page views, searches, missing pages, and bot fetches
 - [Sign image URLs](aronia:$signed-image-urls)
 - [Backfill or reshape content](aronia:$content-migrations) with a content migration
 - [Add a second site](aronia:$add-a-site) or [remove a site](aronia:$remove-a-site)

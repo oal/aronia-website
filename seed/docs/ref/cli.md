@@ -4,14 +4,15 @@ Options on every command: `--json` (Write one line of JSON (the default when std
 
 ## `aronia apply <plan>`
 
-Apply a plan file (plans.apply): its steps upsert into one changeset by deterministic id, published when the plan says so. A dry run is the real run rolled back; large plans apply as a run, followed to the end.
+Apply a plan file (plans.apply): its steps upsert into one changeset by deterministic id, published when the plan says so. A dry run is the real run rolled back; large plans apply as a run, followed to the end. With --check, check the plan without applying it (no transaction or dry-run limit; the host's check step cap applies, no uploads).
 
 | Option | Description |
 |---|---|
-| `--files` `<dir>` | Look up the files the plan's $asset and $blob values name in this folder instead of the plan's folder (the same rules hold inside it: no absolute paths, '..' or links out). $markdown files stay relative to the plan's folder. |
+| `--files` `<dir>` | Look up the files the plan's $asset and $blob values name in this folder instead of the plan's folder (the same rules hold inside it: no absolute paths, '..' or links out). $markdown and $html files stay relative to the plan's folder. |
 | `--skip-refused-files` | When the host refuses some of the plan's files, leave them out of optional fields and reference lists, with a warning naming the step, field and file, instead of refusing the plan. A refused file in a required field, a new asset's own file, or one inside rich text still refuses the plan. |
 | `--no-wait` | Return the run (202) instead of following it to its end. |
 | `--no-publish` | Keep the plan's changeset open instead of publishing it (the plan's publish: false), for example where publishing needs a person's approval: request a review of it then. |
+| `--check` | Check the plan without applying it (plans.check): report every problem from the plan and the model (unknown types, fields, values, components, rich text, keys and references) with its step and field, and say what was not checked. Nothing is uploaded, written or published; there is no transaction or dry-run limit (the host's Aronia:Plans:CheckStepLimit caps steps, 50,000 by default). Exits 5 when it finds problems. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
@@ -129,6 +130,7 @@ Create an entry (entries.create) in the current write target.
 | `--before` `<ref>` | Place the page before this sibling (in a changeset). |
 | `--locale`, `-l` `<locale>` | The locale to read or write. |
 | `--markdown` | Read rich-text values as Markdown even when they look like JSON. |
+| `--html` | Read rich-text values as HTML even when they look like JSON. |
 | `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
 | `--shared` | Write to the shared draft, even when the current target is a changeset or an agent runs the CLI. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
@@ -297,7 +299,9 @@ Run the project locally without Aspire: Postgres in a container (persistent volu
 |---|---|
 | `--no-web` | Don't start the front end. |
 | `--no-seed` | Don't apply the seed plan once the host is ready. |
-| `--reset` | Start from an empty database (losing local users, passkeys and tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; in a pipe or for an agent the flag is the confirmation. |
+| `--reset` | Start from an empty database (losing all content, local users, passkeys and API tokens; uploaded files stay), then seed as usual unless --no-seed. On a terminal it asks first; elsewhere it stops with what will be lost and needs --confirm with the token a first call returns. |
+| `--dry-run` | With --reset: show what will be lost and get a confirm token without changing or starting anything. |
+| `--confirm` `<token>` | The confirm token from a --dry-run (or a first --reset call) of the same command; a reset needs one when not asked on a terminal. |
 | `--pg-port` `<port>` | The port Postgres listens on, on 127.0.0.1 (default: dev.pgPort in aronia.json, else 55432). Unused with SQLite storage. |
 
 ## `aronia discard <ref>`
@@ -315,7 +319,7 @@ Throw away an entry's draft in the current write target (drafts.discard): it is 
 
 ## `aronia doctor`
 
-Check the setup: CLI and server versions, each environment's reachability and sign-in, the schema, the manifest and aronia.gen.ts, the skill, event consumers' lag, the scheduler, the Query API and preview URLs. Each finding has a severity and a fix.
+Check the setup: CLI and server versions, each environment's reachability and sign-in, the schema, the manifest and aronia.gen.ts, the skill, event consumers' lag, the scheduler, the Query API, preview URLs and stored redirects. Each finding has a severity and a fix.
 
 ## `aronia duplicate <ref>`
 
@@ -594,6 +598,37 @@ Publish an entry's shared draft (entries.publish), or some locales of it. Confir
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
 
+## `aronia redirects`
+
+A site's redirects: list them, and check where an address leads. Create one with aronia create redirect.
+
+Subcommands: `check`, `ls`.
+
+## `aronia redirects check <address>`
+
+Where an address leads on the published site (redirects.check): each redirect on the way, and whether it ends at a page, another site, a loop, something gone or nothing.
+
+| Option | Description |
+|---|---|
+| `--site` `<site>` | The site (default: the only site, or the one a full URL's host names). |
+| `--locale`, `-l` `<locale>` | The locale a path is in, on a site with a host per locale. |
+| `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
+
+## `aronia redirects ls`
+
+List a site's redirects (redirects.list): those people made, by address, then those moved pages left, a page at a time (meta.next).
+
+| Option | Description |
+|---|---|
+| `--site` `<site>` | The site (default: the only site). |
+| `--q`, `-q` `<text>` | Text to look for in the address, and in the title and URL of what it leads to. |
+| `--origin` `<origin>` | Only those people made (manual), or only those moved pages left (moved). |
+| `--status` `<status>` | Only redirect entries with this status: draft, published, changed, scheduled or deleted. |
+| `--edited-by` `<actor>` | Only redirect entries this actor last wrote: me, or an actor's id. |
+| `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
+| `--limit` `<n>` | How many per page (1 to 100, default 50). |
+| `--cursor` `<cursor>` | The next page: meta.next of the previous one. |
+
 ## `aronia refs <ref>`
 
 Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, and the target changeset's drafts).
@@ -697,7 +732,7 @@ Apply the project's seed plan (seed in aronia.json, default seed/plan.yaml). It 
 
 | Option | Description |
 |---|---|
-| `--files` `<dir>` | Look up the files the plan's $asset and $blob values name in this folder instead of the plan's folder (the same rules hold inside it: no absolute paths, '..' or links out). $markdown files stay relative to the plan's folder. |
+| `--files` `<dir>` | Look up the files the plan's $asset and $blob values name in this folder instead of the plan's folder (the same rules hold inside it: no absolute paths, '..' or links out). $markdown and $html files stay relative to the plan's folder. |
 | `--skip-refused-files` | When the host refuses some of the plan's files, leave them out of optional fields and reference lists, with a warning naming the step, field and file, instead of refusing the plan. A refused file in a required field, a new asset's own file, or one inside rich text still refuses the plan. |
 | `--no-publish` | Keep the plan's changeset open instead of publishing it (the plan's publish: false), for example where publishing needs a person's approval: request a review of it then. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
@@ -712,6 +747,7 @@ Change an entry's fields (entries.update) in the current write target.
 |---|---|
 | `--locale`, `-l` `<locale>` | The locale to read or write. |
 | `--markdown` | Read rich-text values as Markdown even when they look like JSON. |
+| `--html` | Read rich-text values as HTML even when they look like JSON. |
 | `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
 | `--shared` | Write to the shared draft, even when the current target is a changeset or an agent runs the CLI. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
@@ -732,6 +768,7 @@ Write the agent skill (SKILL.md and reference.md, from the host's catalog and th
 |---|---|
 | `--user` | Install into your user skills (~/.claude/skills/aronia), for every project, instead of .claude/skills/aronia beside aronia.json. |
 | `--repo` | Install beside aronia.json, as without it, but fail when there is none. |
+| `--out`, `-o` `<dir>` | Write SKILL.md and reference.md into this folder instead of .claude/skills/aronia beside aronia.json. |
 | `--force` | Overwrite an installed copy that has local edits. |
 
 ## `aronia skill print`

@@ -24,11 +24,11 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 |---|---|---|
 | Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` and `[Sortable]` fields. The same goes for adding those attributes to a field you already have, but that is refused while published entries hold a text over 2,048 bytes in it. The step lists them: shorten and publish them on the running host, then deploy. Leave the attributes off a field that is already retired. If the key belonged to a computed value with longer text, add the attributes in the next deploy. On Postgres, the index also waits for reads and backups of the same database, and for writing transactions in any database on the server, that began before the text was shortened. |
 | Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again; the plan step warns about this. Give the field a default, or backfill it with a `ContentMigration<T>`. |
-| Make an optional field required | `require` | Consumer-breaking. Applies and lists published entries missing a value (including inside embedded components and plain objects); they need a value before they can be published again. For a reference, asset, or link field, it also lists entries pointing to targets that are not live. Publishing those entries fails with `requiredRefNotLive` until you publish the target or change the reference. Once the plan is applied, entries referenced by published content can no longer be unpublished or deleted. |
-| Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. If you replaced an enum member without the attribute, you can add the attribute in a later deploy: values stored under the old key then read as the new member, and the plan updates the published documents so that filters and counts find them. The same applies inside components and plain objects: the plan updates every published and draft document that holds the renamed key or member. Renaming a plain object's field is safe for front ends, but an older replica cannot start beside it. Renaming a plain object's class needs no attribute: Aronia recognizes the class by the fields that hold it, so you can rename its fields in the same deploy. Two classes can become one, unless stored values hold a key the classes read differently ([Merging plain object classes](#merging-plain-object-classes)). Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
+| Make an optional field required | `require` | Consumer-breaking. Applies and lists published entries missing a value (including inside embedded components and plain objects); they need a value before they can be published again. For a reference, asset, or link field, it also lists entries whose target is not live (`requiredRefNotLive`) or whose live target is not readable by everyone who can read the entry (`referenceRestricted`), using the visibilities after the plan applies. Publishing those entries fails with that error until you publish the target, change the reference, make the target at least as visible as the entry, or narrow the entry's visibility to match the target's. Once the plan is applied, entries referenced by published content can no longer be unpublished or deleted. |
+| Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. For fields, the old key stays available as a `@deprecated` alias in REST, GraphQL, and TypeScript while the attribute stays. Enum members have no alias: responses return the new member and filters accept only that member, so renaming an enum member is consumer-breaking and an older replica cannot start beside it. If you replaced an enum member without the attribute, you can add the attribute in a later deploy: values stored under the old key then read as the new member, and the plan updates the published documents so that filters and counts find them. The same applies inside components and plain objects: the plan updates every published and draft document that holds the renamed key or member. Renaming a plain object's field is safe for front ends, but an older replica cannot start beside it. Renaming a plain object's class needs no attribute: Aronia recognizes the class by the fields that hold it, so you can rename its fields in the same deploy. Two classes can become one, unless their keys have different histories ([Merging plain object classes](#merging-plain-object-classes)). Removing `[RenamedFrom]` drops the alias and rewrites drafts and documents. |
 | Add or remove an enum member | `alterField` | Consumer-breaking, because a front end may handle each member, and an older replica cannot start beside it. Published values with a removed member stay until they are published again. The step lists the affected entries, including those that hold the value in a plain object. |
-| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. A value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. The one exception is a text over 2,048 bytes in an indexed field that differs from the published one, such as in an old draft; discard that draft. Entries it references can be unpublished, except shared components. If you remove `[Retired]` again, the rules apply again and the plan lists the entries that break them, including entries whose required reference inside the field points to a target that is not live. Types cannot be retired while live entries exist. The plan step warns when [new content still needs the field or type](#retired-fields-that-are-still-needed). |
-| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. |
+| Retire a field or type | `retire` | Add `[Retired]`. Existing data stays readable (marked deprecated), while writes become read-only. A value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. The one exception is a text over 2,048 bytes in an indexed field that differs from the published one, such as in an old draft; discard that draft. Entries it references can be unpublished, except shared components. If you remove `[Retired]`, the rules apply again and the plan lists the entries that break them. This includes entries with a required reference in that field whose target is not live or whose live target is not readable by everyone who can read the entry. Types cannot be retired while live entries exist. The plan step warns when [new content still needs the field or type](#retired-fields-that-are-still-needed). |
+| Remove a field or type from code | `prune` | **Destructive** when stored values exist. Drops stored values from drafts and published documents (immutable versions keep history). Renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one; the plan holds it as destructive and points to `[RenamedFrom]`. Embedded components of a removed component type stay in their entries; see [Renaming a removed component type](#renaming-a-removed-component-type). |
 | Convert `invariant` → `localized` | `localize` | Non-destructive. Automatically creates per-locale variants (`createVariants`) initialized from the invariant values. |
 | Tighten a constraint such as `[Range]`, `[MaxLength]`, or `[Unique]`, or allow fewer enum members, component types, reference targets, or rich-text nodes and marks | `alterField` | Non-destructive. The step lists the published entries that break the new rules (`affected`, `affectedCount`), including values inside embedded components and plain objects. They stay live and unchanged, but publishing the part of the entry that holds such a value is refused (`fieldInvalid`) until you change or remove it. Values in or inside a retired field are neither listed nor refused. Moving, unpublishing, and deleting still work. Removing an enum member, component type, or target is consumer-breaking. |
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. Changing the field in place produces an `unsupported` step, including for fields inside a component or plain object. |
@@ -50,11 +50,11 @@ Values stored under `by` before that deploy still belong to `writer` in publishe
 
 #### In the same deploy as the rename
 
-Stored data cannot tell the two fields apart, so both keep the existing values: `writer` starts as a copy of `by`. If the two fields have different kinds, `writer` starts empty. If `by` changed kind, the plan is refused. The plan step reports which case applies and tells you to deploy the rename first.
+Stored data cannot tell the two fields apart, so the plan refuses this change with an `unsupported` step even when no values are stored. Deploy the rename first, then add the new `by` field in a later deploy. Every environment must apply both deploys in order; skipping straight to the second model is also refused.
 
-If copying would widen access, the step is destructive. It requires `--allow-destructive` in development or an approved plan in other environments. Access widens when `by` had `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` and either field no longer does. The plan step names what is widened.
+The same refusal applies when a new field's `[RenamedFrom]` points to a field that still exists. If `by` is still the same field, remove `[RenamedFrom]` from `writer`.
 
-Fields in components and plain objects, and the keys of component types, work the same way.
+Fields inside components and plain objects follow the same rule. Component type keys behave differently: the plan applies, but stored components stay with the type that holds the key and the renamed type starts empty. Deploy the rename first.
 
 #### Enum members
 
@@ -64,29 +64,34 @@ If you later remove the new member, remove `[RenamedFrom]` from the renamed one 
 
 A field can also move to another enum. Its older values keep the meaning they had in the enum the field used when they were stored.
 
-#### Upgrading from an earlier version
-
-Earlier versions of Aronia read values stored under a reused key as belonging to the new field. The first startup after an upgrade corrects this once, rebuilding published content from stored versions. Publishing waits while this runs (seconds to a minute on a large site). Any changeset whose drafts are rewritten must be approved again.
-
-Drafts are corrected only when it is clear which field a value belongs to. Otherwise, the draft stays as it is: the value remains in the new field, and the renamed field is empty or repeats that value. If you reused a key before upgrading, check open drafts and changesets of that type and move those values manually or restore them from the entry's history.
-
-If you reused an enum member's key before upgrading, check these after the upgrade:
-
-- **Open drafts with the new member.** Enum values in drafts are never corrected, so some may belong to the renamed member.
-- **Published entries with the new member.** If the earlier version published an entry again after the reuse, its value was stored as the new member and cannot be told from a real one. Set the right member and publish again.
-- **Pages with the enum field in their URL.** The upgrade corrects the value but not the URL. Publish these pages again: they move back to the right URL, and the other one redirects.
-
-The correction runs once, so do not roll back to an earlier version of Aronia afterward: anything an earlier version writes under the same model is not corrected later. If an environment [synced](aronia:$sync) an empty value before the upgrade, it keeps that value until you publish the entry again.
-
-An earlier version could also publish a pre-reuse value as the new field's value. Stored data cannot tell it from a real value, so the new field may still show the older field's value after the upgrade. Update the field and publish the entry again.
-
 ### Merging plain object classes
 
-Two plain object classes become one when you replace both with a single class, or when a field switches to a class that another field already uses. Stored versions do not record which class they were written with, so the merged class must read every stored key the way each earlier class did.
+Two plain object classes merge when you replace both with a single class, or when a field switches to a class that another field already uses. Because stored versions do not record which class wrote them, every shared key must have the same history in both classes:
 
-Suppose `Button` renamed `label` to `text`, while `LinkItem` still has a `label` of its own. Moving a field from `Button` to `LinkItem` would show old button texts as link labels. The plan refuses this with an `unsupported` step that names the classes and the key. If no version or draft holds a value the merged class would misread, the merge applies as usual.
+- Each shared key must refer to the same field (or a removed field) in both classes.
+- If a key was reused, both classes must have reused it in the same deploy.
+- Enum member keys in any shared field must follow the same rules.
+
+Suppose `Button` renamed `label` to `text`, while `LinkItem` still has its own `label`. Moving a field from `Button` to `LinkItem` would read old button texts as link labels. The plan refuses this merge with an `unsupported` step that names the classes and the key, even when no values are stored.
 
 Renaming a field first does not help, because versions keep the old key. Instead, keep the old class on its field, add a new field of the other class, move the values with a [content migration](#content-migrations), then retire the old field.
+
+### Renaming a removed component type
+
+Embedded components of a removed component type stay in their entries. If you add the component type back later, those components belong to it again.
+
+If you replaced a component type without `[RenamedFrom]`, you can add `[RenamedFrom("oldKey")]` with the removed type's last key in a later deploy. Stored components then become the new type, and the plan updates drafts and published documents.
+
+In either case, stored values for fields the type no longer has are pruned as a destructive step.
+
+While stored components of the removed type exist, the plan refuses the rename with an `unsupported` step if:
+
+- Either type has ever had a field renamed, removed, or its key reused.
+- A field shared by both types has a different kind, plain object class, or enum.
+- An enum member's key in one of their fields was given to another member while the model had the type.
+- The type was removed by an older Aronia version that did not record its fields.
+
+When the rename is refused, bring the removed type back without `[RenamedFrom]` and move its components with a [content migration](#content-migrations).
 
 ### Retired fields that are still needed
 

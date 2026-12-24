@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.18
+            templateVersion: 0.1.0-preview.19
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -168,47 +168,47 @@ steps:
     locale: en
     fields:
       slug: performance
-      heading: What a click takes
-      summary: Every release of Aronia does the same work on the same small computer, with two processor cores from 2015. This is how long everyday tasks take there, the memory they need, and how both have changed.
+      heading: Performance
+      summary: Every Aronia release runs the same benchmark suite on a small 2-core server from 2015. Here is how long everyday tasks take, how much memory they use, and how both have changed over time.
       sections:
         - type: benchmarks
           key: tasks
           fields:
-            heading: Everyday tasks at their real speed
+            heading: Everyday tasks at real speed
             anchor: tasks
             shows: tasks
-            text: Each bar fills in the time the task took. Press one to run it, or go back to an earlier release.
+            text: Each bar fills in real time at the measured duration. Click any task to replay it, or slide to an earlier release.
             note:
-              $markdown: Each time is the middle one of several runs, on the server, without the network between you and it. No page came from a cache. [What each number is](https://github.com/oal/aronia/blob/main/docs/perf/actions.md), and how to measure it yourself.
+              $markdown: Each figure is the median server-side time across multiple runs, excluding network latency and page caching. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run it yourself.
         - type: benchmarks
           key: memory
           fields:
-            heading: Room to spare on a small server
+            heading: Memory on a small server
             anchor: memory
             shows: memory
-            text: The CMS, the admin and the website are one process. With Postgres beside it, all of it is measured in 1 GB of memory and two cores. With SQLite, it gets 384 MB and one core.
+            text: The CMS, admin, and website run in one process. With PostgreSQL, both share a 1 GB memory limit and two CPU cores. With SQLite, Aronia runs in 384 MB and one core.
             note:
-              $markdown: Each square is 1 MB. “At its busiest” is the most Aronia and Postgres each used, not always at the same moment, in the middle one of three rounds. Files the system keeps in memory to read them faster aren't counted.
+              $markdown: Each square is 1 MB. "Peak" shows the highest memory Aronia and PostgreSQL each reached (not necessarily at the same moment) in the median of three runs. OS page cache is excluded.
         - type: benchmarks
           key: releases
           fields:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.18, including what got slower. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.19, including regressions. Every chart starts at zero.
             note:
-              $markdown: SQLite came in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so a change there moves the numbers too. [All results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
+              $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
           key: method
           fields:
-            heading: How it's measured
+            heading: How it is measured
             anchor: method
-            text: The computer does nothing else, and the same program measures every release.
+            text: A dedicated machine runs the same benchmark harness against every release.
             items:
-              - { key: processor, fields: { title: Processor, text: "Two cores of an Intel Core i5-6500T, from 2015" } }
-              - { key: machine-memory, fields: { title: Memory, text: "2 GB, of which Aronia gets 1 GB with Postgres or 384 MB with SQLite" } }
-              - { key: content, fields: { title: Content, text: "60 articles, some of them in Norwegian, with pages, menus, photographs and long manuals to search" } }
-              - { key: runs, fields: { title: Runs, text: "Three for each release, each from an empty database" } }
+              - { key: processor, fields: { title: Processor, text: "Two cores of an Intel Core i5-6500T (2015)" } }
+              - { key: machine-memory, fields: { title: Memory, text: "2 GB total; Aronia is capped at 1 GB with PostgreSQL or 384 MB with SQLite" } }
+              - { key: content, fields: { title: Content, text: "60 articles (some localized in Norwegian), pages, menus, photos, and long manuals for search" } }
+              - { key: runs, fields: { title: Runs, text: "Three full runs per release, each starting from an empty database" } }
 
   # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
   # under it. The texts are in docs/, as Markdown; `aronia export --into seed/plan.yaml` writes edits made in the CMS back
@@ -654,7 +654,7 @@ steps:
     fields:
       slug: statistics
       heading: Turn on statistics
-      summary: "Count views, searches, missing pages, and what AI fetches: add the module to the host, give the front end a token, and put the components on the site."
+      summary: "Count views, searches, missing pages, and bot fetches by adding the statistics module to your host and site."
       group: "Develop"
       body: { $markdown: "@docs/how-to/statistics.md" }
 
@@ -970,7 +970,7 @@ steps:
     fields:
       slug: statistics
       heading: Statistics
-      summary: "What people and AI find and read, the findings under To do and what to do about them, and what you can see."
+      summary: "How to read views, searches, bot fetches, and actionable findings in the admin Statistics section."
       body: { $markdown: "@docs/topics/admin/statistics.md" }
 
   - create: docPage
@@ -1028,7 +1028,7 @@ steps:
     fields:
       slug: statistics
       heading: How statistics are counted
-      summary: "What views, searches, and fetches mean, why the numbers differ from other analytics tools, what a CDN hides, and what is stored and for how long."
+      summary: "What views, searches, and bot fetches measure, why totals differ from other analytics tools, how a CDN affects counts, and what is stored."
       group: "APIs and the host"
       body: { $markdown: "@docs/topics/statistics.md" }
 
@@ -1188,6 +1188,46 @@ steps:
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
 
   - create: release
+    key: release-0-1-0-preview-19
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-19
+      version: 0.1.0-preview.19
+      releasedOn: 2026-12-23
+      headline: A faster admin, and fewer trips to the database
+      summary: "The admin's scripts are a quarter of the size to download, and its lists and pages read less from the database. Redirects that lead in circles are refused, and tokens with limited rights get back only what they may read. Every database must go through this version before a later one."
+      highlights:
+        - key: lighter-admin
+          fields:
+            area: Admin
+            title: The admin opens faster
+            text:
+              $markdown: |
+                Scripts and styles are sent compressed, and pages load their own code when you open them. A tab left open across an upgrade reloads itself at the page you asked for.
+            link: { kind: internal, ref: { $key: performance } }
+            linkLabel: Performance
+        - key: redirect-loops
+          fields:
+            area: Routes
+            title: Redirects that can't go in circles
+            text:
+              $markdown: |
+                A redirect that leads back to itself is refused when you publish it, however its target is written. So are most prefix redirects that lead to each other.
+            link: { kind: internal, ref: { $key: routes } }
+            linkLabel: Routes
+        - key: late-rename
+          fields:
+            area: Schema
+            title: Rename a component type later
+            text:
+              $markdown: |
+                If you replaced a component type without `[RenamedFrom]`, add it in a later deploy. The stored components are then renamed.
+            link: { kind: internal, ref: { $key: schema-migrations } }
+            linkLabel: Schema and content migrations
+      body: { $markdown: "@changelog/0.1.0-preview.19.md" }
+
+  - create: release
     key: release-0-1-0-preview-18
     site: main
     locale: en
@@ -1195,8 +1235,8 @@ steps:
       slug: 0-1-0-preview-18
       version: 0.1.0-preview.18
       releasedOn: 2026-12-23
-      headline: Events that keep flowing after a server move, and publishing from a phone
-      summary: "Webhooks, event handlers and search start again on databases that were moved to another PostgreSQL server. Admin pages no longer hang after a restart, and a changeset can be published from a phone."
+      headline: Events keep flowing after a server move, and mobile publishing
+      summary: "Webhooks, event handlers, and search now resume automatically after restoring a database on another PostgreSQL server. Admin pages no longer hang after a restart, and you can publish changesets from a phone."
       highlights:
         - key: moved-server
           fields:
@@ -1204,25 +1244,25 @@ steps:
             title: Move to another database server
             text:
               $markdown: |
-                After a dump is restored on another PostgreSQL server, webhooks, event handlers and search now continue where they were. Before, they could stop without an error.
+                After restoring a dump on a new PostgreSQL server, webhooks, event handlers, and search resume where they left off instead of stalling silently.
             link: { kind: internal, ref: { $key: backups } }
             linkLabel: Back up and restore
         - key: redirects
           fields:
             area: Routes
-            title: Paste an address into a redirect
+            title: Paste any URL into a redirect
             text:
               $markdown: |
-                A redirect's address can be written as you read it or as a browser copies it, and works the same with every front end. Publish redirects with an encoded address again after the upgrade.
+                Write a redirect's `from` path as plain text or percent-encoded as copied from a browser. It behaves the same across all front ends. Republish existing redirects with encoded paths after upgrading.
             link: { kind: internal, ref: { $key: routes } }
             linkLabel: Routes
         - key: late-rename
           fields:
             area: Schema
-            title: Add a forgotten rename later
+            title: Add a missing enum rename later
             text:
               $markdown: |
-                If you replaced an enum member without `[RenamedFrom]`, add it in a later deploy. The stored values are then renamed, and filters find them again.
+                If you replaced an enum member without `[RenamedFrom]`, you can add the attribute in a later deploy. Stored values map to the new member and filters find them again.
             link: { kind: internal, ref: { $key: schema-migrations } }
             linkLabel: Schema and content migrations
       body: { $markdown: "@changelog/0.1.0-preview.18.md" }
@@ -1235,40 +1275,40 @@ steps:
       slug: 0-1-0-preview-17
       version: 0.1.0-preview.17
       releasedOn: 2026-12-22
-      headline: Less database work for every page, and statistics without cookies
-      summary: "Pages and searches need less work from PostgreSQL, and an optional module counts how people and AI find and read your site. The upgrade rewrites the document tables, so stop every older host first on PostgreSQL."
+      headline: Faster database reads and cookie-free statistics
+      summary: "Pages and searches do less work in PostgreSQL, and the new optional statistics module tracks how visitors and bots use your site without cookies. On PostgreSQL, stop older hosts before upgrading because the migration rewrites the document tables."
       highlights:
         - key: statistics
           fields:
             area: Statistics
-            title: See what people search for and don't find
+            title: See what visitors search for and miss
             text:
               $markdown: |
-                The optional `Aronia.Statistics` module counts views, searches, missing pages, and what bots fetch. The admin turns the counts into a list of things to do, such as creating a page for a search that finds nothing.
+                The optional `Aronia.Statistics` module counts page views, searches, missing pages, and bot fetches. The admin surfaces actionable findings, such as creating a page for searches that return no results.
 
-                It stores totals for each day only: no cookies, no IP addresses, and no visitor IDs.
+                It stores daily totals only: no cookies, no IP addresses, and no visitor IDs.
             link: { kind: internal, ref: { $key: add-statistics } }
             linkLabel: Turn on statistics
         - key: pages
           fields:
             area: Speed
-            title: A quarter of the database time for a page
+            title: One quarter of the database time per page
             text:
               $markdown: |
-                On our small server profile, PostgreSQL spends 1.7 ms on a page of the site, down from 6.6 ms. Reads that need only a title or an address no longer load the whole document.
+                On our small server benchmark, PostgreSQL time per page dropped from 6.6 ms to 1.7 ms. Queries that only need a title or URL no longer load the full document.
 
-                This helps most where pages aren't cached.
+                This helps most on uncached pages.
             link: { kind: internal, ref: { $key: upgrading } }
             linkLabel: Upgrade Aronia
         - key: search
           fields:
             area: Search
-            title: Faster snippets, and only the fields you show
+            title: Faster snippets and projected search reads
             text:
               $markdown: |
-                Snippets come from text kept in the search index, which takes the median search with snippets from 54 ms to 29 ms.
+                Snippets now read from text stored in the search index, cutting median search-with-snippets latency from 54 ms to 29 ms.
 
-                `Select` on a typed search leaves the documents' long texts unread when a result list shows titles and excerpts.
+                Typed searches with `Select` skip loading full document bodies when a results list only needs titles and excerpts.
             link: { kind: internal, ref: { $key: search } }
             linkLabel: Search
       body: { $markdown: "@changelog/0.1.0-preview.17.md" }

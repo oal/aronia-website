@@ -35,7 +35,7 @@
             }
         </div>
         <details class="bench-all">
-            <summary>All of these as a table</summary>
+            <summary>Show all releases as a table</summary>
             <div class="bench-scroll" tabindex="0" role="region" aria-label="Every release on @storageName">
                 <table>
                     <thead><tr><th scope="col">Release</th>@foreach (var chart in Charts) {<th scope="col">@chart.Name</th>}</tr></thead>
@@ -65,12 +65,12 @@
     // Before preview.4 there was no website to do the work of, so those releases' memory doesn't compare.
     private static readonly Chart[] Charts =
     [
-        new("A page of the website", "Read and rendered, with no cache", r => r.Time("site: a page")),
-        new("Saving a change in the editor", "One field, as you type", r => r.Time("editor: autosave")),
-        new("Publishing 50 pages", "One changeset, all at once", r => r.Time("publish 50 pages")),
-        new("Memory at most", "The CMS, the admin and the website together", r => r.Time("site: a page") is null ? null : r.Busiest[0], Memory: true),
-        new("Searching the website", "With excerpts from long texts", r => r.Time("api: search with snippets")),
-        new("Checking a content plan", "About 100 entries, none of them changed", r => r.Time("seed, nothing changed")),
+        new("Render a page", "Uncached, full HTML", r => r.Time("site: a page")),
+        new("Autosave an edit", "Single field update", r => r.Time("editor: autosave")),
+        new("Publish 50 pages", "Single atomic changeset", r => r.Time("publish 50 pages")),
+        new("Peak memory", "CMS, admin, and website process", r => r.Time("site: a page") is null ? null : r.Busiest[0], Memory: true),
+        new("Search with snippets", "Excerpts from long texts", r => r.Time("api: search with snippets")),
+        new("Check a content plan", "~100 entries, no changes", r => r.Time("seed, nothing changed")),
     ];
 
     private static string Show(Chart chart, double value) => chart.Memory ? string.Create(CultureInfo.InvariantCulture, $"{value:0} MB") : ReleaseResults.Time(value);

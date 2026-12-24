@@ -58,8 +58,12 @@ The client is server-side code: a read token must never reach a browser.
 ### `createClient` options
 
 ```ts
-function createClient<S extends SchemaShape>(options: ClientOptions<S>): AroniaClient<S>;
+function createClient<S extends SchemaShape, const TSite extends SiteOf<S> = SiteOf<S>>(
+  options: ClientOptions<S, TSite>,
+): AroniaClient<S, SiteLocaleOf<S, TSite>>;
 ```
+
+Entry, route, and breadcrumb locales are typed from the schema's sites. Call `forSite(site)` to bind a client to one site and narrow those locale types to that site's locales, or pass the site name as `createClient`'s second type argument alongside the `site` option.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -85,7 +89,7 @@ Every method accepts the query's options alongside the request options: `signal`
 
 | Method | Returns | Notes |
 |---|---|---|
-| `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }` or `{ kind: "redirect", location, status, locale }` | What is published at a path. Redirects are returned instead of being followed. Nothing at that path throws an `AroniaError` with code `not_found`. `locale` is required on a site with a host per locale. |
+| `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }`, `{ kind: "redirect", location, status, locale }`, or `{ kind: "gone", locale }` | What is published at a path. Redirects are returned instead of being followed, and a path declared gone for good (`410`) comes back as `gone` for the front end to answer with status `410` and its not-found page. Nothing at that path throws an `AroniaError` with code `not_found`. `locale` is required on a site with a host per locale. |
 | `resolveUrl(url, { select })` | The same | Resolves a full URL; the host picks the site by its hostnames. An unknown host throws `not_found` with reason `host`. |
 | `entries(type, { site, locale, where, sort, limit, cursor, select, count })` | `{ items, next, total? }` | A listing of one type, or of several in one sort and one cursor (`["article", "news"]`). `where` and `sort` take `[Filterable]` and `[Sortable]` fields and the system fields; `sort` takes up to four keys, `-` first for descending. `limit` is 1 to 500 (default 50). `count: "exact"` adds `total`. |
 | `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
@@ -93,7 +97,7 @@ Every method accepts the query's options alongside the request options: `signal`
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
 | `tree({ site, root, depth, locale, select, maxNodes, pageSize })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. `pageSize` (1 to 500, default 500) sets how many pages each request asks for. If the tree changes while it pages, it starts over once. |
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
-| `search(q, { site, type, locale, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
+| `search(q, { site, type, locale, where, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first, filtered by a listing's `where`. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
 | `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
 | `site(id?)` | The site | Its locales, URL strategy, `origin`, `origins` per locale, and whether it is `indexable`. Cached for 60 seconds per client, site, and token; when a refresh fails with a network error, a `5xx`, or a `429`, the last response is reused for up to 24 hours. |
 | `sites()` | `{ items }` | The served sites the request can read, cached the same way. |
@@ -160,7 +164,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withToken(token)` | Sends `token` instead of the configured one, such as the request's preview token (`arp_…`). |
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
-| `forSite(site)` | Reads `site` in every query that names none, and gives it to a GraphQL document's `$site`. Keeps the token, visitor, stega, and tag collector. A site the schema doesn't have throws a `TypeError`. The adapters bind each request's client this way. |
+| `forSite(site)` | Reads `site` in every query that names none, passes it to a GraphQL document's `$site`, and narrows the client's entry, route, and breadcrumb locale types to `site`'s locales. Keeps the token, visitor, stega, and tag collector. Throws a `TypeError` if `site` is not in the schema. The adapters bind each request's client this way. |
 
 `siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
 
@@ -259,6 +263,8 @@ cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` 
 
 `budgetTags(tags, sites, max = 200)` applies the tag budget to a tag list: unchanged up to `max`, otherwise `s:{site}` and `x:{site}` for each site named by the `r:`, `l:`, `s:`, and `x:` tags or given in `sites`. If no site is known it keeps the first `max` tags rather than collapsing a non-empty list to nothing; a `max` below 1 is treated as 1.
 
+If a page's tag or site is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
+
 It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don't include `Vary: *`; `HEAD` requests are served from a cached `GET`. Responses include `X-Aronia-Cache: hit` or `miss`. The cache derives a page's site from its `r:`, `l:`, `s:`, and `x:` tags. The `site` option names the site used when applying the tag budget to tags that name none: Astro passes a function of the request; TanStack Start passes its `site` option and receives the resolved request site through `Aronia-Site`. It indexes every tag a page read, while the response header it stores and sends is capped at `maxTags` (default 200) to `s:{site}` and `x:{site}`. A publish of one entry still purges a large page precisely by its underlying `e:` tags, and `x:{site}` purges a page whose header was collapsed. `s:{site}` purges every page of the site, or every page when no site is known.
 
 | Option | Default | What it does |
@@ -275,23 +281,23 @@ It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don'
 
 ### Statistics
 
-What a site sends to the optional [statistics module](aronia:$statistics). The adapters' components use these, so call them yourself only for a search box or in a front end without an adapter.
+Helpers for sending counts to the optional [statistics module](aronia:$statistics). Framework adapters call these automatically; use them directly only for custom search boxes or frameworks without an adapter.
 
-`@aronia-cms/client/statistics` runs in the browser. It posts to `/__aronia/collect` on the site's own origin and never throws:
+`@aronia-cms/client/statistics` runs in the browser, posts to `/__aronia/collect` on the site's origin, and never throws:
 
-- `countView({ entry, locale })` counts a view once the page is visible.
-- `countMissing()` counts the current address as missing.
-- `countSearches({ settleMs })` returns a counter for one search box. Call `results({ term, locale, results, settled })` each time results are shown, and `clicked(entry)` when one is opened. A search counts after `settleMs` (default 2,000) without another term, at once with `settled: true`, on a click, or when the page is left.
+- `countView({ entry, locale })` records a page view once the tab is visible.
+- `countMissing()` records the current URL as a 404.
+- `countSearches({ settleMs })` returns a counter for a search box. Call `results({ term, locale, results, settled })` whenever results update, and `clicked(entry)` when a visitor opens a result. A search is recorded after `settleMs` (default `2000`) with no new term, immediately when `settled: true`, on a click, or when leaving the page.
 
-`@aronia-cms/client/statistics-element` defines the elements `<aronia-statistics>` and `<aronia-search>` for pages rendered on the server.
+`@aronia-cms/client/statistics-element` defines the `<aronia-statistics>` and `<aronia-search>` custom elements for server-rendered pages.
 
-`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions that return the CMS URL and token, and returns three methods:
+`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions returning the CMS URL and token, and exposes three methods:
 
-- `handle(request, context)` answers `/__aronia/collect` and returns `null` for any other path.
-- `page(request, response, context)` counts a bot's fetch.
-- `flush()` sends queued counts immediately.
+- `handle(request, context)` handles `/__aronia/collect` and returns `null` for other paths.
+- `page(request, response, context)` records a bot fetch.
+- `flush()` sends buffered events immediately.
 
-`context` holds `publicUrl`, `site`, and `preview`. Counts are sent in batches of up to 100 events every ten seconds and dropped if the CMS rejects them.
+`context` provides `publicUrl`, `site`, and `preview`. Events flush in batches of up to 100 every 10 seconds and are dropped if the CMS rejects them.
 
 ### The Authoring client
 
@@ -339,15 +345,40 @@ The rich-text document types (`RichText<C>`, its nodes and marks), pure renderer
 
 | Function | What it does |
 |---|---|
-| `toHtml(doc, { components, links })` | Renders a document to an HTML string without a DOM. Text is escaped; a link with an unsafe scheme renders as its text. `components` renders each embedded component type to HTML; a component without a renderer renders nothing. Internal links use their resolved `url` when present (falling back to `ref.sys.url` on older hosts) and omit `target` and `rel`. |
+| `toHtml(doc, { components, links })` | Renders a document to an HTML string without a DOM. Text is escaped; a link with an unsafe scheme renders as its text. `components` renders each embedded component type to HTML; a component without a renderer renders nothing. Internal links use their resolved `url` when present (falling back to `ref.sys.url` on older hosts). A link with `newTab: true` gets `target="_blank" rel="noopener"`. |
 | `toPlainText(doc, { component })` | The text without markup: blocks separated by a blank line, list items and table rows by a line break, table cells by a tab. For meta descriptions, search, and agents. |
 | `fromMarkdown(markdown, { maxNodes, keys })` | Parses Markdown into a document: `{ doc, unsupported, issues }`. |
-| `toMarkdown(doc, { component, internalLinks, keyOf })` | Writes a document as Markdown that `fromMarkdown` reads back as the same document. |
+| `toMarkdown(doc, { component, internalLinks, keyOf, warnings })` | Writes a document as Markdown that `fromMarkdown` reads back as the same document. `warnings` receives `newTab` when a link's setting was dropped. |
 | `linkHref(mark, links?)`, `isSafeHref(href)` | Returns a link mark's URL (an internal link's resolved `url`, falling back to `ref.sys.url`), and checks whether a URL uses `https`, `http`, `mailto`, `tel`, or a relative path. |
 | `escapeText`, `escapeAttr` | HTML escaping. |
 | `emptyRichText()`, `isEmptyRichText(doc)` | An empty document, and whether one is empty. |
 
-On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to resolve cross-locale internal links to the target locale's origin. Both `toHtml` and `linkHref` prefer the server's resolved `url` (including query and anchor) and fall back to `ref.sys.url` for documents from older hosts. `url` is ignored on input, and links omit `target` and `rel`; customize the link mark (for example, via React's `marks` option) if you need them.
+On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to resolve cross-locale internal links to the target locale's origin. Both `toHtml` and `linkHref` prefer the server's resolved `url` (including query and anchor) and fall back to `ref.sys.url` for documents from older hosts. `url` is ignored on input. A link's `newTab` writes `target="_blank" rel="noopener"` in `toHtml`, React, Astro, and Razor.
+
+Opening a new tab without warning can disorient screen-reader and keyboard users. React's `RichText` can override the link mark to add a visible indicator and screen-reader text; the override receives the link's `newTab`. Razor's `<RichTextView>` has the same hook through `<Mark>`. `toHtml` and Astro's `RichText.astro` render fixed markup: style `a[target="_blank"]` or add the note with CSS there.
+
+```tsx
+import { linkHref, type LinkOrigins } from "@aronia-cms/richtext";
+
+const links: LinkOrigins = { locale: page.entry.locale, origins: site.origins };
+
+<RichText
+  value={entry.fields.body}
+  links={links}
+  marks={{
+    link: ({ mark, children }) => {
+      const href = linkHref(mark, links);
+      if (href === null) return <>{children}</>;
+      return (
+        <a href={href} title={mark.attrs.title} target={mark.attrs.newTab ? "_blank" : undefined} rel={mark.attrs.newTab ? "noopener" : undefined}>
+          {children}
+          {mark.attrs.newTab ? <span className="visually-hidden"> (opens in a new tab)</span> : null}
+        </a>
+      );
+    },
+  }}
+/>
+```
 
 ### Markdown
 
@@ -370,7 +401,7 @@ The body is **Markdown** too.
 
 `toMarkdown` writes a component as a directive when Markdown can represent it: its key, fields that are one-line strings, numbers, or booleans, and a body. Anything else (a shared component, a list, an object) is omitted unless `component` renders it.
 
-Internal links are written as URLs (using the resolved `url`, or `ref.sys.url` on older hosts). Pass `internalLinks: "ref"` to write `aronia:<id>?<query>#<anchor>` instead, or `aronia:$key` (with optional `#anchor`) when `keyOf` returns a key; links with a query stay in the ID form. Underline, subscript, superscript, heading IDs, and table cell spans are omitted.
+Internal links are written as URLs (using the resolved `url`, or `ref.sys.url` on older hosts). Pass `internalLinks: "ref"` to write `aronia:<id>?<query>#<anchor>` instead, or `aronia:$key` (with optional `#anchor`) when `keyOf` returns a key; links with a query stay in the ID form. Underline, subscript, superscript, heading IDs, table cell spans, and a link's `newTab` are omitted; pass `warnings` to receive `newTab` when it was dropped.
 
 ## `@aronia-cms/preview`
 
@@ -419,7 +450,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 `basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. `timeoutMs` (default `10000`) is how long entering a preview and starting its stream wait for the CMS before answering `503`. Every response is `private, no-store`.
 
-`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` says which of the stack's events there were at the check, for `startPreviewBridge`; it is opaque, and absent with an older host.
+`previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` is an opaque stream position at the time of the check (for `startPreviewBridge`), omitted on older hosts.
 
 ### Which site a request is for
 
@@ -438,7 +469,7 @@ If no site matches, it throws `not_found` with the reason `host`, which surfaces
 
 These run in the browser:
 
-- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (changes within `debounceMs`, default 150, are one refresh). Pass the session's `cursor` too: a change saved after the page was rendered and before the stream opened then refreshes the page once. When the token expires it reloads, unless `onExpired` says otherwise. When the stream ends because the host is away, the bridge opens it again (after 2 seconds, then at longer intervals up to 30) and refreshes once if a change was missed. It returns a function that stops it.
+- `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (collapsing changes within `debounceMs`, default `150`). Pass the session's `cursor` so changes saved between page render and stream open trigger a single refresh. When the token expires, it reloads unless `onExpired` overrides it. If the stream disconnects (for example, during a host restart), the bridge reconnects with backoff (2 seconds up to 30 seconds) and refreshes once if any changes were missed. Returns a cleanup function.
 - `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin's pane. It returns a function that removes them.
 
 ### Slots
@@ -460,7 +491,7 @@ npm install @aronia-cms/react @aronia-cms/client
 |---|---|
 | `ComponentList` | Renders a field's components (`items`), each by the view for its type in `components`. `of` is the entry the field is in, or the `edit` of the component it is in, and `field` is its name. A view gets `ComponentViewProps<C>`: `fields`, `componentKey`, and `edit`, plus any extra props from `props` (an object or a function of the item, spread after its own). A type without a view is a type error; `null` omits it intentionally. `children(view, item)` wraps each rendered view; a view mapped to `null` is left out and not wrapped. |
 | `ComponentItem` | The same for a field that holds one component (`value`), including `props`. Renders nothing when it is `null`. |
-| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit`, and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes; `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
+| `RichText` | Renders a rich-text field (`value`) as React elements, with the same output as `toHtml`. `components` maps each component type the field allows to a React component, which gets `fields`, `componentKey`, `edit`, and `node`; it is required, and complete, exactly when the field allows components. `marks` and `nodes` override marks and block nodes (a link override gets its `newTab`); `className` wraps the content in a `<div>`; `links` as in `toHtml`. `of` and `field`, as in `ComponentList`, let the fields of its components be edited on the page. |
 | `Image` | An image from an asset stub (`asset`): a `<picture>` from `pictureOf`, with its props (`sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `pictureClassName`) and any other `<img>` attribute. `className` goes on the `<img>`; `pictureClassName` goes on the `<picture>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`. |
 | `defineTemplates<Schema>()({ … })` | Declares the template registry, one component per page type; a page type without one is a type error unless the registry has a `fallback`. A template can have `head(entry)` returning `{ title?, description?, noIndex?, canonical?, image? }`, and `jsonLd(entry, context)`. |
 | `PageTemplate` | Renders the template for `page.entry.type` from `templates` and provides `page` to `usePage` and nested component views. |
@@ -518,7 +549,15 @@ function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?:
 
 The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only, and it reads as a signed-out visitor.
 
-The middleware resolves the request's public URL once. If Astro's own request URL uses a probe host (`localhost` or an IP address, which the Node adapter falls back to when `security.allowedDomains` does not match `Host`) and the `Host` header names another host, the middleware combines the `Host` header's host and port with Astro's scheme. Otherwise it keeps Astro's URL, which `security.allowedDomains` has already validated.
+The middleware resolves the request's public URL once per request (the revalidate endpoint runs before this lookup). When `security.allowedDomains` matches `Host`, the middleware keeps Astro's validated URL.
+
+When `security.allowedDomains` does not match `Host`, Astro's Node adapter falls back to a probe host (`localhost` or an IP address). If the `Host` header names a different host, the middleware handles it as follows:
+
+- If `Host` is not a probe host, the middleware combines its host and port with Astro's scheme. (A `Host` header matching Astro's URL needs no origin lookup.)
+- If `Host` is itself a probe host (such as `docs.localhost:3000` or `localhost:<port>`), the middleware uses it only when its host and port match a configured origin of a served site (including any locale origin). Ports are compared exactly; an origin without an explicit port uses its scheme's default (`80` or `443`, from the origin's scheme rather than Astro's behind a TLS proxy).
+- If a probe `Host` matches no configured origin, the middleware keeps Astro's URL and serves the first site.
+
+Configured origins are cached for 1 minute; after that, the last known origins answer immediately while a background refresh runs. If reading origins fails, the middleware keeps Astro's URL, sends `Cache-Control: no-store`, and skips the page cache. A first lookup waits at most 1 second before taking that fallback while the read continues in the background. After a failure or timeout, later lookups take the fallback immediately for a few seconds and switch to the loaded origins if an in-flight read succeeds.
 
 The middleware uses that resolved URL for preview routes, site selection, page cache keys, and `resolvePage`. It wraps `GET` and `HEAD` requests with the resolved URL; other methods keep their original request body and expose the URL in `Astro.locals.aronia.url`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
@@ -537,10 +576,10 @@ The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` fro
 | `secureCookie` | `true` | Marks the preview cookie `Secure`. |
 | `tagHeader` | `Cache-Tag` | The response header the page's cache tags go in; the default page cache reads, caps, and writes this header too. |
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the request's resolved site. Applies with or without the page cache, to the header on the way out. |
-| `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages, redirects, and not-founds. Other statuses get `no-store`, preview responses `private, no-store`, and a signed-in visitor's `private, max-age=0`. A `private` or `no-store` the page sets itself wins. |
+| `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages, redirects, `404`s, and `410`s. Other statuses get `no-store`, preview responses `private, no-store`, and a signed-in visitor's `private, max-age=0`. A `private` or `no-store` the page sets itself wins. |
 | `stream` | `false` | Streams HTML as Astro renders it. By default a page is read whole first, so reads made by components rendered after its frontmatter tag it too, and stega marks are taken out of its head and attributes. |
 | `stega` | `true` | Asks for stega marks in the admin's preview pane. `false` for a front end that can't take marked strings. |
-| `statistics` | `true` | Takes what the page's [statistics](aronia:$add-statistics) components count at `/__aronia/collect`, counts what bots fetch, and sends both to the CMS with `ARONIA_STATISTICS_TOKEN`. Without the token nothing is sent. `false` removes the endpoint. |
+| `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check and stream. |
 
@@ -556,7 +595,7 @@ declare namespace App {
 }
 ```
 
-`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session or `null`), `tags`, `page` (the page being rendered, or `null`), and `url` (the public URL resolved by the middleware). When the app serves several sites and the site was picked per request, the response gets `Vary: Host`. If the request's host matches no site, `client` remains unbound and `unknownHost` is set, causing `resolvePage` to return `404` with `no-store`. `aroniaOf(Astro.locals)` returns these locals, or throws a `TypeError` naming the missing middleware. `pageOf(Astro.locals)` returns the current page or `null`.
+`AroniaLocals` holds `client` (bound to the request's site with `forSite`), `preview` (the session or `null`), `tags`, `page` (the page being rendered, or `null`), `gone` (whether the path is gone for good, `410`), and `url` (the public URL resolved by the middleware). When the app serves several sites and the site was picked per request, the response gets `Vary: Host`. If the request's host matches no site, `client` remains unbound and `unknownHost` is set, causing `resolvePage` to return `404` with `no-store`. `aroniaOf(Astro.locals)` returns these locals, or throws a `TypeError` naming the missing middleware. `pageOf(Astro.locals)` returns the current page or `null`.
 
 ### Pages and templates
 
@@ -581,7 +620,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </html>
 ```
 
-It returns `{ kind: "page", page, preview, site, client }`, or a non-page result with a `response` to return: `redirect` (the redirect status and `Location`), `notFound` (an empty `404`, which Astro renders with `src/pages/404.astro`), or `restricted` (with the `RestrictedError` and a `401` or `403`). On a page it also sets `Astro.locals.aronia.page`; a redirect, 404, or restricted page leaves it `null`. `site` is `cms.site()`, or `null` when it could not be read.
+It returns `{ kind: "page", page, preview, site, client }`, or a non-page result with a `response` to return: `redirect` (redirect status and `Location`), `notFound` (an empty `404` or `410`), or `restricted` (a `RestrictedError` with status `401` or `403`). Astro renders `404` with `src/pages/404.astro`, and the middleware rewrites `410` to that same page with status `410`. If `src/pages/404.astro` is prerendered, Astro does not allow rewriting an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact and no error logged. On a page, `resolvePage` sets `Astro.locals.aronia.page`; a redirect, `404`, `410`, or restricted response leaves it `null`. `site` is `cms.site()`, or `null` when it could not be read.
 
 - `defineTemplates<Schema>()({ article: { component: ArticlePage, head, jsonLd } })` declares the registry. A page type without a template is a type error unless the registry has a `fallback`. With the page's `select` as a second type argument, each template's entry is typed as that select returns it. `head` returns `{ title?, description?, noIndex?, canonical?, image? }`.
 - `templateFor(templates, type)` returns a page type's template.
@@ -599,8 +638,8 @@ It returns `{ kind: "page", page, preview, site, client }`, or a non-page result
 | `Image.astro` | `asset`, `sizes`, `preset`, `widths`, `formats`, `alt`, `priority`, `loading`, `class`, `pictureClass`, `data-aronia`. `class` goes on the `<img>`; `pictureClass` goes on the `<picture>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`. |
 | `PageTemplate.astro` | `templates`, `page`. Sets `Astro.locals.aronia.page` from `page` too, so a prerendered page built by the content loader has the page for its component views. |
 | `SeoHead.astro` | `head`, from `seoHead`. Put it in `<head>`. |
-| `AroniaStatistics.astro` | `missing`. Counts a view of the page `resolvePage` found, or, with `missing` in `404.astro`, a missing address. See [Turn on statistics](aronia:$add-statistics). |
-| `SearchStatistics.astro` | `term`, `locale`, `results`. Put it around search results, with `data-aronia-entry={id}` on each, to count the search and the result opened. |
+| `AroniaStatistics.astro` | `missing`. Records a view for the page resolved by `resolvePage`, or a 404 when `missing` is set in `404.astro` (not for a gone path, status `410`). See [Turn on statistics](aronia:$add-statistics). |
+| `SearchStatistics.astro` | `term`, `locale`, `results`. Wraps search results (with `data-aronia-entry={id}` on each item) to record the search and any clicked result. |
 | `AroniaPreview.astro` | `session`, `streamUrl`, `exitUrl`. In preview, the badge, the overlay, and the bridge, which reloads the page when a draft changes. Renders nothing outside preview. |
 
 For a loop written in the template, `viewOf(components, component, of, field, key, active, extra?)` from `@aronia-cms/astro` returns `{ Component, props }` for one component, with `fields`, `componentKey`, `edit`, then `extra`. `ComponentViews<C, P>` works the same as in React: a view may declare extra props on its props type, `P` may be a named interface, and `P` is inferred from `props`, not from `components`. The keys `fields`, `componentKey`, and `edit` are reserved and rejected in `props` at the type level, in an object and in a function's result.
@@ -658,7 +697,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | `secureCookie` | `true` | Marks the preview cookie `Secure`. |
 | `tagHeader` | `Cache-Tag` | The response header that carries cache tags; the default cache reads, caps, and writes this header too. |
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the resolved site. Applies with or without the page cache. The handler caps the union of the page's server functions' tags on the way out. |
-| `statistics` | `true` | Takes what the page's [statistics](aronia:$add-statistics) components count at `/__aronia/collect`, counts what bots fetch, and sends both to the CMS with `ARONIA_STATISTICS_TOKEN`. Without the token nothing is sent. `false` removes the endpoint. |
+| `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `site` | none | The site an over-budget page belongs to when its tags name none and its server functions didn't use `withRequest`, which passes the request's resolved site in the internal `Aronia-Site` header. |
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
@@ -682,7 +721,7 @@ The handler lists the router's scripts by hash and removes the nonce from the HT
 
 ### Server functions
 
-- `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
+- `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, a path gone for good (`410`) as `notFound` with the response status set to `410`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` (the full set until `aroniaHandler` caps it) and `Cache-Control`. Several server functions in one page load share the request's tags. It passes the request's resolved site in the internal `Aronia-Site` header, which the handler removes before the response leaves.
 - `pathInput(path)` validates a path sent to a server function.
 - `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
@@ -718,7 +757,7 @@ TanStack Start streams the page (unless you set `contentSecurity`), and either w
 ### Components
 
 - `AroniaPreview` takes `session` and wraps the page: it provides the session to `useEditable` and `usePreview` and, in preview, mounts the badge, the overlay, and the bridge, which calls `router.invalidate()` when a draft changes.
-- `AroniaStatistics` takes `page` (from `loadPage`) and `preview`, or `missing` in the not-found component. It counts a view or a missing address, also after navigation in the browser, and renders nothing.
+- `AroniaStatistics` takes `page` (from `loadPage`) and `preview`, or `missing` in the not-found component. Records page views (including client-side navigations) or 404s and renders nothing visible; a gone path (`410`) is not recorded as missing.
 - `seoHead(page, options)` takes the same options as Astro's, including `image` and `noIndex`, and returns TanStack Router's `head()` shape, `{ meta, links }`, with the structured data as a `script:ld+json` entry. With an image and an origin (from `site` or `baseUrl`) it adds `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`; an absolute image URL is kept as it is, and without an origin the image tags are left out. It writes no other Open Graph tags. `noIndex: false` never removes `noindex` for a preview or non-indexable page.
 
 ## `@aronia-cms/testing`

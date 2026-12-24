@@ -135,4 +135,4 @@ If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorS
 
 ## Send statistics to the CMS
 
-A site-only host writes nothing to the database, so it sends its counts to the CMS's host with a token. See [Turn on statistics](aronia:$add-statistics).
+Because a site-only host does not write to the database, it forwards collected statistics to the CMS host over HTTP using a service token. See [Turn on statistics](aronia:$add-statistics#razor-on-site-only-hosts).

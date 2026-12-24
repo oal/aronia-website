@@ -195,7 +195,7 @@ Responses for request-selected sites include `Vary: Host`, and the page cache st
 
 In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy. Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
 
-Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the middleware uses the `Host` header to pick the site, key the page cache, and resolve previews. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware details.
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the middleware uses the `Host` header to pick the site, key the page cache, and resolve previews, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware details.
 :::
 
 For other frameworks, resolve the site with `siteOfRequest(cms, request, { preview })` from `@aronia-cms/preview` and create a site-scoped client with `cms.forSite(site)`. See the [JavaScript packages reference](aronia:$js-client).
@@ -216,8 +216,8 @@ Grants limited to a site cannot edit shared entries such as authors or tags. To 
 
 - Open each origin: the shop at `http://localhost:5181` and the help center at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
 - Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
-- In the admin, verify that the site switcher lists both sites by their labels. Each has its favicon if the site serves `/favicon.ico` or `/favicon.svg`, and its initials otherwise.
-- Open a page of each site in the admin to check that the preview pane loads the matching origin.
+- In the admin, verify that the site switcher lists both sites by their labels. Each site displays its favicon if it serves `/favicon.ico` or `/favicon.svg`, or its initials otherwise.
+- Open a page in each site in the admin to verify that the preview pane loads the matching origin.
 - Run `dotnet aronia cs ls --site help` to list changesets that touch the help center.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).
