@@ -25,11 +25,11 @@ In a changeset (including an agent's changeset), the change is recorded in the c
 
 In the shared draft, changing visibility on a live entry applies on the site immediately by publishing and purging the cache. On an entry that is not live yet, the new visibility applies when the entry first publishes.
 
-A dry run lists every page whose effective visibility changes, which includes the entry and its child pages. Narrowing visibility applies without extra confirmation.
+A dry run lists the first 100 pages whose effective visibility changes (with the total in `count`), which includes the entry and its child pages. Narrowing visibility applies without extra confirmation.
 
 **Widening** lets visitors read content they could not read before, so it requires the dry run's confirm token. Moving a page under a more public parent also widens its visibility, so `entries.move` lists affected pages and requires confirmation the same way.
 
-Changing visibility requires the `content.visibility` permission. The built-in `editor` and `admin` roles have it; `author` and `viewer` do not. The `content:write` scope covers it, so an agent can propose a change in its changeset for human review. Without this permission, the admin shows visibility as read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only within its scope, and widening requires the permission at the page's destination.
+Changing visibility requires the `content.visibility` permission. The built-in `editor` and `admin` roles have it; `author` and `viewer` do not. The `content:write` scope covers it, so an agent can propose a change in its changeset for human review. Without this permission, the admin shows visibility as read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only within its scope: a visibility change checks it where the entry is, a widening move checks it under the new parent, and widening found at publish checks it at the widening entry's place after the publish.
 
 ### Publishing check
 
