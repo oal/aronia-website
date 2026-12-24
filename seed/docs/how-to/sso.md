@@ -81,6 +81,8 @@ To manage roles in the provider, set `RoleClaim` to the ID token claim that cont
 ```
 
 - On every sign-in through the provider, Aronia replaces the roles that came from this provider with what the claim's values map to now. Removing someone from a group takes the role away at their next sign-in. Values without a mapping grant nothing.
+- Mapped roles count for seven days after a person's last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`). Signing in with a passkey or through another provider doesn't renew them. A browser session started through the provider keeps them until it ends, at most 12 hours. After that, the person signs in through the provider again, and the same connections and tokens work at once.
+- Keep at least one administrator whose role doesn't come from the provider, assigned in Aronia or granted in configuration. If the provider is down for longer than the limit, mapped roles stop counting.
 - These provider grants sit alongside roles assigned in the admin and roles granted in configuration. Mapping never touches the other two.
 - Every role named in `RoleMappings` must exist, either as a built-in role (`admin`, `editor`, `author`, `viewer`) or under `Aronia:Access:Roles`. `RoleMappings` without `RoleClaim` also stops the host at startup.
 - Without `RoleClaim`, the provider grants no roles, and people get them from Aronia alone (`/admin` → People, or `dotnet aronia users set-roles`).
@@ -140,7 +142,7 @@ Then sign in at `/admin` through the provider with that address. If the provider
 
 ## 6. Set up step-up for approvals
 
-Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, giving someone access (inviting, recovery links, roles, enabling or deleting a user), and creating tokens, client secrets, or connections from the admin all require a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
+Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, inviting or recovering people, changing their roles, enabling or deleting an account, and creating tokens, client secrets, or connections from the admin all require a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
 
 - The ID token meets the provider's rule. That means `amr` names one of `StepUpAmr` (default `["mfa"]`), or `acr` is one of `StepUpAcr`, or `StepUpAnySignIn` is `true`.
 - The ID token includes `auth_time`, and it is within the last five minutes.
@@ -162,7 +164,7 @@ Choose one rule per provider, after decoding an ID token from it to see what it 
 :::callout{tone=warning title="Some providers can't step up"}
 A provider whose ID tokens omit `auth_time` never steps up, whatever the rule, because `iat` says only when the token was made. Dex is one: it sends no `auth_time` even with `prompt=login` and `max_age`. A provider that sends neither `amr` nor `acr`, such as a Keycloak realm without a step-up flow, doesn't step up under the default rule either.
 
-Users on those providers see a "Not confirmed" page when they try to approve. They can step up with a passkey instead, if built-in users are on and they have one. Their first passkey comes from an invitation accepted before they first sign in through the provider, or from a recovery link, which for provider-linked users needs `Aronia:Identity:Recovery:AllowLinkedUsers: true`.
+Users on those providers see a "Not confirmed" page when they try to approve a changeset or give someone access. Administrators can still manage people with the CLI, which does not require step-up. Those users can step up with a passkey instead, if built-in users are on and they have one. Their first passkey comes from an invitation accepted before they first sign in through the provider, or from a recovery link, which for provider-linked users needs `Aronia:Identity:Recovery:AllowLinkedUsers: true`.
 :::
 
 ## 7. Turn off built-in users (optional)
@@ -178,7 +180,7 @@ Aronia__Identity__BuiltInUsers=false
 - `Aronia:Identity:Passwords: true` together with `BuiltInUsers: false` stops the host at startup.
 - Passkeys are no longer offered for step-up, so every approver needs a provider that can step up (see above).
 
-Offboarding then happens in the provider. A user you remove there can't sign in again, and their mapped roles are removed on their next sign-in. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
+Offboarding then happens in the provider. A user you remove there can't sign in again, and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
 
 ## Test sign-in locally
 

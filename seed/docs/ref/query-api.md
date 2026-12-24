@@ -94,7 +94,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - Request named image presets on asset fields with colons (`hero:card:wide`). This adds a `presets` map to the asset stub.
 - Inside a component field or rich text, `*` keeps unnamed component types whole. For example, `sections{*,...hero{headline}}` returns every section, with only `headline` for `hero` components. Rich text that embeds components takes the same fragments (`body{...factBox{source{name}}}`), returning the document whole with each embedded component's fields filtered by the fragment.
 - Select `sys` to return system metadata only.
-- A computed value's key can be selected like a field key and returns its stored published value. Computed values are public stored fields, not restricted by the visibility of the fields they derive from. When the computed value is stored, selecting it reads its stored value without reading its inputs.
+- A computed value's key can be selected like a field key and returns its stored published value. A computed value does not inherit the visibility of the fields it derives from, but can have a `[Visibility]` of its own. When the computed value is stored, selecting it reads its stored value without reading its inputs.
 - When `select` names fields instead of `*`, the host parses only those fields' stored keys and the type's computed values. Unselected fields are dropped before the response, and the response shape is unchanged.
 - When the entry type is only known after reading (`resolve` by path or URL, or `GET /entries/{id}`), `select` is checked against every type the read can return. Fields missing from the found entry's type are omitted, and a field absent from all candidate types returns `badSelect`. A catch-all route can therefore select `heading,author{name}` regardless of which page it resolves to.
 
@@ -114,7 +114,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 ### Change feed
 
-`GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` event is emitted only for locales where the entry was previously published. If the host cannot determine that (for example, for an unknown type or unreadable entry parts), it keeps the `remove` event.
+`GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` event is emitted only for locales where the entry was previously published, and only to a reader who could read it when it was last live. If the host cannot determine that (for example, for an unknown type or unreadable entry parts), it keeps the `remove` event.
 
 Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts. A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
 
@@ -203,7 +203,25 @@ Expanded references and shared components in one response can total at most 16,0
 
 See [Headless front ends](aronia:$headless) for how adapters purge pages by tag on publish.
 
+### Cost budget
+
+Aronia estimates request cost before reading any data and refuses requests over `Aronia:Query:CostBudget` (default `20000`) with `usage`/`tooComplex`. The error message shows the cost of each part. The budget applies to a single read, an entire batch (none of the queries run if the batch exceeds it), and an entire GraphQL operation:
+
+| What | Cost |
+|---|---|
+| Entries a query may return | 1 each: the `limit` of a listing, search, or tree, or the default page size when none is given. |
+| What each entry expands | The expanded entry's own cost for each reference, link, or asset field, times 10 in a list. Stubs cost nothing. |
+| A count (`counts`, `count=exact`, or GraphQL's `totalCount`) | 2,000. `counts` also costs the number of values it may return. |
+| A search | 1,000. |
+| A page of a tree | 500. |
+
+To bring a request under the budget, lower `limit`, expand fewer lists, or move counts to a request of their own.
+
+### Restricted content
+
 To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent as `private` instead of being publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on a value not every reader gets. See [Members-only content](aronia:$visibility).
+
+### Rate limits
 
 Default rate limits per minute (`Aronia:RateLimits`):
 

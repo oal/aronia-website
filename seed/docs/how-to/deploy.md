@@ -21,6 +21,7 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | Blob storage (`UseS3Blobs()`, `UseAzureBlobs()`, or a persistent local volume) | Yes for multiple replicas or ephemeral containers | Uploads and transforms are lost or differ between replicas. Local disk works for one node with a persistent volume. |
 | `Aronia:Sites:{site}:PreviewUrl` | No | Defaults to the site origin's standard preview route. A headless site with no origin and no `PreviewUrl` has no preview, which the admin reports. An invalid value fails startup. |
 | `ARONIA_REVALIDATE_SECRET` on a front end, together with a revalidate webhook | Yes to turn on the page cache | The revalidate endpoint returns `404`, the cache stays off outside development, and the adapter logs one warning at the first request naming the variable and `cache: null`. Pass `cache: null` when a CDN caches pages to silence it. |
+| `ARONIA_URL` on a TanStack Start or Astro front end | Yes | The built server exits with a message naming the variable. A static Astro build, or one with a prerendered page, needs it while building too. |
 | `ARONIA_ALLOWED_HOSTS` in an Astro build | Yes for an Astro production build | Astro's `security.allowedDomains` stays empty instead of listing your hosts. See [Trust your reverse proxy](#3-trust-your-reverse-proxy). |
 
 ## 1. Set the environment and public issuer
@@ -48,6 +49,8 @@ Aronia__Sites__main__Indexable=true
 - `Aliases` redirect to `Origin` with `308 Permanent Redirect`.
 - `Indexable` defaults to `true` only when `Aronia:Environment=production` and `false` everywhere else, so staging sites emit `noindex` and disallow crawling automatically.
 
+At startup outside `development`, the host logs one warning naming the settings whose connections may go unencrypted beyond a private network: for example a sync source or webhook on `http`, SMTP with `Security` set to `none`, or a PostgreSQL connection string without `SSL Mode=Require` or stricter. Loopback and private addresses are left out.
+
 For sites using `UrlStrategy.HostPerLocale`, configure origins per locale instead (`Aronia__Sites__main__Locales__en__Origin=https://www.example.com` and `…__nb__Origin=https://www.example.no`).
 
 When a host serves multiple sites, set an `Origin` for every site in each environment. Outside development, the host logs a single startup warning naming each missing key (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, canonical links and sitemaps lack absolute URLs, and pages have no share image tags. A host-per-locale site configured under `Aronia:Sites` without every locale's origin still fails startup.
@@ -71,7 +74,7 @@ On a headless front end, asset URLs are relative by default (`/api/query/v1/asse
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN. Do not compress responses inside a TanStack Start app before `aroniaHandler`: the handler cannot inspect a compressed page, so it sends the response without a `Content-Security-Policy` header.
 
 With Caddy:
 
@@ -153,6 +156,31 @@ Each site previews at its **preview address**, which defaults to its origin (`Ar
   2. Register a revalidation webhook pointing at `https://www.example.com/__aronia/revalidate` (`dotnet aronia webhooks create revalidate --kind revalidate --url https://www.example.com/__aronia/revalidate`) and set the printed signing secret as `ARONIA_REVALIDATE_SECRET` on the front end.
   3. If your front end calls the Query API from a fixed IP range, add that range to `Aronia:RateLimits:ExemptNetworks` or authenticate reads with a read token (`arr_…`).
   4. If you use GraphQL, run `dotnet aronia graphql register` in your deployment pipeline before rolling out the new front end.
+
+### Allow scripts from other sites
+
+The starters send a `Content-Security-Policy` with every page, so the browser blocks scripts from other sites and logs each one in its console. To add an analytics script or a video player, list its address in one place:
+
+| Front end | Where |
+|---|---|
+| Razor | `site.ContentSecurity` in `Program.cs` |
+| TanStack Start | `contentSecurity` in `web/src/server.ts` |
+| Astro | `contentSecurity` in `web/astro.config.mjs` |
+
+For example, in TanStack Start:
+
+```ts
+const aronia = aroniaHandler({
+  contentSecurity: {
+    scripts: ["https://plausible.io"],
+    connect: ["https://plausible.io"], // where the script sends its data
+    frames: ["https://www.youtube-nocookie.com"], // what pages may embed
+  },
+  frameAncestors: ["https://partner.example.com"], // who may embed your pages
+});
+```
+
+Test the change in a production build, because development allows more. [The site's own headers](aronia:$security#the-sites-own-headers) describes the full policy and what it doesn't cover.
 
 ## 7. Split roles when scaling (optional)
 

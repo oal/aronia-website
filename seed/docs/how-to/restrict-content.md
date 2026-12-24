@@ -73,7 +73,11 @@ const anonymous = cms.withVisitor(null);
 
 The header is sent only when the client has a token. Without a `visitor`, a client using a read token reads with all of the token's groups, so always pass `visitor` when rendering for a visitor.
 
-The Astro and TanStack Start adapters fail closed: without a `visitor`, requests read as an anonymous visitor. In Astro, pass `aroniaMiddleware` a `visitor` hook that reads your own sign-in state instead of trusting a request header:
+The Astro and TanStack Start adapters fail closed: without a `visitor`, every client they give you reads as an anonymous visitor, including `clientForRequest` in server routes and `Astro.locals.aronia.client` on prerendered pages. To read with all of the token's groups, ask for it with `withVisitor(undefined)`.
+
+Use the group names your model and read token use. If your sign-in provider uses other names, map them first. Reads for a visitor whose group name has a comma or space fail with an error.
+
+In Astro, pass `aroniaMiddleware` a `visitor` hook that reads your own sign-in state instead of trusting a request header:
 
 ```ts
 import { aroniaMiddleware } from "@aronia-cms/astro";

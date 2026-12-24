@@ -6,7 +6,7 @@ Entries carry permanent UUIDs: UUIDv7 for authored entries and deterministic UUI
 
 ### Pulling content from a source environment
 
-Configure trusted source environments on the target host under `Aronia:Sync:Sources` using a read-only `content:read` token of the source:
+Configure trusted source environments on the target host under `Aronia:Sync:Sources` using a read-only `content:read` token of the source. The token's user must be able to read every site there: Aronia refuses a token limited to some sites, because the content it leaves out would look deleted.
 
 ```json
 {
@@ -45,6 +45,18 @@ Push changes made locally or in staging to another environment as a changeset fo
 dotnet aronia sync push --env staging --to production
 ```
 
+Outside `development`, the target accepts pushes only from the environments it lists, by `Aronia:EnvironmentName`. Set this on the target:
+
+```json
+{
+  "Aronia": {
+    "Sync": { "PushFrom": ["staging"] }
+  }
+}
+```
+
+As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push from any other environment is refused with `syncPushNotAccepted`. The name is what the sender says about itself; the token still decides whether the push is allowed.
+
 Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
 
 ## Scrubbing personal data (`[PersonalData]`)
@@ -65,6 +77,8 @@ public sealed partial record Person : IEntry
 
 When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
 
+A computed value that reads personal data needs `[PersonalData]` too, or it is sent as it is; the build warns when it is missing (`ARN0041`).
+
 At build time, the model analyzer (`ARN0029`) verifies that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
 
 Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
@@ -73,7 +87,7 @@ Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses
 
 On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**.
 
-Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
+Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). `sync pull` is refused. Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
 
 A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
 

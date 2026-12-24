@@ -8,7 +8,7 @@ Open the panel with the **Assistant** button, or with **Ask the assistant** in t
 
 > Make the summaries of the three newest articles shorter, at most 30 words each.
 
-The assistant knows where you are: the page or entry you have open, its language, the draft you are working in, and today's date. For example, "translate this page to Norwegian" works without naming the page. Each step it takes appears as a line in the conversation, such as "Updated *Garden talk in April*", with a link to the entry.
+The assistant knows where you are: the page or entry you have open, its language, the draft you are working in, and today's date. For example, "translate this page to Norwegian" works without naming the page. Each step it takes appears as a line in the conversation, such as "Updated *Garden talk in April*", with a link to the entry. A link in an answer that leads outside the admin shows its host beside it.
 
 Press **Stop** to stop a response early. Changes it has already made stay in the changeset, and the panel lists them. It doesn't remember a turn you stopped, so when you ask again it reads the changeset first.
 
@@ -57,7 +57,7 @@ In the full-screen preview, the page follows the assistant to its changeset so y
 
 ## Privacy and limits
 
-- The conversation is stored in your browser tab, not on the server. It is gone when you close the tab or sign out.
+- The conversation is stored in your browser tab, not on the server. It is gone when you close the tab or sign out. Signing out also sends the admin's other tabs in the same browser to the sign-in page, and text not saved there yet is lost.
 - Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. Search excerpts leave them out too. This exclusion is best effort: titles and slugs can still contain personal data.
 - A daily budget may apply. When one is set, the panel shows how much you have left and resets at midnight UTC.
 - Only one response can run at a time. If the assistant is already responding in another tab, wait for it to finish or stop it there.

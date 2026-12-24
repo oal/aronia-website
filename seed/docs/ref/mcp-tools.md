@@ -40,7 +40,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
-`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
+`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
 
 To run it from a `.mcp.json` next to `aronia.json`:
 
@@ -103,16 +103,16 @@ Every write tool mapped from an operation also takes two arguments in addition t
 When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
-2. If the MCP host supports elicitation, the server asks the user through form elicitation. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
-3. Otherwise, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
+2. If the MCP host supports form elicitation (`elicitation.form`, or `elicitation` with no modes), the server asks the user with a form. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token and the permissions they hold at that moment; otherwise it returns `{ "declined": true, "message": … }` without changing anything. The question times out after 10 minutes (the confirm token's lifetime), returning `isError: true` with `unavailable`/`confirmationTimeout`. While waiting, it holds no database connection or lock.
+3. Otherwise, including for a host that declares only `elicitation.url`, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
 
 Other writes run directly. If one turns out to need confirmation (such as `set_entry_visibility` making an entry more public), the server runs the same flow.
 
 ### Approvals
 
-Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user.
+Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user. The question times out after 10 minutes (the confirm token's lifetime). If nobody answers, the result still includes the URL and marks the approval as timed out.
 
-The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message" }`. When `elicited` is `false`, the host cannot open URLs, so the agent should give the user the link. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error. See [Review and publish](aronia:$review-and-publish).
+The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message", "timedOut" }`. When `elicited` is `false`, the host could not open URLs or the question timed out, so the agent should give the user the link. A timed-out question sets `timedOut: true` and `action: "timeout"`. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including when timed out. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -650,6 +650,19 @@ Use `Aronia:Mcp:Instructions` for what is particular to your site:
 
 `preview_link` builds links from each site's preview address (`Aronia:Sites:{site}:PreviewUrl`), not from `Aronia:Mcp`. Setting the removed `Aronia:Mcp:PreviewUrl` key stops the host at startup. The stdio server reads no `Aronia:Mcp` settings. See [Configuration](aronia:$configuration) for the rest.
 
+### Sessions
+
+The remote server keeps a session in memory for each connected client:
+
+| Key | Default | Description |
+|---|---|---|
+| `Aronia:Mcp:SessionIdleTimeout` | `00:30:00` | How long a session can be idle before it ends. |
+| `Aronia:Mcp:MaxSessionsPerPerson` | `50` | Sessions one person can have on a replica, across all their clients. |
+
+At the limit, a new session ends the person's own session that has been idle longest. A session with a request running, such as one waiting for a confirmation, is never ended to make room. If every session is busy, the server answers `429` `rate_limited`/`tooManySessions`. A client whose session ended gets `404` and starts a new one, as the protocol describes.
+
+Each MCP message may include up to 64 KiB outside tool arguments, and client names and versions may be up to 200 characters each. Tool arguments follow each operation's [body size limits](aronia:$authoring-api).
+
 ### One replica, or session affinity
 
 The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.
@@ -700,7 +713,9 @@ builder.AddAronia(cms => cms
 ```
 
 - `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
-- The operation's `Effect`, `Destructive`, and `Idempotent` set the annotations, and whether a call goes through the confirmation flow.
+- Every `[Operation]` must name its `Effect` and its `Scope`; the build fails with `ARN0105` otherwise. Use `Scope = Scopes.None` when signing in is enough.
+- Name the operation's `Permissions` too when its scope is `admin`, one of your own, or `Scopes.None`. Those scopes ask for no permission by themselves, so without `Permissions` everyone who can sign in to the admin can run the operation, whatever their role. The build warns (`ARN0106`) when such an operation writes. If it is meant for everyone, put `#pragma warning disable ARN0106` before its `[Operation]`.
+- The operation's `Effect`, `Destructive`, and `Idempotent` set the annotations, and whether a call goes through the confirmation flow. Declare `Effect.External` for anything that reaches outside Aronia, such as sending email: agents then need a confirm token for it on every surface, the Authoring API included.
 - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
 - Set `Assistant = true` to offer the tool to the [admin assistant](aronia:$add-assistant) too.
 - Don't reuse a built-in tool's name. `whoami`, `describe_schema`, and an earlier operation's name aren't listed again, but `preview_link` and the stdio-only tools are added after the operations without a check, so a clash lists the name twice.
