@@ -753,9 +753,9 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          `Aronia.Assistant` runs inside your host with server-side API keys and writes only into a changeset under the signed-in user's permissions. It has no tool to publish or approve changes, and its edits count as agent work for approval policies.
+          `Aronia.Assistant` runs inside your host with server-side API keys and content writes only into a changeset under the signed-in user's permissions. It has no tool to publish or approve changes, and its edits count as agent work for approval policies.
 
-          - Check data handling [before you start](#before-you-start): user prompts and readable content go to your model provider, while `[PersonalData]` fields are stripped on a best-effort basis.
+          - Check data handling [before you start](#before-you-start): user prompts and readable content go to your model provider, while `[PersonalData]` fields are stripped by default on a best-effort basis.
           - Call `AddAssistant()` alongside `AddAdmin()` and configure at least one model under `Aronia:Assistant:Models` when you [choose a model](#choose-a-model); otherwise the assistant stays off.
           - Built-in `admin`, `editor`, and `author` roles include `assistant.use`, but you must add it to custom or overridden roles when you [decide who may use it](#decide-who-may-use-it).
           - Set `DailyBudget` to [limit the cost](#limit-the-cost) (there is no default cap), run the admin host as a single replica, and disable proxy buffering on `/api/authoring/v1/assistant/` when you [check that it works](#check-that-it-works).
