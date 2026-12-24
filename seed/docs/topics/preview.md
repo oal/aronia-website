@@ -143,13 +143,13 @@ In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}
 
 Hints cover these empty fields: a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Whitespace and `[Format]` text are not empty, and other field kinds get no hint. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none.
 
-The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root). The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them. Published reads, read tokens, visitor tokens, and GraphQL ignore the header, and a published page's HTML, ETag, and cache tags never change. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
+The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root), and a preview opened in a tab of its own shows hints too. The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them. Published reads, read tokens, visitor tokens, and GraphQL ignore the header, and a published page's HTML, ETag, and cache tags never change. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
 
-The overlay styles hints with its injected stylesheet, as muted italic text. Asset and component hints are dashed frames instead. Set these custom properties in the site's CSS to adjust them:
+The overlay styles hints with its injected stylesheet: full-strength italic text with a dashed underline, so a hint does not pass for the site's prose, and `user-select: none`, so copying the page leaves hints out. While a hint is edited in place (`data-aronia-editing`), that style stops applying. Asset and component hints are dashed frames instead. Set these custom properties in the site's CSS to adjust them:
 
 | Property | Default | What it styles |
 |---|---|---|
-| `--aronia-hint-color` | 70% of the current text color | Hint text |
+| `--aronia-hint-color` | `currentColor` | Hint text |
 | `--aronia-hint-border` | The current text color | Dashed border of an asset or component hint |
 | `--aronia-hint-height` | `8rem` | Minimum height of an asset or component hint |
 | `--aronia-hint-radius` | `6px` | Corner radius of an asset or component hint |

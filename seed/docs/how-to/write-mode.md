@@ -65,16 +65,20 @@ In preview, an empty field renders nothing, so an editor writing a new entry see
 In React and TanStack Start, import `FieldHint` and pass the entry or a component view's `edit` with the field's name:
 
 ```tsx
-import { FieldHint } from "@aronia-cms/tanstack-start";
+import { FieldHint, usePreview } from "@aronia-cms/tanstack-start";
+
+const preview = usePreview() !== null;
 
 <h1 {...editable(entry, "heading")}>
   {heading}
   <FieldHint of={entry} field="heading" />
 </h1>
-<p className="summary" {...editable(entry, "summary")}>
-  {summary}
-  <FieldHint of={entry} field="summary" />
-</p>
+{(summary !== null || preview) && (
+  <p className="summary" {...editable(entry, "summary")}>
+    {summary}
+    <FieldHint of={entry} field="summary" />
+  </p>
+)}
 ```
 
 Import it from `@aronia-cms/react` in a React app. In a component view, use `<FieldHint of={edit} field="headline" />`.
@@ -86,23 +90,35 @@ In Astro, import `@aronia-cms/astro/FieldHint.astro` and use the same props:
 import { editableFor } from "@aronia-cms/astro";
 import FieldHint from "@aronia-cms/astro/FieldHint.astro";
 const { entry } = Astro.props;
-const editable = editableFor(Astro.locals.aronia.preview);
+const preview = Astro.locals.aronia.preview;
+const editable = editableFor(preview);
 ---
 <h1 {...editable(entry, "heading")}>{entry.fields.heading}<FieldHint of={entry} field="heading" /></h1>
+{(entry.fields.summary !== null || preview !== null) && (
+  <p class="summary" {...editable(entry, "summary")}>
+    {entry.fields.summary}
+    <FieldHint of={entry} field="summary" />
+  </p>
+)}
 ```
 
 In Razor, `@Hint` is available on `PageTemplate<T>` and `ComponentView<T>`:
 
 ```razor
 <h1 @attributes="Edit(a => a.Heading)">@Entry.Heading@Hint(a => a.Heading)</h1>
-<p class="summary" @attributes="Edit(a => a.Summary)">@Entry.Summary@Hint(a => a.Summary)</p>
+@if (Entry.Summary is not null || Request.Preview is not null)
+{
+    <p class="summary" @attributes="Edit(a => a.Summary)">@Entry.Summary@Hint(a => a.Summary)</p>
+}
 ```
 
 For an entry read in a listing, pass the entry: `@Hint(article, a => a.Heading)`.
 
+Guard an optional field's element so it renders in preview while the field is empty. The guard `summary !== null || preview` in React and Astro, or `Entry.Summary is not null || Request.Preview is not null` in Razor, keeps the element in preview and leaves it out of the published page when the field is empty. Without the guard, the published page would contain an empty paragraph; guarding only on the field's value would give the hint nowhere to render.
+
 Hints appear for a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Other field kinds get none. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none. Whitespace and `[Format]` text are not empty.
 
-Clicking a hint in the admin's preview pane opens its field in the editor. Double-clicking a plain-text hint edits it in place from empty, in the pane and in the full-screen preview. The hint text is never saved as the field's value; it comes back if the field is cleared. A comparison frame on the review page and a static preview picture hide hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
+Clicking a hint in the admin's preview pane opens its field in the editor. Double-clicking a plain-text hint edits it in place from empty, in the pane and in the full-screen preview. The hint text is never saved as the field's value; it comes back if the field is cleared. A preview opened in a tab of its own shows hints too, in the preview token's language. A comparison frame on the review page and a static preview picture hide hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
 
 ## Check that it worked
 
