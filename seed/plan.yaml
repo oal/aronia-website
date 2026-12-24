@@ -1724,12 +1724,12 @@ steps:
       group: "The host"
       atAGlance:
         $markdown: |
-          Every operation checks the intersection of the user's grants, the token's OAuth scopes, and environment policy (`grants ∩ scopes ∩ policy`). A user without grants has no permissions regardless of token scopes, and every refusal is audited as `operation.refused`.
+          Every operation checks the intersection of the user's grants, the token's OAuth scopes, and environment policy (`grants ∩ scopes ∩ policy`). A user without grants has no permissions regardless of token scopes, and refusals are audited as `operation.refused` (rate-limited: the same refusal is recorded once a minute, with per-actor and global caps).
 
           - `content.backdate` and `sync.readPersonalData` are [explicit permissions](#explicit-permissions) excluded even from `*` and the `admin` role; grant them directly in a [custom role](#custom-roles).
           - [Grant limits](#grant-limits) on one grant combine with `AND` and separate grants combine with `OR`, but a limited grant only confers content permissions (never admin permissions) and a site-limited grant cannot edit shared entries.
           - Among OAuth [scopes](#scopes), only `admin` covers `changesets.approve` and platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage`), and unknown permission names in a custom role are treated as [field permissions](#field-permissions).
-          - No one can grant more than they hold, and [agents](#agents) or API tokens alone can never approve changesets or schema plans, which require a person in a browser session with a recent step-up.
+          - No one can grant more than they hold (granting a role excepts `assistant.use` and `statistics.read`), and [agents](#agents) or API tokens alone can never approve changesets or schema plans, which require a person in a browser session with a recent step-up.
       body: { $markdown: "@docs/ref/permissions.md" }
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
