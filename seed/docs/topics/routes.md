@@ -29,7 +29,7 @@ Two collections can share a path, such as posts mounted at `/bikes` and products
 
 ## Automatic redirects
 
-Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. Dry-running a move previews every URL that will change before anything goes live.
+Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
 
 For manual redirects, such as legacy URLs from a site migration, every model with pages includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). `GET /api/query/v1/sites/{site}/resolve` returns redirects as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) instead of sending an HTTP redirect response.
 

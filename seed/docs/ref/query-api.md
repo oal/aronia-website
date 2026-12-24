@@ -195,6 +195,8 @@ Every response emits **cache tags** in the configured header (`Cache-Tag` by def
 - `s:{site}` for singletons, and as a site catch-all tag when a response exceeds the tag budget
 - `x:{site}` when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200), meaning its tags were collapsed
 
+Publishing, changing, unpublishing, deleting, restoring or rerouting a manual redirect emits `r:{site}:{locale}` for its site and for the locale its `from` path was in before and after. A page cache or CDN that keeps answers by tag drops a kept redirect or miss at those addresses.
+
 Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` so the first publish of that type purges it.
 
 Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
