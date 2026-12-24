@@ -655,7 +655,7 @@ steps:
         $markdown: |
           Your static site reads published content from the Query API (using a read token if it includes restricted pages), and your HTTPS build endpoint triggers a rebuild when notified.
 
-          - Subscribe to `changeset.published` for changesets, schedules, plans, migrations, and sync, and add `entry.published`, `entry.unpublished`, and `entry.deleted` if editors publish directly from the shared draft ([Create the webhook](#create-the-webhook)).
+          - Subscribe to `changeset.published` for changesets and schedules, and for plans, migrations, and sync when they publish, and add `entry.published`, `entry.unpublished`, and `entry.deleted` if editors publish directly from the shared draft ([Create the webhook](#create-the-webhook)).
           - Verify the `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers, deduplicate by `webhook-id`, and return `2xx` within the default 10-second timeout once the build is queued ([Start a build from the delivery](#start-a-build-from-the-delivery)).
           - To avoid full rebuilds, save the `next` cursor from `/api/query/v1/feed` and apply only `upsert` and `remove` items, falling back to a full build on `badCursor` ([Build from the change feed](#build-from-the-change-feed)).
           - Test the path without publishing using `dotnet aronia webhooks test <id>`, and inspect failures with `dotnet aronia webhooks deliveries <id>` ([Check it worked](#check-it-worked)).
