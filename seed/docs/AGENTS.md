@@ -35,7 +35,7 @@ When a passage serves another kind's reader, move it to a page of that kind and 
 A page can open with a box of what a new reader most needs to know: the optional field `atAGlance`, above the text. Without
 it, the page has no box.
 
-- One or two sentences, then three to five bullets. Paragraphs, lists, bold, italic, inline code and links only.
+- One or two sentences, then up to five bullets. Paragraphs, lists, bold, italic, inline code and links only.
 - Pick what the reader must not miss: what it is for, what to do first, what goes wrong. It is not a list of the sections.
 - Say nothing that isn't in the text too. The search doesn't read the box, so a fact only there can't be found.
 - Don't repeat the summary, which is right above it. If the text's introduction then says the same, shorten the introduction.

@@ -25,12 +25,24 @@ public static class InlineScripts
         })();
         """;
 
-    /// <summary>Closes "At a glance" before it paints, for a reader who has closed it before (site.js remembers that).</summary>
+    /// <summary>
+    /// Keeps "At a glance" closed for a reader who has closed it, on every docs page and before it paints, until they open it
+    /// again. A page shown again from the back/forward cache, a prerendered one and one open in another tab catch up.
+    /// </summary>
     public const string Glance = """
         (function () {
-          try {
-            if (localStorage.getItem("aronia-glance") === "closed") document.querySelector(".glance").removeAttribute("open");
-          } catch (e) {}
+          var glance = document.querySelector('.glance'), key = 'aronia-glance';
+          function follow() {
+            try { glance.open = localStorage.getItem(key) !== 'closed'; } catch (e) {}
+          }
+          follow();
+          // The click comes before the box opens or closes. (The toggle event also fires when the page is parsed.)
+          glance.querySelector('summary').addEventListener('click', function () {
+            try { if (glance.open) localStorage.setItem(key, 'closed'); else localStorage.removeItem(key); } catch (e) {}
+          });
+          addEventListener('pageshow', function (event) { if (event.persisted) follow(); });
+          document.addEventListener('prerenderingchange', follow);
+          addEventListener('storage', function (event) { if (event.key === key) follow(); });
         })();
         """;
 

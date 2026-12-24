@@ -8,6 +8,8 @@ using AroniaSite.Cms;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
 using AroniaSite.Model;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AroniaSite.Tests;
@@ -28,12 +30,13 @@ public sealed class AtAGlanceTests
             cms.Services.AddSingleton<HighlightWorker>();
             cms.Services.AddSingleton<HighlightedCode>();
             cms.Services.AddSingleton<AdminShots>();
+            cms.Services.AddSingleton<IStartupFilter, MarkdownViewsFilter>();
         }, configuration: new Dictionary<string, string?> { ["Aronia:Sites:main:Origin"] = "https://www.example.com" });
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
         await host.PublishAsync(home.Entry.Id);
         await host.PublishAsync(docs.Entry.Id);
-        async Task<string> PageAsync(string slug, JsonNode? glance)
+        async Task<(string Html, string Markdown)> PageAsync(string slug, JsonNode? glance)
         {
             var fields = new JsonObject { ["slug"] = slug, ["heading"] = "Routes", ["body"] = new JsonObject { ["$markdown"] = "The text." } };
             if (glance is not null)
@@ -43,18 +46,42 @@ public sealed class AtAGlanceTests
             var page = await host.ExecuteAsync(new CreateEntry { Type = "docPage", Site = "main", Parent = new EntryRef(docs.Entry.Id), Target = "shared", Fields = fields });
             await host.PublishAsync(page.Entry.Id);
             using var client = new HttpClient(host.CreateHandler());
-            return await client.GetStringAsync(new Uri($"https://www.example.com/docs/{slug}"), Ct);
+            var url = $"https://www.example.com/docs/{slug}";
+            return (await client.GetStringAsync(new Uri(url), Ct), await client.GetStringAsync(new Uri($"{url}.md"), Ct));
         }
 
-        var filled = await PageAsync("filled", new JsonObject { ["$markdown"] = "Every page has a path.\n\n- It follows the page when it `moves`." });
+        var (filled, markdown) = await PageAsync("filled", new JsonObject { ["$markdown"] = "Every page has a path.\n\n- It follows the page when it `moves`." });
         var box = filled.IndexOf("<details class=\"glance\" open", StringComparison.Ordinal);
         Assert.True(box >= 0, filled);
         Assert.InRange(filled.IndexOf("Every page has a path.", StringComparison.Ordinal), box, filled.IndexOf("The text.", StringComparison.Ordinal));
         Assert.Contains("<code>moves</code>", filled, StringComparison.Ordinal);
 
-        Assert.DoesNotContain("glance", await PageAsync("unset", null), StringComparison.OrdinalIgnoreCase);
-        // What an editor leaves behind when the text is deleted.
-        var cleared = new JsonObject { ["type"] = "doc", ["attrs"] = new JsonObject { ["schemaVersion"] = 1 }, ["content"] = new JsonArray(new JsonObject { ["type"] = "paragraph" }) };
-        Assert.DoesNotContain("glance", await PageAsync("cleared", cleared), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("> **At a glance**\n>\n> Every page has a path.", markdown, StringComparison.Ordinal);
+
+        // Never filled in, and what an editor leaves behind when the text is deleted: an empty paragraph, or an empty bullet.
+        var paragraph = new JsonObject { ["type"] = "paragraph" };
+        var bullet = new JsonObject { ["type"] = "bulletList", ["content"] = new JsonArray(new JsonObject { ["type"] = "listItem", ["content"] = new JsonArray(paragraph.DeepClone()) }) };
+        foreach (var (slug, left) in new[] { ("unset", null), ("paragraph", paragraph), ("bullet", bullet) })
+        {
+            var (html, view) = await PageAsync(slug, left is null ? null : new JsonObject { ["type"] = "doc", ["attrs"] = new JsonObject { ["schemaVersion"] = 1 }, ["content"] = new JsonArray(left) });
+            Assert.Contains("The text.", html, StringComparison.Ordinal);
+            Assert.Contains("The text.", view, StringComparison.Ordinal);
+            Assert.DoesNotContain("glance", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("glance", view, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>The test host maps Aronia's endpoints; this adds the site's Markdown views, as Program.cs does.</summary>
+    private sealed class MarkdownViewsFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.MapWhen(context => context.Request.Path.Value!.EndsWith(".md", StringComparison.Ordinal), views =>
+            {
+                views.UseRouting();
+                views.UseEndpoints(endpoints => endpoints.MapMarkdownViews());
+            });
+            next(app);
+        };
     }
 }

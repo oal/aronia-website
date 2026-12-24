@@ -14,7 +14,7 @@
     {
         <p class="lede" @attributes="Edit(d => d.Summary)">@Entry.Summary</p>
     }
-    @* By its words: an editor who deletes the text leaves an empty paragraph, which IsEmpty counts as content. *@
+    @* By its words: an editor who deletes the text leaves an empty paragraph or bullet, which IsEmpty counts as content. *@
     @if (Entry.AtAGlance.WordCount() > 0)
     {
         <AtAGlanceView><div @attributes="Edit(d => d.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(DocPage.AtAGlance)" Class="prose" /></div></AtAGlanceView>
