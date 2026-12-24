@@ -85,9 +85,9 @@ Aronia__Sites__help__Origin=https://help.example.com
 Aronia__Sites__help__Aliases__0=help.example.org
 ```
 
-Set every site's `Origin` in each environment. Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
+Set every site's `Origin` in each environment. Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). A host-per-locale site named under `Aronia:Sites` but missing a locale's origin outside development and test is refused at startup instead; only an unnamed host-per-locale site gets the warning. The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
 
-In DNS and your reverse proxy, point both hostnames at the front end (or at the host for a Razor site). Configure the proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Requests with a hostname that does not match any site's origin or alias return `404`, and an Astro front end also sets `Cache-Control: no-store`.
+In DNS and your reverse proxy, point both hostnames at the front end (or at the host for a Razor site). Configure the proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Requests with a hostname that does not match any site's origin or alias return `404` with `Cache-Control: no-store` on an indexable site; on a probe host (`localhost`, `*.localhost`, or an IP address) or when the first site is not indexable, the first site is served instead.
 
 Each site uses its own origin for previews by default, so no extra preview configuration is needed. Set `Aronia:Sites:help:PreviewUrl` only if the help center's previews run at a different address (see [Live preview](aronia:$preview)).
 
@@ -174,7 +174,7 @@ query ArticleDetails($id: ID!, $site: String, $locale: String) {
 }
 ```
 
-Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. To pin the app to a single site, pass `site` in the adapter options.
+Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. To pin the app to a single site, pass `site` in the options of `loadPage` or `withRequest`.
 :::
 
 :::variant{for=astro}
