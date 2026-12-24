@@ -1325,9 +1325,9 @@ steps:
         $markdown: |
           Full-screen preview lets you browse the real site with a draft or changeset applied, keeping only a collapsible bar at the bottom of the window.
 
-          - [Open it](#open-it) from the editor, a changeset, or the page tree; the URL keeps the site, draft, page, and language so you can reload or share it with a signed-in colleague.
-          - Use [the bar](#the-bar) to switch desktop, tablet, and phone widths, open the entry editor or assistant, or collapse it while navigating links.
-          - To [edit on the page](#edit-on-the-page), double-click plain text to edit in place or open rich fields over the page (in a bottom drawer on phones); edits save to the active draft, and **Undo changes** reverts only what you changed since opening the field.
+          - [Open it](#open-it) from the editor, an open changeset, or the page tree; the URL keeps the site, draft, page, and language when there is one so you can reload or share it with a colleague who can sign in and may create preview tokens.
+          - Use [the bar](#the-bar) to switch desktop, tablet, and phone widths (not on a phone-width window, where the phone itself is the device), open the entry editor or, when the host has the assistant enabled and you may use it, the assistant, or collapse it while navigating links.
+          - To [edit on the page](#edit-on-the-page), double-click plain text to edit in place or open rich fields over the page (in a bottom drawer on phones); edits save to the active draft. In a field opened over the page, **Undo changes** reverts only what you changed since opening the field.
           - It requires [live preview](#what-it-needs) on your site, which in-process Razor sites already include.
       body: { $markdown: "@docs/topics/admin/preview.md" }
 
