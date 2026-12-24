@@ -58,7 +58,7 @@ The client is server-side code: a read token must never reach a browser.
 ```ts
 function createClient<S extends SchemaShape, const TSite extends SiteOf<S> = SiteOf<S>>(
   options: ClientOptions<S, TSite>,
-): AroniaClient<S, SiteLocaleOf<S, TSite>>;
+): AroniaClient<S, [TSite] extends [never] ? string : SiteLocaleOf<S, TSite>>;
 ```
 
 Entry, route, and breadcrumb locales are typed from the schema's sites. Call `forSite(site)` to bind a client to one site and narrow those locale types to that site's locales, or pass the site name as `createClient`'s second type argument alongside the `site` option.
@@ -187,6 +187,8 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 
 `isAroniaError(error, code?)` and `isRestrictedError(error)` test for them.
 
+Also exported from the main entry, beyond what is described above: the runtime values `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `isProbeHost`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `ENTRY_HEADER`, `ORIGIN_HEADER`, and `SITE_HEADER`; and the types `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLError`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, and `TagCacheOptions`. The entry also re-exports every type from `query.js` — `TypeKeyOf`, `FieldsOf`, `FiltersOf`, `SortsOf`, `PresetOf`, `SingletonsOf`, `LocaleOf`, `OrderedFilter`, `TextFilter`, `EqualityFilter`, `ListFilter`, `FieldFilter`, `SystemWhere`, `FiltersOfEvery`, `Where`, `CountableOf`, `CountedValue`, `SystemSortField`, `SortKey`, `FieldsSelect`, `EntrySelect`, `ComponentSelect`, `FieldSelect`, `TypeFragments`, `Select`, `SelectedFields`, `SelectedEntry`, `SelectedValue`, `Selected`, and `SelectInput` — and from `types.js`, the entry, route, site, feed, search, tree, and draft types such as `IsoDate`, `IsoTime`, `IsoInstant`, `GeoPoint`, `FocalPoint`, `Entry`, `EntryStub`, `AssetStub`, `InternalLink`, `ExternalLink`, `Link`, `Component`, `ResolvedRoute`, `ResolvedEntry`, `ResolvedRedirect`, `SchemaShape`, `PageEntry`, `EntryOf`, `SiteOf`, `SiteLocaleOf`, `LocaleOf`, `ResolveResult`, `Site`, `RouteItem`, `RouteList`, `FeedItem`, `Feed`, `EntryList`, `ValueCounts`, `SearchList`, `SearchHit`, `TreeItem`, `TreePage`, `TreeNode`, and `Tree`.
+
 ### SEO, sitemaps, and structured data
 
 The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin for each URL's locale (`site`, from `cms.site()`).
@@ -284,15 +286,17 @@ Helpers for sending counts to the optional [statistics module](aronia:$statistic
 
 - `countView({ entry, locale })` records a page view once the tab is visible.
 - `countMissing()` records the current URL as a 404.
-- `countSearches({ settleMs })` returns a counter for a search box. Call `results({ term, locale, results, settled })` whenever results update, and `clicked(entry)` when a visitor opens a result. A search is recorded after `settleMs` (default `2000`) with no new term, immediately when `settled: true`, on a click, or when leaving the page.
+- `countSearches({ settleMs })` returns a `SearchCounter` for a search box. Call `results({ term, locale, results, settled })` whenever results update, and `clicked(entry)` when a visitor opens a result. A search is recorded after `settleMs` (default `2000`) with no new term, immediately when `settled: true`, on a click, or when leaving the page.
 
 `@aronia-cms/client/statistics-element` defines the `<aronia-statistics>` and `<aronia-search>` custom elements for server-rendered pages.
 
-`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions returning the CMS URL and token, and exposes three methods:
+`@aronia-cms/client/collector` runs on the server. `createCollector({ url, token, fetch })` takes functions returning the CMS URL and token, and returns a `StatisticsCollector` exposing three methods:
 
 - `handle(request, context)` handles `/__aronia/collect` and returns `null` for other paths.
 - `page(request, response, context)` records a bot fetch.
-- `flush()` sends buffered events immediately.
+- `flush(): Promise<void>` sends buffered events immediately.
+
+`looksAutomated(userAgent)` reports whether a user agent says it is automated.
 
 `context` provides `publicUrl`, `site`, and `preview`. Events flush in batches of up to 100 every 10 seconds and are dropped if the CMS rejects them.
 
@@ -330,7 +334,7 @@ await authoring.call("entries.update", { entry: pageId, changeset: changeset.id,
 | `idempotencyKey` | Sends `Idempotency-Key`. |
 | `signal` | Aborts the call. |
 
-A failed call throws an `AroniaError` with the problem. A file download (`uploads.file`) returns a `Blob`. `AuthoringInput<"entries.create">` and `AuthoringResult<"entries.create">` name an operation's types, and `buildAuthoringRequest` builds a call's request without sending it.
+A failed call throws an `AroniaError` with the problem. A file download (`uploads.file`) returns a `Blob`. `AuthoringInput<"entries.create">` and `AuthoringResult<"entries.create">` name an operation's types, and `buildAuthoringRequest` builds a call's request without sending it. The generated catalog also exports `AUTHORING_API_PATH`, `AUTHORING_ROUTES`, `AuthoringOperations`, and `AuthoringOperationName`, with one `*Input` and `*Result` type per operation, and the client types `AuthoringClient`, `AuthoringClientOptions`, `AuthoringCallOptions`, and `AuthoringRequest`.
 
 ## `@aronia-cms/richtext`
 
@@ -349,6 +353,8 @@ The rich-text document types (`RichText<C>`, its nodes and marks), pure renderer
 | `linkHref(mark, links?)`, `isSafeHref(href)` | Returns a link mark's URL (an internal link's resolved `url`, falling back to `ref.sys.url`), and checks whether a URL uses `https`, `http`, `mailto`, `tel`, or a relative path. |
 | `escapeText`, `escapeAttr` | HTML escaping. |
 | `emptyRichText()`, `isEmptyRichText(doc)` | An empty document, and whether one is empty. |
+
+Also exported: `wholeNumber` and `headingLevel` (helpers for the HTML renderer), `isMarkdownSpace`, `keyOfLink`, and `isLinkableKey` (key-link handling), `MarkdownTooLargeError` (thrown when `fromMarkdown` exceeds `maxNodes`), the link constants `INTERNAL_LINK_SCHEME` (`aronia:`) and `KEY_LINK_PREFIX` (`aronia:$`), and the Markdown limits `MARKDOWN_MAX_LENGTH` (200,000), `MARKDOWN_MAX_NESTING` (6), `MARKDOWN_MAX_OUTPUT` (4,000,000), `MARKDOWN_MAX_NODES` (50,000), and `MARKDOWN_MAX_ISSUES` (100). The option and result types are `ToHtmlOptions`, `ToPlainTextOptions`, `FromMarkdownOptions`, `ToMarkdownOptions`, `MarkdownResult`, `MarkdownIssue`, `MarkdownDocument`, `MarkdownComponentNode`, and `ComponentHtmlRenderer`. The document types re-exported from `types.js` include `RICH_TEXT_SCHEMA_VERSION`, the marks `BoldMark`, `ItalicMark`, `UnderlineMark`, `StrikeMark`, `CodeMark`, `SubscriptMark`, `SuperscriptMark`, `ExternalLinkAttrs`, `InternalLinkAttrs`, `LinkMark`, `Mark`, and `MarkType`, and the nodes `TextNode`, `HardBreakNode`, `InlineNode`, `ParagraphNode`, `HeadingLevel`, `HeadingNode`, `BulletListNode`, `OrderedListNode`, `ListItemNode`, `BlockquoteNode`, `CodeBlockNode`, `HorizontalRuleNode`, `TableCellAttrs`, `TableHeaderNode`, `TableCellNode`, `TableRowNode`, `TableNode`, `BlockNode`, `ComponentLike`, `ComponentNode`, `RichTextNode`, `BlockType`, and `BlockNodeOf`.
 
 On a site with a host per locale, pass `links` (`{ locale, origins }`, using the page's locale and `cms.site().origins`) to resolve cross-locale internal links to the target locale's origin. Both `toHtml` and `linkHref` prefer the server's resolved `url` (including query and anchor) and fall back to `ref.sys.url` for documents from older hosts. `url` is ignored on input, and links omit `target` and `rel`; customize the link mark (for example, via React's `marks` option) if you need them.
 
@@ -446,12 +452,14 @@ These run in the browser:
 
 ### Slots
 
-Two admin tabs can preview different stacks of the same site. Each preview pane has a slot, and every request from its frame names that slot: fetches send the `aronia-preview-slot` header, full-page loads send the `aronia_slot` query parameter, and the stream uses `?slot=`. A browser keeps cookies for at most eight slots (`MAX_PREVIEW_SLOTS`). The bridge and overlay configure slot transport themselves. For your own code:
+Two admin tabs can preview different stacks of the same site. Each preview pane has a slot, and every request from its frame names that slot: fetches send the `aronia-preview-slot` header, full-page loads send the `aronia_slot` query parameter, and the stream uses `?slot=`. A browser keeps cookies for at most sixteen slots (`MAX_PREVIEW_SLOTS`). The bridge and overlay configure slot transport themselves. For your own code:
 
 - `installSlotTransport(document?)` makes the frame's same-origin fetches, links, and forms name its slot.
 - `reloadPreview(document?)` reloads the page with the slot in its URL.
 - `claimPreviewSlot(document?)` returns the frame's slot, or `null` outside the admin's pane.
 - `withSlotParam(url, slot)` and `withoutSlotParam(path)` add and remove the parameter.
+
+Lower-level exports, for wiring preview yourself: the server helpers `bootstrapPage`, `bootstrapScript`, `checkPreviewToken`, `clearPreviewCookie`, `enterPreview`, `exitPreview`, `isPreviewToken`, `isProbeHost`, `isSameOriginPost`, `localeOfRequest`, `normalizeOrigin`, `previewCookie`, `previewSessionOf`, `previewStream`, `previewTokenFrom`, `readsPreviewSelector`, `redirectOfRequest`, `requestedPreviewLocale`, `requestedPreviewSlot`, `resolveOfRequest`, and `safeRedirectPath`; the slot helpers `isPreviewLocale`, `isPreviewSlot`, `previewSlotFrom`, `slotAdminCookieName`, and `slotCookieName`; the bridge and overlay helpers `describeStack`, `holdRefreshes`, `pathWithin`, `readHighlight`, `readOpened`, `readPatch`, `readPoint`, `readSlotState`, `anchorsAt`, `fingerprint`, `lineTarget`, `readOutline`, and `readScrollTo`; and the constants `PREVIEW_ADMIN_COOKIE`, `PREVIEW_COOKIE`, `PREVIEW_LOCALE_HEADER`, `PREVIEW_LOCALE_PARAM`, `PREVIEW_SLOT_COOKIE`, `PREVIEW_SLOT_HEADER`, `PREVIEW_SLOT_PARAM`, `PREVIEW_SLOT_STORAGE`, `PREVIEW_SLOT_WINDOW_NAME`, `PREVIEW_FEATURES`, `PREVIEW_PROTOCOL_VERSION`, and `STATIC_FEATURES`. Types include `PreviewSession`, `PreviewVersions`, `PreviewOptions`, `RequestResolvers`, `RequestSite`, `RequestSiteChoice`, `SiteSource`, `BridgeOptions`, `OverlayOptions`, `SlotState`, `StegaSegment`, `MarkupOptions`, `ComponentField`, `ComponentIn`, `EditableAttributes`, `EditableComponent`, `EditableEntry`, `EditableScope`, `FieldPath`, `Edit`, `EditPath`, `FieldHolding`, `OutlineEntry`, `OutlineMessage`, `OutlineStyle`, `PlacedRegion`, `ScrollAnchor`, `ScrollMessage`, and `ScrollToMessage`, plus the bridge message types `EditMessage`, `EditMessages`, `EditableField`, `FieldsMessage`, `FocusMessage`, `HighlightMessage`, `OpenMode`, `OpenedMessage`, `PatchMessage`, `PointMessage`, `ReadyMessage`, `RegionMessage`, and `RegionRect`.
 
 ## `@aronia-cms/react`
 
@@ -475,7 +483,7 @@ npm install @aronia-cms/react @aronia-cms/client
 | `PreviewBridge` | Mounts the badge, the overlay, and the bridge, calling `refresh` when a draft changes. Renders nothing; does nothing outside preview. |
 | `stegaClean`, `stegaSplit`, `stegaDecode`, `stegaEncode` | Re-exported from `@aronia-cms/preview`. |
 
-`ComponentViews<C, P>` types a view map whose views also accept the extra props `P`: any object type, including a named interface. `ComponentList` and `ComponentItem` infer `P` from `props`, not from `components`, and require `props` when a view needs it. The keys `fields`, `componentKey`, and `edit`, and React's `key`, are reserved and rejected in `props` at the type level, in an object and in a function's result. `ComponentViewExtras` names the extra-props constraint, and `ComponentViewPropsOption<C, P>` names the object-or-function argument.
+`ComponentViews<C, P>` types a view map whose views also accept the extra props `P`: any object type, including a named interface. `ComponentList` and `ComponentItem` infer `P` from `props`, not from `components`, and require `props` when a view needs it. The keys `fields`, `componentKey`, and `edit`, and React's `key`, are reserved and rejected in `props` at the type level, in an object and in a function's result. `ComponentViewExtras` names the extra-props constraint, and `ComponentViewPropsOption<C, P>` names the object-or-function argument. Also exported are the prop types `ComponentItemProps`, `ComponentListProps`, `ImageProps`, `RichTextProps`, `RichTextComponentProps`, `RichTextMarks`, `RichTextNodes`, `PageHead`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `Edit`, `StegaSegment`, and `Editable`.
 
 `image` in a template's `head` is `{ url, alt?, width?, height? } | null`, typically from `shareImageOf(asset, preset?)`. `pageHead` cleans the head's text of stega marks and returns `noIndex`, `canonical`, and `image`; `seoHead` in the Astro and TanStack Start adapters makes the image URL absolute on the site's origin and writes `og:image` with `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`; without an origin it omits the image. It writes no other Open Graph tags. A template's `noIndex: false` cannot turn off `noindex` for a preview page or a site that isn't indexable.
 
@@ -599,11 +607,11 @@ An Astro component view can call `pageOf(Astro.locals)` to read the current page
 
 In preview, text fields on the entry carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs `stegaClean`. Pass needed values as props to components that hydrate in the browser.
 
-The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`.
+The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`. It also exports `richTextSegments`, the function `RichText.astro` is built from, and the types `PageResult`, `ResolvedPage`, `PageContext`, `AroniaHead`, `AroniaHeadImage`, `RichTextSegment`, `RichTextNodes`, `RichTextComponentProps`, `RichTextComponents`, `TagCache`, `PreviewSession`, `StegaSegment`, `Edit`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `PageHead`, `AroniaMiddlewareOptions`, `Visitor`, `Editable`, `ComponentViewProps`, `ComponentViewExtras`, and `ComponentViews`.
 
 ### Content layer loader
 
-`aroniaLoader({ client, site, types, locale, concurrency })` from `@aronia-cms/astro/loader` loads a static build's pages into a content collection. The first build requests `since=latest` from the change feed to get a starting cursor, then reads every route and resolves each page, `concurrency` at a time (default 8). Against an older host that does not support `latest`, the loader falls back to draining the feed from the start. Later builds read only the change feed since the last cursor. Each entry is `{ path, locale, id, type, page }`, keyed by `pageKey(id, locale)`. It reads as a signed-out visitor.
+`aroniaLoader({ client, site, types, locale, concurrency })` from `@aronia-cms/astro/loader` loads a static build's pages into a content collection. The loader also exports `pageKey(id, locale)`, which keys an entry, and the types `AroniaPage` and `AroniaLoaderOptions`. The first build requests `since=latest` from the change feed to get a starting cursor, then reads every route and resolves each page, `concurrency` at a time (default 8). Against an older host that does not support `latest`, the loader falls back to draining the feed from the start. Later builds read only the change feed since the last cursor. Each entry is `{ path, locale, id, type, page }`, keyed by `pageKey(id, locale)`. It reads as a signed-out visitor.
 
 ```ts
 // src/content.config.ts
@@ -620,7 +628,7 @@ export const collections = { pages: defineCollection({ loader: aroniaLoader({ cl
 npm install @aronia-cms/tanstack-start @aronia-cms/client
 ```
 
-The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`, including `PageProvider` and `usePage`) and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`.
+The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`, including `PageProvider` and `usePage`) and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`. It also re-exports the React prop and head types — `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates` — plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `LoadedPage`, `RequestOptions`, and `TagCache`.
 
 ### `aroniaHandler` options
 
@@ -700,8 +708,8 @@ npm install -D @aronia-cms/testing @playwright/test
 
 Playwright fixtures give each worker its own changeset and preview token on a running host. The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`.
 
-- `@aronia-cms/testing` exports `definePlan` and `deterministicId`. Type a seed plan with `as const satisfies Plan<Schema>` using the generated `Schema`; each key's entry ID is in `refs`.
-- `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup`, and `expect`.
+- `@aronia-cms/testing` exports `definePlan` and `deterministicId`. Type a seed plan with `as const satisfies Plan<Schema>` using the generated `Schema`; each key's entry ID is in `refs`. It also exports the framework-free session helpers `Cms`, `AroniaSession`, `Sandbox`, `WorkerSpace`, and `PREVIEW_COOKIE`, and the types `DefinedPlan`, `Plan`, `PlanKeys`, `PlanStep`, `PlanTarget`, `PlanValue`, `AroniaTestingOptions`, `CreateOptions`, `Created`, `LeftoverOptions`, `Leftovers`, and `SandboxOptions`.
+- `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup`, and `expect`, and the fixture types `AroniaFixtureOptions`, `AroniaTestFixtures`, and `AroniaWorkerFixtures`.
 
 See [Test your site](aronia:$testing) for a walkthrough.
 
@@ -712,6 +720,8 @@ npx aronia-cms codegen
 ```
 
 `aronia-cms` runs the native `aronia` [CLI](aronia:$cli) binary in a JavaScript project with no .NET SDK, with the same arguments, standard streams, and exit code. Each platform's binary is an optional dependency (`@aronia-cms/cli-linux-x64`, `@aronia-cms/cli-linux-arm64`, `@aronia-cms/cli-darwin-arm64`, `@aronia-cms/cli-win32-x64`), so the package manager installs only the one that fits. Installing with `--omit=optional` omits it.
+
+Importing `aronia-cms` as a module exports the launcher's platform lookup: `PLATFORMS`, `PlatformKey`, `platformPackage`, `resolveBinary`, `binaryEnvironment`, `ResolveOptions`, and `Resolved`.
 
 | Variable | Effect |
 |---|---|
