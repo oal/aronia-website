@@ -1435,9 +1435,9 @@ steps:
         $markdown: |
           Assets are versioned content entries backed by immutable SHA-256 blobs, so uploads follow the same draft, changeset, and publish lifecycle as pages. New uploads stay private until their asset entry is published.
 
-          - Use the four built-in [asset types](#asset-types) (`Image`, `Video`, `Audio`, `File`) or declare custom `[Asset]` records; images containing location coordinates are stripped before storage, and hosts without an image processor refuse image uploads.
-          - Call `cms.UseNetVips()` and define `[ImagePreset]` attributes for [on-the-fly transforms](#image-presets-and-transforms) that never enlarge past the source size and apply focal points automatically on `Cover` crops.
-          - Unsigned URLs only serve declared presets or configured width buckets (`avif`, `webp`, `jpeg`), while arbitrary crops, `png`, `dpr=3`, and custom quality require a signed URL (`sig`).
+          - Use the four built-in [asset types](#asset-types) (`Image`, `Video`, `Audio`, `File`) or declare custom `[Asset]` records; raster images containing location coordinates are stripped before storage, and hosts without an image processor refuse raster image uploads.
+          - Call `cms.UseNetVips()` and define `[ImagePreset]` attributes for unsigned [on-the-fly transforms](#image-presets-and-transforms) that never enlarge past the source size and apply focal points automatically on `Cover` crops.
+          - Unsigned URLs only serve declared presets (in a preset's formats, which may include `png`) or configured width buckets (`avif`, `webp`, `jpeg`), while arbitrary crops, width-bucket `png`, `dpr=3`, and custom quality require a signed URL (`sig`).
           - Configure local disk, S3, or Azure in [blob storage](#blob-stores-and-cleanup); background jobs prune unreferenced blobs after 1 day and unused cached transforms after 30 days by default.
       body: { $markdown: "@docs/topics/media.md" }
 
