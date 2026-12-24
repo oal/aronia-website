@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.19
+            templateVersion: 0.1.0-preview.20
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -195,7 +195,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.19, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.20, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1186,6 +1186,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-20
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-20
+      version: 0.1.0-preview.20
+      releasedOn: 2026-12-24
+      headline: Filtered search, and a check before you give someone access
+      summary: "Search takes the same filters as listings, and references follow the language being read. The admin asks you to verify your identity before you give someone access, and shared components have limits. A database must have been started on preview.19 first."
+      highlights:
+        - key: search-where
+          fields:
+            area: Search
+            title: Filter search like a listing
+            text:
+              $markdown: |
+                Limit a search to a section, a category, or a date range with `where`. The filter applies before the best matches are picked, so results aren't lost to entries you filter out.
+            link: { kind: internal, ref: { $key: search } }
+            linkLabel: Search
+        - key: verify-access
+          fields:
+            area: Security
+            title: Verify before you give access
+            text:
+              $markdown: |
+                Inviting people, changing roles, and making recovery links in the admin now need your passkey or a multi-factor sign-in. You come back to the form as you left it.
+            link: { kind: internal, ref: { $key: security } }
+            linkLabel: Identity, access, and security
+        - key: read-locale
+          fields:
+            area: Localization
+            title: References in the reader's language
+            text:
+              $markdown: |
+                On a page shown in a fallback language, references, links, and breadcrumbs now use the language the visitor asked for wherever it is published.
+            link: { kind: internal, ref: { $key: localization } }
+            linkLabel: Localization
+      body: { $markdown: "@changelog/0.1.0-preview.20.md" }
 
   - create: release
     key: release-0-1-0-preview-19

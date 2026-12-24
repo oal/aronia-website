@@ -17,7 +17,6 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 | Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content do not wait. |
 | [Semantic search](aronia:$semantic-search) | Needs pgvector. Full-text [search](aronia:$search) works. |
 | [The EF Core bridge](aronia:$ef-core) | Written for PostgreSQL. Keep your app's own tables in a separate database. |
-| Language-aware sorting | Titles sort by code point: `Å` comes after `Z`, but before `Æ` and `Ø`. |
 | Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
 
 Choose PostgreSQL if you need any of these, or if many people edit at once.
@@ -104,7 +103,7 @@ As with PostgreSQL, a copy that starts in another environment is in [restored mo
 
 ## Upgrade it
 
-When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days.
+When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it. The first start after an upgrade that changes the stored sort keys rebuilds them before the host serves pages, so stop the old host first. To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days.
 
 ## Check the result
 

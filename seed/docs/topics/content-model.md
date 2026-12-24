@@ -19,7 +19,7 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename. Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$field-types#sorting-text) of the document's own locale; missing or empty text sorts last ascending and first descending, and `where` still compares values as before.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
@@ -75,7 +75,7 @@ public interface ITeaser : IEntry
 
 A **page** is an entry with a URL route. Page types implement `IPage<T>` and use the `[Page]` attribute:
 
-- Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree.
+- Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree. A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit; see [Pages and routes](aronia:$routes).
 - With a route pattern, a page belongs to a **collection**, such as blog posts mounted under a blog landing page by year. See [Pages and routes](aronia:$routes).
 
 Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types can live in the tree, and `[LeafPage]` to forbid child pages. Without those attributes, any page type can nest under any other.
@@ -158,7 +158,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
-| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). |
+| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). See [Sorting text](aronia:$field-types#sorting-text) for the length bound and language-aware sorting. |
 | `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
 | `[Computed]` | A read-only get-only property evaluated at publish time and stored as a public field. It is not restricted by the visibility of its inputs (`[Visibility]` on a computed property is refused, `ARN0036`). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
