@@ -36,6 +36,8 @@ The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcr
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
+Paths match exactly first. If a path matches nothing and has an upper-case letter or a locale prefix in another case, Aronia looks it up once more folded in the invariant culture, writing a matching locale prefix as the site does. If that finds a page's address, the response is a `301` redirect to the page's canonical address; if it finds a manual redirect, a `410` or an earlier address, that answer is returned. A fallback route keeps its own mode: redirect mode returns the same status and target, and canonical mode goes to the fallback route's own address. A prefix redirect found by the retry is a miss when its target is at or below its own prefix and at or below the path asked as written (own-origin targets included). Exact routes, redirects and `410` answers win first. A stored path whose upper case is anywhere but in a locale prefix as the site writes it is found only as written. A wrong-case answer carries the route's cache tags for every locale involved, and a wrong-case miss carries the tags of both lookups. See [Pages and routes](aronia:$routes).
+
 To resolve by hostname across multi-site or host-per-locale setups, pass the full URL to `GET /api/query/v1/resolve`:
 
 ```http
@@ -120,7 +122,7 @@ Pass `since=latest` to start at the current end of the log instead of draining i
 
 `GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first:
 
-- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields, including fields inside embedded components and plain objects. Shared components are not followed. Fields with a visibility or required permission, withheld personal data, and any fields nested below them are excluded.
+- `q` accepts web-search syntax (words, `"phrases"`, `or`, `-word`; 1–256 characters) over the entry title (weight A) and `[Searchable]` fields, including fields inside embedded components and plain objects at any depth and inside rich text. Rich text stops at embedded components: a component's rich text is searched only through its own `[Searchable]` fields. Shared components are not followed. Fields with a visibility, nested fields inside a component or plain object that ask for a permission, and anything nested below them are excluded; an entry's own searchable field that asks for an edit permission is indexed. Personal data is indexed: an entry can be found by a searchable personal field, and only a snippet read as an actor that withholds personal data is cut from the other searchable fields. Nested components and plain objects contribute at most 100,000 characters per entry, cut in document order.
 - `prefix=true` enables search-as-you-type prefix matching on the last term.
 - `type` restricts results to one or more comma-separated content types.
 - `where` filters like a [listing's `where`](#filtering-where), such as `where[ancestor]=<id>` for a section or `where[publishedOn][gte]=2026-01-01` for a date range.

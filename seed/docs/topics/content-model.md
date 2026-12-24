@@ -75,7 +75,7 @@ public interface ITeaser : IEntry
 
 A **page** is an entry with a URL route. Page types implement `IPage<T>` and use the `[Page]` attribute:
 
-- Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree.
+- Without a route pattern, a page is a **tree page**: its URL is its parent's path plus its own slug, arranged by editors in the site's page tree. A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit; see [Pages and routes](aronia:$routes).
 - With a route pattern, a page belongs to a **collection**, such as blog posts mounted under a blog landing page by year. See [Pages and routes](aronia:$routes).
 
 Use `[ChildTypes<…>]` and `[ParentTypes<…>]` to constrain where page types can live in the tree, and `[LeafPage]` to forbid child pages. Without those attributes, any page type can nest under any other.
