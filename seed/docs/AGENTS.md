@@ -52,6 +52,24 @@ In `seed/plan.yaml` it goes before `body`:
           - A bullet.
 ```
 
+## Callouts
+
+A box in the text, colored by its tone, for what a reader skimming past the paragraph would regret missing:
+
+- `warning` (amber): what breaks, loses data or opens a hole if they miss it.
+- `tip` (green): a shortcut or a better way. The reader can do without it.
+- `note` (periwinkle): a fact that changes how to read what is around it, such as a version or an exception.
+
+```md
+:::callout{tone=warning title="Database first, then blobs"}
+Copying blobs first can leave the database pointing to a file missing from the backup.
+:::
+```
+
+- Give it a title that makes the point on its own, and one to three sentences.
+- At most one per section, and never two in a row: when everything is highlighted, nothing is.
+- Move the text out of the paragraph, don't repeat it. A step the reader must do stays in the steps.
+
 ## Pictures
 
 - **A ```` ```mermaid ```` fence** for how things relate or follow each other: states, the order of messages, what runs where.
