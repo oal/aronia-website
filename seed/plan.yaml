@@ -733,12 +733,12 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          `Aronia.Search.Vector` adds `semantic` and `hybrid` modes to Query API search by embedding each entry's `[Title]` and `[Searchable]` fields in PostgreSQL. It requires the `pgvector` extension and a `worker` host, and does not support SQLite.
+          `Aronia.Search.Vector` adds `semantic` and `hybrid` modes to Query API search by embedding each published entry's `[Title]` and `[Searchable]` fields without a visibility in PostgreSQL. It requires the `pgvector` extension and a `worker` host to build the index, and does not support SQLite.
 
           - Check [what it needs](#what-it-needs) first: `pgvector` must be created by a superuser (or enabled in your managed database), and locally `dotnet aronia dev` uses plain Postgres so switch the image in Aspire to [try it locally](#try-it-locally).
-          - Set both `Model` and `Dimensions` when you [choose a model](#choose-a-model), because the host will not start without them and changing either rebuilds the index on startup.
+          - Set both `Model` and `Dimensions` when you [choose a model](#choose-a-model), because the host will not start without them and changing either rebuilds the index on the next startup of a host with the CMS.
           - Pass `mode=semantic` or `mode=hybrid` over REST (or `mode: SEMANTIC` / `HYBRID` in GraphQL) to [query it](#query-it); the JS client's `search` and Razor `SiteReader.Search` run full-text search only.
-          - Review [budgets and fallback](#budgets-and-fallback): when query embedding budgets or rate limits are reached, searches fall back to full-text ranking with `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`.
+          - Review [budgets and fallback](#budgets-and-fallback): when query embedding budgets or rate limits are reached, searches fall back to full-text ranking with `Aronia-Search-Fallback: fts` (REST and batch) and `Cache-Control: no-store`.
       body: { $markdown: "@docs/how-to/semantic-search.md" }
 
   - create: docPage
