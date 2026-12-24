@@ -17,7 +17,7 @@ Changed formatted text appears in one column, with added and removed words marke
 | Content | How changes appear |
 |---|---|
 | Formatting and line breaks | Kept words whose formatting changed are marked and labeled **Formatting changed**. Inserted, deleted, or changed code line breaks show a visible `↵`. |
-| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry title with its query and anchor. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks. |
+| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry's title and address (with its query and anchor, or its ID if it has no address). Titles and addresses reflect this changeset, so pages created or moved by the changeset are named too. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks. |
 | Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
 | Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
 

@@ -17,7 +17,9 @@ dotnet aronia webhooks create revalidate \
   --url https://www.example.com/__aronia/revalidate
 ```
 
-To send a receiver's API key or other custom headers, pass repeatable `--header "Name: value"` options (each value is split at the first colon and trimmed). Passing `--header` replaces any existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. A header value is one line of ASCII text; Aronia refuses values with line breaks, and names that a request cannot carry, such as `Content-Language` or `Allow`. Aronia never prints header values, though values passed on the command line remain in your shell history. Webhooks declared in configuration cannot set custom headers.
+To send a receiver's API key or other custom headers, pass repeatable `--header "Name: value"` options (each value is split at the first colon and trimmed). Passing `--header` replaces any existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. Custom headers are bound to the target origin: if you change the URL's scheme, host, or port, pass the headers again or clear them, or the update is refused.
+
+Header values must be single-line ASCII text; Aronia refuses values with line breaks and restricted request header names such as `Content-Language` or `Allow`. Aronia never prints header values, though values passed on the command line remain in your shell history. Webhooks declared in configuration cannot set custom headers.
 
 ```sh
 dotnet aronia webhooks create site-rebuild \
@@ -66,6 +68,8 @@ The worker role reads from the append-only event log and delivers webhooks at le
 
 If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default `20`) spanning `Aronia:Webhooks:FailurePeriod` (default `24 hours`), Aronia disables it automatically. From the CLI, you can inspect failed deliveries (`dotnet aronia webhooks deliveries <id>`), test connectivity (`dotnet aronia webhooks test <id>`), redeliver a failed message (`dotnet aronia op webhooks.redeliver`), and re-enable the endpoint (`dotnet aronia webhooks update <id> --enabled true`).
 
-Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled.
+Webhook deliveries cannot target the Authoring API; Aronia refuses those requests.
+
+Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration.
 
 Restoring a production database into staging or local development automatically suppresses outbound webhook deliveries until `dotnet aronia env adopt` is run. Outside production, adopting disables restored API webhooks and drops unsent deliveries.

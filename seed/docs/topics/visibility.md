@@ -72,7 +72,18 @@ A field with a visibility must be nullable or a list, and can't be the title or 
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
-Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`). Derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
+A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it the same `[Visibility]`; the build warns when you don't (`ARN0041`). Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
+
+```csharp
+[Visibility("members")]
+public string? MemberNote { get; init; }
+
+[Computed, Visibility("members")]
+public partial string? MemberNoteLine { get; }
+private string? ComputeMemberNoteLine() => MemberNote?.ToUpperInvariant();
+```
+
+Changing a computed value's visibility is a [schema plan](aronia:$schema-migrations) step, as it is for a stored field.
 
 Field visibility is set in code only, not by editors.
 
@@ -94,7 +105,7 @@ In the front-end libraries:
 - `@aronia-cms/client` throws a `RestrictedError` (test with `isRestrictedError`). Its `signedIn` is `false` for a `401` and `true` for a `403`, and `visibility` holds the requirements.
 - Astro's `resolvePage` returns `{ kind: "restricted", error, response }`, where `response` is the bare `401` or `403`; render your own "sign in to read this" page with it.
 - In .NET typed reads, resolving a path gives a `ResolvedRestricted`, with `SignedIn` and `Visibility`, and reading an entry throws the problem.
-- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` before it runs.
+- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` unless you set a `private` header of your own; it is never public.
 
 ## Restricted files
 
@@ -109,7 +120,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 | Surface | Behavior |
 |---|---|
 | Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed; changing a field's visibility drops the affected entry types' search documents and vector chunks, including a component's or plain object's field, so nothing is found through it before the indexers rebuild. |
-| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with `withVisitor(null)` on a client that has a read token. |
+| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
 | Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |

@@ -13,13 +13,15 @@ Every response built from published content includes headers specifying cache li
 | Response | `Cache-Control` |
 |---|---|
 | A page, a redirect, a `404` or `410` that read content | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` |
-| A page in preview | `private, no-store` |
+| A page, `/sitemap.xml`, or `/robots.txt` in preview | `private, no-store` |
 | A page read for a signed-in visitor with visibility groups, or from a private site | `private, max-age=0` |
 | A members-only page the visitor isn't allowed to see | `private, no-store` |
 | An error, a response that read no content, or a request to a hostname that isn't the site's | `no-store` |
 | A page endpoint (`{page}/{name}`) | As its page |
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
+
+`/sitemap.xml` and `/robots.txt` also send `Vary: Host`, because each hostname has its own. When a site has no configured origin, they are `no-store`, because their URLs then come from the request.
 
 Any `private` or `no-store` header set by your own code or template is preserved.
 

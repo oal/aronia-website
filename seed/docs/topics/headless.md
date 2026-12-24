@@ -20,21 +20,23 @@ Add `--starter blog` to either for a finished blog, with cursor paging, search, 
 
 The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, or `--web-port`), and the host runs on port 5180 (`--cms-port`).
 
-The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
+The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 
 ```ts
 // src/cms.ts (Astro; in TanStack Start, src/server/cms.ts importing "../aronia.gen")
-import { createClient } from "@aronia-cms/client";
+import { aroniaUrl, createClient } from "@aronia-cms/client";
 import { schema, type Schema } from "./aronia.gen";
 
 export const cms = createClient<Schema>({
-  baseUrl: process.env["ARONIA_URL"] ?? "http://localhost:5180",
+  baseUrl: aroniaUrl("http://localhost:5180"), // ARONIA_URL; the address here is for development only
   schema,
   ...(process.env["ARONIA_READ_TOKEN"] ? { token: process.env["ARONIA_READ_TOKEN"] } : {}),
 });
 ```
+
+The starters also send a `Content-Security-Policy`, so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites).
 
 ## Astro
 

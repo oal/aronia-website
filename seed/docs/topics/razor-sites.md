@@ -207,7 +207,7 @@ The query throws an `ArgumentException` naming the member, method, or path if a 
 - passes an entry, reference, component, or collection or container of them to a helper; or
 - coalesces or switches on one.
 
-A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. Computed values are public stored fields, so they are not restricted by the visibility of the fields they derive from. The generator refuses `[Visibility]` on a computed property (`ARN0036`). Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. A computed value does not inherit the visibility of the fields it derives from, but can have [a `[Visibility]` of its own](aronia:$visibility). A visitor it doesn't admit gets null or an empty list, including on an entry read whole.
 
 When a selector reads a subset of fields, the host parses only the selected fields and the type's computed values, and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
 
@@ -341,12 +341,14 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 | `Site` | none | The site to render, by ID, for a host that serves several. Without it the request's hostname picks one (its origin or an alias), a preview shows the site its token is for, and pages are sent with `Vary: Host` when the host serves several sites. `SiteRequest.Site.Scope.Site.Id` tells a template which site it renders. See [Sites](aronia:$sites). |
 | `VisitorGroups` | none | `HttpContext → groups`: the visibility groups a visitor signed in with the app's own ASP.NET Core sign-in can read. Null for an anonymous visitor, or an empty list for one in no group. What they get is never stored by a shared cache. See [visitor visibility](aronia:$security). |
 | `VisitorScheme` | none | The authentication scheme visitors sign in with. A members-only page a visitor can't access responds with its challenge (not signed in) or forbid (not in an allowed group). Without it, a plain `401` or `403`. |
-| `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store`. |
+| `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store` unless you set a `private` header of your own; it is never public. |
 | `HiddenFromSearch` | none | `(SiteReader, CancellationToken) → entry IDs`: the pages an editor hid from search engines, omitted from `sitemap.xml`. Asked once per locale. Give those pages `<PageHead NoIndex>` too. |
 | `SiteName` | none | The site's name in the pages' structured data. |
 | `Organization` | none | Who publishes the site, as a schema.org `Organization` `JsonObject`, in the structured data. |
 | `StructuredData` | `true` | Whether pages have a JSON-LD graph. `false` for a site that writes its own. |
-| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
+| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public, even if your own page or endpoint sets a public header. |
+| `ContentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`: `new() { Scripts = ["https://plausible.io"] }`, or `new()` for nothing more. Also `Styles`, `Images`, `Media`, `Fonts`, `Connect`, `Frames`, and `Forms`. The starter sets it. See [the site's own headers](aronia:$security#the-sites-own-headers). |
+| `FrameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |
 | `Culture` | The culture named as the locale (`CultureOf`) | `SiteRequest → CultureInfo?`: the culture a page renders in. Returning null leaves the culture as it is; setting the option to null leaves it for every page. |
 

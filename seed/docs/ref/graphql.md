@@ -50,9 +50,9 @@ The generated `Query` type mirrors the REST Query API:
 | `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS`, `SEMANTIC`, and `HYBRID` modes, `EntryWhere` system-field filtering, `prefix: true` for search-as-you-type, and `hits { node snippet { text section matches { start end } } }` for excerpts. |
 | `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). `by` is a per-type enum (`PostCountBy`) of countable fields (`[Filterable]` references, lists, enums, and booleans). Returns `items { count value }`, where `value` is `CountedEntry`, `CountedString`, `CountedNumber`, or `CountedBoolean`, plus `more` indicating whether `first` (default 50, max 500) omitted any values. |
 
-Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query. Their `sort` inputs are the Query API's: titles and `[Sortable]` text fields follow the language's alphabet. `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`. Neither has `totalCount`.
+Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query, which costs 2,000 in the cost budget. Their `sort` inputs match the Query API: titles and `[Sortable]` text fields follow the language's alphabet. `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`. Neither has `totalCount`.
 
-`ValueCounts` has no paging. A count costs 1,000 plus `first` in the cost budget because it reads every entry it matches. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
+`ValueCounts` has no paging. A count costs 2,000 plus `first` in the cost budget because it reads every entry it matches. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
 
 ## Schema generation
 
@@ -62,7 +62,7 @@ Building the model project writes the GraphQL SDL to `aronia.graphql` alongside 
 - Component interfaces become GraphQL unions; reference interfaces become GraphQL interfaces implementing `Entry`.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
-- Computed values become output fields beside the type's fields and return their stored published values. They are public stored fields and are not restricted by the visibility of the fields they derive from.
+- Computed values become output fields beside the type's fields and return their stored published values. They do not inherit the visibility of the fields they derive from, but can have a `[Visibility]` of their own.
 
 ## Trusted documents
 
@@ -86,6 +86,6 @@ In `staging` and `production`, introspection is always disabled and returns `ref
 
 GraphQL responses follow the same caching contract as REST. They return a strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization`, `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`. As in REST, a listing or count whose `where`, `sort`, or `by` uses a field with visibility restrictions is `private` for an admitted reader.
 
-Documents are bounded before and after variable binding using defaults under [`Aronia:GraphQL`](aronia:$configuration): 16,384 characters, 4,000 tokens, 4,000 syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, 10 root fields, and a post-variable cost budget of 10,000.
+Documents are bounded before and after variable binding using defaults under [`Aronia:GraphQL`](aronia:$configuration): 16,384 characters, 4,000 tokens, 4,000 syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, and 10 root fields. After variables are bound, the root fields together must fit the [cost budget](aronia:$query-api#cost-budget) that REST and batches use too (`Aronia:Query:CostBudget`, 20,000).
 
 GraphQL is strictly read-only. All content writes go through the [Authoring API](aronia:$apis).

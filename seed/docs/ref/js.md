@@ -38,11 +38,11 @@ These generated type names are reserved and cannot be used as content type names
 In the runtime `schema`, every image preset includes `width` and `height` typed as `number | null` (`null` when the model omits that dimension), so width-only and height-only presets type-check.
 
 ```ts
-import { createClient } from "@aronia-cms/client";
+import { aroniaUrl, createClient } from "@aronia-cms/client";
 import { schema, type Schema } from "./aronia.gen";
 
 export const cms = createClient<Schema>({
-  baseUrl: process.env.ARONIA_URL ?? "http://localhost:5180",
+  baseUrl: aroniaUrl("http://localhost:5180"),
   schema,
   token: process.env.ARONIA_READ_TOKEN,
 });
@@ -50,6 +50,8 @@ export const cms = createClient<Schema>({
 const result = await cms.resolve("/about");
 const articles = await cms.entries("article", { sort: ["-publishedAt"], limit: 10 });
 ```
+
+`aroniaUrl(development)` returns `ARONIA_URL`. Under a development server and in Vitest, it falls back to the address you pass (`http://localhost:5180` by default). Anywhere else it throws when the variable is missing, so a deployment that forgot it says so instead of looking for a CMS on its own machine. `cms.baseUrl` is the address the client uses.
 
 The client is server-side code: a read token must never reach a browser.
 
@@ -68,7 +70,7 @@ Entry, route, and breadcrumb locales are typed from the schema's sites. Call `fo
 | `baseUrl` | (required) | The host's base URL, such as `https://cms.example.com`. Without one, `createClient` throws a `TypeError`. |
 | `site` | The schema's only site, when `schema` is given | The default site for queries that do not specify one (`cms.siteId`). Without it and without a single-site `schema`, a query without a site throws a `TypeError` pointing to `forSite`. Omit this option in an app that serves [several sites](aronia:$sites) so the adapters select each request's site. |
 | `token` | none | A read token (`arr_…`). Optional for a public site. |
-| `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only when `token` is set. Without it, the token reads with all its groups. |
+| `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups`, and only when `token` is set. Without it, the token reads with all its groups. A group name that a read token can't hold (`public`, `signedIn`, or one with a comma or space) makes the reads fail with a `TypeError`. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. |
@@ -93,7 +95,7 @@ Every method accepts the query's options alongside the request options: `signal`
 | `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
 | `entry(id, { site, type, locale, select })` | The entry | `type`, when known, types the result and the selection. |
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
-| `tree({ site, root, depth, locale, select, maxNodes })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. If the tree changes while it pages, it starts over once. |
+| `tree({ site, root, depth, locale, select, maxNodes, pageSize })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. `pageSize` (1 to 500, default 500) sets how many pages each request asks for. If the tree changes while it pages, it starts over once. |
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
 | `search(q, { site, type, locale, where, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first, filtered by a listing's `where`. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
 | `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
@@ -208,8 +210,9 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 ```ts
 import { sitemap, type RouteItem } from "@aronia-cms/client";
 
+const visitor = cms.withVisitor(null); // public pages only
 const routes: RouteItem[] = [];
-for await (const page of cms.pages(cms.q.routes())) routes.push(...page.items);
+for await (const page of visitor.pages(visitor.q.routes())) routes.push(...page.items);
 const xml = sitemap(routes, { site: await cms.site() });
 ```
 
@@ -269,7 +272,7 @@ It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don'
 | `ttlMs` | One hour | How long a page is kept without a purge. |
 | `maxEntries` | `1000` | The most pages kept; the oldest go first. |
 | `maxBytes` | 64 MiB | The most bytes of bodies kept; the oldest go first. A single body over a quarter of this (16 MiB by default) isn't kept. |
-| `maxVariantsPerPath` | `8` | The most variants kept per path, across query strings and `Vary` headers. |
+| `maxVariantsPerPath` | `8` | The most variants kept per path, across query strings and `Vary` headers. A further variant replaces an expired one, or the least recently used one with a query string. Variants without a query string are kept. |
 | `key` | `defaultCacheKey` | The cache key of a URL: the path and the sorted query string, without tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`, `mc_cid`, `mc_eid`). |
 | `tagHeader` | `Cache-Tag` | The response header that contains the page's cache tags; used to read, cap, and write it. The adapters pass their `tagHeader` to the default cache. |
 | `maxTags` | `200` | The most tags the stored and sent header carries before collapsing to `s:{site}` and `x:{site}`. |
@@ -436,7 +439,7 @@ The React and Astro adapters bind these to the request's preview session.
 
 ### Preview routes
 
-`handlePreviewRequest(request, { baseUrl, basePath, secureCookie, fetch })` handles preview's routes and returns `null` for any other path, so it can run first:
+`handlePreviewRequest(request, { baseUrl, basePath, secureCookie, timeoutMs, fetch })` handles preview's routes and returns `null` for any other path, so it can run first:
 
 | Route | What it does |
 |---|---|
@@ -445,7 +448,7 @@ The React and Astro adapters bind these to the request's preview session.
 | `GET {basePath}/exit` | Clears the cookie and redirects. |
 | `GET {basePath}/stream` | Proxies the host's preview event stream with the cookie's token. |
 
-`basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. Every response is `private, no-store`.
+`basePath` defaults to `PREVIEW_PATH` (`/__aronia/preview`). `secureCookie` (default `true`) marks the cookie `Secure`, `SameSite=None`, and `Partitioned`; browsers treat `http://localhost` as secure. `timeoutMs` (default `10000`) is how long entering a preview and starting its stream wait for the CMS before answering `503`. Every response is `private, no-store`.
 
 `previewTokenOfRequest(request)` returns the request's preview token without validating it. `previewSessionOfRequest(request, { baseUrl })` checks the token against the host and returns `{ token, session }` or `null`. The session includes `site`, `changesets`, `shared`, `expiresAt`, and `adminOrigin` (when the page runs in the admin's pane). A compare token also sets `published` (when reading published content) or `versions` (`{ changeset, side }`, for a published changeset's version overlay). Both are optional, and adapters handle them automatically. `cursor` is an opaque stream position at the time of the check (for `startPreviewBridge`), omitted on older hosts.
 
@@ -518,13 +521,33 @@ import { cms } from "./cms";
 export const onRequest = aroniaMiddleware(cms);
 ```
 
+### The integration
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import { aronia } from "@aronia-cms/astro/integration";
+
+export default defineConfig({
+  output: "server",
+  integrations: [aronia({ contentSecurity: { scripts: ["https://plausible.io"], connect: ["https://plausible.io"] } })],
+});
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `contentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`. Astro sends no policy under its development server, so try a change in a production build. See [`contentSecurity`](#contentsecurity). |
+| `requireUrl` | `true` | Whether the built server refuses to start without `ARONIA_URL`. Set `false` if your client gets its address another way. |
+
+The integration is optional. Without it, pages still get the [three basic headers](aronia:$security#the-sites-own-headers) from the middleware, but no policy on what they load, and a missing address shows up at the first request rather than at startup. A build that prerenders even one page needs `ARONIA_URL` while building.
+
 ### `aroniaMiddleware` options
 
 ```ts
 function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?: AroniaMiddlewareOptions): MiddlewareHandler;
 ```
 
-The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only.
+The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only, and it reads as a signed-out visitor.
 
 The middleware resolves the request's public URL once per request (the revalidate endpoint runs before this lookup). When `security.allowedDomains` matches `Host`, the middleware keeps Astro's validated URL.
 
@@ -542,7 +565,8 @@ The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` fro
 
 | Option | Default | What it does |
 |---|---|---|
-| `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` | The host's base URL, for the preview check and stream. |
+| `baseUrl` | The client's `baseUrl` | The host's base URL, for the preview check and stream. |
+| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-sites-own-headers). |
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). A prerendered page reads this site, else the client's own. |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret (`whsec_…`). Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off, for a CDN to cache instead; a cache you pass is used in development too. The default cache receives `tagHeader`, `maxTags`, and the request's resolved site, indexes full tags, and stores and sends the capped header. |
@@ -654,7 +678,7 @@ The package has two entry points. `@aronia-cms/tanstack-start` is safe in the br
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { aroniaHandler } from "@aronia-cms/tanstack-start/server";
 
-const aronia = aroniaHandler();
+const aronia = aroniaHandler({ contentSecurity: { scripts: [] }, frameAncestors: [] });
 export default createServerEntry({ fetch: (request) => aronia(request, (r) => handler.fetch(r)) });
 ```
 
@@ -662,7 +686,9 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 | Option | Default | What it does |
 |---|---|---|
-| `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` | The host's base URL. |
+| `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` in development only | The host's base URL. Outside development, the server does not start without one. If your client gets its address another way, pass `cms.baseUrl`. |
+| `contentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`. See [`contentSecurity`](#contentsecurity). |
+| `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-sites-own-headers). |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret. Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off; a cache you pass is used in development too. The default cache receives `tagHeader`, `maxTags`, and the handler's `site`, indexes full tags, and stores and sends the capped header. |
 | `purge` | none | Purges elsewhere too, after the page cache. |
@@ -676,12 +702,31 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
+#### `contentSecurity`
+
+`contentSecurity` accepts source lists for `scripts`, `styles`, `images`, `media`, `fonts`, `connect` (fetch targets), `frames` (`<iframe>` sources), and `forms`. Each entry can be an origin (`https://plausible.io`), a scheme (`https:`), or an inline script hash (`'sha256-…'`). Passing `{}` allows nothing beyond [the default policy](aronia:$security#the-sites-own-headers).
+
+A source containing a space, comma, semicolon, or non-ASCII character stops the server from starting; write internationalized hostnames in Punycode (`xn--`) form.
+
+In TanStack Start, the router writes inline scripts, so give it its nonce. Without it, those scripts are blocked and the page doesn't hydrate:
+
+```tsx
+// src/router.tsx
+import { createRouter } from "@tanstack/react-router";
+import { routerNonce } from "@aronia-cms/tanstack-start";
+import { routeTree } from "./routeTree.gen";
+
+export const getRouter = () => createRouter({ routeTree, ssr: routerNonce() });
+```
+
+The handler lists the router's scripts by hash and removes the nonce from the HTML, so pages stay cacheable. To do that, it reads each page whole before sending it, so pages are not streamed. A page that reaches the handler already compressed is passed on without the policy, and the log says so once: compress after the handler.
+
 ### Server functions
 
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, a path gone for good (`410`) as `notFound` with the response status set to `410`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` (the full set until `aroniaHandler` caps it) and `Cache-Control`. Several server functions in one page load share the request's tags. It passes the request's resolved site in the internal `Aronia-Site` header, which the handler removes before the response leaves.
 - `pathInput(path)` validates a path sent to a server function.
-- `clientForRequest(cms, request, { site })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites.
+- `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
 
 TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.
@@ -701,7 +746,7 @@ Both take these options:
 
 | Option | Default | What it does |
 |---|---|---|
-| `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` | The host's base URL, for the preview check. |
+| `baseUrl` | The client's `baseUrl` | The host's base URL, for the preview check. |
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). The client the function gets is bound to it, and a page whose site the request picked varies on `Host`. |
 | `tagHeader` | `Cache-Tag` | The response header the cache tags go in. |
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages. A failed read gets `no-store`, preview `private, no-store`, a signed-in visitor `private, max-age=0`. A `private` or `no-store` set earlier wins. |
@@ -709,7 +754,7 @@ Both take these options:
 | `visitor` | none | The signed-in visitor's groups, or `null`. When omitted, the page is read as a signed-out visitor and cached publicly. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check. |
 
-TanStack Start streams the page, so stega marks are not automatically stripped from attributes or `<head>`. Clean values written there with `stegaClean`.
+TanStack Start streams the page (unless you set `contentSecurity`), and either way stega marks are not automatically stripped from attributes or `<head>`. Clean values written there with `stegaClean`.
 
 ### Components
 

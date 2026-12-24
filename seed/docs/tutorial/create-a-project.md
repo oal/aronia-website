@@ -143,7 +143,7 @@ Pass custom ports when creating the project: `--cms-port 5190` for the host, plu
 
 `dotnet aronia dev` names each project's Postgres container after its folder. For a second project, set a different `dev.pgPort` in `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
 
-The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
+The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, `appsettings.Development.json`, and the front end's development `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
 ### The host won't start after changing the starter's model
 
