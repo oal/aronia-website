@@ -1166,12 +1166,12 @@ steps:
       group: "APIs and the host"
       atAGlance:
         $markdown: |
-          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication, caching, and database connections. Pick the API that matches whether you are serving a site or changing content.
+          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication and caching, and — on PostgreSQL — separate database connections. Pick the API that matches whether you are serving a site or changing content.
 
           - Use [the Query API](#the-query-api) (`/api/query/v1`) for published reads over REST or read-only GraphQL; public reads need no token unless the site is in `Aronia:Query:PrivateSites` or the content is restricted.
           - Use [the Authoring API](#the-authoring-api) (`/api/authoring/v1`) for creating, editing, reviewing, and publishing content; it requires a bearer token and refuses Query API read and preview tokens.
-          - Every authoring action comes from one operation catalog that drives the admin UI, CLI, MCP tools, and HTTP routes, with support for field patches, idempotency keys, and rolled-back dry runs.
-          - Both APIs return RFC 9457 [structured errors](#structured-errors) with stable `code` and `reason` values so clients do not have to parse message text.
+          - Every authoring action comes from one operation catalog that generates HTTP routes and an OpenAPI document, and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands (only operations marked as MCP tools become MCP tools), with support for field patches, idempotency keys, and rolled-back dry runs.
+          - REST endpoints return RFC 9457 [structured errors](#structured-errors) with stable `code` and `reason` values; GraphQL reports the same `code` and `reason` in `errors[].extensions`, so clients do not have to parse message text.
       body: { $markdown: "@docs/topics/apis.md" }
 
   - create: docPage
