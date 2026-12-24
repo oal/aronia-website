@@ -1047,10 +1047,10 @@ steps:
         $markdown: |
           Every page's URL comes from a typed C# `RoutePattern` on its content type, so broken patterns fail at build time (`ARN0009`). Routes are computed strictly from published state, and publishing is refused (`routeTaken`) if two pages would get the same URL.
 
-          - Omit `Route` for a [tree page](#tree-pages-vs-mounted-collections) arranged by editors, or define a pattern with `.MountedAt`, `.Segment`, and `.Slug()` for a collection mounted under a settings-referenced page.
+          - Omit `Route` for a [tree page](#tree-pages-vs-mounted-collections) arranged by editors, or define a pattern with `.MountedAt` on a `[Singleton]` settings type, optionally `.Segment`, and `.Slug()` for a collection mounted under the tree page that reference points to.
           - Changing a published page's slug, moving it, or moving a collection mount records [automatic redirects](#automatic-redirects); use the built-in `Redirect` entry type for manual redirects (including `/*` prefixes) and trace them with `dotnet aronia redirects check`.
           - `/__aronia` is always a [reserved URL prefix](#reserved-url-prefixes), and when a site shares a hostname with the CMS, `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, `/.well-known` (plus `/health` for in-process sites) fail publish with `addressReserved`.
-          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a tree page requires its parent to be live in the same locale), and configure [per-environment site origins](#per-environment-site-origins), aliases, and `Indexable` in settings rather than in code.
+          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a non-root tree page requires its parent to have a canonical route — live, not just a fallback route — in the same locale), and configure [per-environment site origins](#per-environment-site-origins), aliases, and `Indexable` in settings rather than in code.
       body: { $markdown: "@docs/topics/routes.md" }
 
   - create: docPage
