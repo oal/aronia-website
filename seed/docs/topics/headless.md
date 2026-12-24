@@ -82,7 +82,7 @@ const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`; the middleware renders it in the request's own pass, so the layout's reads are in the page's `Cache-Tag` too. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. A layout that fails on the 404 page is logged and answered with a `500` that has `Cache-Control: no-store`. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. For a missing path the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes. A layout that fails on the 404 page is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
@@ -294,7 +294,7 @@ const items = main === undefined || isProblem(main) ? [] : main.fields.items;
 ---
 ```
 
-In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout, as before. On a 404 page it reuses the read the catch-all started, and a 410 page's 404 does too, so the page and its layout make one batch.
+In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout, as before. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
 
 In TanStack Start, the root loader and the page's loader already run together. Put the shell in a server function wrapped in `withRequest`, so its tags reach the response, and call it from the root route's loader:
 
