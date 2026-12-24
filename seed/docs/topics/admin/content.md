@@ -39,7 +39,7 @@ Type in the search box to filter the list by address or target page. If you ente
 | Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. |
 | Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in. |
 
-Each step shows the redirect that forwards the visitor. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
+Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
 
 ### Add a redirect
 
