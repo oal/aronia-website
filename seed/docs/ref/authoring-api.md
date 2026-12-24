@@ -176,6 +176,7 @@ When an operation changes published content, is destructive or external, or requ
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
+- An operation with effect `external` (such as testing or redelivering a webhook) claims the token and checks the dry run's state before it acts. If the state changed, it returns `409` `conflict`/`approvalStale` without acting. A call that fails after the claim needs a new dry run; the same token never acts again. While another call holds the claim without a stored result, this one returns `409` `conflict`/`concurrentChange` without acting.
 
 A call that requires a confirm token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
 
@@ -188,7 +189,7 @@ Every client needs a confirm token to:
 - make content more public (`entries.setVisibility`, or a move that widens visibility)
 - return an invitation or recovery link in the response instead of emailing it
 
-Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
+Agent clients also need one for every change to published content, every destructive operation, and every operation that acts outside Aronia, such as `entries.delete` or `webhooks.test`.
 
 Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. While the `destructiveSteps` reason's hint below still mentions a confirm token, the host checks for this approval instead. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
 
@@ -565,7 +566,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
 | `entryExists` | An entry with the ID exists already. | Update it instead, or use another key. |
 | `entryInAnotherChangeset` | The entry exists only in another changeset that isn't finished, so the plan can't create or update it in its own. | Publish or abandon that changeset (named in 'changeset'; abandoning removes the entries created in it; unschedule a scheduled one first), then apply the plan again; an open one can also take the plan (changeset.id). |
-| `concurrentChange` | A concurrent change got there first (or the same idempotency key is still running). | Retry; read the current state first. |
+| `concurrentChange` | A concurrent change got there first (or the same idempotency key or confirm token is still claimed). | Retry; read the current state first. If a confirm token was claimed by a call that failed before storing a result, run the dry run again. |
 | `variantExists` | The entry already has a variant in the locale. | Update that variant instead. |
 | `changesetNotOpen` | The changeset is scheduled, published, failed, or abandoned, so it takes no writes. | Unschedule it, or write into another changeset. |
 | `contentChanged` | The changeset's content changed since the content hash sent. | Review the changeset again (`changesets.diff`) and send its new contentHash. |
