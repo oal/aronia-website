@@ -127,7 +127,7 @@ Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`
 
 List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way.
 
-`limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`.
+`limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
 ## Field patches
 
@@ -469,7 +469,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `fieldHidden` | A `where`, `sort`, or count's `by` names a field whose visibility doesn't admit the reader (it is omitted from their documents). | Filter, sort, and count on fields every reader of the query gets, or read with a token (and visitor groups) the field admits. |
 | `notSortable` | A sort names a field that isn't a system field or `[Sortable]`. | Sort on the fields the problem lists, or mark the field `[Sortable]` in the model. |
 | `badSelect` | A select doesn't parse, names an unknown field or preset, or nests deeper than allowed. | Write select like heading,author{name},sections{...hero{headline}}; `errors[]` points at the problem. |
-| `badCursor` | The cursor is malformed, was tampered with, or belongs to another query. | Send back the next value of the previous page unchanged, with the same query. |
+| `badCursor` | The cursor is malformed, was tampered with, belongs to another query, or comes from before a language-sort key version. | Send back the next value of the previous page unchanged, with the same query; reload the first page after a key version change. |
 | `badTransform` | An image transform's parameters don't parse, or ask for something the image can't give (a transform of an SVG, say). | Use w, h, fit, fmt, q, dpr, fp, or preset as documented; see `GET /media/policy`. |
 | `badUpload` | The upload is not `multipart/form-data` with one file part, its detected type is not allowed in that field, or an image cannot be decoded. | Send the file as the `file` part. An image asset requires an image, and a video asset requires a video. `detail` includes the decoder error without temporary staging paths. |
 | `uploadTooLarge` | The upload is larger than the size limit for its kind. | Upload a smaller file, or raise `Aronia:Media:MaxUploadBytes` for that kind. |

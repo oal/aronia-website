@@ -76,6 +76,8 @@ If you added custom views, indexes, or triggers to Aronia's tables, keep their S
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
+Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
+
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
 Deploy in this order. If the release notes require stopping older hosts first, stop all of them (including site-only hosts) before starting the new version; the site will be unavailable until the new host is ready.

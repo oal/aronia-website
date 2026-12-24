@@ -122,8 +122,8 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[AllowComponents<T1, …>]` | `Component<T>`, `Components<T>`, rich text | Every write: explicit set of up to 6 component types for types without a shared interface | `ARN0006` |
 | `[Localized]` | Fields of entry, page, asset, and standalone component types | Storage: one value per locale | `ARN0021` |
 | `[Invariant]` | The same | Storage: one value shared across all locales | `ARN0021` |
-| `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it | `ARN0007` |
-| `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals) | `ARN0007` |
+| `[Filterable]` | Text, number, boolean, date, time, instant, slug, decimal, enum, reference, asset, and list fields directly on an entry type | [Schema plan](aronia:$schema-migrations) creates an index; [queries](aronia:$query-api) can filter on it. Text and slug values with a value index are limited to 2,048 bytes (UTF-8) | `ARN0007` |
+| `[Sortable]` | Text, number, boolean, date, time, instant, slug, decimal, and enum fields directly on an entry type | Schema plan creates an index; queries can sort on it (except decimals). Text sorts by the language's alphabet (see [Sorting text](#sorting-text)); a `[Sortable]` text field is indexed by its stored key, so it may exceed 2,048 bytes unless also `[Filterable]` | `ARN0007` |
 | `[Searchable(SearchWeight.B)]` | Text, slug, and rich-text fields on an entry type or inside its embedded components and plain objects (at any depth, including components in rich text, where the outer rich text stops at embedded components; a shared component is not followed) | Added to the entry's [full-text search](aronia:$search) document with weight A to D (default B), with at most 100,000 characters of nested text per entry in document order. A field with a visibility stays out, as do nested fields inside a component or plain object that ask for a permission, and everything below such a field. An entry's own searchable field that asks for an edit permission is indexed; personal data is indexed too (only a snippet read as an actor that withholds personal data leaves it out) | `ARN0007` for other kinds |
 | `[Computed]` | Public get-only property of an entry, page, or asset type: text, number, `bool`, `decimal`, date, time, instant, enum, `Slug`, or a list of them | Computed from fields on publish, stored with the entry, and returned as a public field. If its code throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type. Not restricted by the visibility of source fields; `[Visibility]` on a computed property is refused (`ARN0036`). Derive it only from fields intended readers may see, or narrow the entry's visibility. | `ARN0025` |
 | `[RenamedFrom("oldKey")]` | Any field | Schema plan: renames the field and keeps the old key as a deprecated alias | — |
@@ -138,6 +138,12 @@ Tree rules reference tree pages only, and only pages with a tree route accept th
 | `[Stega(false)]` | Text, rich text, and lists of text | Preview only: omits stega markers from values compared or computed by the front end | `ARN0033` |
 
 `[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` share names with attributes in `System.ComponentModel` and `System.ComponentModel.DataAnnotations`. The generator reads only Aronia's attributes. In a file importing both namespaces, alias Aronia's attribute (`using DisplayAttribute = Aronia.DisplayAttribute;`).
+
+## Sorting text
+
+`title` and `[Sortable]` text fields sort by the language's alphabet of each document's own locale, the same on PostgreSQL and SQLite. Norwegian Bokmål, Nynorsk, Danish, Swedish, Finnish, German, and English have rules of their own; other locales use the general order. Numbers in text sort by value, and `aa` sorts as `å` in Norwegian and Danish. Missing, null, and empty text sort last ascending and first descending. `where` still compares stored values as before, so a range filter and a sort can disagree (for example, on `Å`).
+
+A text field that is only `[Sortable]` is indexed by its stored language key and may be longer than 2,048 bytes. A text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is limited to 2,048 bytes (UTF-8); longer values are refused on publish.
 
 ## Diagnostics
 

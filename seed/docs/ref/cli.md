@@ -381,7 +381,7 @@ Find entries (entries.find): by type, site, title text, status, locale, editor a
 | `--status` `<status>` | Only entries with this status (in --locale when given): draft, published, changed, scheduled or deleted. |
 | `--edited-by` `<actor>` | Only entries a part of which this actor last wrote: me, or an actor's id. |
 | `--media-type` `<type>` | Only assets whose file has this media type (image/png, or image/* for any image). |
-| `--sort` `<key>` | createdAt, updatedAt (the last edit) or title; a leading - for descending (default -createdAt). |
+| `--sort` `<key>` | createdAt, updatedAt (the last edit) or title (in the language's alphabet); a leading - for descending (default -createdAt). |
 | `--limit` `<n>` | How many per page (1 to 100, default 20). |
 | `--cursor` `<cursor>` | The next page: meta.next of the previous one. |
 
@@ -807,7 +807,7 @@ Pull content from a source environment into this one (--env) with sync.pull, ste
 
 ## `aronia sync push`
 
-Push this environment's (--env) changes to another (--to) as a sync changeset there (sync.changes here, sync.push there): applied directly in a development target, waiting for a person's approval everywhere else. Files the target lacks are uploaded first.
+Push this environment's (--env) changes to another (--to) as a sync changeset there (sync.changes here, sync.push there): applied directly in a development target, waiting for a person's approval everywhere else. Outside development the target must list this environment by name in Aronia:Sync:PushFrom. Files the target lacks are uploaded first.
 
 | Option | Description |
 |---|---|
