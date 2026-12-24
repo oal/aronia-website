@@ -126,7 +126,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 ### Components
 
-Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
+Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
 `RichText` renders a rich-text field to HTML and renders each embedded component using the matching Astro component from `components`. Each component receives `fields`, `componentKey`, `edit`, and `node` (see [Component views](#component-views)).
 
@@ -166,7 +166,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 ## TanStack Start
 
-`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
+`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
 
 `@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview` and `seoHead`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
@@ -302,6 +302,8 @@ In Astro, import them from `@aronia-cms/astro/ComponentList.astro` and `@aronia-
 React's `ComponentList` also takes `children(view, item)` to wrap each rendered view, for example in an `<li>`. A component without a view, or mapped to `null`, is omitted and not wrapped. Astro's `ComponentList.astro` and `ComponentItem.astro` take the same `props`. For a loop written in the template, `@aronia-cms/astro` exports `viewOf(components, component, of, field, key, active, extra?)`, which returns the view and its props (`fields`, `componentKey`, `edit`, then `extra`) for one component.
 
 A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+
+In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />` (or `FieldHint.astro` in Astro). See [Show placeholders on the previewed page](aronia:$write-mode#show-placeholders-on-the-previewed-page).
 
 A missing view is a type error. Because content can be newer than the deployed site, a component without a view is omitted at runtime and a warning is logged, rather than failing the page. To omit a type intentionally, pass `null`.
 

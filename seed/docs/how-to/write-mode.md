@@ -1,6 +1,6 @@
 Turn on write mode for long-form content types, such as articles or guides, so entries open in the admin as a single document instead of a form beside the preview. You can also add placeholder hints to empty fields for editors.
 
-You need a content model project and the admin (`AddAdmin()`). See [The entry editor](aronia:$admin-editor) for what write mode looks like. In a project made with `--starter blog`, posts already open in write mode, with placeholders in English and Norwegian.
+You need a content model project and the admin (`AddAdmin()`). See [The entry editor](aronia:$admin-editor) for what write mode looks like. In a project made with `--starter blog`, posts already open in write mode, with placeholders in English and Norwegian, and the templates render those placeholders on the previewed page.
 
 ## Mark the type
 
@@ -56,10 +56,56 @@ The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing 
 </data>
 ```
 
-A placeholder is admin metadata, like a description: it never reaches the Query API, GraphQL, or generated types.
+A placeholder is admin metadata, like a description. Published Query API responses, GraphQL schemas, and generated types never include it. A preview read that asks for field hints gets it in `sys.hints`, which is how the hint helpers below render it on the page.
+
+## Show placeholders on the previewed page
+
+In preview, an empty field renders nothing, so an editor writing a new entry sees a gap with no label. To show the field's placeholder there, render a hint next to the field's value. A hint renders only in preview, only when the field is empty and declares a placeholder, and never in published HTML.
+
+In React and TanStack Start, import `FieldHint` and pass the entry or a component view's `edit` with the field's name:
+
+```tsx
+import { FieldHint } from "@aronia-cms/tanstack-start";
+
+<h1 {...editable(entry, "heading")}>
+  {heading}
+  <FieldHint of={entry} field="heading" />
+</h1>
+<p className="summary" {...editable(entry, "summary")}>
+  {summary}
+  <FieldHint of={entry} field="summary" />
+</p>
+```
+
+Import it from `@aronia-cms/react` in a React app. In a component view, use `<FieldHint of={edit} field="headline" />`.
+
+In Astro, import `@aronia-cms/astro/FieldHint.astro` and use the same props:
+
+```astro
+---
+import { editableFor } from "@aronia-cms/astro";
+import FieldHint from "@aronia-cms/astro/FieldHint.astro";
+const { entry } = Astro.props;
+const editable = editableFor(Astro.locals.aronia.preview);
+---
+<h1 {...editable(entry, "heading")}>{entry.fields.heading}<FieldHint of={entry} field="heading" /></h1>
+```
+
+In Razor, `@Hint` is available on `PageTemplate<T>` and `ComponentView<T>`:
+
+```razor
+<h1 @attributes="Edit(a => a.Heading)">@Entry.Heading@Hint(a => a.Heading)</h1>
+<p class="summary" @attributes="Edit(a => a.Summary)">@Entry.Summary@Hint(a => a.Summary)</p>
+```
+
+For an entry read in a listing, pass the entry: `@Hint(article, a => a.Heading)`.
+
+Hints appear for a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Other field kinds get none. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none. Whitespace and `[Format]` text are not empty.
+
+Clicking a hint in the admin's preview pane opens its field in the editor. Double-clicking a plain-text hint edits it in place from empty, in the pane and in the full-screen preview. The hint text is never saved as the field's value; it comes back if the field is cleared. A comparison frame on the review page and a static preview picture hide hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
 
 ## Check that it worked
 
-Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document: type a heading, press Enter to move to the summary, and press Enter again to move to the body text. The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser.
+Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document: type a heading, press Enter to move to the summary, and press Enter again to move to the body text. The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
 
 See [Field types](aronia:$field-types) for every attribute and diagnostic.

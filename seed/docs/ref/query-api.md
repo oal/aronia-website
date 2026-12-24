@@ -182,6 +182,10 @@ Inspect the active rules at `GET /api/query/v1/media/policy`. In preview session
 
 Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
 
+Sending `Aronia-Hints: 1` alongside a preview token adds `sys.hints` to each shaped entry document. It is an object keyed `{entryId}:{path}` (no locale; a shared component uses its own entry and a path from its root) with `{ "label", "placeholder", "kind" }` for each selected field that is empty, readable by the reader, not `[Hidden]`, `[ReadOnly]`, or `[Retired]`, and declares a placeholder in `[Display]` or a labels file. `kind` is `text`, `richText`, `asset`, or `components`. Empty means `null` or `""` for unformatted text, an empty rich-text document, a `null` asset or component, or an empty component list; whitespace and `[Format]` text are not empty. Labels and placeholders use the preview token's `language` (`preview.createToken`, else the creator's stored language, else the model's own), with a per-key fallback to the model's `[Display]` text.
+
+Only preview reads carry hints: published reads, read and visitor tokens, and GraphQL ignore the header. A field withheld from the reader (by visibility, a permission gate, or an older applied model) is absent from the document and never reported as empty. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`; hints add no cache tags and leave published documents, ETags, and cache tags unchanged.
+
 ## Caching and limits
 
 Public responses include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). Preview responses are always `private, no-store`.

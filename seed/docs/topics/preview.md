@@ -135,6 +135,27 @@ If you render a component field without a list, `editable.component(entry, field
 
 A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks contain the shared entry's address, `{id}:{locale}:{path}`, with the path relative to that entry's root and the locale its document was read in. Components in the Query API include that locale as `sys.locale`, alongside `sys.ref`. A view's `edit(...)` and `editable.component(...)` in JavaScript and `Edit(...)` in a Razor component view address a shared component that way automatically, wherever it is placed.
 
+## Placeholders in empty fields
+
+An empty field renders nothing on the page, so an editor writing a new entry sees a hole with no way to tell which field fills it. Fields that declare a `[Display(Placeholder = …)]` can show that placeholder on the page in preview. A template opts in per field with `FieldHint` in React and Astro, or `@Hint` in Razor; see [Show placeholders on the previewed page](aronia:$write-mode#show-placeholders-on-the-previewed-page) for the helpers.
+
+In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}:{locale}:{path}" data-aronia-hint data-kind="{kind}" role="note" aria-label="{label}: {placeholder}">{placeholder}</span>`. The span uses the same field address as click-to-edit, so clicking it in the admin's preview pane opens its field in the editor, Alt-click copies the `aronia get` command for it, and double-clicking a plain-text hint edits that field in place from empty. The hint text is never saved as the field's value. Hints render only when the field is empty, so a published page, or a preview page whose field has a value, has no hint element.
+
+Hints cover these empty fields: a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Whitespace and `[Format]` text are not empty, and other field kinds get no hint. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none.
+
+The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root). The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them. Published reads, read tokens, visitor tokens, and GraphQL ignore the header, and a published page's HTML, ETag, and cache tags never change. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
+
+The overlay styles hints with its injected stylesheet, as muted italic text. Asset and component hints are dashed frames instead. Set these custom properties in the site's CSS to adjust them:
+
+| Property | Default | What it styles |
+|---|---|---|
+| `--aronia-hint-color` | 70% of the current text color | Hint text |
+| `--aronia-hint-border` | The current text color | Dashed border of an asset or component hint |
+| `--aronia-hint-height` | `8rem` | Minimum height of an asset or component hint |
+| `--aronia-hint-radius` | `6px` | Corner radius of an asset or component hint |
+
+When the form beside the preview saves a value, the overlay hides the hint without waiting for the page to reload, and restores it when the field is cleared. A comparison frame (`compare=1` in the preview link) and a static picture (`static=1`) hide hints with their overlay stylesheet. Hints add no preview protocol message or version.
+
 ## Stega marks
 
 A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read. A marked response includes `Aronia-Stega: on` and varies by the header.
