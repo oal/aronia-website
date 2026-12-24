@@ -142,7 +142,7 @@ Each row returns a keyless, untracked `PublishedDocument<T>`:
 | `Id` | The entry ID as a `Ref<T>`, for joining with your own `Ref<T>` columns. |
 | `SiteId` | The site ID, or `null` for a shared type (one document per locale serves every site). |
 | `Locale` | The document's locale: the requested locale, or the first live locale in its fallback chain. |
-| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and — for tree pages — ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
+| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and (for tree pages) ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
 | `Document` | The raw stored JSON (`sys` and `fields`). Prefer `Field` or `Entry`. |
 | `Entry` | The entry materialized as its C# type in memory. |

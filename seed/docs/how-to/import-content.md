@@ -3,7 +3,7 @@ Use a plan to bring existing content into Aronia from files or from another Aron
 ## What you need
 
 - The Aronia CLI (`dotnet aronia`).
-- A token with `content:write`, plus `content:publish` whenever you publish — in the same apply or with a later `cs publish`.
+- A token with `content:write`, plus `content:publish` whenever you publish: in the same apply or with a later `cs publish`.
 - `content.backdate` if your plan sets `publishedAt`. The `admin` role's `*` does not include it; the local developer has it.
 
 For the content types and field names of your site, see [The content model](aronia:$content-model). For the value syntax of each field kind, see [Plans](aronia:$plans).

@@ -202,4 +202,4 @@ await using var host = await AroniaTestHost.StartAsync<SiteModel>(
     });
 ```
 
-After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. A turn needs a session-bound token for a signed-in user holding `assistant.use` — the `admin` role is not required. The shipped tests grant a test user the `editor` role, seed a user and a live session for that user, issue a session-bound token with `AuthorizationServer.IssueSessionTokenAsync`, and call the turn endpoint through `host.CreateAuthoringClient(token)`.
+After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. A turn needs a session-bound token for a signed-in user holding `assistant.use`. The `admin` role is not required. The shipped tests grant a test user the `editor` role, seed a user and a live session for that user, issue a session-bound token with `AuthorizationServer.IssueSessionTokenAsync`, and call the turn endpoint through `host.CreateAuthoringClient(token)`.
