@@ -8,9 +8,9 @@
 
 ## Reviewing a changeset
 
-When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link and the review history.
+When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when a touched site has a preview address, and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict.
+Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict.
 
 Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed image or file shows a small thumbnail with its title, file name, and size.
 
@@ -48,7 +48,7 @@ An entry is outlined wherever it appears. Pick an author in the list of entries,
 
 Tick **Reviewed** on each entry as you go. The bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay.
 
-To decide, use **Approve…** or **Reject…** in the bar. They work the same way as on the review page, with a comment and the same step-up.
+To decide, use **Approve…** or **Reject…** in the bar. **Approve…** works as on the review page, with a comment and step-up; **Reject…** takes a comment only, with no step-up.
 
 ### Published changesets
 
@@ -60,7 +60,7 @@ Here both sides are today's site, with the changeset's entries at two points in 
 |---|---|
 | **Changed again since** | Someone published the entry again after this changeset. Both sides still show the changeset's versions. |
 | **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
-| **Before not in this database** | The version the changeset replaced isn't in this database, for example because old versions were pruned. Before shows the entry as it is published now. |
+| **Before not in this database** | The version the changeset replaced isn't in this database, for example because of a sync or a restore. Before shows the entry as it is published now. |
 
 A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**.
 
