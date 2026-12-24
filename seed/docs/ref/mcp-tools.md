@@ -258,7 +258,7 @@ Lists a site's redirects. Manual redirect entries (including drafts) come first,
 
 ### `check_address`
 
-Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there; `waiting` on a step marks an unpublished draft redirect for that address. A step at a `410` redirect has no `location`, and the outcome is `gone`.
+Follows an address on the published site and returns `outcome` and `steps`. `outcome` is `page`, `elsewhere` (another site, which is not checked), `loop`, `gone`, or `nothing`. Each step lists the address and the redirect or page that answers there. A redirect's `origin` is `manual`, `moved`, `fallback`, `alias`, or `letterCase` when the address differs only in letter case from the one that answered. `waiting` on a step marks an unpublished draft redirect for that address. A step at a `410` redirect has no `location`, and the outcome is `gone`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
