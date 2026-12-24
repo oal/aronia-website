@@ -166,9 +166,9 @@ Because `Author` is a shared type, its documents have no site, and `Published<Au
 
 ## Filter and sort on fields
 
-`d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field, or sorting on any field other than a `[Sortable]` text field, compares stored values as the Query API's `where` does and uses the field's value index.
+`d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field uses its value index. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
 
-A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` whose key selector is exactly `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort`: Norwegian Bokmål, Nynorsk, Danish, Swedish, Finnish, German, and English follow their own alphabets, other locales the general order; numbers in text sort by value, and `aa` sorts as `å` in Norwegian and Danish. Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query. Everything else sorts by the stored value and the database's collation: comparisons, `==`, `Where`, `Contains`, `Max`, `GroupBy`, sorting after a projection, other field kinds, and text fields that aren't `[Sortable]`. The bridge exposes no `sys.title` ordering; `Field` on a `[Title]` text field sorts by its value unless it is also `[Sortable]`.
+A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` whose key selector is exactly `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text) for the language rules). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query. Everything else sorts by the stored value and the database's collation: comparisons, `==`, `Where`, `Contains`, `GroupBy`, sorting after a projection, other field kinds, and text fields that aren't `[Sortable]`. `Max` on a text field isn't supported (`max(jsonb)` does not exist). The bridge exposes no `sys.title` ordering; `Field` on a `[Title]` text field sorts by its value unless it is also `[Sortable]`.
 
 What `Field` reads:
 
@@ -181,7 +181,7 @@ What `Field` reads:
 
 Other limits:
 
-- **Indexed text length.** A text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is limited to 2,048 bytes (UTF-8); a text field that is only `[Sortable]` is indexed by its key and may be longer.
+- **Indexed text length.** See [Sorting text](aronia:$field-types#sorting-text) for the bound on value indexes versus sortable-only text.
 - **Stored JSON comparisons.** String methods such as `StartsWith`, `string.Contains`, and `EF.Functions.Like` are not supported. Equality checks and `Contains` over a collection of values are supported.
 - **Inline property expressions.** Pass a direct property access on `T` in the lambda (optionally cast to nullable), such as `d.Field(a => a.Heading)`.
 - **Null semantics.** A JSON `null` value and a field missing from an older document both read as `null`.
@@ -213,7 +213,7 @@ Because `Entry` is materialized in memory, selecting it loads the full JSON docu
 var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGroups(["members"]));
 ```
 
-The `Reader` parameter filters entries, not individual fields. Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. Check the visitor's permissions in your own code before displaying restricted fields. Sorting a field with a `[Visibility]` or `[RequiresPermission]` is no more reachable than reading it with `Field`: its stored key stays internal to the bridge.
+The `Reader` parameter filters entries, not individual fields. Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields. The stored sort keys stay internal to the bridge.
 
 ## What the bridge leaves out
 
