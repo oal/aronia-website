@@ -593,11 +593,11 @@ steps:
       group: "Deploy and operate"
       atAGlance:
         $markdown: |
-          Aronia uses authorization code flow with PKCE and reads only the ID token (never the userinfo endpoint), so every claim it needs must be in the ID token itself. Register each provider under `Aronia:Identity:Providers:{name}` with callback `/oauth/callback/{name}`.
+          Aronia uses authorization code flow with PKCE and reads only the ID token (never the userinfo endpoint), so every claim it needs must be in the ID token itself. Register each provider under `Aronia:Identity:Providers:{name}` with callback `/oauth/callback/{name}` (the legacy `oidc` provider uses `/oauth/callback`).
 
           - Provider role mappings replace that provider's granted roles on every sign-in without touching admin-assigned or config-granted roles, and every mapped role must exist or startup stops ([Map provider groups to roles](#3-map-provider-groups-to-roles)).
           - Aronia trusts an email only when `email_verified` is `true`; for providers like Entra ID that omit it, set `TrustEmailWithoutVerification` and enable `LinkByEmail` only for your own directory ([Decide how sign-ins find existing users](#4-decide-how-sign-ins-find-existing-users)).
-          - Approvals require a fresh ID token with `auth_time` within five minutes plus `StepUpAmr`, `StepUpAcr`, or `StepUpAnySignIn`; providers that omit `auth_time` cannot [step up](#6-set-up-step-up-for-approvals).
+          - A provider sign-in counts as a step-up for approvals only when its `auth_time` is within five minutes and it meets `StepUpAmr`, `StepUpAcr`, or `StepUpAnySignIn`; providers that omit `auth_time` cannot [step up](#6-set-up-step-up-for-approvals).
           - Turning off `BuiltInUsers` removes passkey step-up as a fallback, so verify your provider can step up before disabling [built-in users](#7-turn-off-built-in-users-optional).
       body: { $markdown: "@docs/how-to/sso.md" }
 
