@@ -833,12 +833,12 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          A single plan file can import any number of entries and assets into one changeset, and re-applying it with the same `namespace` and keys updates only drifted fields. Use `dotnet aronia export` first if you want a working template for your model.
+          A single plan file can import any number of entries and assets into one changeset, and re-applying it with the same `namespace` and keys updates only drifted fields. Use `dotnet aronia export` on existing entries if you want a template showing your model's exact field shapes (exported steps are by `id`, without `namespace` or `key`).
 
           - Put every entry in [one plan](#write-one-plan-for-the-whole-import) with a permanent `namespace` UUID; changing a step's `key` later creates a new entry instead of updating the old one.
           - To [keep original publish dates](#keep-original-publish-dates), grant `content.backdate` (not included in the `admin` role's `*`) and use a non-future `publishedAt` consistent across locales.
-          - Apply with `--no-publish` when you [apply, validate, and publish](#apply-validate-and-publish), especially if approvals are required or the plan exceeds the 500-step dry-run limit.
-          - Any refused upload aborts the plan unless you pass `--skip-refused-files` to [handle refused files](#handle-refused-files) in optional fields; after fixing them, set `changeset: { id: ... }` to [apply again](#fix-a-file-and-apply-again) into the same open changeset.
+          - Apply with `--no-publish` when you [apply, validate, and publish](#apply-validate-and-publish), especially if approvals are required or the plan exceeds the default 500-step dry-run limit (`Aronia:Plans:DryRunStepLimit`).
+          - Any refused upload aborts the plan unless you pass `--skip-refused-files` to [handle refused files](#handle-refused-files) in optional fields or reference lists (required-field, new-asset, and rich-text refusals still abort the plan); if an earlier apply left an open changeset, after fixing them set `changeset: { id: ... }` to [apply again](#fix-a-file-and-apply-again) into that changeset.
       body: { $markdown: "@docs/how-to/import-content.md" }
 
   - create: docPage
