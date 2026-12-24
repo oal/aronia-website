@@ -927,9 +927,9 @@ steps:
           Content types are C# records in your model project, and their attributes enforce the same validation rules across the admin UI, Authoring API, CLI, and MCP. Building the model writes `aronia.schema.json`, which the host compares against the database on startup.
 
           - Every [entry](#entries) keeps a permanent ID, and [references](#references) store IDs rather than paths so moving or renaming a page never breaks links.
-          - Fields are invariant by default unless marked `[Localized]`; an entry's invariant part and each locale [variant](#variants) draft and publish independently.
-          - Use [components](#components) for embedded blocks (addressed by a stable key across reorders) and [references](#references) to link separate entries; required references block unpublishing or deleting their target.
-          - Attributes like `required`, `[Unique]`, and `[MaxLength]` are [enforced at publish time](#validation-rules-come-from-code) rather than in drafts; destructive model changes pause writes in `schemaPending` until approved.
+          - Fields are invariant by default unless the type or the field is marked `[Localized]` (`[Invariant]` opts a field of a localized type out); an entry's invariant part and each locale [variant](#variants) have their own drafts and published versions (a variant can't go live before the invariant part).
+          - Use [components](#components) for embedded blocks (addressed by a stable key across reorders) and [references](#references) to link separate entries; required references block unpublishing or deleting their target, unless the same publish also updates those references.
+          - Attributes like `required`, `[Unique]`, and `[MaxLength]` are [enforced at publish time](#validation-rules-come-from-code) rather than in drafts; destructive model changes pause writes in `schemaPending` until applied.
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
