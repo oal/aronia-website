@@ -12,7 +12,16 @@ When an agent or teammate submits a changeset for review, its review page lists 
 
 Each entry appears as a card with its title, type, change kind (new, moved, or deleted), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
-Changed formatted text is shown in one column, with added and removed words marked inside each paragraph or heading. Kept words whose formatting changed are marked and labeled **Formatting changed**, and an inserted, deleted, or code-line line break shows a visible `↵`. A link's address is written after its text: an external link's whole address in parentheses, or an internal link's entry title with its query and anchor. In a diff, a word whose link was added, changed, or removed is deleted and inserted, with the old and new addresses both shown; this applies in paragraphs, table cells, list items, and whole blocks, rows, or items added or removed, as well as unchanged cells and items. Unchanged paragraphs fold into a line such as "4 paragraphs unchanged". A changed table is compared row by row, then word by word in each changed cell; unchanged rows fold into a line such as "2 unchanged rows", and the header row stays visible. A wide table scrolls inside its own box instead of widening the page. Small changed lists are compared item by item, and a changed multi-line code block stays one code block. A changed image or file shows a small thumbnail with its title, file name, and size.
+Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
+
+| Content | How changes appear |
+|---|---|
+| Formatting and line breaks | Kept words whose formatting changed are marked and labeled **Formatting changed**. Inserted, deleted, or changed code line breaks show a visible `↵`. |
+| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry title with its query and anchor. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks. |
+| Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
+| Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
+
+A changed image or file shows a small thumbnail with its title, file name, and size.
 
 The page's **Validation** section runs the same check as `dotnet aronia cs validate`. It groups every problem by entry, links each entry to its editor, and says when the list stops at the first 100.
 
@@ -46,19 +55,21 @@ The comparison bar offers three views (stored in the URL as `view`):
 
 By default, entries with only text or rich-text changes (without embedded components) open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone and has no view switch.
 
-Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in the changeset's color on After, and dashed in amber on Before. Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly; a changed embedded component is outlined by its own region. Each side outlines only the blocks it has, so a block added or removed on one side is not marked as current on the other, which scrolls to the neighbouring kept block instead. A block that can't be found falls back to its field's outline (outline only, never filled). For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
+Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in the changeset's color on After, and dashed in amber on Before. Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly. A changed embedded component is outlined by its own region.
+
+Each side outlines only the blocks it has. A block added or removed on one side is not marked as current on the other; instead, the other side scrolls to the neighboring kept block. A block that cannot be found falls back to its field's outline (outline only, never filled). For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
 
 ### Change by change
 
-The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list in formatted text; paired list items count as one list change. Use the arrow buttons or press **K** and **J** (outside form fields, without modifier keys; not while a dialog or menu is open) to step through changes; stepping past the last change moves to the next entry.
+The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list in formatted text. Paired list items count as one list change. Use the arrow buttons or press **K** and **J** to step through changes (disabled in form fields, with modifier keys, or while a dialog or menu is open). Stepping past the last change moves to the next entry.
 
-In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. The current change's ring sits inside padded fields so it clears the label and text without shifting, and a current table row is outlined without covering its added or removed colours. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
+In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. The active change ring sits inside padded fields without shifting the label or text, and a highlighted table row keeps its added or removed colors visible. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
 
 In **Text and page**, a **Before** / **After** toggle switches the displayed page (**F** toggles it too). Switching views does not reload a page that stays on screen.
 
 ### The rail and the pages
 
-The rail lists each entry by title with only the badges that stand out: **New entry**, **Taken down**, **Moved**, and **Changed again since** (an open changeset's moved entry carries **Moved** too). Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
+The rail lists each entry by title with badges for notable states: **New entry**, **Taken down**, **Moved** (in both open and published changesets), and **Changed again since**. Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
 
 Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus any non-page entries that use it). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
 
@@ -88,7 +99,7 @@ Here both sides are today's site, with the changeset's entries at two points in 
 | **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
 | **Before not in this database** | The version the changeset replaced isn't in this database, for example because old versions were pruned. Before shows the entry as it is published now. |
 
-A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**, and the button reads **Checked, next entry**; when every entry is checked it stays focusable, is marked unavailable, and tells assistive technology that every entry is checked.
+A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**, and the button reads **Checked, next entry**. When every entry is checked, the button stays focusable, is marked unavailable, and tells assistive technology that every entry is checked.
 
 ### What a comparison doesn't show
 
