@@ -617,7 +617,7 @@ steps:
 
           - For [S3 or S3-compatible stores](#use-s3-or-an-s3-compatible-store), grant `s3:ListBucket` alongside object permissions; without it, AWS S3 returns `403` instead of `404` on `HEAD` checks for missing keys and breaks uploads ([Grant the permissions it needs](#4-grant-the-permissions-it-needs)).
           - For [Azure Blob Storage](#use-azure-blob-storage), set `ServiceUri` (using `DefaultAzureCredential`) or `ConnectionString`, and assign **Storage Blob Data Contributor** on the container.
-          - To [move existing files off disk](#move-existing-files-off-the-filesystem), sync `blobs/` while keeping exact relative paths under any `Prefix`; you can skip `transforms/` and `*.tmp` files because renders regenerate automatically.
+          - To [move existing files off disk](#move-existing-files-off-the-filesystem), sync `blobs/` while keeping exact relative paths under any `Prefix`; you can skip `transforms/` (renders regenerate automatically) and `*.tmp` files (incomplete uploads).
           - Run the sync a second time after deploying the new store to catch uploads made during switchover, and keep the old volume until assets load cleanly.
       body: { $markdown: "@docs/how-to/blob-storage.md" }
 
