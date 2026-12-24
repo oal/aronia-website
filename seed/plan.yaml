@@ -1627,9 +1627,9 @@ steps:
           Queries at `/api/query/v1/graphql` compile to the same execution plan as the REST Query API and share its visibility rules, `ETag`s, and cache tags. GraphQL is strictly read-only; all writes go through the [Authoring API](aronia:$apis).
 
           - Outside `development`, only [trusted documents](#trusted-documents) are accepted by default: extract them with `dotnet aronia codegen --graphql-documents`, register them with `dotnet aronia graphql register`, and execute them by SHA-256 hash.
-          - [Introspection](#ad-hoc-queries-and-introspection) is always off in staging and production (`refused`/`introspectionOff`); use the build-generated `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead.
-          - Send queries over [`GET`](#endpoints-and-http-contract) for shared caching (`POST` is not cached); pre-execution errors return HTTP `400` under `application/graphql-response+json`, while field errors return `200` with Aronia's `code` and `reason` in `extensions`.
-          - Documents are [bounded](#caching-and-limits) by length (16,384 chars), depth (16), root fields (10), and a post-variable cost budget (10,000).
+          - [Introspection](#ad-hoc-queries-and-introspection) is always off outside `development` (`refused`/`introspectionOff`); use the build-generated `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead.
+          - Send queries over [`GET`](#endpoints-and-http-contract) for shared caching (`POST` is not cached); executor request errors return HTTP `400` under `application/graphql-response+json` (other pre-execution failures keep their problem status), while field errors return `200` with Aronia's `code` and `reason` in `extensions`.
+          - Documents are [bounded](#caching-and-limits) by default: length (16,384 chars), depth (16), root fields (10), and a post-variable cost budget (10,000).
       body: { $markdown: "@docs/ref/graphql.md" }
 
   - create: docPage
