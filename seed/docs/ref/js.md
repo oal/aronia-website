@@ -99,7 +99,7 @@ Every method accepts the query's options alongside the request options: `signal`
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
 | `search(q, { site, type, locale, where, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first, filtered by a listing's `where`. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
 | `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
-| `site(id?)` | The site | Its locales, URL strategy, `origin`, `origins` per locale, and whether it is `indexable`. Cached for 60 seconds per client, site, and token; when a refresh fails with a network error, a `5xx`, or a `429`, the last response is reused for up to 24 hours. |
+| `site(id?)` | The site | Its locales, URL strategy, `origin`, `origins` per locale, and whether it is `indexable`. Cached for 60 seconds per client, site, and token, and answered from a kept `sites()` answer when that holds the site. When a refresh fails with a network error, a `5xx`, or a `429`, the last response is reused for up to 24 hours. |
 | `sites()` | `{ items }` | The served sites the request can read, cached the same way. |
 | `batch(queries)` | Each name's result or problem, and `meta.cacheTags` | Up to 10 named queries from `q` in one round trip. A failed sub-query holds its problem: test it with `isProblem`, or `unwrap` it to throw. |
 | `graphql(document, variables?, options?)` | `{ data, errors, cacheTags }` | See [GraphQL](#graphql). |
@@ -599,7 +599,7 @@ declare namespace App {
 
 ### Pages and templates
 
-`resolvePage(Astro, { path, select })` resolves the request's path through the request's client, for the catch-all page `src/pages/[...path].astro`:
+`resolvePage(Astro, { path, select, shell })` resolves the request's path through the request's client, for the catch-all page `src/pages/[...path].astro`:
 
 ```astro
 ---
@@ -627,6 +627,48 @@ It returns `{ kind: "page", page, preview, site, client }`, or a non-page result
 - `pageHead(templates, page)` returns the template's title, description, `noIndex`, `canonical`, `image`, and `jsonLd`, without stega marks. `noIndex` only ever adds: a page in preview and a site that isn't indexable stay `noindex`.
 - `seoHead(page, { title, description, baseUrl, site, canonical, xDefault, noIndex, image, siteName, organization, jsonLd })` returns the head for `SeoHead.astro`: the title, description, canonical URL, `hreflang` alternates, share image, and structured data. `canonical` replaces the page's own URL, as in `canonicalUrl`. A page is `noindex` with `noIndex`, when `site` isn't indexable, or when `site` is `null`. `image` (from `shareImageOf`) writes `og:image` absolute on the site's origin (left out without one), `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`; no other Open Graph tags are written. `jsonLd: false` writes no structured data.
 - `editableFor(preview)` returns `editable(entry, "heading")` and `editable.component(…)` bound to the request.
+
+#### Page shell
+
+`defineShell<Schema>()` declares the queries around every page, such as menus and settings. They need only the site and the locale, which the request's address already gives, so `resolvePage` can start their batch beside `resolve` instead of waiting for the layout.
+
+```ts
+// src/shell.ts
+import { defineShell } from "@aronia-cms/astro";
+import type { Schema } from "./aronia.gen";
+
+export const shell = defineShell<Schema>()(({ q, site, locale }) => ({
+  main: q.singleton("menu", { key: "main", locale }),
+  footer: q.singleton("menu", { key: "footer", locale }),
+}));
+```
+
+Pass `shell` to `resolvePage(Astro, { select, shell })`. In the layout, `readShell(Astro, shell)` returns the shell's results, typed by each query's name:
+
+```astro
+---
+// src/layouts/Layout.astro
+import { readShell } from "@aronia-cms/astro";
+import { isAroniaError, isProblem } from "@aronia-cms/client";
+import { shell } from "../shell";
+
+// In an app serving several sites, catch not_found: a host no site has reaches its 404 page
+// with readShell throwing the request's unknownHost.
+const answer = await readShell(Astro, shell).catch((error: unknown) => {
+  if (isAroniaError(error, "not_found")) return null;
+  throw error;
+});
+const main = answer?.main;
+const items = main === undefined || isProblem(main) ? [] : main.fields.items;
+---
+```
+
+- `readShell(Astro, shell)` starts the batch itself when `resolvePage` was not given `shell`. Keep `shell` in a module so both the page and the layout use the same object.
+- One batch serves every `readShell(Astro, shell)` call for a request and shell. The 404 page's second pass has the same request, so the 404 page makes one batch; a 410 page's 404 makes another. Only when the layout reads the shell do its tags enter the page's collector; a redirect that returns before the layout is not tagged by it.
+- The shell's locale is the page's `route.locale`, so a page served from a fallback locale gets the menu for the address's locale. If a started batch used another locale (for example after a percent-encoded prefix), `readShell` reads it again in the right one.
+- Each result is that query's result or a `BatchProblem`; test it with `isProblem`, or call `unwrap` to throw it. A query left out as `undefined` gives `undefined`, and a shell with no queries left makes no request. If the whole batch fails, `readShell` rejects and still adds the failed response's tags to the page.
+- On an app serving several sites, a host that matches none gets its 404 from `resolvePage` with `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so catch `not_found` as the layout example does to render the 404 page.
+- Preview tokens, visitor groups, and stega marks come from the request's client, so the batch sends the same headers as `resolve`.
 
 ### Components
 

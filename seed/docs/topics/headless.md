@@ -258,6 +258,69 @@ React's `RichText` requires the `components` prop whenever the field allows comp
 
 For reads beyond the main page (such as a menu or a listing), wrap them in `withRequest(cms, (client, preview) => …)` inside a server function so their cache tags are included on the page.
 
+## Menus around a page
+
+A menu, a footer, or site settings usually need only the site and the locale. The address already gives the locale, so the shell's queries can run beside the page's own `resolve` instead of one round trip after it. Read them in a batch, not as queries added to `resolve`: each page then keeps its own cache tags, and a menu publish purges one shell answer per site and locale rather than one answer per page. The options and types are in the [JavaScript packages reference](aronia:$js-client#page-shell).
+
+In Astro, `defineShell<Schema>()` declares the queries and `resolvePage(Astro, { select, shell })` starts their batch beside `resolve`:
+
+```ts
+// src/shell.ts
+import { defineShell } from "@aronia-cms/astro";
+import type { Schema } from "./aronia.gen";
+
+export const shell = defineShell<Schema>()(({ q, site, locale }) => ({
+  main: q.singleton("menu", { key: "main", locale }),
+}));
+```
+
+The catch-all page passes `shell` to `resolvePage`. The layout calls `readShell(Astro, shell)` to get the answer without a second read:
+
+```astro
+---
+// src/layouts/Layout.astro
+import { readShell } from "@aronia-cms/astro";
+import { isAroniaError, isProblem } from "@aronia-cms/client";
+import { shell } from "../shell";
+
+// In an app serving several sites, catch not_found: a host no site has reaches its 404 page
+// with readShell throwing the request's unknownHost.
+const answer = await readShell(Astro, shell).catch((error: unknown) => {
+  if (isAroniaError(error, "not_found")) return null;
+  throw error;
+});
+const main = answer?.main;
+const items = main === undefined || isProblem(main) ? [] : main.fields.items;
+---
+```
+
+In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout, as before. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
+
+In TanStack Start, the root loader and the page's loader already run together. Put the shell in a server function wrapped in `withRequest`, so its tags reach the response, and call it from the root route's loader:
+
+```ts
+// src/server/shell.ts
+import { createServerFn } from "@tanstack/react-start";
+import { withRequest } from "@aronia-cms/tanstack-start/server";
+import { cms } from "./cms";
+
+export const readShell = createServerFn({ method: "GET" }).handler(() =>
+  withRequest(cms, (client) => client.batch({
+    main: client.q.singleton("menu", { key: "main" }),
+  })),
+);
+```
+
+```tsx
+// src/routes/__root.tsx
+export const Route = createRootRoute({
+  loader: () => readShell(),
+  component: Root,
+});
+```
+
+Pass the locale to the singleton when the site has several. On a site with a host per locale, get it from the request with `localeOfRequest` rather than from the path.
+
 ## Component views
 
 A component field holds components of several types, and each type has a view. `ComponentList` picks the view for each component, and `ComponentItem` does the same for a field that holds only one:
