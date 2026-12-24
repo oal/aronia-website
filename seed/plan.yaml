@@ -1342,12 +1342,12 @@ steps:
       summary: "Browse changesets, review diffs, compare the pages before and after, and approve or publish changes."
       atAGlance:
         $markdown: |
-          Every changeset has a review page with field diffs, validation checks, and side-by-side page comparisons before you approve, reject, publish, or schedule it.
+          An unpublished changeset has a review page with field diffs and validation checks, and side-by-side page comparisons where a site has a preview address, before you approve, reject, publish, or schedule it.
 
           - When [reviewing a changeset](#reviewing-a-changeset), approval requires step-up authentication (passkey or IdP MFA) and binds to the exact content hash, so any later edit invalidates it.
-          - [Compare on the pages](#compare-on-the-pages) places before and after side by side with content-aligned scrolling and outlined changes, and works for [published changesets](#published-changesets) from Home too.
-          - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals, and clear automatically if an entry is edited.
-          - Comparisons need a current preview package for outlines and synced scrolling, [do not show](#what-a-comparison-doesn-t-show) visibility changes, and do not outline title-only references.
+          - [Compare on the pages](#compare-on-the-pages) places before and after side by side with content-aligned scrolling and outlined changes, and works for [published changesets](#published-changesets) from Home too, where a site has a preview address and you may create preview tokens.
+          - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals, and clear automatically when that entry is edited, while the other ticks stay.
+          - Comparisons need a current preview package for outlines and synced scrolling, [do not show](#what-a-comparison-doesnt-show) visibility changes, and do not outline title-only references.
       body: { $markdown: "@docs/topics/admin/review.md" }
 
   - create: docPage
