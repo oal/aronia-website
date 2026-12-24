@@ -169,7 +169,7 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
+Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. The approximate index scan reads up to `Candidates * 4` chunks (`800` by default) and groups them into documents; if that leaves fewer than `Candidates` documents while more matching chunks exist, the host reads more chunks first (up to `Candidates * MaxChunksPerDocument`, `12,800` by default), then ranks every matching document by its nearest chunk if that is still short or leaves fewer documents.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
@@ -222,7 +222,7 @@ The next page of a search that fell back continues in full text. A front end can
 
 ## Exact ranking and its deadline
 
-When a semantic or hybrid search's vector index scan returns fewer chunks than its candidate limit, Postgres ranks all matching chunks exactly instead. That happens when the scan stops at `hnsw.max_scan_tuples`, or when the site has fewer matching chunks than the limit. The ranking has its own deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less).
+When a semantic or hybrid search's vector index scan returns fewer chunks than its chunk limit, or its chunks group into fewer documents than `Candidates` while more matching chunks exist, Postgres reads more chunks first (up to `Candidates * MaxChunksPerDocument`), then ranks every matching document by its nearest matching chunk if that wider scan is still short or leaves fewer documents, taking at most `Candidates` documents. That happens when the scan stops at `hnsw.max_scan_tuples`, when the site has fewer matching chunks than the limit, or when long documents have many near chunks and fill the approximate scan's chunk limit. The follow-up statements share one deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less).
 
 If the deadline runs out, the search returns the hits its vector index scan found instead of failing. A hybrid search keeps its full-text hits too. The response has `Cache-Control: no-store` and a `searchApproximate` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL), beside `searchFallback`.
 
