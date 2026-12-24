@@ -1666,7 +1666,7 @@ steps:
         $markdown: |
           Host settings bind from ASP.NET Core providers (`appsettings.json`, `__`-separated environment variables, and user secrets) under `Aronia`. Startup validators check core sections before mapping endpoints and stop the host with one `AroniaStartupException` listing every invalid setting.
 
-          - Outside `development`, [`Aronia:Identity:Issuer`](#identity-and-oauth-aronia-identity) is required, [rate limits](#reverse-proxy-and-rate-limits) turn on by default, and `production` requires human approval for `agent` publishes under [`Aronia:Approvals`](#access-and-approvals-aronia-access-aronia-approvals).
+          - Outside `development` (except on a site-only host), [`Aronia:Identity:Issuer`](#identity-and-oauth-aronia-identity) is required, [rate limits](#reverse-proxy-and-rate-limits) turn on by default, and `production` by default requires human approval for `agent` publishes under [`Aronia:Approvals`](#access-and-approvals-aronia-access-aronia-approvals).
           - Site hostnames, aliases, and preview URLs belong in [`Aronia:Sites:{site}`](#sites-aronia-sites-site), not in `aronia.json` or the database; typos, duplicate hostnames, or removed `Admin:PreviewUrl` / `Mcp:PreviewUrl` keys fail startup.
           - Behind a [reverse proxy](#reverse-proxy-and-rate-limits), configure `KnownProxies` or `KnownNetworks` instead of `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, and exempt internal SSR servers via `ExemptNetworks` or a read token.
           - Commit [`aronia.json`](#project-configuration-aronia-json-and-cli-variables) to git without secrets, and use `ARONIA_ENV` and `ARONIA_TOKEN` for scripts and CI.
