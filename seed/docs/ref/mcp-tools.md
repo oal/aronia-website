@@ -40,7 +40,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
-`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits.
+`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits. Closing its standard input ends the server, including while a question is open; a question it reaches after stdin has closed is not asked.
 
 To run it from a `.mcp.json` next to `aronia.json`:
 
@@ -103,7 +103,7 @@ Every write tool mapped from an operation also takes two arguments in addition t
 When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
-2. If the MCP host supports elicitation, the server asks the user through form elicitation. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes.
+2. If the MCP host supports elicitation, the server asks the user through form elicitation. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token. If not, the result is `{ "declined": true, "message": … }` and nothing changes. A question lasts at most 10 minutes, the confirm token's lifetime. If no answer arrives, the call ends with `isError: true` and `unavailable`/`confirmationTimeout`. A waiting question holds no database connection or lock.
 3. Otherwise, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
 
 Other writes run directly. If one turns out to need confirmation (such as `set_entry_visibility` making an entry more public), the server runs the same flow.
