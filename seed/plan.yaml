@@ -536,9 +536,9 @@ steps:
           Default .NET, Npgsql, and Postgres settings assume plentiful RAM, and a container memory limit alone does not keep the host small. Publishing and large image uploads set the memory peak, not idle traffic.
 
           - Enable the [workstation GC and `ConserveMemory`](#switch-to-the-workstation-garbage-collector-and-conserve-memory) (`DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=9`), which cuts memory the most; projects created on `0.1.0-preview.10` or later already set both.
-          - Cap Npgsql's [connection pool](#cap-the-connection-pool) (for example, `Maximum Pool Size=6`) and [tune Postgres](#tune-postgres-for-low-memory) (`shared_buffers=16MB`, `max_connections=20`, parallel workers and JIT off) so bursts do not trigger an OOM kill.
+          - Cap Npgsql's [connection pool](#cap-the-connection-pool) (for example, `Maximum Pool Size=6`) and [tune Postgres](#tune-postgres-for-low-memory) (`shared_buffers=16MB`, `max_connections=20`, parallel workers and JIT off) so a burst is less likely to push Postgres past its memory limit.
           - Set `MALLOC_ARENA_MAX=2` so glibc [returns memory after image transforms](#return-memory-after-image-transforms), and limit [image decoding](#images) to one concurrent transform and one libvips thread.
-          - Measure real spikes with `memory.peak` while publishing and uploading ([Verify under load](#verify-under-load)), and avoid setting `DOTNET_GCHeapHardLimit` below 32 MB.
+          - Measure real spikes with `memory.peak` while publishing and uploading ([Verify under load](#verify-under-load)), and leave `DOTNET_GCHeapHardLimit` unset — it doesn't help, since most of what is needed isn't the heap.
       body: { $markdown: "@docs/how-to/small-server.md" }
 
   - create: docPage
