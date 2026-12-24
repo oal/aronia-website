@@ -1108,7 +1108,7 @@ steps:
           `Aronia.Razor` renders server-side HTML inside the CMS host using static Razor components typed directly against your C# model, with no Node.js runtime or codegen step. Register it with `AddRazorSite<App>()` and `MapAronia()`, which maps CMS routes behind your own endpoints and static files.
 
           - Inherit `PageTemplate<T>` for page types and `ComponentView<T>` for component types; the analyzer flags missing views (`ARN0034`) and invalid `[Include]` paths (`ARN0035`) at build time ([templates and component views](#templates-and-component-views)).
-          - Query content through `Site` (`Query<T>()`, `SingletonAsync<T>()`, `Search<T>()`, `TreeAsync()`), which records cache tags automatically and checks invalid filters or sorts at build time (`ARN0038`) ([typed queries](#typed-queries)).
+          - Query content through `Site` (`Query<T>()`, `SingletonAsync<T>()`, `Search<T>()`, `TreeAsync()`), which records cache tags automatically; `Query<T>()` filters and sorts are checked at build time (`ARN0038`) ([typed queries](#typed-queries)).
           - Accessing `Ref<T>.Entry` requires an explicit `[Include]` attribute or `.Include(...)` call (up to three levels deep), or it throws `NotIncludedException` to prevent N+1 queries ([includes](#includes)).
           - Serve RSS feeds, JSON, or HTML fragments under any page type with `MapPageEndpoint<TPage>`, and let the host serve `/sitemap.xml` and `/robots.txt` automatically ([page endpoints](#page-endpoints), [sitemap and robots.txt](#sitemap-and-robots-txt)).
           - Scale front ends separately by running the same image with `Aronia:Roles` set to `site` and a read-only PostgreSQL user ([site-only hosts](#site-only-hosts)).
