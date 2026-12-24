@@ -895,8 +895,8 @@ steps:
         $markdown: |
           Statistics require Aronia 0.1.0-preview.17 or later and a server-rendered site in TanStack Start, Astro, or `Aronia.Razor` (fully static sites are not supported). Collection is off in `development` by default until you turn it on.
 
-          - Call `AddStatistics()` when you [add the module to the host](#1-add-the-module-to-the-host); tables are created at startup on both PostgreSQL and SQLite.
-          - In-process Razor sites need no token, while Astro, TanStack Start, and [Razor site-only hosts](#razor-on-site-only-hosts) need a server-side `statistics:collect` service token; [giving the front end a token](#2-give-the-front-end-a-token) ties it to the sign-in session that created it.
+          - Call `AddStatistics()` when you [add the module to the host](#1-add-the-module-to-the-host); tables are created at startup on a CMS host, on both PostgreSQL and SQLite.
+          - In-process Razor sites need no token, while Astro, TanStack Start, and [Razor site-only hosts](#razor-on-site-only-hosts) need a server-side `statistics:collect` service token; [giving the front end a token](#2-give-the-front-end-a-token) ties it to the sign-in that created it.
           - Add the tracking components to regular and 404 pages when you [put the components on the site](#3-put-the-components-on-the-site), and keep the wrapper rendered for zero-result queries when you [count searches](#4-count-searches).
           - Wait about 30 seconds for batches to flush when you [check that it works](#check-that-it-works), or set `Aronia__Statistics__Enabled=true` to [try it in development](#try-it-in-development).
       body: { $markdown: "@docs/how-to/statistics.md" }
