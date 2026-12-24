@@ -16,6 +16,8 @@ Administrators invite users via `/admin` → People or `dotnet aronia users invi
 
 Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour, or until they next sign in), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
 
+Removing a passkey signs out the browser sessions that were started, or last stepped up, with it. Connected apps and tokens are not affected.
+
 Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
 
 ### OIDC providers and SSO
@@ -27,6 +29,8 @@ Just-in-time provisioning is enabled by default (`Provisioning: true`). Set `Pro
 Role mapping reads `RoleClaim` (`roles` or `groups`) and applies `RoleMappings` on every sign-in. Removing someone from an identity-provider group revokes their CMS role on their next sign-in.
 
 By default, account linking matches a user by verified email only when that user has no existing sign-in method yet. Enable `LinkByEmail: true` only for your organization's own workforce directory, and enable `TrustEmailWithoutVerification: true` only for single-tenant directories (such as Entra ID) that omit `email_verified`.
+
+Roles mapped from a provider's groups count for seven days after a person's last sign-in through that provider (`Aronia:Identity:MappedRolesMaxAge`), so someone who loses access there loses it in Aronia too. See [Single sign-on](aronia:$sso).
 
 Set `Aronia:Identity:BuiltInUsers: false` for OIDC-only mode without local passkeys. With one provider configured, sign-in goes straight to it; with several, the sign-in page lists them.
 

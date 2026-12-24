@@ -81,6 +81,8 @@ To manage roles in the provider, set `RoleClaim` to the ID token claim that cont
 ```
 
 - On every sign-in through the provider, Aronia replaces the roles that came from this provider with what the claim's values map to now. Removing someone from a group takes the role away at their next sign-in. Values without a mapping grant nothing.
+- Mapped roles count for seven days after a person's last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`). Signing in with a passkey or through another provider doesn't renew them. A browser session started through the provider keeps them until it ends, at most 12 hours. After that, the person signs in through the provider again, and the same connections and tokens work at once.
+- Keep at least one administrator whose role doesn't come from the provider, assigned in Aronia or granted in configuration. If the provider is down for longer than the limit, mapped roles stop counting.
 - These provider grants sit alongside roles assigned in the admin and roles granted in configuration. Mapping never touches the other two.
 - Every role named in `RoleMappings` must exist, either as a built-in role (`admin`, `editor`, `author`, `viewer`) or under `Aronia:Access:Roles`. `RoleMappings` without `RoleClaim` also stops the host at startup.
 - Without `RoleClaim`, the provider grants no roles, and people get them from Aronia alone (`/admin` → People, or `dotnet aronia users set-roles`).
@@ -178,7 +180,7 @@ Aronia__Identity__BuiltInUsers=false
 - `Aronia:Identity:Passwords: true` together with `BuiltInUsers: false` stops the host at startup.
 - Passkeys are no longer offered for step-up, so every approver needs a provider that can step up (see above).
 
-Offboarding then happens in the provider. A user you remove there can't sign in again, and their mapped roles are removed on their next sign-in. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
+Offboarding then happens in the provider. A user you remove there can't sign in again, and and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
 
 ## Test sign-in locally
 

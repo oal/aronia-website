@@ -98,6 +98,7 @@ Outside development, a host serving multiple sites logs a single startup warning
 | `Aronia:Identity:RecoveryLifetime` | `01:00:00` | Lifetime of emailed recovery links. |
 | `Aronia:Identity:HandedLinkLifetime` | `1.00:00:00` | Lifetime of links printed via `--link` or the server `recovery-link` command. |
 | `Aronia:Identity:Recovery:AllowLinkedUsers` | `false` | Allows users linked to an OIDC provider to register a passkey via email recovery. |
+| `Aronia:Identity:MappedRolesMaxAge` | `7.00:00:00` | How long roles mapped from a provider's groups count after a person's last sign-in through that provider (at most 365 days; `0` for no limit). See [Single sign-on](aronia:$sso). |
 | `Aronia:Identity:Registration:Enabled` | `true` | Serves `POST /oauth/register` for dynamic MCP client registration. |
 | `Aronia:Identity:Registration:RedirectHosts` | `[]` | Extra HTTPS hosts (`claude.ai`, `*.example.com`) or app schemes allowed for dynamically registered clients beyond loopback. |
 | `Aronia:Identity:Registration:PerIpPerHour` | `10` | Maximum dynamic registrations accepted per IP address per hour. |
@@ -155,6 +156,7 @@ All configured limits on a grant apply together, and limited grants confer only 
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests with unapplied forwarding headers are never exempt). |
 | `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges whose requests are exempt from rate limits (such as internal SSR front-end servers). |
 | `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for a named policy below. `PerPrefix` defaults to `PrefixFactor` times `PerNetwork`. |
+| `Aronia:RateLimits:BodyBytesPerActor` | `67108864` | Bytes of JSON request bodies one person can have in flight over the Authoring API, the assistant, and MCP together (`0` for no limit). |
 | `Aronia:RateLimits:MaxKeys` | `100000` | Maximum keys counted exactly by a policy before new keys share `OverflowBuckets` counters by hash. |
 | `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (hash collisions only make limits stricter). |
 | `Aronia:RateLimits:PrefixFactor` | `16` | Default multiplier applied to `PerNetwork` to compute a network prefix's limit (IPv4 `/24`, IPv6 `/48`). |
@@ -262,7 +264,7 @@ Introspection and unauthenticated ad-hoc documents are enabled only in `developm
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
-| `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
+| `Aronia:Sync` | `PushFrom` lists the environments that can push to this one, by name or database ID (required outside `development` to accept pushes). `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as an applied plan). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |

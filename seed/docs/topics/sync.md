@@ -45,6 +45,18 @@ Push changes made locally or in staging to another environment as a changeset fo
 dotnet aronia sync push --env staging --to production
 ```
 
+Outside `development`, the target accepts pushes only from the environments it lists, by `Aronia:EnvironmentName`. Set this on the target:
+
+```json
+{
+  "Aronia": {
+    "Sync": { "PushFrom": ["staging"] }
+  }
+}
+```
+
+As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push from any other environment is refused with `syncPushNotAccepted`. The name is what the sender says about itself; the token still decides whether the push is allowed.
+
 Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
 
 ## Scrubbing personal data (`[PersonalData]`)
