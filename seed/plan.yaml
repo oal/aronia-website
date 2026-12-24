@@ -1475,10 +1475,10 @@ steps:
         $markdown: |
           Full-text search works out of the box on both PostgreSQL and SQLite with no external search cluster. Semantic and hybrid search are optional add-ons for PostgreSQL using `Aronia.Search.Vector` and `pgvector`.
 
-          - Every entry's `[Title]` is indexed automatically at weight `A`; [mark extra fields as `[Searchable]`](#marking-fields-as-searchable) with weights `A` through `D` so the background indexer includes them on publish.
+          - Every entry's `[Title]` is indexed automatically at weight `A`; [mark extra fields as `[Searchable]`](#marking-fields-as-searchable) with weights `A` through `D` (fields with a visibility are never indexed) so the background indexer includes them after publish, on its next pass.
           - [Full-text search](#full-text-search-and-snippets) reads one locale at a time with no cross-locale fallback, honors visitor visibility, and supports `where` filters, `prefix=true`, and plain-text `snippet=true` excerpts; use `dotnet aronia search` to search drafts.
-          - [Semantic and hybrid search](#semantic-and-hybrid-vector-search) chunk rich text into an HNSW index (up to 2,000 dimensions) and rebuild the index automatically when you change `Model` or `Dimensions`.
-          - If a replica hits its query embedding rate limit, [vector fallback](#how-vector-indexing-and-fallback-work) drops back to full-text search with `Aronia-Search-Fallback: fts` instead of failing, while provider errors return `503`.
+          - [Semantic and hybrid search](#semantic-and-hybrid-vector-search) chunk the title and `[Searchable]` fields into an HNSW index (up to 2,000 dimensions) and rebuild the index automatically on startup of a host with the CMS when you change `Model` or `Dimensions`.
+          - If a replica's query-embedding budget is exhausted (rate or concurrency), [vector fallback](#how-vector-indexing-and-fallback-work) drops back to full-text search instead of failing — with `Aronia-Search-Fallback: fts` on REST and batch, or a `searchFallback` warning in GraphQL `extensions.warnings` — while provider errors return `503` on REST (GraphQL reports them in `errors` with HTTP 200).
       body: { $markdown: "@docs/topics/search.md" }
 
   - create: docPage
