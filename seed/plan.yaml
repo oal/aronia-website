@@ -1265,7 +1265,7 @@ steps:
 
           - An entry's [effective visibility](#who-may-read-an-entry) combines its own setting, any type-level `[Visibility]` minimum, and every ancestor page in the tree; non-tree entries such as mounted collections do not inherit.
           - [Field-level `[Visibility]`](#fields-only-some-readers-get) omits hidden fields from REST responses instead of returning `null` (GraphQL and typed reads show `null`, or an empty list), keeps them out of search indexes, and supports `Visibility.Nobody` for authoring-only fields.
-          - [When a reader is not admitted](#when-a-reader-isn-t-admitted), direct REST and Razor reads return `401` or `403` with reason `restricted` (GraphQL reports it as an error with `extensions.code: "restricted"` instead) so your front end can prompt for sign-in, while listings, search, and trees omit those entries.
+          - [When a reader is not admitted](#when-a-reader-isn-t-admitted), direct REST reads return `401` or `403` with reason `restricted`. GraphQL reports it as an error with `extensions.code: "restricted"`. Razor uses the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one, or your `OnRestricted` page. Listings, search, and trees omit those entries.
           - [Restricted files](#restricted-files) are served with expiring `&access=...` signatures; a public asset referenced from a members-only field remains public until you restrict the asset itself.
           - [Widening visibility in the model](#changing-the-model) is a destructive schema step that requires `allowDestructive` and, outside development, a person's approval of the plan.
       body: { $markdown: "@docs/topics/visibility.md" }
