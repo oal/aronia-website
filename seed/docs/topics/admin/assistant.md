@@ -4,7 +4,7 @@ It is optional. You see an **Assistant** button next to Search when the host has
 
 ## Ask for a change
 
-Open the panel with the **Assistant** button, or with **Ask the assistant** in the command palette (`Ctrl K`). Then write what you want:
+Open the panel with the **Assistant** button, or with **Ask the assistant** in the command palette (`Ctrl+K`). Then write what you want:
 
 > Make the summaries of the three newest articles shorter, at most 30 words each.
 

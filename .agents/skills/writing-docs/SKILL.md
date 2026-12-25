@@ -100,10 +100,11 @@ After:
 
 ## Optional quick scan
 
-When editing a page in `seed/docs/`, a fast check helps catch slips:
+When editing a page in `seed/docs/`, two fast checks help catch slips:
 
 ```sh
+python3 scripts/check-docs-density.py seed/docs/<path>.md
 rg -n '—|\b(serves as|stands as|functions as|represents a|not just|not only|crucial|pivotal|seamless|robust|leverage|utilize|comprehensive|effortless|streamline|empower|delve)\b' seed/docs/<path>.md
 ```
 
-Treat hits as prompts to inspect, not blind find-and-replace rules. A real table placeholder `—` or a necessary contrast like "not only X" in a reference entry is fine when it reads plainly.
+Treat hits as prompts to inspect, not blind find-and-replace rules. `check-docs-density.py` flags paragraphs or list items over 100 words, table cells over 55 words, and unbroken prose walls over 350 words. Split stacked rules into subheadings, tables, or short bullets instead of dropping caveats. A real table placeholder `—` or a necessary contrast like "not only X" in a reference entry is fine when it reads plainly.

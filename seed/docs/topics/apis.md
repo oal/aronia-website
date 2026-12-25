@@ -30,8 +30,10 @@ The API supports safe retries and previewable writes:
 |---|---|
 | **Field patches** | Change single fields, components by key, and list items, and merge with concurrent edits to other fields. |
 | **Idempotency keys** | Make a retried write return the first result instead of running twice. |
-| **Dry runs** | Execute the operation inside a rolled-back database transaction so you see exact results without side effects. A dry run returns a single-use **confirm token** bound to what the dry run showed when it changes published content, is destructive or external, or otherwise requires confirmation; publishing operations recorded in a changeset do not. So what runs matches what you inspected. |
+| **Dry runs** | Execute the operation inside a rolled-back database transaction so you see exact results without side effects, and return a single-use **confirm token** when confirmation is required. |
 | **Runs** | Execute large [plans](aronia:$plans) and content migrations by returning `202 Accepted` and applying work in resumable transactional chunks. |
+
+A dry run returns a confirm token bound to what it showed when the operation changes published content, is destructive or external, or otherwise requires confirmation, so what runs matches what you inspected. Publishing operations recorded in a changeset do not return a confirm token.
 
 The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
 

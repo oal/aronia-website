@@ -116,7 +116,11 @@ Every write into a changeset, including the first, is compared with what the cha
 
 The first change to an unpublished part also copies the part's other fields from the shared draft. A list operation or a nested path, such as `sections[k:7Hq2].headline`, starts from the shared draft's value of that field, so it can address items that only the shared draft has.
 
-The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft. A patch whose `baseRevision` was written in another view is refused with `conflict`/`revisionMismatch`, even if the number is no newer than the view's own or both views show the same values (for example, right after a direct publish). Two kinds of revision are exempt: a revision created by a publish (which every view may show), and a revision older than `Aronia:Retention:DraftEvents` (90 days), whose view is no longer known.
+#### Revision tracking
+
+The shared draft and each changeset track their own revisions of an entry. Read `sys.revision` from the same target you plan to write to: call `GET /entries/{entry}` with that `changeset`, or without a `changeset` for the shared draft.
+
+A patch whose `baseRevision` was written in another view is refused with `conflict`/`revisionMismatch`, even if the number is no newer than the view's own or both views show the same values (for example, right after a direct publish). Two kinds of revision are exempt: a revision created by a publish (which every view may show), and a revision older than `Aronia:Retention:DraftEvents` (90 days), whose view is no longer known.
 
 When `baseRevision` is refused, the error names the changeset or shared draft to read and includes the matching `entries.get` input in `fix`. If an agent has no open per-client changeset yet, `fix` points to `changesets.create` instead: create one changeset for the task (or reuse one you already created), read the entry there, and pass that `changeset` on every subsequent write.
 
@@ -154,11 +158,13 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 
 | Property | Behavior |
 |---|---|
-| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full. |
+| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. |
 | `unset` | Restores the listed paths to their default values. |
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
 | `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
+
+In `set`, rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full.
 
 :::callout{tone=warning title="replacePart resets omitted fields to defaults"}
 `PUT /entries/{entry}/parts/{locale}` (`entries.replacePart`) replaces an entire part (`invariant` or a locale). Omitted fields reset to their defaults.
@@ -176,7 +182,11 @@ A secret that is shown once (a new token, preview token or its link, service cli
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
 
-An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. A second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key. The same key never acts again once claimed. A call refused before the claim (authorization, validation, bad input, an invalid or spent confirm token, or a missing required token) claims nothing. After the claim, `409` `conflict`/`approvalStale` and a missing target (such as an unknown webhook or delivery) spend the key too, as does a failure, cancellation, or crash; use a new key.
+An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. The same key never acts again once claimed.
+
+A second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key.
+
+A call refused before the claim (authorization, validation, bad input, an invalid or spent confirm token, or a missing required token) claims nothing. After the claim, `409` `conflict`/`approvalStale` and a missing target (such as an unknown webhook or delivery) spend the key too, as does a failure, cancellation, or crash; use a new key.
 
 Include an idempotency key when retrying writes, because a `503` `unavailable`/`databaseUnavailable` response (with `Retry-After`) means the connection may have dropped after the write committed.
 
@@ -189,8 +199,16 @@ When an operation changes published content, is destructive or external, or requ
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
-- An operation with effect `external` (such as testing or redelivering a webhook) claims the token and checks the dry run's state before its preparation or handler runs. If it also has an `Idempotency-Key`, both are claimed in that same transaction (both, or neither). If the state changed, it returns `409` `conflict`/`approvalStale` without acting and spends the key too. A preparer sends outside the operation's transaction; a handler that sends holds its transaction while it sends. An external operation whose sending isn't in a preparer is never rerun once its handler is entered: a failure after it may have sent returns a typed problem saying so. One with a preparer may rerun its handler, because the preparer ran once.
-- A call that fails after the claim leaves the token spent, and the same token never acts again. While another call holds the claim without a stored result, this one returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia; check there (for a webhook, at its receiver) before confirming again with a new dry run. When a call fails after it may have sent, its answer says the message was sent or may have been.
+
+### External operations
+
+An operation with effect `external` (such as testing or redelivering a webhook) claims the confirm token and checks the dry run's state before its preparation or handler runs. If it also has an `Idempotency-Key`, both are claimed in that same transaction (both, or neither). If the state changed, it returns `409` `conflict`/`approvalStale` without acting and spends the key too.
+
+A preparer sends outside the operation's transaction; a handler that sends holds its transaction while it sends. An external operation whose sending isn't in a preparer is never rerun once its handler is entered: a failure after it may have sent returns a typed problem saying so. One with a preparer may rerun its handler, because the preparer ran once.
+
+A call that fails after the claim leaves the token spent, and the same token never acts again. While another call holds the claim without a stored result, this one returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia; check there (for a webhook, at its receiver) before confirming again with a new dry run. When a call fails after it may have sent, its answer says the message was sent or may have been.
+
+### When confirm tokens are required
 
 A call that requires a confirm token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
 
@@ -337,7 +355,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, entries, and the `sites` they belong to. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
-| `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), parts (`before`, `after`, and `current` version IDs, or draft `revision` when open), `changedAgain` (who republished a part since, and when), `beforeMissing` (replaced version is not in this database), and page (`path`, plus `previousPath` after a move). Published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
+| `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind`, parts, `changedAgain`, `beforeMissing`, and page path; published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
 | `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's projected published state in phases (entries, routes, scheduled changesets). Returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`. |
@@ -349,7 +367,11 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /changesets/{changeset}/unschedule` | `changesets.unschedule` | `content:publish` | Take a scheduled or failed changeset off the schedule: back to approved if its approval still counts, otherwise to open. |
 | `POST /changesets/{changeset}/abandon` | `changesets.abandon` | `content:write` | Abandon a changeset: discard its drafts and remove the entries created in it. |
 
-`changesets.validate` returns every problem from the first failing validation phase instead of stopping at the first error. Each item in `problems` pairs the problem with its `entry` (or `null`); the list is capped at 100 items, while `problemCount` holds the total. Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first, and the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Personal data is withheld from every problem.
+In `changesets.compare`, each entry includes `kind` (`changed`, `created`, `deleted`, `unpublished`, or `moved`), parts (`before`, `after`, and `current` version IDs, or draft `revision` when open), `changedAgain` (who republished a part since, and when), `beforeMissing` (replaced version is not in this database), and page (`path`, plus `previousPath` after a move).
+
+`changesets.validate` returns every problem from the first failing validation phase instead of stopping at the first error. Each item in `problems` pairs the problem with its `entry` (or `null`); the list is capped at 100 items, while `problemCount` holds the total.
+
+Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first, and the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Personal data is withheld from every problem.
 
 `changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 
@@ -362,16 +384,22 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
-| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Returns `valid`, up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines. It writes nothing, takes no locks, emits no events, and has no transaction or low dry-run limit (up to `Aronia:Plans:CheckStepLimit`, 50,000 steps by default, and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes). |
+| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, and `unresolvedKeys`. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run of your own to stop after its current chunk. |
-| `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out): `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one; `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites). |
+| `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out), including labels, locales, URL strategy, origins, aliases, and preview templates. |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
 | `GET /redirects` | `redirects.list` | `content:read` | List a site's redirects: those people made, and those that moved pages left. |
 | `GET /redirects/check` | `redirects.check` | `content:read` | Check where an address leads on the published site, one redirect at a time. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). Optional `language` (`en` or `nb`) selects the language of the preview's field hints; without it the creator's stored language applies, else the model's own. |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (omitted if the site has no preview address). Accepts `changesets` (optionally with `shared`), `published: true`, or `versions: { changeset, side }`. |
+
+`plans.check` returns up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` as the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines. It has no transaction or low dry-run limit, supporting up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes.
+
+Each item from `sites.list` includes `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one). `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites.
+
+In `preview.createToken`, `changesets`, `published: true` (currently published content), and `versions: { changeset, side }` (a published changeset's version overlay, with `side` set to `before` or `after`) are mutually exclusive (`usage`/`badInput` if combined). Optional `language` (`en` or `nb`) selects the language of the preview's field hints; without it, the creator's stored language applies, else the model's own.
 
 ### Uploads
 
@@ -444,10 +472,12 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. |
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
-| `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and that their asset still uses (`source`, `after`, `limit` 1–100, default 20). Each file's `outcome` is `fetched`, `present` (it was here already), `wouldFetch` (a dry run), `removed` (nothing used it any more by the time it arrived) or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`); `left` counts the files that still fall through from every source. An unknown `source` is `not_found`/`syncSource`. Call it with `after` set to `next` until `more` is false. On a restored database it answers `unavailable`/`restoredDatabase`. |
+| `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and are still used by their asset (`source`, `after`, `limit` 1 to 100, default 20). |
 | `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and, in `redirects`, up to 50 published manual redirects of sites the actor may read whose `from` path contains a query or fragment, with `redirectsTruncated` when there are more. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
+
+In `sync.fetchFiles`, each file's `outcome` is `fetched`, `present` (already here), `wouldFetch` (dry run), `removed` (nothing used it anymore by the time it arrived), or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`). `left` counts files that still fall through from every source. Call it with `after` set to `next` until `more` is `false`. An unknown `source` returns `not_found`/`syncSource`, and a restored database returns `unavailable`/`restoredDatabase`.
 
 ### Statistics
 
@@ -496,7 +526,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `imageTooLarge` | The image's dimensions exceed the pixel limit (read from its header, before decoding). | Scale the image down before uploading it (`Aronia:Media:MaxPixels`). |
 | `badDocument` | A GraphQL document doesn't parse, isn't valid against the schema (aronia.graphql), or doesn't say which operation to run. | Check the document against the committed aronia.graphql; `errors[]` includes the locations. |
 | `badVariables` | A GraphQL operation's variables don't coerce to their declared types (a missing required one, an unknown input field, a wrong type). | Send variables that match the operation's declarations; the error names the variable and the path inside it. |
-| `tooComplex` | A request is over a limit: a GraphQL document's length, tokens, fields, aliases, depth, or root fields, the cost budget of what a read, a batch, or a GraphQL operation asks for; a where with too many terms; a request body that is too large; a response whose expanded references and shared components exceed the size limit; a plan whose steps come before too many of the parents they need. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:CostBudget`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`, `Aronia:Query:MaxExpandedSize`). |
+| `tooComplex` | A request exceeds a limit: GraphQL document length, tokens, fields, aliases, depth, or root fields; cost budget of a read, batch, or GraphQL operation; too many `where` terms; oversized request body; expanded references and shared components exceeding the size limit; or a plan whose steps precede too many needed parents. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:CostBudget`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`, `Aronia:Query:MaxExpandedSize`). |
 | `unsafeUrl` | A webhook URL isn't an absolute http(s) URL, or points to a private, loopback, or link-local address outside development. | Use a public https URL, or allow private targets in development (`Aronia:Webhooks:AllowPrivateTargets`). |
 | `methodNotAllowed` | The API has the path, but not for the request's method (HTTP 405). | Use a method the Allow header lists. |
 | `badConfirmToken` | The confirm token is unknown, expired, or was issued for another actor, operation, or input. | Run the operation with dryRun=true again and confirm with the token it returns. |

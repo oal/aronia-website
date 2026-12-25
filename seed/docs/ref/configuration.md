@@ -1,6 +1,8 @@
 Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.json`, environment variables with `__` separators, and user secrets) under the `Aronia` section. Configuration is validated at startup so invalid settings stop the host immediately instead of failing silently in production.
 
-Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's own `IValidateOptions<T>` registered with `ValidateOnStart()`). Their failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example, logged as one critical message without a stack trace, and the process exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally. A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
+Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's `IValidateOptions<T>` registered with `ValidateOnStart()`). A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
+
+Failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example. The host logs it as one critical message without a stack trace and exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally.
 
 ## Core host (`Aronia`)
 
@@ -59,10 +61,12 @@ Hostnames and preview addresses live in environment configuration, not in the da
 | `Aronia:Sites:{site}:Origin` | `null` | Canonical public origin (`https://www.example.com`, no path). Used for absolute URLs, sitemaps, canonicals, and `GET /api/query/v1/resolve?url=`. |
 | `Aronia:Sites:{site}:Aliases` | `[]` | Secondary hostnames (e.g. `example.com`) that `resolve?url=` redirects with `308` to `Origin`. Requires `Origin`. |
 | `Aronia:Sites:{site}:Indexable` | `true` in `production`, `false` elsewhere | Controls `robots.txt` and `<meta name="robots" content="noindex">` in front ends so staging and preview copies stay out of search engines. |
-| `Aronia:Sites:{site}:PreviewUrl` | `{Origin}/__aronia/preview?path=/#token={token}` | Preview URL used by the admin preview pane and full screen, `preview.createToken`, MCP `preview_link`, `dotnet aronia cs preview`, and the assistant. Accepts an origin (appends the standard route) or an `http`/`https` URL containing `{token}`. Set only when previews run on a different host than `Origin`. If neither is set, a host-rendered Razor site uses the CMS address; other sites have no preview, and the admin reports this. See [Live preview](aronia:$preview). |
+| `Aronia:Sites:{site}:PreviewUrl` | `{Origin}/__aronia/preview?path=/#token={token}` | Preview URL used by the admin preview pane and full screen, `preview.createToken`, MCP `preview_link`, `dotnet aronia cs preview`, and the assistant. Accepts an origin (appends the standard route) or an `http`/`https` URL containing `{token}`. See [Live preview](aronia:$preview). |
 | `Aronia:Sites:{site}:Locales:{locale}:Origin` | `null` | Per-locale origin for sites using `UrlStrategy.HostPerLocale` (replaces the site-level `Origin`). |
 | `Aronia:Sites:{site}:Locales:{locale}:Aliases` | `[]` | Per-locale alias hostnames redirecting to that locale's origin. |
 | `Aronia:Sites:{site}:Locales:{locale}:PreviewUrl` | Site's `PreviewUrl`, else locale's `Origin` with the standard route | Preview address for a locale on a `HostPerLocale` site only. Accepts the same forms as the site-level setting. |
+
+Set `PreviewUrl` only when previews run on a different host than `Origin`. If neither is set, a host-rendered Razor site uses the CMS address; other sites have no preview, and the admin reports this.
 
 The host fails startup if site configuration contains any of these errors:
 
@@ -93,7 +97,7 @@ Outside development, a host serving multiple sites logs a single startup warning
 | `Aronia:Identity:Issuer` | Request host in `development`; **required** elsewhere except on a site-only host | Public base URL of the CMS host (`https://cms.example.com`). Used for OAuth metadata, passkey relying party, and invitation/recovery links. |
 | `Aronia:Identity:BuiltInUsers` | `true` | Enables built-in passkey users and email invitations. Set `false` for OIDC-only installations. |
 | `Aronia:Identity:Passwords` | `false` | Allows passwords alongside passkeys for built-in users (min 12 chars, PBKDF2-SHA512, lockout after 5 failures). |
-| `Aronia:Identity:SessionCookie` | `aronia_session` (`aronia_session_{port}` in `development`) | Sign-in session cookie name, used verbatim in every environment. When unset in `development` on a port other than `80` or `443`, the port is appended so two local hosts do not sign each other out (browsers scope cookies by hostname, not port). `__Host-` or `__Secure-` prefixes and names of other Aronia cookies are refused. A cookie name is not a security boundary because anything served on the same hostname can read it. |
+| `Aronia:Identity:SessionCookie` | `aronia_session` (`aronia_session_{port}` in `development`) | Sign-in session cookie name, used verbatim in every environment. When unset in `development` on a port other than `80` or `443`, the port is appended so two local hosts do not sign each other out. |
 | `Aronia:Identity:AccessTokenLifetime` | `01:00:00` | Lifetime of OAuth access tokens (`aro_…`). |
 | `Aronia:Identity:RefreshTokenLifetime` | `30.00:00:00` | Idle lifetime of rotating refresh tokens (`aror_…`). |
 | `Aronia:Identity:MaxConnectionLifetime` | `90.00:00:00` | Maximum lifetime of an OAuth connection before re-consent. |
@@ -111,6 +115,8 @@ Outside development, a host serving multiple sites logs a single startup warning
 | `Aronia:Identity:Registration:MaxUnused` | `500` | Maximum registered clients that have not connected yet. When full, a new registration evicts the oldest unused registration from the network holding the most. |
 | `Aronia:Identity:Registration:MaxUnusedPerNetwork` | `20` | Maximum unused registrations per network (IPv4 address or IPv6 `/64`). Additional requests are refused until some connect or expire. |
 | `Aronia:Identity:Registration:UnusedLifetime` | `1.00:00:00` | How long an unused registration is kept before expiration. |
+
+Browsers scope cookies by hostname rather than port, which is why `Aronia:Identity:SessionCookie` appends the port in `development`. `__Host-` or `__Secure-` prefixes and names of other Aronia cookies are refused. A cookie name is not a security boundary because anything served on the same hostname can read it.
 
 ### OIDC providers (`Aronia:Identity:Providers:{name}`)
 
@@ -215,7 +221,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 |---|---|---|
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`; SQLite enforces it as a read time limit. |
-| `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest the exact ranking of a semantic or hybrid search may run, or what is left of `StatementTimeout` if that is less. When it runs out, the search returns the hits its vector index scan found, uncached and with a `searchApproximate` warning. `0` never ranks exactly, so every search with a short scan is answered that way. |
+| `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest exact ranking of a semantic or hybrid search may run, capped by remaining `StatementTimeout`. When it expires, returns vector-scan hits uncached with a `searchApproximate` warning. `0` never ranks exactly, so every short-scan search is answered that way. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
 | `Aronia:Query:CostBudget` | `20000` | Maximum estimated work of one request: a REST read, a whole batch, or a whole GraphQL operation (see [what a request costs](aronia:$query-api#cost-budget)). |
 | `Aronia:Query:MaxExpandedSize` | `16000000` | Maximum JSON characters that expanded references and shared components can add to one response. Larger responses fail with `tooComplex`. |

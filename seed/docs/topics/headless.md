@@ -62,7 +62,9 @@ In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to t
 Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
 :::
 
-Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache: any `Host` that is not itself a probe host is used as-is, and a probe `Host` is used only when it matches a configured origin by host and port (a portless origin counting its scheme's default port). Site and locale selection then match the request's host against configured origins by host, and by port only where the origin names a port. A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache. Any `Host` that is not itself a probe host is used as-is; a probe `Host` is used only when it matches a configured origin by host and port (a portless origin counts its scheme's default port).
+
+Site and locale selection match the request's host against configured origins by host, and by port only where the origin names a port. A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
 ### The catch-all page and templates
 
@@ -87,7 +89,13 @@ const head = seoHead(page, { ...own, site, noIndex: preview !== null || own.noIn
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. For a missing path the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes. A layout that fails on the 404 page is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+
+Missing and gone paths render `src/pages/404.astro` with status `404` or `410`:
+
+- For a missing path, the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes.
+- If the layout fails on the 404 page, the failure is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags.
+- If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 

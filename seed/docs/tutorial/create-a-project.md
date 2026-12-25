@@ -156,7 +156,9 @@ Resetting removes all content, plus local users, passkeys, and API tokens (unlik
 `--reset` works differently depending on storage:
 
 - **Postgres:** drops and recreates the `aronia` database in the project's container. The container and its volume stay.
-- **SQLite:** deletes the database file the host's configuration names, along with its `-wal` and `-shm` logs. The file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. A file that does not exist yet is already empty, so there is nothing to delete. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
+- **SQLite:** deletes the database file the host's configuration names, along with its `-wal` and `-shm` logs. A file that does not exist yet is already empty, so there is nothing to delete.
+
+For SQLite, the file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
 If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
 

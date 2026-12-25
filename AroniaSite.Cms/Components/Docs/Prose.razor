@@ -1,8 +1,9 @@
 @* The text of a docs page or release: rich text with callouts (CalloutView) and front-end variants (VariantView) between
-   its paragraphs, anchors on its headings (each heading links to itself) and highlighted code blocks and diagrams (CodeBlockView). *@
+   its paragraphs, anchors on its headings (each heading links to itself), highlighted code blocks and diagrams (CodeBlockView), and keyboard
+   shortcuts as keys (InlineMarks). *@
 
 <CascadingValue Name="CopyCode" Value="CopyCode" IsFixed="true">
-    <RichTextView Value="Value" Field="@Field" Class="prose">
+    <RichTextView Value="Value" Field="@Field" Class="prose" Mark="InlineMarks.View">
         <Node Context="node">
             @if (node.Type == "heading" && node.Level is >= 1 and <= 6 && NextAnchor(node) is { } id)
             {
