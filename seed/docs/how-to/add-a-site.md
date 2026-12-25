@@ -32,7 +32,7 @@ public sealed partial record SiteSettings : IEntry<SiteSettings> { /* … */ }
 
 Types without `[AllowedIn]` that are not pages, singletons, or redirects (such as authors and tags) can be shared across both sites as a single entry.
 
-In the admin, creating an entry of a type with `[AllowedIn]` sends its site. If one site is allowed, the entry is created there. If several are allowed, the admin uses the current site when the type is allowed there and otherwise asks for the site in the create dialog. A reference field offers **Create new…** only for types the entry can refer to: in a site's entry, types allowed in that site; in a shared entry, a required reference offers only types whose entries can be shared.
+In the admin, creating an entry of a type with `[AllowedIn]` picks or asks for its site, and a reference field offers only types the entry can refer to. See [Sites](aronia:$sites) for how the admin chooses the site and handles references.
 
 Build the model project and commit the updated `aronia.schema.json` and `aronia.graphql` files. If you use a headless front end, regenerate its TypeScript types with `dotnet aronia codegen` (`dotnet aronia dev` does this automatically). The schema now lists both sites, and `SiteId` becomes `"main" | "help"`.
 
