@@ -1,6 +1,6 @@
 A headless front end runs separately from the CMS host and reads published content over the [Query API](aronia:$query-api). Aronia has adapters for two server-rendering frameworks, Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`), and framework-agnostic packages for any other. Each adapter gives the front end:
 
-- one catch-all route that resolves the request's path through the Query API, and a registry with one template per page type;
+- a helper for the catch-all route: `resolvePage` (Astro, for the starter's `src/pages/[...path].astro`) or `loadPage` (TanStack Start, called from a server function for the starter's `$.tsx` route), and a registry with one template per page type;
 - a request-scoped client whose reads set the page's `Cache-Tag` and `Cache-Control` headers;
 - a page cache that a publish purges by tag, through a signed revalidation endpoint;
 - the preview routes, the preview badge, and click-to-edit (see [Live preview and click-to-edit](aronia:$preview)).
@@ -36,7 +36,7 @@ export const cms = createClient<Schema>({
 });
 ```
 
-The starters also send a `Content-Security-Policy`, so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites).
+The built Astro starter and the TanStack starter send a `Content-Security-Policy` (Astro's dev server sends none), so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites).
 
 ## Astro
 
@@ -52,7 +52,7 @@ import { cms } from "./cms";
 export const onRequest = aroniaMiddleware(cms);
 ```
 
-The middleware handles the preview routes and the revalidation endpoint, and attaches a request-scoped client to `Astro.locals.aronia`. Reads made through that client automatically populate `Cache-Tag` and `Cache-Control` response headers.
+The middleware handles the preview routes, the revalidation endpoint, and the statistics collect endpoint (`/__aronia/collect`), and attaches a request-scoped client to `Astro.locals.aronia`. Reads made through that client automatically populate `Cache-Tag` and `Cache-Control` response headers.
 
 By default, Astro buffers the full page before sending it so reads by components rendered after the page's frontmatter can still add cache tags. Pass `stream: true` to stream the response instead. Declare the locals type in `src/env.d.ts` with `AroniaLocals<Schema>`, as shown in the [JavaScript packages reference](aronia:$js-client).
 
@@ -64,7 +64,9 @@ Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Fo
 
 Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache. Any `Host` that is not itself a probe host is used as-is; a probe `Host` is used only when it matches a configured origin by host and port (a portless origin counts its scheme's default port).
 
-Site and locale selection match the request's host against configured origins by host, and by port only where the origin names a port. A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+Site selection checks an explicit `site` first, then the only served site, then a preview token's site, then a match on the request's host against configured origins by host, and by port only where the origin names a port. A failed origin lookup keeps Astro's URL with `Cache-Control: no-store`.
+
+With several sites and no explicit `site` or preview token, a probe `Host` matching no configured origin serves the first site. An unknown non-probe hostname returns `404` with `Cache-Control: no-store` only when the first site is indexable. A single-site app serves the page by path regardless of hostname, except that on a host-per-locale site an unknown non-probe hostname returns `404` only when that site is indexable, and serves the default locale otherwise.
 
 ### The catch-all page and templates
 
@@ -135,7 +137,9 @@ const editable = editableFor(Astro.locals.aronia.preview);
 </article>
 ```
 
-`image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with `shareImageOf(asset, preset?)` from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. `seoHead` makes the image URL absolute on the site's origin and writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card: summary_large_image`. Without an origin it leaves the share image out. It writes no other Open Graph tags. Templates' head text and image text pass through `stegaClean`.
+`image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with `shareImageOf(asset, preset?)` from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG.
+
+`seoHead` makes the image URL absolute on the site's origin and writes `og:image` and `twitter:card: summary_large_image`, plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. Without an origin it leaves the share image out. It writes no other Open Graph tags. Templates' head text and image text pass through `stegaClean`.
 
 ### Components
 
@@ -175,7 +179,7 @@ import { cms } from "./cms";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
-The loader reads as an anonymous visitor. On the first build, it requests `since=latest` from the change feed to get a starting cursor without replaying history, then resolves every route. Later builds read only the changes since the saved cursor. Because preview routes and the revalidation endpoint require live requests, static builds have neither; trigger a rebuild on publish with an `events` [webhook](aronia:$webhooks) instead (see [Rebuild a static site when content is published](aronia:$rebuild-static-site)).
+The loader reads as an anonymous visitor. On the first build, it requests `since=latest` from the change feed to get a starting cursor without replaying history, then resolves every route. An older host that does not know `latest` falls back to draining the feed from the start. Later builds read only the changes since the saved cursor, and also re-resolve pages that show a changed entry. Because preview routes and the revalidation endpoint require live requests, static builds have neither; trigger a rebuild on publish with an `events` [webhook](aronia:$webhooks) instead (see [Rebuild a static site when content is published](aronia:$rebuild-static-site)).
 
 ## TanStack Start
 
@@ -185,7 +189,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 ### The handler
 
-`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, then the page cache for everything else.
+`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, the statistics collect endpoint (`/__aronia/collect`), then the page cache for everything else.
 
 ```ts
 // src/server.ts
@@ -274,7 +278,7 @@ For reads beyond the main page (such as a menu or a listing), wrap them in `with
 
 ## Menus around a page
 
-A menu, a footer, or site settings usually need only the site and the locale. The address already gives the locale, so the shell's queries can run beside the page's own `resolve` instead of one round trip after it. Read them in a batch, not as queries added to `resolve`: each page then keeps its own cache tags, and a menu publish purges one shell answer per site and locale rather than one answer per page. The options and types are in the [JavaScript packages reference](aronia:$js-client#page-shell).
+A menu, a footer, or site settings usually need only the site and the locale. The address already gives the locale, so the shell's queries can run beside the page's own `resolve` instead of one round trip after it. Read them in a batch, not as queries added to `resolve`: the batch starts beside `resolve` for each request, and its shared site and locale tags are merged into every page that reads it, so a menu publish purges every cached page carrying those tags. The options and types are in the [JavaScript packages reference](aronia:$js-client#page-shell).
 
 In Astro, `defineShell<Schema>()` declares the queries and `resolvePage(Astro, { select, shell })` starts their batch beside `resolve`:
 
@@ -394,7 +398,7 @@ In preview, text fields on that page carry stega marks like any other value. `id
 
 One Astro or TanStack Start app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option, and the adapter picks each request's site: in preview it uses the preview token's site; otherwise it asks the host for the site whose origin or alias matches the request hostname.
 
-Host-based selection requires `Aronia:Sites:{site}:Origin` for every site, and `Aronia:Sites:{site}:Locales:{locale}:Origin` for every locale on a `HostPerLocale` site. Outside development, a host serving multiple sites logs a single startup warning naming each missing origin key, while API-only hosts still start; a named `HostPerLocale` site missing a locale origin is instead refused at startup by the options validator. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
+Host-based selection requires `Aronia:Sites:{site}:Origin` for each non-host-per-locale site, and `Aronia:Sites:{site}:Locales:{locale}:Origin` for every locale on a `HostPerLocale` site. A site-level `Origin` on a `HostPerLocale` site is a startup problem. Outside development, a host serving several sites logs one warning naming each missing origin key, and API-only hosts still start. A site named under `Aronia:Sites` and missing a locale origin is refused at startup only outside development and test. An unnamed one only warns. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
 
 The Astro middleware and TanStack Start's `withRequest` and `loadPage` bind the request's client to that site with `forSite`. A page's menus, singletons, and listings then read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
