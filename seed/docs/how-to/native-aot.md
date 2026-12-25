@@ -3,7 +3,7 @@ If your front end runs outside the Aronia host (for example, Astro, TanStack Sta
 Native AOT is optional. Standard publishing is the default and is usually the better choice unless startup time, memory, or image size matters for your deployment. A native build takes longer, requires a C toolchain, and restricts reflection in your own code.
 
 :::callout{tone=note title="Version"}
-Native AOT needs Aronia 0.1.0-preview.9 or later.
+Native AOT needs Aronia 0.1.0-preview.9 or later. `Aronia.Statistics`, listed below, needs 0.1.0-preview.17 or later.
 :::
 
 ## Check that your host can use it
