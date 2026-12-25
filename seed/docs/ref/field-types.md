@@ -23,11 +23,11 @@ The kind column shows the field's `kind` in `aronia.schema.json`. The JSON colum
 | `JsonElement` | `json` | Any JSON | Untyped JSON with no schema, validation, or generated front-end type. Triggers warning `ARN0023`; prefer a plain record. |
 | `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Links carry optional `newTab` and `title` attributes; internal links also carry `anchor` and `query`, and reads add a resolved `url` beside `ref`. See [Rich-text links](#rich-text-links). |
 | `RichText<T>` | `richText` with `components` | The same | Also embeds components matching `T` (a component type or an interface implemented by multiple components). |
-| `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`) or a relative path. Internal `anchor` and `query` follow [rich-text links](#rich-text-links). Reads add `url` (and `locale` for internal links) and return a reference stub in `ref`. |
+| `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`), a relative path, or a protocol-relative `//host/…` address. Internal `anchor` and `query` follow [rich-text links](#rich-text-links). Reads add `url` (and `locale` for internal links) and return a reference stub in `ref`. |
 | `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. |
 | `Refs<T>` | `refs` with `targets` | `[ … ]` of references | Ordered list of references. |
 | `Asset<T>` | `asset` with `targets` | A reference | `T` is an asset type (`Aronia.Assets.Image`) or an asset interface (`IImage`). Reads return an asset stub: the reference stub plus `url`, `mediaType`, `width`, `height`, `alt`, `focalPoint`, and `placeholder` (`placeholder` is always `null`, reserved for a future ThumbHash). See [Media and image transforms](aronia:$media). |
-| `Component<T>` | `component` with `components` | `{ "key", "type", "sys": { "ref" }, "fields": { … } }` | Embedded component, or a shared component whose `sys.ref` names its entry. `T` is a component type or an interface extending `IComponent`. |
+| `Component<T>` | `component` with `components` | `{ "key", "type", "fields": { … } }` (embedded, on write) or `{ "key", "type", "ref": <id> }` (shared, on write) | Reads add `sys` to both: an embedded component gets `sys.ref: null`, and a shared component gets `sys.ref` naming its entry, with the entry's `fields`. `T` is a component type or an interface extending `IComponent`. |
 | `Components<T>` | `components` with `components` | `[ … ]` of components | Ordered list. Components nest at most 4 levels deep. |
 | `IReadOnlyList<T>` of a primitive | `list` with `item` | `[ … ]` | `T` is `string`, a number type, `decimal`, `bool`, `DateOnly`, `TimeOnly`, `DateTimeOffset`, an enum, `Slug`, or `GeoPoint`. Items cannot be `null`. |
 | A plain record | `object` with `object` | `{ … }` | Fields keyed by property name. See [Plain objects](#plain-objects). |
@@ -52,8 +52,8 @@ Field types are checked on every write, so a number field never accepts a string
 
 Starting content is separate from field defaults. A static `StartingContent<T>` property provides initial values that `entries.create` writes into omitted fields, whereas a field default defines the empty value everywhere (old versions, replaced parts, new locales, and added fields in schema plans). See [Starting content](#starting-content) and [Content model](aronia:$content-model#starting-content).
 
-:::callout{tone=note title="Retired fields are never checked"}
-A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
+:::callout{tone=note title="Retired fields are checked only for indexed text"}
+A [retired](aronia:$schema-migrations) field and everything inside it are never checked for required values, constraints, or allowed values, even on publish, because nobody can change them. On publish, a retired text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is still refused when it exceeds 2,048 UTF-8 bytes, unless the part is published with that same value.
 :::
 
 ### Plain objects
@@ -203,7 +203,7 @@ Put validation and localization rules on the source fields. `[Searchable]`, `[Fi
 
 ## Sorting text
 
-`title` and `[Sortable]` text fields sort by the language's alphabet of each document's own locale, the same on PostgreSQL and SQLite. Norwegian Bokmål, Nynorsk, Danish, Swedish, Finnish, German, and English have rules of their own; other locales use the general order. Numbers in text sort by value, and `aa` sorts as `å` in Norwegian and Danish. Missing, null, and empty text sort last ascending and first descending. `where` still compares stored values as before, so a range filter and a sort can disagree (for example, on `Å`).
+`title` and `[Sortable]` text fields sort by the language's alphabet of each document's own locale, the same on PostgreSQL and SQLite. Norwegian Bokmål, Nynorsk, Danish, Swedish and Finnish have rules of their own; German, English and other locales use the general order. Numbers in text sort by value, and `aa` sorts as `å` in Norwegian and Danish. Missing, null, and empty text sort last ascending and first descending. `where` still compares stored values as before, so a range filter and a sort can disagree (for example, on `Å`).
 
 A text field that is only `[Sortable]` is indexed by its stored language key and may be longer than 2,048 bytes. A text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is limited to 2,048 bytes (UTF-8); longer values are refused on publish.
 
@@ -259,4 +259,4 @@ Three additional diagnostics come from packages that read the model:
 |---|---|---|---|
 | `ARN0034` | Warning | `Aronia.Razor` | No `PageTemplate<T>` renders a page type, or no `ComponentView<T>` renders a component type. `[assembly: WithoutView(typeof(T))]` suppresses this warning. |
 | `ARN0035` | Error | `Aronia.Razor` | A path in `[Include]` on a template or component view names an unknown reference or goes deeper than three references. |
-| `ARN0038` | Error | `Aronia.Abstractions` (`Aronia.Reading`) | `Site.Query<T>()` uses an invalid field or operator: filtering on a non-`[Filterable]` field, sorting on a decimal or non-`[Sortable]` field, calling `CountByAsync` on a field that is not `[Filterable]` or not a reference, list, enum, or boolean, or using an unsupported operator. Constant system field names (such as `OrderBy("publishedAt")`) and calls after `Select` are checked too. |
+| `ARN0038` | Error | `Aronia.Abstractions` (`Aronia.Reading`) | `Site.Query<T>()` invalid field or operator: filtering a non-`[Filterable]` field; sorting a decimal or non-`[Sortable]` field; `CountByAsync` on a non-`[Filterable]` field or kind other than `ref`, `refs`, a list except a `GeoPoint` list, enum, or boolean (`asset` is not countable); or an unsupported operator. System names like `OrderBy("publishedAt")` and calls after `Select` are checked too. |
