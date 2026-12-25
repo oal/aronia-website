@@ -1184,7 +1184,8 @@ steps:
 
           - Use [the Query API](#the-query-api) (`/api/query/v1`) for published reads over REST or read-only GraphQL; public reads need no token unless the site is in `Aronia:Query:PrivateSites` or the content is restricted.
           - Use [the Authoring API](#the-authoring-api) (`/api/authoring/v1`) for creating, editing, reviewing, and publishing content; it requires a bearer token and refuses Query API read and preview tokens.
-          - Every authoring action comes from one operation catalog that generates HTTP routes and an OpenAPI document, and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands (only operations marked as MCP tools become MCP tools), with support for field patches, idempotency keys, and rolled-back dry runs.
+          - Every authoring action comes from one operation catalog that generates HTTP routes and an OpenAPI document, and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands, with support for field patches, idempotency keys, and rolled-back dry runs.
+          - Operations marked `[McpTool]` become MCP tools, alongside hand-written tools `whoami`, `describe_schema`, and `preview_link`. The CLI stdio server also adds `upload_asset`, `schema_status`, `schema_plan`, and `codegen`.
           - REST endpoints return RFC 9457 [structured errors](#structured-errors) with stable `code` and `reason` values; GraphQL reports the same `code` and `reason` in `errors[].extensions`, so clients do not have to parse message text.
       body: { $markdown: "@docs/topics/apis.md" }
 
