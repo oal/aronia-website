@@ -94,8 +94,8 @@ Long rich-text documents are split into overlapping chunks (`ChunkCharacters`: `
 
 Each chunk stores its entry's visibility, so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
 
-Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`. If the embedding provider fails or returns the wrong vector size, the host returns `503` (`unavailable` / `embeddingsUnavailable`). See [Add semantic search](aronia:$semantic-search).
+Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The REST Query API response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`; GraphQL instead adds a `searchFallback` warning to `extensions.warnings`. If the embedding provider fails or returns the wrong vector size, the REST Query API returns `503` (`unavailable` / `embeddingsUnavailable`); GraphQL returns the same problem in `errors` with HTTP 200. See [Add semantic search](aronia:$semantic-search).
 
-Inside a preview session, drafted entries rank by full text while published entries keep their vector scores.
+In a preview session, `hybrid` ranks drafted entries by full text while published entries keep their vector scores. In `semantic` mode, drafted entries are not returned: only published documents have embeddings.
 
 To track what visitors search for and which queries return no results, [turn on statistics](aronia:$add-statistics).

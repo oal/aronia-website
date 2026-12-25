@@ -16,7 +16,7 @@ public sealed partial record Article : IPage<Article>
     [MaxLength(300), MultiLine, Display("Summary", Placeholder = "Say what it's about in a sentence or two")]
     public string? Summary { get; init; }
 
-    [Display("Lead image")]
+    [Invariant, Display("Lead image")]
     public Asset<Aronia.Assets.Image>? Hero { get; init; }
 
     [Display("Text", Placeholder = "Start writing, or type / for headings, lists and quotes")]
@@ -39,16 +39,16 @@ public sealed partial record Article : IPage<Article>
 
 Write mode derives the document layout directly from your model attributes:
 
-- Fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order). If the first field is a text field, it renders as the title; a text field right after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots.
-- Fields with a `Group` become chips under the title, arranged as one row per group. Selecting a chip opens that field's editor in a popover.
+- Shown fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order), except built-in, computed, and retired fields, which become chips even without a `Group`. If the first such place is a format-free text field, it renders as the title; a format-free text field immediately after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots.
+- Fields with a `Group` become chips under the title, arranged as one row per group, in the order the groups first appear. Selecting a chip opens that field's editor in a popover.
 
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
-The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing field (a text, rich-text, or component-list field that is not grouped, hidden, or retired).
+The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing field (a text, rich-text, or component-list field that is not grouped, hidden, or retired). It also fires when `[WriteMode]` is put on a component, asset, or plain-object type.
 
 ## Add placeholders
 
-`Placeholder` on `[Display]` sets the hint shown when a field is empty, including inputs, text areas, the empty first paragraph of rich text, and write mode slots. It works on any field, with or without write mode. Translate it in your labels files with the key `{type}.{field}:placeholder`:
+`Placeholder` on `[Display]` sets the hint shown when a field is empty, including inputs, number inputs, text areas, the empty first paragraph of rich text, and write mode slots. It works on any field except a computed property, with or without write mode. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
 
 ```xml
 <data name="article.heading:placeholder" xml:space="preserve">
@@ -122,6 +122,6 @@ Clicking a hint in the admin's preview pane opens its field in the editor. Doubl
 
 ## Check that it worked
 
-Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document: type a heading, press Enter to move to the summary, and press Enter again to move to the body text. The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
+Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document, unless you previously chose Canvas for this type: type a heading, press Enter to move to the summary, and press Enter again to move to the body text. The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
 
 See [Field types](aronia:$field-types) for every attribute and diagnostic.

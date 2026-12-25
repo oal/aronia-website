@@ -47,7 +47,6 @@ services:
       # Let search engines in: robots.txt allows crawling and pages drop noindex. Off by default, so a staging copy
       # stays out of the index.
       Aronia__Sites__main__Indexable: "true"
-      Aronia__Mcp__PreviewUrl: https://${DOMAIN}/__aronia/preview?path=/#token={token}
       # The first administrator: without SMTP, print a passkey link on the server and open it (valid 24 hours):
       #   docker compose exec cms dotnet AroniaSite.Cms.dll recovery-link $ADMIN_EMAIL
       # With SMTP, signing in at /admin with this address emails that link instead. A token for scripts:

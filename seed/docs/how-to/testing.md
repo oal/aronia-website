@@ -4,9 +4,9 @@ This guide uses the project from [Create a project](aronia:$create-a-project), n
 
 ## The test project you start with
 
-`dotnet new aronia` creates a test project next to the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, and the test SDK. Its `SiteTests.cs` has three working tests to copy from: a published page resolving on the Query API, a page rendered by its Razor template (Razor projects only), and an event handler queuing a job.
+`dotnet new aronia` creates a test project next to the host, `Example.Tests`. It references the model and the host projects, plus `Aronia.Testing`, `xunit.v3`, `xunit.runner.visualstudio`, and the test SDK. Its `SiteTests.cs` has two working tests by default: a published page resolving on the Query API and an event handler queuing a job. It has three with `--frontend razor` (adding a page rendered by its Razor template), and four with `--starter blog` and `--frontend razor`.
 
-Run them like any .NET tests. Unless the project uses SQLite, you need Podman or Docker, as `dotnet aronia dev` does:
+Run them like any .NET tests. Unless the project uses SQLite or `ARONIA_TEST_POSTGRES` names a server you run, you need Podman or Docker, as `dotnet aronia dev` does:
 
 ```sh
 dotnet test
@@ -107,7 +107,7 @@ The pgvector server is a second shared server, started only when a test requests
 
 ### Podman
 
-With no `DOCKER_HOST` and no Docker socket, `Aronia.Testing` uses the rootless Podman socket at `$XDG_RUNTIME_DIR/podman/podman.sock`. With that socket, the container runs on the host's network and listens on a free port of `127.0.0.1`, because rootless Podman's published ports stall mid-sized query results for about 40 ms. Testcontainers' reaper (Ryuk) works with rootless Podman; if it misbehaves on a machine, set `TESTCONTAINERS_RYUK_DISABLED=true`. The shared server is still removed when the test process exits.
+With no `DOCKER_HOST` and no `/var/run/docker.sock`, `Aronia.Testing` uses the rootless Podman socket at `$XDG_RUNTIME_DIR/podman/podman.sock` (when it exists), setting `DOCKER_HOST` to it. With that socket, unless `ARONIA_TEST_HOST_NETWORK` says otherwise, the container runs on the host's network and listens on a free port of `127.0.0.1`, because rootless Podman's published ports stall mid-sized query results for about 40 ms. Testcontainers' reaper (Ryuk) works with rootless Podman; if it misbehaves on a machine, set `TESTCONTAINERS_RYUK_DISABLED=true`. The shared server is still removed when the test process exits.
 
 If your tests start their own containers, call `ContainerRuntime.Configure()` first, so they find Podman the same way.
 
@@ -253,9 +253,9 @@ Code that reads content instead of rendering HTML, such as a docs search helper,
 `@aronia-cms/testing` runs [Playwright](https://playwright.dev) tests against a running host and front end. Tests run in parallel against one host without seeing each other's drafts, and published content changes only when a test publishes on purpose:
 
 - Global setup applies a seed plan. Its IDs are deterministic, so running it again repairs any drift without changing other entries.
-- Each worker gets its own changeset and a preview token for it. Every browser context in the test carries the token in the `aronia_preview` cookie (the same cookie set by the preview handshake), so the site displays the worker's drafts over published content without exposing other workers' drafts.
+- Each worker gets its own changeset and a preview token for it. The fixture's `context` (not a context made with `browser.newContext()`) carries the token in the `aronia_preview` cookie (the same cookie set by the preview handshake), so the site displays the worker's drafts over published content without exposing other workers' drafts.
 - The `cms` fixture writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
-- Each worker gets a published sandbox under a parent page you choose, for tests that need published content. The sandbox is deleted when the worker exits.
+- A worker's published sandbox, under a parent page you choose, is created on first use (on the first `published: true` create or request for the `sandbox` fixture) and deleted when the worker exits.
 
 ```sh
 npm install -D @aronia-cms/testing @playwright/test

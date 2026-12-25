@@ -23,13 +23,13 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
     .Slug();                                  // followed by the post's slug
 ```
 
-That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) use the same pattern: releases mount under the release notes page and sort by release date.
+That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) mount releases under the release notes page without a year segment, and list them by `ReleasedOn`.
 
 Two collections can share a path, such as posts mounted at `/bikes` and products in a category with the slug `bikes`, as long as no two pages get the same URL. A publish that would give two pages the same URL is refused with `routeTaken`, whether it publishes a single page or moves a mount or category above many pages. The problem names the URL and both entries. Change the slug of one of them, or choose another path for the mount or category.
 
 ## Automatic redirects
 
-Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
+Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, a collection's mount moves, or a referenced entry's slug (e.g. a category) changes, Aronia automatically records a redirect from the old URL so inbound links keep working. A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
 
 For manual redirects, such as legacy URLs from a site migration, every model with pages includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). `GET /api/query/v1/sites/{site}/resolve` returns redirects as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) instead of sending an HTTP redirect response.
 

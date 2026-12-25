@@ -5,7 +5,7 @@ Webhooks deliver signed HTTP `POST` notifications whenever events commit to Aron
 | Kind | Purpose |
 |---|---|
 | `events` (default) | Delivers matching lifecycle events (such as `entry.published`, `entry.*`, `changeset.published`, or `*`), optionally filtered by site, content type, and locale. Run `dotnet aronia webhooks events` to list every available event type. |
-| `revalidate` | Delivers affected cache tags on every publish, schema change, or `content.reset`, batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages. `s:{site}` in the tags means the whole site; `x:{site}` is an ordinary tag emitted by every publish that can change the site's content, so pages whose tags were collapsed over the budget are purged too. |
+| `revalidate` | Delivers the cache tags of every event that carries them: publishes, unpublishes, deletes, moves, `schema.applied`, `content.reset`, and any other such event, except individual entry events of a changeset publish, whose tags ride on `changeset.published`, batched up to `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`). Headless front-end adapters (`@aronia-cms/astro`, `@aronia-cms/tanstack-start`) expose `/__aronia/revalidate` to verify these deliveries and purge only the affected pages, when a revalidate secret is configured (`ARONIA_REVALIDATE_SECRET` or `revalidateSecret`); without one the route answers `404`. `s:{site}` in the tags means the whole site; `x:{site}` is an ordinary tag emitted by every publish that can change the site's content, so pages whose tags were collapsed over the budget are purged too. |
 
 The [events reference](aronia:$events) lists every event type with its payload and shows the exact body each kind delivers.
 
@@ -32,7 +32,7 @@ dotnet aronia webhooks create site-rebuild \
 
 ## Document payloads
 
-Entry-event webhooks can embed the full affected entry document at delivery time so the receiver does not have to call back into the CMS:
+Only events with a published or draft document source embed the affected entry document, so the receiver does not have to call back into the CMS; other entry events, such as unpublishes, deletes, and discarded drafts, carry `document: null` instead.
 
 ```sh
 dotnet aronia webhooks create search-sync \
@@ -44,7 +44,7 @@ dotnet aronia webhooks create search-sync \
   --select 'heading,summary,publishedOn,author{name}'
 ```
 
-- `--include document` attaches the published or draft document matching the event, read at delivery time using the permissions of the user who last created or updated the webhook (restricted fields are omitted automatically). A webhook declared in configuration has no such user: it reads documents as the system, so set its `Visibility` to `public` to deliver only what the public can read.
+- `--include document` attaches the published or draft document matching the event, read at dispatch by the actor who last saved the webhook's settings and re-checked against that actor's rights on each send (restricted fields are omitted automatically, but a reader without `content.read`, or who can no longer act, withholds the whole document: `documentWithheld`, ids only). Re-enabling alone does not change the reader. A webhook declared in configuration has no such actor: it reads documents as the system, so set both `Include: document` and `Visibility: public` to deliver only what the public can read.
 - `--where` applies [Query API](aronia:$query-api) filter predicates so only matching documents trigger a delivery.
 - `--select` shapes the embedded document payload.
 
@@ -64,7 +64,7 @@ The signing secret is printed once when a webhook is created. Always verify both
 
 ## Retries, failures, and safety
 
-The worker role reads from the append-only event log and delivers webhooks at least once with exponential backoff. By default, it retries up to `Aronia:Webhooks:MaxAttempts` (`8`) with a per-request timeout of `Aronia:Webhooks:Timeout` (`10` seconds).
+The worker role reads from the append-only event log and delivers webhooks at least once with exponential backoff. By default, it retries up to `Aronia:Webhooks:MaxAttempts` (`8`) with a per-attempt timeout of `Aronia:Webhooks:Timeout` (`10` seconds, covering the request and the response read).
 
 If an endpoint accumulates `Aronia:Webhooks:FailureThreshold` consecutive failures (default `20`) spanning `Aronia:Webhooks:FailurePeriod` (default `24 hours`), Aronia disables it automatically. From the CLI, you can inspect failed deliveries (`dotnet aronia webhooks deliveries <id>`), test connectivity (`dotnet aronia webhooks test <id>`), redeliver a failed message (`dotnet aronia op webhooks.redeliver`), and re-enable the endpoint (`dotnet aronia webhooks update <id> --enabled true`).
 

@@ -4,7 +4,7 @@ All numbers are scoped to a single site. On multi-site hosts, switch sites using
 
 ## To do
 
-**Statistics** opens on **To do**, listing actionable findings from the last 28 days ordered by impact within each group.
+**Statistics** opens on **To do**, listing at most 20 actionable findings (8 of any one kind) from the last 28 days ordered by impact within each group.
 
 :::adminShot{shot=statistics pins="tabs findings act dismiss numbers"}
 1. **Tabs:** To do, Pages, Searches, Missing pages, and Sources.
@@ -16,11 +16,11 @@ All numbers are scoped to a single site. On multi-site hosts, switch sites using
 
 | Finding | What it means | Suggested action |
 |---|---|---|
-| "…" finds nothing | Visitors searched for this term at least 3 times, and the most recent search returned 0 results. | **Create a page** covering the topic, or add the term to an existing page. |
-| "…" finds pages, but few open them | At least 10 searches occurred, with a click-through rate of 10% or less. Results may not look relevant. | **See results**, then review the titles and summaries of the matching pages. |
+| "…" finds nothing | Visitors searched for this term at least 3 times by default, and the most recent search returned 0 results. | **Create a page** covering the topic, or add the term to an existing page. |
+| "…" finds pages, but few open them | At least 10 searches occurred by default, with a click-through rate of 10% or less. Results may not look relevant. | **See results**, then review the titles and summaries of the matching pages. |
 | An address doesn't exist | Visitors hit this 404 URL at least 3 times, often from a broken link or a moved page. | **Create redirect**. Aronia suggests the closest existing page when available. |
-| AI search hasn't fetched a page since it changed | AI search crawlers know the page, but none has returned since it was published more than a week ago. Their answers may be stale. | Usually no action needed. **Open page** to verify the published content. |
-| AI bots ask for an address that doesn't exist | Same as a missing page, but requested by bots. | **Create redirect** so crawlers reach the right URL. |
+| AI search hasn't fetched a page since it changed | AI bots fetched the page at least 5 times in the last 28 days, and an AI search crawler fetched it before it was published more than a week ago, but none has returned since. Their answers may be stale. | Usually no action needed. **Open page** to verify the published content. |
+| AI bots ask for an address that doesn't exist | AI bots asked for this 404 URL at least 3 times, and people have not asked for it at least 3 times. Addresses people also ask for at least 3 times appear as missing pages instead. | **Create redirect** so crawlers reach the right URL. |
 | A popular page, not updated in a year | Viewed at least 50 times in the period, and last published over a year ago. | **Open page** to verify the content is still accurate. |
 
 Once a redirect is published, its missing-URL finding clears from the list. A `410` redirect clears the finding too, because the address is retired and no longer reported as missing. To see all redirects for the site, open [Redirects](aronia:$admin-content) in Content.
@@ -35,9 +35,9 @@ The admin **Home** screen also surfaces the top four findings under **Worth a lo
 
 :::adminShot{shot=statistics-pages pins="period filters list page"}
 1. **Period:** last 7, 28, or 90 days.
-2. **Filters:** rising or falling views, pages AI search has never fetched or has not fetched since their last update, and pages not updated in over a year.
+2. **Filters:** rising views (up over 10%) or falling views (down over 5%), pages AI search has never fetched (published over 7 days ago) or has not fetched since their last update, pages read less (views down 20% or more with AI fetches down no more than 5%; not available for the 90-day period), and pages not updated in over a year.
 3. **Page list:** sort by views or fetches, then select a page to inspect its details.
-4. **Page details:** daily views with publish markers, AI bot fetch history, and search terms that led to the page.
+4. **Page details:** daily views with publish markers, the AI-search bots that have fetched it and when, and search terms that led to the page.
 :::
 
 Trend percentages compare the daily average for the selected period against the preceding period, excluding today. Pages show **New** when there is too little prior traffic to compare, and **Too early to compare** when collection had not started yet.
@@ -46,7 +46,7 @@ The same metrics appear in the entry editor's **Details** tab. When unpublishing
 
 ## Searches, missing pages, and sources
 
-- **Searches:** lists terms visitors searched for, the latest result count, and how many searches led to a click. Expand a row to see which pages visitors opened. Terms searched fewer than three times are hidden.
+- **Searches:** lists terms visitors searched for, the latest result count, and how many searches led to a click. Expand a row to see which pages visitors opened. Terms searched fewer than three times by default (`Aronia:Statistics:MinTermSearches`) are hidden.
 - **Missing pages:** lists 404 URLs requested by visitors or bots.
 - **Sources:** shows referring sites for visitors and crawler categories for bots. Bots are classified by their user-agent string.
 

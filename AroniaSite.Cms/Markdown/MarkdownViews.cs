@@ -134,7 +134,11 @@ public static partial class MarkdownViews
                     .Where(child => child.Url is not null)
                     .Select(child => Item(child.Title ?? "", links.Markdown(child.Url!), child.Summary))
                     .ToList();
-                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links),
+                // By its words, as the page does: deleted text leaves an empty paragraph or bullet.
+                var glance = doc["fields"]?["atAGlance"] is JsonObject box && Aronia.RichText.FromJson(box).WordCount() > 0
+                    ? Quoted("At a glance", RichText(doc, "atAGlance", links).Trim())
+                    : null;
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), glance, RichText(doc, "body", links),
                     children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);

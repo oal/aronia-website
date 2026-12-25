@@ -53,8 +53,8 @@ If an entry's published data cannot be deserialized as `T` (for example, due to 
 
 | Method | What it does |
 |---|---|
-| `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, enums, slugs, rich text, references, links, components, or lists of these. |
-| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported value. |
+| `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, enums, slugs, rich text, references, links, components, `GeoPoint`s, `JsonElement`/`JsonNode` values, or lists of these. |
+| `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for plain objects and whole replacements: values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported type. |
 
 Both methods return the plan so you can chain calls: `plan.Set(p => p.SeoTitle, …).Set(p => p.Summary, …)`.
 
@@ -107,16 +107,16 @@ The response matches the format of a [plan](aronia:$plans) run:
 }
 ```
 
-If the migration changes no entries, no changeset is created and `changeset` is `null`.
+If the migration changes no entries on a first (synchronous) run, no changeset is left behind and `changeset` is `null`; re-runs into an already-open changeset reuse it, and an async run returns its changeset id in the initial `202 Accepted` response, before any chunk runs.
 
 ### Review and publish the changeset
 
 Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset. Review and publish it like any other [changeset](aronia:$changesets):
 
 ```sh
-dotnet aronia cs diff <changeset>       # every changed field, before → after
+dotnet aronia cs diff <changeset>       # first page of changed fields, before → after (add --all for every page)
 dotnet aronia cs validate <changeset>   # validate it as publishing would
-dotnet aronia cs preview <changeset>    # open the site with it applied
+dotnet aronia cs preview <changeset>    # print a preview link/token for the changeset
 dotnet aronia cs publish <changeset>
 ```
 
@@ -130,7 +130,7 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 ### Large migrations
 
-Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk; otherwise, it starts over.
+Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
 Migrations above `DryRunStepLimit` cannot be dry-run. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
 
@@ -180,7 +180,7 @@ Because both fields are invariant, each article is updated once from its first l
 public string? Tags { get; init; }
 ```
 
-**4. Contract.** Once nothing reads the old field, delete the property and the migration code that references it. The schema plan generates a destructive `prune` step that deletes the stored values. It runs only when explicitly permitted via `dotnet aronia schema apply --allow-destructive` in development or an approved plan elsewhere (see [Schema migrations](aronia:$schema-migrations)).
+**4. Contract.** Once nothing reads the old field, delete the property and the migration code that references it. The schema plan generates a `prune` step that deletes the stored values. A `prune` with nothing stored is not destructive. One with stored values is destructive: in development it runs only when explicitly permitted via `dotnet aronia schema apply --allow-destructive`, and elsewhere only as an approved plan (`dotnet aronia schema apply --plan <approved hash>`) (see [Schema migrations](aronia:$schema-migrations)).
 
 Deleting an applied migration class from your code is safe because the database retains the record that it ran.
 
@@ -197,7 +197,7 @@ The schema plan renames the field, and the old name remains available as a depre
 
 ## Test it
 
-Because a migration is plain C# code over typed values, you can test it against a [test host](aronia:$testing): publish entries in the old shape, run the migration, and assert on the resulting values. Using the `Article` model from the expand step:
+Because a migration is plain C# code over typed values, you can test it against a [test host](aronia:$testing): publish entries in the old shape, run the migration, and assert on the resulting values. The example below uses the starter's `Page` type and a migration that backfills its `Summary` from `Heading`:
 
 ```csharp
 using Aronia.Plans;
@@ -206,28 +206,44 @@ using Aronia.Testing;
 using Example.Model;
 using Microsoft.Extensions.DependencyInjection;
 
-[Fact]
-public async Task The_migration_splits_tags_once()
+public sealed class BackfillSummaries() : ContentMigration<Page>("2027-03-backfill-summaries")
 {
-    await using var host = await AroniaTestHost.StartAsync<StarterModel>(cms => cms
-        .AddSite<MainSite>()
-        .AddContentMigration<SplitArticleTags>());
-    var article = await host.CreateAsync(new Article { Heading = "Ride to work", Tags = "cycling, commuting" }, MainSite.Definition, slug: "ride");
-    await host.PublishAsync(article.Entry.Id);
+    public override void Migrate(Page current, EntryPlan<Page> plan)
+    {
+        if (string.IsNullOrEmpty(current.Summary))
+        {
+            plan.Set(p => p.Summary, current.Heading);
+        }
+    }
+}
 
-    var dry = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-04-split-article-tags" }, dryRun: true);
-    Assert.Equal(article.Entry.Id, Assert.Single(dry.Steps).Entry);
+public sealed class MigrationTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    var run = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-04-split-article-tags", Publish = true });
-    Assert.True(run.Published);
-    Assert.Empty(run.Skipped);
+    [Fact]
+    public async Task The_migration_backfills_summaries_once()
+    {
+        await using var host = await AroniaTestHost.StartAsync<StarterModel>(cms => cms
+            .AddSite<MainSite>()
+            .AddContentMigration<BackfillSummaries>());
+        var page = await host.CreateAsync(new Page { Heading = "Ride to work" }, MainSite.Definition, slug: "ride");
+        await host.PublishAsync(page.Entry.Id);
 
-    var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
-    var read = Assert.Single(await site.Query<Article>().ToListAsync(Ct));
-    Assert.Equal(["cycling", "commuting"], read.Entry.Keywords);
+        var dry = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-03-backfill-summaries" }, dryRun: true);
+        Assert.Equal(page.Entry.Id, Assert.Single(dry.Steps).Entry);
 
-    var again = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-04-split-article-tags", Publish = true });
-    Assert.True(again.AlreadyApplied);
+        var run = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-03-backfill-summaries", Publish = true });
+        Assert.True(run.Published);
+        Assert.Empty(run.Skipped);
+
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+        var read = Assert.Single(await site.Query<Page>().ToListAsync(Ct));
+        Assert.Equal("Ride to work", read.Entry.Summary);
+
+        var again = await host.ExecuteAsync(new RunContentMigration { Migration = "2027-03-backfill-summaries", Publish = true });
+        Assert.True(again.AlreadyApplied);
+    }
 }
 ```
 

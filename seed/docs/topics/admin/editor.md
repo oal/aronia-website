@@ -37,19 +37,19 @@ In a document, the `/` menu also reaches other places: typing `/ban` in the text
 
 ## Typing / and adding anywhere
 
-In any rich-text field, `/` at the start of a line or after a space opens a menu of what the field allows: headings, lists, quotes, a divider, a table, and its component types. Keep typing to filter, use the arrows to choose, and press Enter. Items with a Markdown shortcut show it (`## ` for a heading), and those shortcuts work as you type.
+In any rich-text field, `/` at the start of a line or after a space opens a menu of what the field allows: a paragraph, headings, lists, quotes, code, a divider, a table, and its component types. Keep typing to filter, use the arrows to choose, and press Enter (or Tab). Items with a Markdown shortcut show it (`## ` for a heading), and those shortcuts work as you type.
 
 In a list of components or items, a new one can go anywhere: use **Add above** or **Add below** in an item's **More** menu, or the insert point that shows between two items under the pointer.
 
 ## Live preview and click-to-edit
 
-Open the live site next to the editor to preview the shared draft or any changeset stack. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`. Empty fields that declare a placeholder can show their hint on the page; the hint disappears when you type a value and comes back when the field is empty again.
+Open the live site next to the editor to preview the shared draft or the working changeset. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`. Empty fields that declare a placeholder can show their hint on the page; the hint disappears when you type a value and comes back when the field is empty again.
 
 To view the full site, open the [full-screen preview](aronia:$admin-preview). There you can also edit images, formatted text, links, and lists directly on the page without returning to the form.
 
 ## Autosave and history
 
-Edits autosave as field-level patches. Aronia also captures immutable draft checkpoints every 10 minutes by default, as well as on explicit saves, review requests, and discards. Editors can compare versions side by side and restore an earlier version into a draft, either in full or field by field.
+Edits autosave as field-level patches. Aronia also captures immutable draft checkpoints when the first write in a new 10-minute bucket (10 minutes by default) first keeps the previous bucket's state as a checkpoint, as well as on explicit saves, review requests, and discards. Editors can compare versions side by side and restore an earlier version into a draft in full; field-by-field restore is only available via the API (`entries.restoreVersion` with `fields`).
 
 ## Edit leases
 

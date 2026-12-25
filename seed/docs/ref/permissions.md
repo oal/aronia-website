@@ -14,7 +14,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 
 | Permission | What it gates |
 |---|---|
-| `content.read` | Reading drafts, versions, and history through the Authoring API: `entries.get`, `entries.singleton`, `entries.getVersion`, `entries.find`, `entries.search`, `entries.versions`, `entries.diff`, `entries.whereUsed`, `entries.events`, `sites.list`, `sites.tree`, `changesets.get`, `changesets.list`, `changesets.diff`, `changesets.validate`, `plans.check`, `schema.get`, `schema.plan`, `sync.changes`, `sync.sources`, `uploads.get`, `uploads.file`. Also `preview.createToken`, and the operations on a user's own resources: their tokens, connections, passkeys, runs, and preferences, `access.mine`, `roles.list`, and `system.status`. |
+| `content.read` | Reading drafts, versions, and history through the Authoring API: `entries.get`, `entries.singleton`, `entries.getVersion`, `entries.find`, `entries.search`, `entries.versions`, `entries.diff`, `entries.whereUsed`, `entries.events`, `sites.list`, `sites.tree`, `changesets.get`, `changesets.list`, `changesets.diff`, `changesets.validate`, `changesets.compare`, `plans.check`, `schema.get`, `schema.plan`, `sync.changes`, `sync.sources`, `uploads.get`, `uploads.file`. Also `preview.createToken`, and the operations on a user's own resources: their tokens, connections, passkeys, runs, and preferences, `access.mine`, `roles.list`, and `system.status`. |
 | `content.write` | Creating entries and writing drafts: `entries.create`, `entries.update`, `entries.addLocale`, `entries.duplicate`, `entries.replacePart`, `entries.restoreVersion`, all `drafts.*` operations except `drafts.list` (which needs `content.read`), `components.extract` and `components.inline`, creating and editing changesets (`changesets.create`, `update`, `addEntry`, `removeEntry`, `requestReview`, `abandon`), `plans.apply`, `migrations.run`, `sync.push`, and `sync.fetchFiles`. A [field permission](#field-permissions) narrows it. |
 | `content.publish` | `entries.publish`, `entries.unpublish`, `entries.move`, `changesets.publish`, `changesets.schedule`, and `changesets.unschedule`, and `sync.pull` (which needs `content.write` too). A plan or content migration with `publish: true` needs it too. |
 | `content.delete` | `entries.delete` and `entries.restore`. Publishing a changeset that deletes an entry needs it too. |
@@ -23,7 +23,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `changesets.approve` | `changesets.approve` and `changesets.reject`, with `content.publish`. Approving also requires a person in a browser session with a recent step-up. |
 | `assets.upload` | `uploads.create`. |
 | `assistant.use` | Using the [admin assistant](aronia:$admin-assistant), which spends the host's model budget. It grants no other permissions, so the assistant can change only what the user can. |
-| `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations (including `statistics.dismiss`), paired with `content.read`. |
+| `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations except `statistics.dismiss`, paired with `content.read`. `statistics.dismiss` also needs `content.write`. |
 | `schema.apply` | `schema.apply` and `schema.approve`. |
 | `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds. |
 | `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants. |
@@ -31,8 +31,8 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `webhooks.manage` | The `webhooks.*` operations and `events.types`. |
 | `jobs.run` | `jobs.list`, `jobs.get`, `jobs.getRun`, and `jobs.run`. |
 | `handlers.manage` | `handlers.list`, `handlers.failures`, `handlers.replay`, `handlers.skip`, and `handlers.forget`. |
-| `tokens.manage` | The `clients.*` operations (service clients), creating service and read tokens, and listing or revoking other users' tokens and connections (`--all`). |
-| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). |
+| `tokens.manage` | The `clients.*` operations (service clients), creating service and read tokens, listing other users' tokens and connections (`--all`), and revoking other users' tokens and connections. |
+| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`, `runs.cancel`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). |
 | `graphql.register` | `graphql.registerDocuments` and `graphql.listDocuments`: what a front end's deploy pipeline needs to register trusted documents. |
 | `sync.readPersonalData` | Reading `[PersonalData]` values unscrubbed from `sync.changes` where `Aronia:Sync:RequireScrub` is off. An [explicit permission](#explicit-permissions). |
 
@@ -130,7 +130,7 @@ Aronia__Access__Grants__ops__Roles__0=admin
 
 Two grants of the same user with the same limits stop the host at startup: merge them. Grants with different limits are allowed.
 
-No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, which exposes only aggregate totals). Issuing a service token or client needs every permission of its roles, everywhere, with the same exceptions. Disabling, recovering, or deleting a user needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
+No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, which exposes only aggregate totals). Issuing a service token or client needs every permission of its roles, everywhere, with the same exceptions. Disabling, recovering, or deleting a user, or revoking another user's token or connection, needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
 
 ## Grant limits
 
@@ -204,7 +204,7 @@ A token includes OAuth scopes. They are coarse, and each covers a set of permiss
 | `admin` | Every operation | Every permission the grants give |
 | `statistics:collect` | None. It only lets a [front end's server](aronia:$add-statistics) send counts | None |
 
-No scope but `admin` covers `changesets.approve` or the platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage`, and the rest). An `admin` user whose token has only `content:read` and `content:write` acts with `content.read`, `content.write`, `assets.upload`, `content.visibility`, `assistant.use`, and every field permission, and nothing more.
+No scope but `admin` covers `changesets.approve` or the platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage`, and the rest). An `admin` user whose token has only `content:read` and `content:write` acts with `content.read`, `statistics.read`, `content.write`, `assets.upload`, `content.visibility`, `assistant.use`, and every field permission, and nothing more.
 
 Who can ask for which scopes:
 
@@ -227,7 +227,7 @@ Agent restrictions:
 - An agent's writes go to its own per-client changeset unless it names a changeset or the shared draft.
 - Every change an agent makes to published content, every destructive operation, and every operation that acts outside Aronia, needs the confirm token from a dry run.
 - The [admin assistant](aronia:$admin-assistant) writes to a changeset per conversation instead, and only there. It can't publish or approve at all.
-- In production, publishing what an agent wrote needs a person's approval by default (`Aronia:Approvals`).
+- In production, publishing *by an agent client* needs a person's approval by default; publishing agent-written changesets needs one only when `Aronia:Approvals:AgentChangesets` is on (`Aronia:Approvals`).
 - An agent can't approve a changeset or a schema plan, can't receive an invitation or recovery link (`--link`), can't change passkeys, and can't change its user's preferences. These are refused as `refused`/`personRequired`.
 
 Approving needs a person in a browser session on the host's own pages with a recent step-up, so no token with API scopes alone can approve, whatever its kind. See [Approvals and passkey step-up](aronia:$security).

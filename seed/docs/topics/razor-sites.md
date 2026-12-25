@@ -107,7 +107,7 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
 | `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedGone` (a manual redirect with status `410`), `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
 
-Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `Title`, `Url`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, and `UpdatedAt`.
+Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `RequestedLocale`, `Title`, `Url`, `UrlLocale`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and `Document`.
 
 A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for a page with a cursor:
 
@@ -234,7 +234,7 @@ Each hit carries the projected value in `Entry.Value` alongside `Entry.Title`, `
 
 `TreeAsync()` reads from the site's root page down across every level, returning up to 50 pages by default (`limit`, at most 500). `TreeAsync(root: id, depth: 1)` reads a page and its children. Pages that aren't live in the locale are omitted along with their descendants.
 
-Each `TreeItem` has `Id`, `Type`, `Title`, `Url`, `ParentId`, `Depth`, and `HasChildren`. Pass `TreePage.Next` as `after` to read on. For a menu editors choose, read a `Menu` singleton instead; for a listing by date, use a query.
+Each `TreeItem` has `Id`, `Type`, `Title`, `Url`, `UrlLocale`, `ParentId`, `Depth`, and `HasChildren`. Pass `TreePage.Next` as `after` to read on. For a menu editors choose, read a `Menu` singleton instead; for a listing by date, use a query.
 
 ## Includes
 
@@ -274,7 +274,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 
 `NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages: a component that inherits one is picked up automatically. `NotFoundTemplate.Gone` indicates whether something was once published at the path. `ErrorTemplate.TraceId` is the identifier recorded in the host's log. The error page is shown outside development and should not read content, as reading might be what failed.
 
-Structured data is on by default: every page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
+Structured data is on by default: every entry page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
 
 ### Share images
 
@@ -288,7 +288,7 @@ Structured data is on by default: every page has a JSON-LD graph of the site and
 
 It returns `null` (and `<PageHead>` writes no share image tags) when the field is empty, when the file is an SVG or another type the host does not transform, or when the preset allows neither JPEG nor PNG. Passing a preset name not in the model throws.
 
-`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the site's origin (`Aronia:Sites:{site}:Origin`). A site with no configured origin gets no share image tags, even in development.
+`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the page locale's origin (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` with a host per locale). A site with no configured origin gets no share image tags, even in development.
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 
@@ -331,6 +331,12 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 ### robots.txt
 
 `robots.txt` allows everything and names the sitemap when the site is indexable, and disallows everything otherwise. `Aronia:Sites:{site}:Indexable` controls where a site is indexable: by default, in production only (see [Deploy](aronia:$deploy)). When a site is not indexable, `sitemap.xml` is sent with `X-Robots-Tag: noindex`.
+
+## Page cache
+
+The host can keep finished pages in memory, for a site with no CDN in front of it: set `Aronia:PageCache:Megabytes` to the memory they may take. `0`, the default, keeps none. A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now. A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes; a host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path at most eight variants. Previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, and pages whose `Cache-Control` is `private` or `no-store` or that set a cookie are rendered each time, as are redirects, 404 and 410 responses, page endpoints, and the app's own pages.
+
+Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of the SHA-256 of the HTML), and a request whose `If-None-Match` matches it gets a `304` without the page. It is skipped for previews, `no-store`, responses that set a cookie, an `ETag` the app set itself, and page endpoints; kept pages replay the stored `ETag`.
 
 ## `RazorSiteOptions`
 

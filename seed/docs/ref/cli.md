@@ -84,7 +84,7 @@ Generate aronia.gen.ts (types, the Schema interface, the runtime schema) from th
 | Option | Description |
 |---|---|
 | `--manifest`, `-m` `<file>` | The schema manifest (aronia.schema.json). Default: the model project's manifest from aronia.json. |
-| `--from` `<environment|url>` | Read the manifest from a running host instead: an environment name from aronia.json, or the host's base URL. |
+| `--from` `<environment\|url>` | Read the manifest from a running host instead: an environment name from aronia.json, or the host's base URL. |
 | `--out`, `-o` `<file>` | Where to write the module. Default: codegen.output from aronia.json, else src/aronia.gen.ts. |
 | `--watch`, `-w` | Regenerate whenever the manifest file changes. |
 | `--check` | Write nothing; fail with exit code 5 when the module is out of date (for CI). |
@@ -159,7 +159,7 @@ Add an entry to a changeset (changesets.addEntry): its parts are forked into it.
 
 | Option | Description |
 |---|---|
-| `--from` `<shared|published>` | Fork from shared (the shared draft, the default) or published. |
+| `--from` `<shared\|published>` | Fork from shared (the shared draft, the default) or published. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |

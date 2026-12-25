@@ -24,4 +24,4 @@ See [Webhooks](aronia:$webhooks) for the payloads and signatures.
 3. **Replay:** rerun a parked event. (When a handler is blocked waiting on a failing event, you can skip that event to park it and unblock the handler.)
 :::
 
-Monitor each [event handler](aronia:$event-handlers)'s events, kinds, filters, cursor lag, parked failures, replays, and skips.
+Monitor each [event handler](aronia:$event-handlers)'s events, kinds, cursor lag, parked failures, replays, and skips.

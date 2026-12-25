@@ -41,7 +41,7 @@ Authorization: Bearer aru_…
 
 | Token | Prefix | Source |
 |---|---|---|
-| Personal access token | `aru_` | `tokens.create`, with scopes (defaults to the creating token's scopes when omitted) and an expiration (90 days by default, at most one year). |
+| Personal access token | `aru_` | `tokens.create`, with scopes (when omitted, a `*` creator gets all scopes except `statistics:collect`, another creator gets their scopes minus `statistics:collect`, and a read token gets no scopes) and an expiration (90 days by default, at most one year). |
 | Service token | `ars_` | `tokens.create` with `kind: "service"` and roles, for automation that cannot use OAuth client credentials. Requires `tokens.manage`. |
 | OAuth access token | `aro_` | Issued by Aronia's OAuth server via CLI browser or device sign-in, a service client's `arcs_` secret, or an admin session. Session-bound tokens are valid for at most 15 minutes. Tokens issued for the remote MCP server (`/mcp`) are not accepted here, and vice versa. |
 
@@ -126,7 +126,7 @@ Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`
 
 ### Paging
 
-List endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way.
+Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way. `tokens.list` and `runs.list` are unpaged: they accept only `limit` (default 50, max 500) and always return `next: null`. Other list endpoints return no `next`.
 
 `limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
@@ -192,6 +192,7 @@ Every client needs a confirm token to:
 - adopt a restored database
 - make content more public (`entries.setVisibility`, or a move that widens visibility)
 - return an invitation or recovery link in the response instead of emailing it
+- `system.reset` in a test environment
 
 Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`, and for every operation that acts outside Aronia, such as `webhooks.test` and `webhooks.redeliver`.
 
@@ -352,7 +353,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run of your own to stop after its current chunk. |
-| `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out): `id`, `label` (from `[Display]`), `labels` (translations), locales, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, and `preview` with `{token}`, or `null` without one; `previews` per locale for `HostPerLocale` sites). |
+| `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out): `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one; `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites). |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
 | `GET /redirects` | `redirects.list` | `content:read` | List a site's redirects: those people made, and those that moved pages left. |
 | `GET /redirects/check` | `redirects.check` | `content:read` | Check where an address leads on the published site, one redirect at a time. |
@@ -430,7 +431,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
 | `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and that their asset still uses (`source`, `after`, `limit` 1–100, default 20). Each file's `outcome` is `fetched`, `present` (it was here already), `wouldFetch` (a dry run), `removed` (nothing used it any more by the time it arrived) or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`); `left` counts the files that still fall through from every source. An unknown `source` is `not_found`/`syncSource`. Call it with `after` set to `next` until `more` is false. On a restored database it answers `unavailable`/`restoredDatabase`. |
-| `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and up to 50 published manual redirects whose `from` path contains a query or fragment in `redirects`. |
+| `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and, in `redirects`, up to 50 published manual redirects of sites the actor may read whose `from` path contains a query or fragment, with `redirectsTruncated` when there are more. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
 
@@ -444,7 +445,7 @@ Available when [`Aronia.Statistics`](aronia:$add-statistics) is registered; othe
 | `POST /statistics/findings/dismiss` | `statistics.dismiss` | `content:write` | Dismiss a finding for the site until its count doubles or 90 days pass. Pass `undo: true` to restore it. |
 | `GET /statistics/site` | `statistics.site` | `content:read` | Daily views, entrances, and AI bot fetches for a site, plus `collecting` status showing active collectors and their last activity. |
 | `GET /statistics/entries/{entry}` | `statistics.entry` | `content:read` | Views, publishes, bot fetches, and referring searches for one entry. Historical counts remain after unpublishing or soft-deleting. |
-| `GET /statistics/pages` | `statistics.pages` | `content:read` | Published pages sorted by `views` or `fetches` (`sort`), optionally filtered by `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (no views in 90 days). |
+| `GET /statistics/pages` | `statistics.pages` | `content:read` | Published pages sorted by `views` or `fetches` (`sort`), optionally filtered by `filter`: `rising`, `falling`, `changedSinceAiSearch`, `neverFetchedByAiSearch`, `notUpdated`, or `readLess` (views down by 20% or more and AI fetches down by at most 5% against the prior period; not available with `days: 90`). |
 | `GET /statistics/searches` | `statistics.searches` | `content:read` | Site search terms with result counts, clicks, and clicked entries. `filter`: `withoutResults` or `fewClicks`. |
 | `GET /statistics/missing` | `statistics.missing` | `content:read` | 404 URLs requested by `people` or `bots` (`by`). URLs that now resolve are omitted unless `includeResolved` is `true`. |
 | `GET /statistics/referrers` | `statistics.referrers` | `content:read` | Entrances grouped by source category and referring hostname. |
