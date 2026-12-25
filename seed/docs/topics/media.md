@@ -29,7 +29,7 @@ When an uploaded raster image (JPEG, PNG, WebP, AVIF, GIF, or HEIC) contains coo
 The coordinate check runs when a file is uploaded. Images already stored (including those uploaded before 0.1.0-preview.20) keep what they have, so upload the image again to have its coordinates removed.
 :::
 
-Raster images require an image processor on the host (`cms.UseNetVips()`). Without one, the host cannot check raster images and refuses them with `usage`/`notSupported`, while documents, video, and audio still work. An image file with an abnormal number of segments (for example, 4,096 segments in a JPEG) is refused with `badUpload`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
+Raster images require an image processor on the host (`cms.UseNetVips()`). Without one, the host cannot check raster images and refuses them with `usage`/`notSupported`, while documents, video, and audio still work. An image file with an abnormal number of segments (more than 4,096 segments in a JPEG) is refused with `badUpload`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
 
 ## Image presets and transforms
 
