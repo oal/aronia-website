@@ -129,7 +129,7 @@ dotnet aronia set /about heading="Om oss" --locale nb
 dotnet aronia publish /about --locale nb
 ```
 
-The same operation is `add_locale` over [MCP](aronia:$mcp-tools) and `POST /api/authoring/v1/entries/{entry}/locales` over the [Authoring API](aronia:$authoring-api). The locale must be one of the entry's site's locales. It is refused for a type without localized fields (`notSupported`) and for a locale the entry already has (`variantExists`), and its `fields` can contain only localized fields.
+The same operation is `add_locale` over [MCP](aronia:$mcp-tools) and `POST /api/authoring/v1/entries/{entry}/locales` over the [Authoring API](aronia:$authoring-api). The locale must be one of the entry's site's locales (or, for a shared entry with no site, one of any site's locales). It is refused for a type without localized fields (`notSupported`) and for a locale the entry already has (`variantExists`), and its `fields` can contain only localized fields.
 
 Reads and writes target one locale at a time using `--locale` in the CLI or `locale` in an operation's input, or the site's default locale when none is given. A read combines the invariant part with the locale's variant, and `sys.locales` lists the variants the entry has. A write routes each field to the part that holds it, so one patch can change both.
 
@@ -143,9 +143,11 @@ A tree page can be published in a locale only where its parent is live in that l
 
 ### Translating in the admin
 
-The [admin](aronia:$admin)'s editor has a locale switcher next to the entry's status. It lists the site's locales in order with each variant's status, and offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created as a draft in the shared draft or in the changeset you are working in.
+The [admin](aronia:$admin)'s editor has a locale switcher in the header's second row, after the layer badge and the type name. Its menu lists the variants the entry has, in site order, with each one's status, under a "Languages" heading. Under a separate "Not translated yet" heading, it offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created as a draft in the shared draft or in the changeset you are working in.
 
-**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field (the site's default locale by default, unless the form is already in it: then the locale last opened for that entry, else the first other variant). Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. Invariant fields are not repeated.
+**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field. It remembers the compare locale last used in this tab and reuses it when the editor opens, if the entry has a variant in that locale and it is not the locale being edited. Otherwise it uses the site's default locale, unless the form is already in it. In that case it uses the locale last opened for that entry, else the first other variant.
+
+Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. A component embedded in rich text gets no translation aside. Invariant fields are not repeated.
 
 To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.
 
