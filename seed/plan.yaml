@@ -138,7 +138,7 @@ steps:
                     - { key: frontends, fields: { name: Front ends, text: "Razor in the same process, or headless with Astro, TanStack Start, or your own", target: { kind: internal, ref: { $key: front-ends } } } }
                     - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
                     - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply at startup. Changes that delete data wait for approval", target: { kind: internal, ref: { $key: schema-migrations } } } }
-                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries, on PostgreSQL", target: { kind: internal, ref: { $key: ef-core } } } }
+                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries", target: { kind: internal, ref: { $key: ef-core } } } }
                     - { key: tests, fields: { name: Tests, text: "Test your site against a real host and database", target: { kind: internal, ref: { $key: testing } } } }
               - key: running
                 fields:
@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.21
+            templateVersion: 0.1.0-preview.22
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.21, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.22, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -555,7 +555,7 @@ steps:
         $markdown: |
           SQLite storage removes the database server, needs Aronia `0.1.0-preview.9` or later, and runs the whole host in a single process. Check its limits before choosing it, because moving to PostgreSQL later leaves drafts, version history, users, and API-created webhooks behind.
 
-          - You give up multiple replicas, zero-downtime deploys, site-only hosts, concurrent writes, semantic search, and the EF Core bridge ([Check that it fits your site](#check-that-it-fits-your-site)).
+          - You give up multiple replicas, zero-downtime deploys, site-only hosts, concurrent writes, and semantic search ([Check that it fits your site](#check-that-it-fits-your-site)).
           - Store the database in a mounted folder on a local disk (never NFS or SMB) and [deploy](#deploy-it) with stop-first updates (`replicas: 1`), since rolling deploys time out waiting on the file lock.
           - Never copy `aronia.db` while the host is running; rely on the nightly `storage.backup` job and remove `-wal`, `-shm`, and `-journal` files before a [restore](#back-it-up).
           - When [moving to PostgreSQL](#move-to-postgresql-or-back) via environment sync, run both `sync pull` and `sync files` before stopping the old host so uploads are copied.
@@ -575,7 +575,7 @@ steps:
         $markdown: |
           Native AOT is optional and requires Aronia `0.1.0-preview.9` or later. Standard publishing remains the default because AOT builds take longer, require a C toolchain, and disallow reflection in your code.
 
-          - `Aronia.Razor` and `Aronia.EntityFrameworkCore` cannot use native AOT, and your own code must use source-generated JSON serialization ([Check that your host can use it](#check-that-your-host-can-use-it)).
+          - `Aronia.Razor` and the EF Core bridge cannot use native AOT, and your own code must use source-generated JSON serialization ([Check that your host can use it](#check-that-your-host-can-use-it)).
           - Set `PublishAot` in the host `.csproj`, keep `StartupHookSupport` in Debug for hot reload, and [update the separate AOT lock file](#update-the-lock-file) with a restore using the same SDK version CI uses.
           - [Publish](#publish-it) on the target OS and architecture with `clang` and `zlib` headers installed, omit `-r` on `dotnet publish`, and install `libgssapi-krb5-2` in a `runtime-deps` container for Npgsql.
           - Treat `IL` trim/AOT warnings as errors and [run every custom job and event handler once](#check-that-it-worked) after publishing, since they are most likely to fail under AOT.
@@ -693,9 +693,9 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          `Aronia.EntityFrameworkCore` is a read-only PostgreSQL bridge for application screens, reports, and internal APIs running inside the Aronia host. It refuses to run on SQLite and leaves Aronia tables out of your EF Core migrations.
+          The EF Core bridge is a read-only bridge for application screens, reports, and internal APIs running inside the Aronia host. It supports PostgreSQL and SQLite and leaves Aronia tables out of your EF Core migrations.
 
-          - Call `UseAronia(sp)` after `UseNpgsql` when you [add Aronia to your DbContext](#add-aronia-to-your-dbcontext), using the same PostgreSQL database as Aronia and read access to `aronia.published_documents`.
+          - [Add Aronia to your DbContext](#add-aronia-to-your-dbcontext) with `UseNpgsql(…, x => x.UseAronia(sp))` on Aronia's database, or [on SQLite](#on-sqlite-storage) with `UseSqlite` on a separate file.
           - Store entry links as `Ref<T>` (`uuid` columns with no foreign key) and [filter and sort on fields](#filter-and-sort-on-fields) with `d.Field(...)`, or select `d.Entry` for full typed records.
           - Pass a `Reader` to control [visibility](#visibility-what-the-bridge-reads); it defaults to `Reader.Anonymous` and filters entries only, not `[Visibility]`-restricted fields.
           - Keep front-end pages on the Query API or Razor `SiteReader`, because of [what the bridge leaves out](#what-the-bridge-leaves-out) such as previews, routes, and cache tags.
@@ -1755,6 +1755,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-22
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-22
+      version: 0.1.0-preview.22
+      releasedOn: 2026-12-25
+      headline: Faster lists and searches, and EF Core on SQLite
+      summary: "Lists, searches, and pages that many visitors ask for at once take less work, above all on sites with many pages. The EF Core bridge works on SQLite and has a package for each storage. On PostgreSQL, stop older hosts before you upgrade."
+      highlights:
+        - key: faster-lists
+          fields:
+            area: Performance
+            title: Fast lists on large sites
+            text:
+              $markdown: |
+                The newest 20 pages in a language with a fallback took 26 ms among 20,000 pages, and now take under 1 ms. Searches for common words and pages with many visitors at once are faster too.
+            link: { kind: internal, ref: { $key: performance } }
+            linkLabel: Performance
+        - key: ef-core-sqlite
+          fields:
+            area: EF Core
+            title: Your own tables beside content on SQLite
+            text:
+              $markdown: |
+                Join your app's tables with published content in one query, on SQLite as on PostgreSQL. The bridge has a new package for each storage.
+            link: { kind: internal, ref: { $key: ef-core } }
+            linkLabel: Query published content from EF Core
+        - key: seed-title
+          fields:
+            area: Plans
+            title: Name what a seed changed
+            text:
+              $markdown: |
+                Pass `--title` to `aronia seed` or `aronia apply`, and the admin shows what each run changed.
+            link: { kind: internal, ref: { $key: plans } }
+            linkLabel: Plans
+      body: { $markdown: "@changelog/0.1.0-preview.22.md" }
 
   - create: release
     key: release-0-1-0-preview-21

@@ -4,9 +4,9 @@
     "net10.0": {
       "Aronia.Abstractions": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.21, )",
-        "resolved": "0.1.0-preview.21",
-        "contentHash": "EDNV+eyMucYX81jOxAambZTN9aqJbwKpOwwPX6A+HfZlyPwengxDp0zpEjGQ9xFEpp8cJV28nYYMIE4yHnv1IQ=="
+        "requested": "[0.1.0-preview.22, )",
+        "resolved": "0.1.0-preview.22",
+        "contentHash": "KD6NwVOJKEOFo1IghgnLledA3pLef0kBWlf8h2uPgREU3UKjrv30jC3W58sMRi4PnLwmky/ijbUUua0iveB1MA=="
       }
     }
   }

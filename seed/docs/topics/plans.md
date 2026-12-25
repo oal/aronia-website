@@ -173,7 +173,15 @@ dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset f
 
 A plan is read as JSON when its file name ends in `.json`, and as YAML otherwise. A YAML flow collection must stay on one line, so a JSON object written over several lines goes in a `.json` file. JSON plans may include comments and trailing commas. Both `apply` and `seed` take `--files <dir>` and `--skip-refused-files` (see [Markdown, directives, and assets](#markdown-directives-and-assets)).
 
-When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `apply --no-wait` to detach immediately; `seed` has no `--no-wait` and always follows the run to completion. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint. Each actor can have five unfinished runs at a time (`Aronia:Plans:MaxUnfinishedRuns`); starting another fails with `tooManyRuns`.
+The changeset gets its name from `changeset.title` in the plan. When you apply the same plan again and again, as with a seed, pass `--title` (and `--description`) to `apply` or `seed` to say what changed this time. Otherwise every changeset in the admin has the same name:
+
+```sh
+dotnet aronia seed --title "Add the shipping guide"
+```
+
+A changeset the plan already writes into (`changeset.id`) keeps its own title.
+
+When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `apply --no-wait` to detach immediately; `seed` has no `--no-wait` and always follows the run to completion. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint. The title and description count as part of the plan, so pass the same `--title` and `--description` as before. Each actor can have five unfinished runs at a time (`Aronia:Plans:MaxUnfinishedRuns`); starting another fails with `tooManyRuns`.
 
 Steps can be in any order: a page's step can come before its parent's. If a page depends on a chain of more than 100 parents that all come later in the plan, Aronia refuses the plan with `tooComplex`, so put parents first in very deep trees.
 

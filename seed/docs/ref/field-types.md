@@ -50,6 +50,8 @@ Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists 
 
 Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change.
 
+Starting content is separate from field defaults. A static `StartingContent<T>` property provides initial values that `entries.create` writes into omitted fields, whereas a field default defines the empty value everywhere (old versions, replaced parts, new locales, and added fields in schema plans). See [Starting content](#starting-content) and [Content model](aronia:$content-model#starting-content).
+
 :::callout{tone=note title="Retired fields are never checked"}
 A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
 :::
@@ -93,10 +95,42 @@ Content types are classes or records with a public or internal parameterless con
 | `[AllowedIn<TSite, …>]` | Entry, page, and asset types | Restricts which sites can contain entries of this type. Without it, all sites are allowed. |
 | `[Visibility("group", …)]` | Entry, page, and asset types | Sets the least restricted visibility entries of this type can have: `Visibility.SignedIn` or declared visibility groups. Individual entries can narrow visibility, never widen it. Not allowed on component types (`ARN0036`). |
 | `[WriteMode]` | Entry and page types | Opens entries in write mode in the admin, laying fields out in order as one document with grouped fields shown as chips under the title. Does not change storage, APIs, or plans. Requires a text, rich-text, or component-list field outside any group (`ARN0039`). See [Turn on write mode](aronia:$write-mode). |
+| `StartingContent<T>` (static property, like `Route`) | Entry, page, asset, and standalone component types | Declares initial field values for new entries created with `entries.create`, recorded in the manifest as `types[].startingContent`. Invalid declarations fail the build with `ARN0042`. See [Starting content](#starting-content). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | Records the type's previous key for migrations. See [Schema migrations](aronia:$schema-migrations). |
 | `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-migrations#retired-fields-that-are-still-needed) (`ARN0040`). |
 
 Tree rules reference tree pages only, and only pages with a tree route accept them (`ARN0005`, `ARN0010`). See [Pages and routes](aronia:$routes).
+
+### Starting content
+
+Declare starting content on an entry, page, asset, or standalone component type as a static `StartingContent<T>` property initialized with `StartingContent.For<T>()`:
+
+```csharp
+public static StartingContent<Article> StartingContent { get; } = StartingContent.For<Article>()
+    .Set(a => a.Summary, "…")
+    .Markdown(a => a.Body, "## …")
+    .Set(a => a.Sections, [new Hero { … }]);
+```
+
+The source generator reads the builder chain through the semantic model and writes it to `types[].startingContent` in `entries.create` wire format. No model code runs at build time. Both `.Set` and `.Markdown` are statically typed, so unknown fields or incompatible value types fail C# compilation.
+
+Accepted expressions:
+
+- `.Set` accepts constants, decimals, collection expressions without spread elements, and nested `new T { … }` (or `new() { … }`) initializers for components and plain objects.
+- `.Markdown` (and `StartingMarkdown.From` inside components or plain objects, for `RichText` and `RichText<T>`) emits `{ "$markdown": "…" }`, which the core converts on create.
+
+The build reports `ARN0042` if any of the following occur:
+
+- The `StartingContent` member is not a `StartingContent<T>` property on the declaring type initialized with `StartingContent.For<T>()`, uses methods other than `.Set` and `.Markdown`, or is placed on a non-standalone component or plain object.
+- A selector is not a direct member on the lambda parameter (nested or static selectors), a collection contains a spread element, or a value does not convert implicitly to the field's type.
+- A value is non-constant (method call, `DateTime.Now`, variable) or is a reference.
+- The chain targets a computed, `[Retired]`, unknown, duplicate, or `[Unique]` field, a page's `slug`, or a singleton's `Key`.
+- A value has the wrong kind, is a `char`, overflows an integer range, or violates `[MaxLength]`, `[MinLength]`, `[Range]`, `[Pattern]`, `[Format]`, or `[MaxItems]`.
+- A component type is disallowed, nesting exceeds 16 levels, or Markdown exceeds 200,000 characters.
+
+At startup, the host validates its own compiled model's `startingContent` once (including Markdown nodes, marks, internal links, and the configured rich-text node limit) and throws `InvalidManifestException` on error. Stored or applied manifests are never checked.
+
+At runtime, `entries.create` applies starting content only to omitted top-level fields (explicit `null` or empty values stay as sent) and strips component keys so each entry gets fresh ones. It never applies to existing entries, plan creates, sync, copies, restores, or added locales. See [Starting content](aronia:$content-model#starting-content).
 
 ### Model and site attributes
 
@@ -215,6 +249,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0039` | Error | `[WriteMode]` cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired. |
 | `ARN0040` | Warning | New content depends on a `[Retired]` field nobody can set (route pattern field on the page or referenced entry, collection mount reference, or singleton `Key`) or retired type nobody can create (mount settings type, or every target type of a mount or route-segment reference). See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `ARN0041` | Warning | A `[Computed]` property reads a field with `[Visibility]` or `[PersonalData]` and doesn't have that attribute itself. Only direct reads in the getter are checked. If the value is meant for everyone, suppress it with `#pragma warning disable ARN0041`. |
+| `ARN0042` | Error | Invalid `StartingContent<T>` declaration: unsupported expression or selector, disallowed or duplicate field, constraint violation, disallowed component type, nesting over 16 levels, Markdown over 200,000 characters, or placement on a non-standalone component or plain object. See [Starting content](#starting-content). |
 
 The same generator reports `ARN0101`–`ARN0106` for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, an `[Operation]` class that does not implement `IOperation<TResult>`, or an operation that does not name its effect and scope (errors), and an operation that writes but asks for no permission (warning, `ARN0106`).
 

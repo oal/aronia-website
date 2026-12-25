@@ -11,7 +11,7 @@ Native AOT needs Aronia 0.1.0-preview.9 or later.
 | Support | Components |
 |---|---|
 | Works | The `Aronia` package (the Query API, GraphQL, the Authoring API, the admin, sign-in, and remote MCP), `Aronia.Postgres`, `Aronia.Sqlite`, `Aronia.Assistant`, `Aronia.Statistics`, `Aronia.Media.NetVips`, `Aronia.Search.Vector`, `Aronia.Blobs.S3`, and `Aronia.Blobs.Azure` |
-| Doesn't work | In-host sites rendered with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core) (`Aronia.EntityFrameworkCore`), because both depend on reflection |
+| Doesn't work | In-host sites rendered with `Aronia.Razor`, and the [EF Core bridge](aronia:$ef-core) (`Aronia.EntityFrameworkCore.Postgres` and `.Sqlite`), because both depend on reflection |
 
 Your own code and any other packages you reference must also work under native AOT:
 
