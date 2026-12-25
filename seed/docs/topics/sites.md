@@ -32,6 +32,8 @@ Each site owns these resources:
 | Singletons such as menus and site settings | Site content |
 | Per-environment addresses and indexing | Configuration keys `Aronia:Sites:{site}:Origin`, `:Aliases`, `:Indexable`, and `:PreviewUrl`, stored outside the database (see [Configuration](aronia:$configuration)) |
 
+For a site with a host per locale, set `Aronia:Sites:{site}:Locales:{locale}:Origin` and `:Aliases` for each locale. A site-level `Origin` or `:Aliases` is a validation failure for such a site. Use `Aronia:Sites:{site}:Locales:{locale}:PreviewUrl` when a locale previews on a different host. A site named under `Aronia:Sites` that is missing a locale's origin fails startup outside development and test. An unnamed site is not refused. It warns at startup when the host serves several sites and is not in development.
+
 Everything else is shared across the install: the content model, users, roles, approvals, the media library, webhooks, jobs, and the deploy itself.
 
 ## Site entries and shared entries
@@ -52,7 +54,7 @@ Front ends identify sites by hostname. A Razor site in the host, `@aronia-cms/as
 2. If only one site is served, that site.
 3. In preview, the preview token's site.
 4. Otherwise, the site whose origin matches the request's hostname.
-5. Otherwise, the site whose alias matches the hostname. The alias lookup is separate: via `resolve?url=` in the JavaScript front ends (Razor matches configured alias hosts); skipped on probe hosts (localhost or an IP address).
+5. Otherwise, the site whose alias matches the hostname. The alias lookup is separate: via `resolve?url=` in the JavaScript front ends (Razor matches configured alias hosts); skipped on probe hosts (localhost, `*.localhost`, or an IP address).
 
 A host no site has falls back to the first site on a probe host or when the first site isn't indexable; otherwise the request is not found. Pages whose site is picked per request (preview, origin, alias, or that fallback) and pages on a site with a host per locale include `Vary: Host`. The Razor page cache is off by default (`Aronia:PageCache:Megabytes` defaults to 0); when enabled, it keeps one copy per site, host, and query. CDNs already key caches by hostname. See [Add a second site](aronia:$add-a-site) for each front end.
 
@@ -81,7 +83,7 @@ Sites are added and removed through the [schema plan](aronia:$schema-migrations)
 Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site, or while a shared entry has a variant in a locale only that site has. Once clear, removal is a destructive step when something is stored for the site; when nothing is stored for it, the step isn't destructive and applies at startup. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
 
 :::callout{tone=warning title="Removing a site deletes its entries and history"}
-It deletes the site's entries and their history, revokes its tokens, removes grants limited to it, and webhooks stop filtering on it.
+It deletes the site's entries and their history, revokes its tokens, removes grants limited to it, and webhooks filtered only to it are disabled, and webhooks with other sites lose it from their site filter.
 :::
 
 ## When to use separate installs instead
