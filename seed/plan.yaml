@@ -269,7 +269,7 @@ steps:
           fields:
             title: The APIs
             text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api }, { $key: graphql }, { $key: authoring-api }, { $key: ef-core } ]
+            links: [ { $key: apis }, { $key: query-api }, { $key: graphql }, { $key: authoring-api }, { $key: ef-core }, { $key: likes-and-counters } ]
         - key: access
           fields:
             title: Access and security
@@ -700,6 +700,18 @@ steps:
           - Pass a `Reader` to control [visibility](#visibility-what-the-bridge-reads); it defaults to `Reader.Anonymous` and filters entries only, not `[Visibility]`-restricted fields.
           - Keep front-end pages on the Query API or Razor `SiteReader`, because of [what the bridge leaves out](#what-the-bridge-leaves-out) such as previews, routes, and cache tags.
       body: { $markdown: "@docs/how-to/ef-core.md" }
+
+  - create: docPage
+    key: likes-and-counters
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: likes-and-counters
+      heading: Add likes and other counters
+      summary: "Keep numbers that visitors change in your own table, count them safely, and list the most liked entries."
+      group: "Develop"
+      body: { $markdown: "@docs/how-to/likes-and-counters.md" }
 
   - create: docPage
     key: aspire
