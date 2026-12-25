@@ -26,7 +26,8 @@ Each site owns these resources:
 
 | Setting | Source |
 |---|---|
-| Locales, URL strategy, and fallbacks | `[Site]` attribute (see [Localization](aronia:$localization)) |
+| Locales, URL strategy, and `FallbackRouting`/`FieldFallback` | `[Site]` attribute (see [Localization](aronia:$localization)) |
+| Fallback chains | `[Fallback]` attribute on the site class (see [Localization](aronia:$localization)) |
 | Page tree, routes, and redirects | Site content; both sites can have `/about` (see [Pages and routes](aronia:$routes)) |
 | Singletons such as menus and site settings | Site content |
 | Per-environment addresses and indexing | Configuration keys `Aronia:Sites:{site}:Origin`, `:Aliases`, `:Indexable`, and `:PreviewUrl`, stored outside the database (see [Configuration](aronia:$configuration)) |
@@ -35,7 +36,7 @@ Everything else is shared across the install: the content model, users, roles, a
 
 ## Site entries and shared entries
 
-Every entry either belongs to one site or is **shared**. Pages always belong to a site. Other entries, such as authors, tags, or a shared component, can be created without a site so every site can refer to them. For example, one author entry can serve both the shop's journal and the help center.
+Every entry either belongs to one site or is **shared**. Pages always belong to a site. Other entries, such as authors, tags, or a `Standalone` component type, can be created without a site so every site can refer to them. For example, one author entry can serve both the shop's journal and the help center.
 
 Add `[AllowedIn<TSite>]` to a type to limit its entries to specific sites. Types with `[AllowedIn]` cannot be shared.
 
@@ -47,18 +48,21 @@ Shared entries also follow a separate permission rule. A grant limited to a site
 
 Front ends identify sites by hostname. A Razor site in the host, `@aronia-cms/astro`, and `@aronia-cms/tanstack-start` all pick a request's site the same way:
 
-1. In preview, use the preview token's site.
-2. Otherwise, use the site whose origin or alias matches the request's hostname.
+1. An explicit site name, passed to pin a front end to one site.
+2. If only one site is served, that site.
+3. In preview, the preview token's site.
+4. Otherwise, the site whose origin matches the request's hostname.
+5. Otherwise, the site whose alias matches the hostname. The alias lookup is separate: via `resolve?url=` in the JavaScript front ends (Razor matches configured alias hosts); skipped on probe hosts (localhost or an IP address).
 
-You can also pass a site name explicitly to pin a front end to one site. Pages whose site is picked by hostname include `Vary: Host`, so the page cache keeps one copy per site. CDNs already key caches by hostname. See [Add a second site](aronia:$add-a-site) for each front end.
+A host no site has falls back to the first site on a probe host or when the first site isn't indexable; otherwise the request is not found. Pages whose site is picked per request (preview, origin, alias, or that fallback) and pages on a site with a host per locale include `Vary: Host`. The Razor page cache is off by default (`Aronia:PageCache:Megabytes` defaults to 0); when enabled, it keeps one copy per site, host, and query. CDNs already key caches by hostname. See [Add a second site](aronia:$add-a-site) for each front end.
 
 The [Query API](aronia:$query-api) and [GraphQL](aronia:$graphql) take the site on each read (`site=`, `/sites/{site}/…`, or the `site:` argument). `resolve?url=` picks the site from a full URL, so other front ends can serve several sites the same way.
 
 ## Preview per site
 
-Each site has its own **preview address**. By default it is the site's origin with the standard route (`/__aronia/preview`). Set `Aronia:Sites:{site}:PreviewUrl` when previews run on a different host.
+Each site has its own **preview address**. By default it is the site's origin plus the standard route: `{origin}/__aronia/preview?path=/#token={token}`. Set `Aronia:Sites:{site}:PreviewUrl` when previews run on a different host. A site with a host per locale uses a per-locale preview address instead (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`, falling back to the site's, then the locale's origin). A site with no origin has no preview address, unless the host renders it with Razor, in which case it previews on the CMS's address.
 
-The host builds every preview link from that address. The admin's preview pane, MCP's preview links, `dotnet aronia cs preview`, and the assistant all open the right site's front end. See [Live preview](aronia:$preview).
+When a site has a preview address, the host builds preview links from it. The admin's preview pane, MCP's preview links, `dotnet aronia cs preview`, and the assistant all open the right site's front end. When a site has no preview address, those surfaces say so instead of building a link. See [Live preview](aronia:$preview).
 
 ## In the admin
 
@@ -66,7 +70,7 @@ With more than one site, the admin's switcher lists each site plus **All sites**
 
 - Home, Changesets, and search follow the selected site.
 - Media, People, and System cover every site.
-- Content belongs to one site at a time; under **All sites**, the admin asks you to pick one.
+- Content belongs to one site at a time, and its page tree needs a site; under **All sites**, Content asks you to pick one. Its index still lists shareable types: entries that may be shared, and assets.
 
 A changeset can hold entries from several sites, and the Changesets list shows which sites each changeset touches. See [The admin UI](aronia:$admin).
 
@@ -74,7 +78,11 @@ A changeset can hold entries from several sites, and the Changesets list shows w
 
 Sites are added and removed through the [schema plan](aronia:$schema-migrations). Adding a site is a safe step that applies automatically.
 
-Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site. Once clear, removal is a destructive step. It deletes the site's entries and their history, revokes its tokens, and removes grants limited to it. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site, or while a shared entry has a variant in a locale only that site has. Once clear, removal is a destructive step when something is stored for the site; when nothing is stored for it, the step isn't destructive and applies at startup. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
+
+:::callout{tone=warning title="Removing a site deletes its entries and history"}
+It deletes the site's entries and their history, revokes its tokens, removes grants limited to it, and webhooks stop filtering on it.
+:::
 
 ## When to use separate installs instead
 

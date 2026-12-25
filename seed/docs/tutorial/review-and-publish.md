@@ -9,11 +9,17 @@ dotnet aronia cs ls
 dotnet aronia cs diff <changeset>
 ```
 
-`cs diff` prints every modified field across every affected entry, before and after. Pass `--all` to `cs ls` if you also want to see published and abandoned changesets.
+`cs diff` prints the first page of entries, each modified field before and after.
+
+:::callout{tone=note title="cs diff shows only the first 50 entries by default"}
+By default, `cs diff` prints only the first page, 50 entries. Pass `--all` to `cs diff` to read every page.
+:::
+
+Pass `--all` to `cs ls` if you also want to see published and abandoned changesets.
 
 ## Preview it on the site
 
-Generate a [preview link](aronia:$preview) to view the front end with the changeset overlaid on top of published content. Only someone with the link sees those changes. The link opens the home page, so navigate to `/hello` from there:
+Generate a [preview link](aronia:$preview) to view the front end with the changeset overlaid on top of the shared drafts over published content. Pass `--no-shared` to preview over published content only. Only someone with the link sees those changes. With the default preview address, the link opens the home page, so navigate to `/hello` from there; if the site has no preview address, `cs preview` prints only the token:
 
 ```sh
 dotnet aronia cs preview <changeset>
@@ -29,7 +35,7 @@ Publish as yourself, not as the agent. If you run the command inside an agent se
 dotnet aronia cs publish <changeset>
 ```
 
-The first run does not publish immediately. In an interactive terminal, it summarizes what will go live and asks you to confirm. Outside a terminal, such as in a script or an agent session, it stops and prints the exact command to re-run with `--confirm <token>`. Either way, the entire changeset publishes in one atomic transaction, so all changes go live together or none of them do.
+The first run does not publish immediately. The prompt needs an interactive terminal, a non-agent run, and no `--json`: then it summarizes what will go live and asks you to confirm. Otherwise, such as in a script or an agent session or with `--json`, it stops and prints the exact command to re-run with `--confirm <token>`. Either way, the entire changeset publishes in one atomic transaction, so all changes go live together or none of them do.
 
 To discard the changeset instead:
 
@@ -37,7 +43,9 @@ To discard the changeset instead:
 dotnet aronia cs abandon <changeset>
 ```
 
-Abandoning permanently deletes the changeset's drafts and any entries the agent created in it, so it prompts for confirmation the same way.
+:::callout{tone=warning title="Abandoning deletes the changeset for good"}
+Abandoning permanently deletes the changeset's drafts and any entries the agent created in it. It prompts for confirmation the same way.
+:::
 
 ## Approvals in production
 
@@ -47,7 +55,7 @@ In production, an agent cannot publish a changeset without human approval. That 
 dotnet aronia cs review <changeset>
 ```
 
-You approve the changeset in the admin UI using your passkey. Here is the review page, shown with sample content:
+You approve the changeset in the admin UI, stepping up with your passkey or your provider's multi-factor sign-in. Here is the review page, shown with sample content:
 
 :::adminShot{shot=review pins="diff decision publish"}
 1. **Each entry's changes:** the same diff as `cs diff`, field by field, under the entry it belongs to.

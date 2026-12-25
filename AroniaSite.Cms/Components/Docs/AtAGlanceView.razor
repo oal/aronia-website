@@ -1,0 +1,17 @@
+@* "At a glance": what a new reader most needs from a docs page, in a box above its text. Open until the reader closes it;
+   then it stays closed on every page until they open it again. In preview it always starts open, so an edit to it shows. *@
+@inject SiteRequest Request
+
+<details class="glance" open>
+    <summary>At a glance</summary>
+    @ChildContent
+</details>
+@if (Request.Preview is null)
+{
+    @((MarkupString)InlineScripts.GlanceScript)
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

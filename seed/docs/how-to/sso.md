@@ -4,7 +4,11 @@ Sign-in comes from `Aronia.Identity`, which `AddAdmin()` and `AddMcp()` add to t
 
 ## How a provider sign-in works
 
-Each provider uses the authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler. Aronia reads only the ID token and does not call the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
+Each provider uses the authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler.
+
+:::callout{tone=note title="Aronia reads only the ID token"}
+Aronia does not call the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
+:::
 
 When someone signs in, Aronia looks for the user in this order:
 
@@ -22,7 +26,7 @@ Create an OIDC client (often called a "web application") at the provider. You ne
 - **The response type**: authorization code, with PKCE. Aronia sends a client secret too when you configure one.
 - **The scopes**: `openid profile email` by default.
 
-Provider names are 1 to 32 lowercase letters, digits, and dashes. A provider named `oidc` uses the older callback `/oauth/callback` without a name, and cannot be combined with the older single-provider key `Aronia:Identity:Oidc`. New setups should use `Aronia:Identity:Providers`.
+Provider names are 1 to 32 characters, starting with a lowercase letter or digit, followed by lowercase letters, digits, and dashes. A provider named `oidc` uses the older callback `/oauth/callback` without a name, and cannot be combined with the older single-provider key `Aronia:Identity:Oidc`. New setups should use `Aronia:Identity:Providers`.
 
 The provider's callback is handled on the CMS's own hostname only. Behind a reverse proxy, [trust the proxy](aronia:$deploy) so the host sees `https` and builds the redirect URI the provider expects.
 
@@ -62,7 +66,7 @@ The `Authority` depends on the provider:
 | Keycloak | `https://keycloak.example.com/realms/<realm>` |
 | Google | `https://accounts.google.com` |
 
-Each provider is independent, so you can configure several side by side (for example, `entra` for staff and `partners` for an agency). Each gets its own callback and button. The host validates the configuration at startup and refuses to start if a provider has `Authority` without `ClientId` (or the reverse), or if a name is invalid.
+Each provider is independent, so you can configure several side by side (for example, `entra` for staff and `partners` for an agency). Each gets its own callback and button. The host validates the configuration at startup and refuses to start if a provider other than `oidc` has `Authority` without `ClientId` (or the reverse), or if a name is invalid. A partial legacy `Aronia:Identity:Oidc` (or `Providers:oidc`) configuration is not fatal: the scheme stays registered with inert values and nothing challenges it.
 
 ## 3. Map provider groups to roles
 
@@ -109,7 +113,7 @@ Entra ID omits `email_verified`. Turn on `TrustEmailWithoutVerification` only fo
 }
 ```
 
-Without a trusted email, a user is keyed by the provider's subject instead. Roles granted in configuration (`Aronia:Access:Grants`) and invitations are keyed by email, so a subject-keyed user does not receive them.
+Without a trusted email, a user is keyed by the provider's subject instead. Email-keyed grants in configuration (`Aronia:Access:Grants`) and invitations do not reach a subject-keyed user, but a configuration grant naming the provider's subject exactly does.
 
 ### Link sign-ins by email
 
@@ -127,7 +131,11 @@ Leave it off for providers anyone can register with, such as consumer Google acc
 
 ### Only people you invited
 
-With `Provisioning: false`, only existing users (invited or already linked) can sign in through the provider. Everyone else is refused. Leave provisioning enabled while bootstrapping the first administrator (below): a configuration grant alone does not create a user, so with provisioning off, that address is refused too.
+With `Provisioning: false`, only existing users (invited or already linked) can sign in through the provider. Everyone else is refused.
+
+:::callout{tone=warning title="Keep provisioning on for the first administrator"}
+A configuration grant alone does not create a user, so with provisioning off, the first administrator's address is refused too. Leave provisioning enabled while bootstrapping the first administrator below.
+:::
 
 ## 5. Bootstrap the first administrator
 
@@ -142,7 +150,7 @@ Then sign in at `/admin` through the provider with that address. If the provider
 
 ## 6. Set up step-up for approvals
 
-Approving a changeset, approving a destructive schema plan, running a destructive job, adding or removing a passkey, inviting or recovering people, changing their roles, enabling or deleting an account, and creating tokens, client secrets, or connections from the admin all require a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). A provider sign-in counts as a step-up only when both of these hold:
+Approving a changeset, approving any schema plan, running a destructive job, adding or removing a passkey, giving someone access (inviting, recovery links, roles, enabling or deleting a user), and creating tokens, client secrets, or connections from the admin all require a recent step-up (within `Aronia:Approvals:StepUpWindow`, 10 minutes by default). Destructive schema steps additionally need an approved plan when applying outside development. A provider sign-in counts as a step-up only when both of these hold:
 
 - The ID token meets the provider's rule. That means `amr` names one of `StepUpAmr` (default `["mfa"]`), or `acr` is one of `StepUpAcr`, or `StepUpAnySignIn` is `true`.
 - The ID token includes `auth_time`, and it is within the last five minutes.
@@ -164,7 +172,7 @@ Choose one rule per provider, after decoding an ID token from it to see what it 
 :::callout{tone=warning title="Some providers can't step up"}
 A provider whose ID tokens omit `auth_time` never steps up, whatever the rule, because `iat` says only when the token was made. Dex is one: it sends no `auth_time` even with `prompt=login` and `max_age`. A provider that sends neither `amr` nor `acr`, such as a Keycloak realm without a step-up flow, doesn't step up under the default rule either.
 
-Users on those providers see a "Not confirmed" page when they try to approve a changeset or give someone access. Administrators can still manage people with the CLI, which does not require step-up. Those users can step up with a passkey instead, if built-in users are on and they have one. Their first passkey comes from an invitation accepted before they first sign in through the provider, or from a recovery link, which for provider-linked users needs `Aronia:Identity:Recovery:AllowLinkedUsers: true`.
+Users on those providers see a "Not confirmed" page when they try to approve a changeset or give someone access. Administrators can still manage people with the CLI, which does not require step-up. Those users can step up with a passkey instead, if built-in users are on and they have one. Their first passkey comes from an invitation accepted before they first sign in through the provider (that provider sign-in then links only with the provider's `LinkByEmail: true`, otherwise they are told to sign in the usual way), or from a recovery link, which for provider-linked users needs `Aronia:Identity:Recovery:AllowLinkedUsers: true`.
 :::
 
 ## 7. Turn off built-in users (optional)
@@ -176,11 +184,11 @@ Aronia__Identity__BuiltInUsers=false
 ```
 
 - Passkeys, passwords, and invitation and recovery links are off. An invitation email only tells the user to sign in through the provider. Recovery happens at the provider.
-- With exactly one provider configured, sign-in goes straight to it without showing the sign-in page.
+- With exactly one provider configured and built-in users off, sign-in goes straight to it without showing the sign-in page.
 - `Aronia:Identity:Passwords: true` together with `BuiltInUsers: false` stops the host at startup.
 - Passkeys are no longer offered for step-up, so every approver needs a provider that can step up (see above).
 
-Offboarding then happens in the provider. A user you remove there can't sign in again, and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
+Offboarding then happens in the provider. Removing someone from a group clears their mapped roles at their next sign-in. A user you remove in the provider cannot sign in again, and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. Disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
 
 ## Test sign-in locally
 

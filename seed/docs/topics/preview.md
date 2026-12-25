@@ -143,7 +143,9 @@ In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}
 
 Hints cover these empty fields: a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Whitespace and `[Format]` text are not empty, and other field kinds get no hint. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none.
 
-The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root), and a preview opened in a tab of its own shows hints too. The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them. Published reads, read tokens, visitor tokens, and GraphQL ignore the header, and a published page's HTML, ETag, and cache tags never change. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
+The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root), and a preview opened in a tab of its own shows hints too. The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them.
+
+Published reads, read tokens, visitor tokens, and GraphQL ignore the header, so a published page's HTML, ETag, and cache tags never change. A response with hints sends `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
 
 The overlay styles hints with its injected stylesheet: full-strength italic text with a dashed underline, so a hint does not pass for the site's prose, and `user-select: none`, so copying the page leaves hints out. While a hint is edited in place (`data-aronia-editing`), that style stops applying. Asset and component hints are dashed frames instead. Set these custom properties in the site's CSS to adjust them:
 
@@ -158,11 +160,13 @@ When the form beside the preview saves a value, the overlay hides the hint witho
 
 ## Stega marks
 
-A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only for a preview stack, never on a published read. A marked response includes `Aronia-Stega: on` and varies by the header.
+A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only on a preview read (a stack, a published-only token, or a version overlay), never on a published read without a preview token. A marked response includes `Aronia-Stega: on` and varies by the header.
 
 Marks are for the admin's preview pane, so a preview opened in its own browser tab has plain text. Set `Aronia:Preview:Stega` to `false` (default `true`) to have the host ignore the header, or pass `stega: false` to an adapter whose front end cannot handle marked strings.
 
-A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters):
+:::callout{tone=warning title="Clean marked text before comparing, cutting, or putting it in a URL"}
+A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters).
+:::
 
 ```ts
 import { stegaClean } from "@aronia-cms/preview";
@@ -181,7 +185,7 @@ Razor pages, and Astro pages buffered in full (without `stream`), keep marks onl
 
 Two admin tabs can preview different stacks of the same site at the same time. Each preview pane names a slot, and every request its frame makes includes that slot: fetches send the `aronia-preview-slot` header, and full-page loads pass the `aronia_slot` query parameter. This lets each tab read with its own token.
 
-A browser keeps at most eight slots' cookies. The badge and the overlay set this up automatically. See the [JavaScript packages reference](aronia:$js-client) for the helpers if you write your own preview code.
+A browser keeps at most sixteen slots' cookies. The badge and the overlay set this up automatically. See the [JavaScript packages reference](aronia:$js-client) for the helpers if you write your own preview code.
 
 ## Comparing a changeset
 
@@ -193,7 +197,7 @@ Each side outlines only the blocks it has, so a block added or removed on one si
 
 The overlay locates changed parts using the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs no extra setup. A reference shown only by a title, such as a byline, has no mark and is not outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS. Older preview packages still outline the entire field region instead of individual blocks.
 
-This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview`, the adapters, and `Aronia.Razor`. With an older release, the admin still shows both pages and highlights the selected entry, but doesn't outline changes or scroll the pages together.
+This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview` and `Aronia.Razor`. With an older release, the admin shows one side at a time in flip mode, with the selected entry highlighted and a note that the site's Aronia packages should be updated, but doesn't outline changes or scroll the pages together.
 
 The review page also shows small before-and-after previews of each page. These are preview frames loaded with `static=1`: they open no event stream and draw no overlay, and at most three pairs load at a time.
 

@@ -14,7 +14,11 @@ public sealed partial class MainSite : ISite;
 public sealed partial class HelpSite : ISite;
 ```
 
-Choose the site ID carefully because it cannot be changed later. Grants, plans, configuration, and the APIs all refer to the site by this ID. To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
+:::callout{tone=warning title="Choose the site ID carefully"}
+Choose the site ID carefully because it cannot be changed later. Grants, plans, configuration, and the APIs all refer to the site by this ID.
+:::
+
+To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
 
 Every content type is available in every site by default. Add `[AllowedIn<…>]` to types that belong to only one site so the admin hides them from other sites and the host rejects them there:
 
@@ -85,9 +89,9 @@ Aronia__Sites__help__Origin=https://help.example.com
 Aronia__Sites__help__Aliases__0=help.example.org
 ```
 
-Set every site's `Origin` in each environment. Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
+Set every site's `Origin` in each environment. Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). A host-per-locale site named under `Aronia:Sites` but missing a locale's origin outside development and test is refused at startup instead; only an unnamed host-per-locale site gets the warning. The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
 
-In DNS and your reverse proxy, point both hostnames at the front end (or at the host for a Razor site). Configure the proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Requests with a hostname that does not match any site's origin or alias return `404`, and an Astro front end also sets `Cache-Control: no-store`.
+In DNS and your reverse proxy, point both hostnames at the front end (or at the host for a Razor site). Configure the proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Requests with a hostname that does not match any site's origin or alias return `404` with `Cache-Control: no-store` on an indexable site; on a probe host (`localhost`, `*.localhost`, or an IP address) or when the first site is not indexable, the first site is served instead.
 
 Each site uses its own origin for previews by default, so no extra preview configuration is needed. Set `Aronia:Sites:help:PreviewUrl` only if the help center's previews run at a different address (see [Live preview](aronia:$preview)).
 
@@ -174,7 +178,7 @@ query ArticleDetails($id: ID!, $site: String, $locale: String) {
 }
 ```
 
-Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. To pin the app to a single site, pass `site` in the adapter options.
+Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. To pin the app to a single site, pass `site` in the options of `loadPage` or `withRequest`.
 :::
 
 :::variant{for=astro}
@@ -193,7 +197,11 @@ Reading a singleton whose type is excluded from the current site by `[AllowedIn]
 
 Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. Prerendered pages have no incoming request, so they fall back to the middleware's `site` option or the client's `site` option; only prerender pages in an app pinned to a single site. To serve one site from this app, pass `site` to `aroniaMiddleware`.
 
-In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy. Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
+In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy.
+
+:::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
+Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
+:::
 
 Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the middleware uses the `Host` header to pick the site, key the page cache, and resolve previews, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware details.
 :::

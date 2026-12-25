@@ -18,7 +18,7 @@ dotnet new aronia -n Example --frontend astro
 
 Add `--starter blog` to either for a finished blog, with cursor paging, search, a feed, and a component inside rich text to copy from.
 
-The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, or `--web-port`), and the host runs on port 5180 (`--cms-port`).
+The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, set with `--web-port` when scaffolding), and the host runs on port 5180 (set with `--cms-port` when scaffolding).
 
 The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
@@ -56,9 +56,13 @@ The middleware handles the preview routes and the revalidation endpoint, and att
 
 By default, Astro buffers the full page before sending it so reads by components rendered after the page's frontmatter can still add cache tags. Pass `stream: true` to stream the response instead. Declare the locals type in `src/env.d.ts` with `AroniaLocals<Schema>`, as shown in the [JavaScript packages reference](aronia:$js-client).
 
-In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
+In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host.
 
-Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
+:::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
+Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
+:::
+
+Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware reads the `Host` header for site selection, preview routes, and the page cache: any `Host` that is not itself a probe host is used as-is, and a probe `Host` is used only when it matches a configured origin by host and port (a portless origin counting its scheme's default port). Site and locale selection then match the request's host against configured origins by host, and by port only where the origin names a port. A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
 ### The catch-all page and templates
 
@@ -75,14 +79,17 @@ import { templates } from "../templates";
 const result = await resolvePage(Astro);
 if (result.kind !== "page") return result.response;
 const { page, preview, site } = result;
-const head = seoHead(page, { ...pageHead<Schema>(templates, page), site, noIndex: preview !== null });
+const own = pageHead<Schema>(templates, page);
+const head = seoHead(page, { ...own, site, noIndex: preview !== null || own.noIndex === true });
 ---
 <Layout head={head} preview={preview}>
   <PageTemplate templates={templates} page={page} />
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. For a missing path the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes. A layout that fails on the 404 page is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+
+For a missing path, the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes. A layout that fails on the 404 page is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
@@ -126,7 +133,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 ### Components
 
-Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `SeoHead`, `AroniaPreview`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
+Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `SeoHead`, `AroniaPreview`, `AroniaStatistics`, `SearchStatistics`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
 `RichText` renders a rich-text field to HTML and renders each embedded component using the matching Astro component from `components`. Each component receives `fields`, `componentKey`, `edit`, and `node` (see [Component views](#component-views)).
 
@@ -168,7 +175,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 `@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
 
-`@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview` and `seoHead`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
+`@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview`, `AroniaStatistics`, and `seoHead`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`, `clientForRequest`, and `pathInput`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
 ### The handler
 
@@ -212,7 +219,8 @@ export const Route = createFileRoute("/$")({
   loader: ({ location }) => resolvePage({ data: location.pathname }),
   head: ({ loaderData }) => {
     if (!loaderData) return {};
-    return seoHead(loaderData.page, { ...pageHead<Schema>(templates, loaderData.page), site: loaderData.site, noIndex: loaderData.preview !== null });
+    const own = pageHead<Schema>(templates, loaderData.page);
+    return seoHead(loaderData.page, { ...own, site: loaderData.site, noIndex: loaderData.preview !== null || own.noIndex === true });
   },
   component: CatchAll,
 });
@@ -380,7 +388,7 @@ In preview, text fields on that page carry stega marks like any other value. `id
 
 One Astro or TanStack Start app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option, and the adapter picks each request's site: in preview it uses the preview token's site; otherwise it asks the host for the site whose origin or alias matches the request hostname.
 
-Host-based selection requires `Aronia:Sites:{site}:Origin` for every site (and every locale on a `HostPerLocale` site). Outside development, a host serving multiple sites logs a single startup warning naming each missing origin key, while API-only hosts still start. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
+Host-based selection requires `Aronia:Sites:{site}:Origin` for every site, and `Aronia:Sites:{site}:Locales:{locale}:Origin` for every locale on a `HostPerLocale` site. Outside development, a host serving multiple sites logs a single startup warning naming each missing origin key, while API-only hosts still start; a named `HostPerLocale` site missing a locale origin is instead refused at startup by the options validator. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
 
 The Astro middleware and TanStack Start's `withRequest` and `loadPage` bind the request's client to that site with `forSite`. A page's menus, singletons, and listings then read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
@@ -388,7 +396,7 @@ Server routes outside a page, such as `/sitemap.xml`, get their client from `cli
 
 ## Caching and revalidation
 
-The built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching so stale pages cannot get stuck. Left to its default without a secret outside development, both adapters log one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret itself is never logged. Pass `cache: null` to render without the cache without that warning, such as when a CDN caches pages instead.
+By default, the built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching (unless you pass `cache` explicitly) so stale pages cannot get stuck. Left to its default without a secret outside development, both adapters log one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret itself is never logged. Pass `cache: null` to render without the cache without that warning, such as when a CDN caches pages instead.
 
 In development (Vite's `import.meta.env.DEV`, or `NODE_ENV=development`), there is no default page cache either, so template changes show on the next request. Any `cache` you pass in explicitly is still used. Vitest also sets `import.meta.env.DEV`, so tests get no default cache unless you pass one.
 
@@ -409,7 +417,11 @@ The same rules apply to TanStack Start's `aroniaHandler`. Pass `cache: null` if 
 
 When content is published, the host sends a signed [revalidation webhook](aronia:$webhooks) containing the affected cache tags. The endpoint verifies its signature and purges only the pages that read those entries, so the next visitor gets fresh HTML while unrelated pages stay cached. `s:{site}` purges every page of the site; `x:{site}` is carried by any response whose tags were collapsed over the budget. Give the adapter a `purge` function to purge a CDN's cache by tag too.
 
-If a page's tag is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it. If you write your own page cache in a shared store, do the same: record a ticket before rendering and skip storing a page when a tag it read was purged after that ticket. Keep the purge record in the shared store as well, because the webhook reaches only one process, and check the record and write the page in a single atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
+If a page's tag is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
+
+:::callout{tone=warning title="A publish during a render can cache a stale page"}
+For a page cache in a shared store, record a ticket before rendering, keep the purge record in the same store, and skip storing when a tag it read was purged after that ticket. Check the record and write the page in a single atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
+:::
 
 To set up revalidation in production:
 

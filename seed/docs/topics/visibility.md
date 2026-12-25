@@ -113,7 +113,9 @@ An asset's file follows the asset's visibility. A restricted asset's URL include
 
 The plain URL of a restricted file, or one with a wrong or expired signature, is refused as `refused`/`signatureRequired` (`403`), for the file and every transform of it. A signed file is served `private`.
 
+:::callout{tone=warning title="A public asset in a restricted field stays public"}
 A public asset in a members-only field is as public as the asset: make the asset restricted too.
+:::
 
 ## Search, sitemaps, and caching
 
@@ -121,8 +123,8 @@ A public asset in a members-only field is as public as the asset: make the asset
 |---|---|
 | Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed; changing a field's visibility drops the affected entry types' search documents and vector chunks, including a component's or plain object's field, so nothing is found through it before the indexers rebuild. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
-| Caching | Every Query API response read with a token is `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
-| Webhooks | Webhooks read as an authoring actor and see everything. Each entry event includes the entry's effective `visibility`, and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
+| Caching | Successful Query API content responses read with a token are `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
+| Webhooks | Webhooks read as an authoring actor and see everything. Each entry event that names an entry includes its effective `visibility` (null when the entry's row is gone), and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 
 ## Changing the model

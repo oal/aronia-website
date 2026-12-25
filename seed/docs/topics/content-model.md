@@ -2,7 +2,7 @@ Aronia relies on a small, strict vocabulary: **entry**, **page**, **variant**, *
 
 ## Entries
 
-An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) get a UUIDv7. Entries created by a [plan](aronia:$plans) get a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry.
+An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) get a UUIDv7. Entries created by a [plan](aronia:$plans) get a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry, unless the step gives an explicit `Id`, which wins over the derivation.
 
 An entry's ID never changes and stays the same across every environment populated by a plan or sync. Operations accept paths and URLs as shorthand, but references always store the ID, so moving or renaming a page does not break links pointing to it.
 
@@ -19,13 +19,17 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-empty public text field. An asset without a title uses its filename. Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$field-types#sorting-text) of the document's own locale; missing or empty text sorts last ascending and first descending, and `where` still compares values as before.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-blank text field that isn't retired and that every reader gets (no `[Visibility]` or `[RequiresPermission]`). An asset whose title is blank uses its blob's file name. Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$field-types#sorting-text) of the document's own locale; missing or empty text sorts last ascending and first descending, and `where` still compares values as before.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`, and cannot be deleted. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field, and holds at most 2,048 bytes. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field, and holds at most 2,048 bytes. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
+
+:::callout{tone=note title="A singleton key is fixed at creation"}
+Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
+:::
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -138,9 +142,13 @@ public sealed partial record ArticleTeaser : ISection
 
 References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
-A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that. A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
+A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
-Every reference across every published version and draft is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
+:::callout{tone=note title="A required reference in a retired field can read as null"}
+A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
+:::
+
+Every reference across every published version and each draft's changed fields is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
 
 ## Assets
 
@@ -174,6 +182,10 @@ Building your model project writes `aronia.schema.json`. On startup, the host co
 
 Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
 
-Destructive steps, such as pruning a removed field or type with stored data, hold the entire plan, including its additions and renames. Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval. The host starts in `schemaPending`, where reads continue against the previous schema and writes pause. Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+
+:::callout{tone=warning title="Destructive schema steps pause writes until the plan is applied"}
+Destructive steps hold the whole plan, including its additions and renames. Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval. Until the plan is applied, the host starts in `schemaPending`: reads continue against the previous schema and writes pause.
+:::
 
 Unapplicable steps stop the host from starting.

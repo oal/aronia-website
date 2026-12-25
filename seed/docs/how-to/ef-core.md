@@ -7,6 +7,8 @@ The bridge requires PostgreSQL and refuses to run on [SQLite storage](aronia:$sq
 The examples below use this model of localized articles with an optional reference to a shared author:
 
 ```csharp
+public sealed partial class ShopModel : IContentModel;
+
 [Site("main", "en", "nb")]
 public sealed partial class MainSite : ISite;
 
@@ -48,7 +50,11 @@ Reference the package from the host project (`MySite.Cms.csproj`):
 <PackageReference Include="Aronia.EntityFrameworkCore" />
 ```
 
-This package brings in `Npgsql.EntityFrameworkCore.PostgreSQL`. Add `Microsoft.EntityFrameworkCore.Design` as well if you run `dotnet ef` for your own migrations.
+This package brings in `Npgsql.EntityFrameworkCore.PostgreSQL`. Add `Microsoft.EntityFrameworkCore.Design` as well if you run `dotnet ef` for your own migrations, pinning its version separately from `$(AroniaVersion)` and marking the reference `PrivateAssets="all"`:
+
+```xml
+<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+```
 
 ## Add Aronia to your DbContext
 
@@ -102,6 +108,10 @@ GRANT USAGE ON SCHEMA aronia TO shop_app;
 GRANT SELECT ON aronia.published_documents TO shop_app;
 ```
 
+:::callout{tone=warning title="Do not publish the bridge host with PublishAot"}
+The bridge builds types and queries at runtime, so it does not run trimmed or as native AOT. Publish this host without `PublishAot`.
+:::
+
 ## Refer to entries from your own tables
 
 A `Ref<T>` property on your entity maps to a `uuid` column. It behaves as a scalar property rather than an EF navigation, and supports comparisons, joins, and indexes as a `uuid`:
@@ -134,7 +144,7 @@ Each row returns a keyless, untracked `PublishedDocument<T>`:
 | `Id` | The entry ID as a `Ref<T>`, for joining with your own `Ref<T>` columns. |
 | `SiteId` | The site ID, or `null` for a shared type (one document per locale serves every site). |
 | `Locale` | The document's locale: the requested locale, or the first live locale in its fallback chain. |
-| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any, `"a&b"` for all) on tree pages. Use `visibility_admits` instead of comparing this string directly. |
+| `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and (for tree pages) ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
 | `Document` | The raw stored JSON (`sys` and `fields`). Prefer `Field` or `Entry`. |
 | `Entry` | The entry materialized as its C# type in memory. |
@@ -162,7 +172,9 @@ var rows = await db.Reviews
     .ToListAsync();
 ```
 
-Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them regardless of which site you pass.
+:::callout{tone=note title="Shared types have no site"}
+Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them for any served site in a locale that site has (site and locale are still validated, as above).
+:::
 
 ## Filter and sort on fields
 
@@ -177,9 +189,9 @@ What `Field` reads:
 | Field kind | In a query |
 |---|---|
 | Text, slug, number, boolean, date, time, instant | Compare, sort, test for `null`, or check `Contains` on a collection of values. A `[Sortable]` text field sorts by its language key in a direct `OrderBy`; other sorts use the value. |
-| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `>`, sorting, `Min`, and `Max` are rejected just as in the Query API. |
+| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `<=`, `>`, `>=`, sorting, `Min`, and `Max` are rejected just as in the Query API. |
 | Reference (`Ref<T>`) | Evaluates to the target's `Ref<T>` for joins and `null` checks. Not indexed. |
-| Enums, lists, components, assets, rich text | Rejected when the query compiles; select `Entry` instead. |
+| Enums, links, reference lists, assets, components, objects, lists, geo, JSON, blobs, and rich text | Rejected when the query compiles; select `Entry` instead. |
 
 Other limits:
 
@@ -190,7 +202,7 @@ Other limits:
 - **Query-only.** Calling `Field` in memory (outside an EF Core expression tree) throws an exception.
 - **Field renames.** `Field` automatically resolves the field's current key, so documents published before a rename are still matched; a `[Sortable]` text field sorts by the key stored under its current name. On a host running an older model than the one the database has applied, it follows the applied model: the field is found by key history under its applied key and with the applied model's kind and sort rule. A field the applied model removed, or one that can't be told apart, is refused when the query compiles with an error naming the field and saying the host runs an older model, never returned as empty once the host has followed the plan. Between another host applying a plan and this host noticing it (the schema follower checks every ten seconds), the host still reads with its previous view: a field the plan just renamed reads as null, and filters on it match nothing, for that window.
 
-Unsupported `Field` usage throws a `NotSupportedException` naming the field when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately.
+Unsupported `Field` usage throws when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately. Most such errors are `NotSupportedException` naming the field; a property that isn't a content field throws `InvalidOperationException` instead, and decimal refusals name the translated SQL expression.
 
 ## Read the whole entry
 
@@ -202,7 +214,13 @@ var document = await db.Published<Article>(MainSite.Definition, "en").SingleOrDe
 var article = document?.Entry;
 ```
 
-Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. `d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Field` resolves the field by key history and reads that field's value, while `Entry` reads what is stored under the key now (through your code manifest's upgrade), so on a host running an older model it can show another field's value. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
+:::callout{tone=tip title="Project fields for list views"}
+Selecting `Entry` materializes it in memory and loads the full JSON document. For list views that only need a few fields, project them with `Field` instead.
+:::
+
+`d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Field` resolves the field by key history and reads that field's value, while `Entry` reads what is stored under the key now (through your code manifest's upgrade), so on a host running an older model it can show another field's value.
+
+Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
 
 ## Visibility: what the bridge reads
 
@@ -215,7 +233,11 @@ Because `Entry` is materialized in memory, selecting it loads the full JSON docu
 var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGroups(["members"]));
 ```
 
-The `Reader` parameter filters entries, not individual fields. Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields. The stored sort keys stay internal to the bridge.
+:::callout{tone=warning title="Reader filters entries, not fields"}
+Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields.
+:::
+
+The stored sort keys stay internal to the bridge.
 
 ## What the bridge leaves out
 

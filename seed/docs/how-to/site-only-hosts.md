@@ -12,7 +12,11 @@ This guide assumes the CMS host is set up as in [Deploy Aronia to production](ar
 
 ## What a site-only host serves
 
-Setting `Aronia:Roles` to `site` makes a host site-only. You cannot combine `site` with other roles: `site,worker` or `site,web` stops the host at startup.
+Setting `Aronia:Roles` to `site` makes a host site-only.
+
+:::callout{tone=warning title="Do not combine site with other roles"}
+You cannot combine `site` with other roles: `site,worker` or `site,web` stops the host at startup.
+:::
 
 | Serves | Doesn't serve |
 |---|---|
@@ -68,7 +72,11 @@ Aronia__Admin__Origin=https://cms.example.com
 
 `Aronia:Admin:Origin` specifies which admin origin can show this site's previews in its preview pane; if unset, it falls back to `Aronia:Identity:Issuer`. The site-only host does not need `Aronia:Identity:Issuer` because it does not sign anyone in.
 
-`Program.cs` stays the same because `Aronia:Roles` controls what `MapAronia()` maps. However, the host must configure a Razor site: running with `Aronia:Roles=site` and no `AddRazorSite<App>()` stops the host at startup.
+`Program.cs` stays the same because `Aronia:Roles` controls what `MapAronia()` maps.
+
+:::callout{tone=warning title="A site-only host needs a Razor site"}
+However, the host must configure a Razor site: running with `Aronia:Roles=site` and no `AddRazorSite<App>()` stops the host at startup.
+:::
 
 Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. You can run as many site-only hosts side by side as you need. Both the admin preview pane and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
 
@@ -78,7 +86,11 @@ Both kinds of host sign and verify the same tokens and cookies, so they need the
 
 ### Cursor and image signing keys
 
-The CMS host creates these keys at startup and stores them in the database (`system_keys`). A site-only host reads them and never creates new ones. Until they exist, the site-only host treats the database as unprepared and returns `503`. If you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey` yourself, set the same values on every host.
+The CMS host creates these keys at startup and stores them in the database (`system_keys`). A site-only host reads them and never creates new ones.
+
+:::callout{tone=warning title="Site-only hosts return 503 until the CMS host creates the keys"}
+Until they exist, the site-only host treats the database as unprepared and returns `503`. If you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey` yourself, set the same values on every host.
+:::
 
 ### ASP.NET Core Data Protection keys
 
@@ -125,13 +137,15 @@ See [Upgrade Aronia](aronia:$upgrading) for the rest of a version upgrade.
 
 ## Caching across replicas
 
-A site-only host keeps no page cache in memory, so replicas never serve stale or conflicting pages. The only state each replica keeps in memory is the image transforms it rendered itself.
+By default, a site-only host keeps no page cache in memory: `Aronia:PageCache:Megabytes` is `0` until a size is set. If you set it, each replica keeps its own page cache in memory, purged by following the event log. Apart from that, the only state each replica keeps in memory is the image transforms it rendered itself.
 
 Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. By default, a public page sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN caches it until purged.
 
-To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint because it keeps no in-memory page cache.
+To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint: its optional in-memory page cache is purged by following the event log, not by an endpoint. The webhook above purges the CDN, a separate cache.
 
+:::callout{tone=tip title="Shorten s-maxage if nothing purges the CDN"}
 If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)` so the CDN does not serve outdated pages after a publish.
+:::
 
 ## Send statistics to the CMS
 

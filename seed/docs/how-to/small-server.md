@@ -1,12 +1,12 @@
 An Aronia host and its Postgres database can run in a few hundred megabytes of RAM or less. By default, .NET, Npgsql, and Postgres assume memory is plentiful. This guide shows the settings that reduce memory usage on a small server, what each setting changes, and the trade-offs.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) serves most reads without hitting the host, and each publish purges only the affected pages. Because most visitors hit the cache, a small host can handle normal traffic. For a Razor site, enable the in-process page cache with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache) and include that size in the host's memory budget.
+Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) activates by default only when a revalidation secret is configured, outside development; then, after the first render, repeat reads can be served without hitting the host, and each publish purges only the affected pages. For a Razor site, enable the in-process page cache with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache) and include that size in the host's memory budget.
 
 If one process serves your site, a SQLite file can replace Postgres altogether: see [Keep a small site in SQLite](aronia:$sqlite).
 
 ## What to expect
 
-Actual memory use depends on your content model, traffic, and image sizes, and Aronia's memory defaults have improved since early previews. Measure with your own site (see [Verify under load](#verify-under-load)) or run the repository's `perf.sh` benchmark. As a rough guide for a small site (around 20 pages, mostly reads):
+Actual memory use depends on your content model, traffic, and image sizes, and Aronia's memory defaults have improved since early previews. Measure with your own site (see [Verify under load](#verify-under-load)) or run the repository's `perf.sh` benchmark, which uses a made-up site of 60 articles and 13 pages. As a rough guide for a small, mostly-read site:
 
 - With the settings below applied, a read-only site fits in a small container alongside Postgres.
 - Publishing and large photo uploads set the peak, so budget extra headroom or swap (see [Images](#images)).
@@ -31,11 +31,19 @@ Projects made from the template set both starting in 0.1.0-preview.10. For an ol
 
 Alternatively, set `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9` in the environment to apply them without rebuilding.
 
-Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32. On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
+Single requests are as fast with these settings. Many readers at once are slower: 16 at once took a sixth longer on two cores, and twice as long on 32.
+
+:::callout{tone=tip title="Use the server collector on a large burst machine"}
+On a large machine that serves bursts of readers, set `ServerGarbageCollection` to `true` and leave out `ConserveMemory`.
+:::
 
 ## Cap the connection pool
 
-By default, the host can open 6 Postgres connections per processor, with a minimum of 10 and a maximum of 65. On a 2-core server that is 12 connections: 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint until the connection closes (idle connections close after a minute). Under traffic bursts, a large pool can push Postgres past its memory limit and trigger an OOM kill.
+By default, the host can open 6 Postgres connections per processor, with a minimum of 10 and a maximum of 65. On a 2-core server that is 12 connections: 9 for reads and 3 for authoring operations. Each connection spawns a Postgres backend process with its own memory footprint until the connection closes (idle connections close after a minute).
+
+:::callout{tone=warning title="A large pool can push Postgres out of memory"}
+Under traffic bursts, a large pool can push Postgres past its memory limit and trigger an OOM kill.
+:::
 
 Set `Maximum Pool Size` in your connection string. The host treats that number as its total budget, reserving roughly a quarter for operations (at least 2) and the rest for reads:
 
@@ -49,7 +57,7 @@ A pool of 6 allocates 2 connections for operations and 4 for reads. You can also
 cms.UsePostgres(connectionString, o => o.MaxConnections = 6)
 ```
 
-When all connections are busy, incoming requests wait for a free connection instead of failing immediately. Outside that pool budget, the host also keeps one dedicated `LISTEN` connection to wake background loops and a small claim pool (`ClaimConnections`, default `3`). It logs a startup warning if its total connection budget exceeds Postgres's `max_connections`.
+When all connections are busy, incoming requests wait for a free connection instead of failing immediately. Outside that pool budget, the host also keeps one dedicated `LISTEN` connection to wake background loops and a small claim pool (`ClaimConnections`, default `3`). It logs a startup warning if the pool plus those outside-budget connections exceed Postgres's `max_connections` minus its reserved slots (`superuser_reserved_connections` plus `reserved_connections`). `Aronia.Search.Vector` and `Aronia.Assistant` each keep a separate pool of at most 2 beside that budget, and the warning does not count them.
 
 ## Tune Postgres for low memory
 
@@ -137,11 +145,7 @@ If your front end runs outside the host, you can go further and [publish a nativ
 These settings save a small amount of memory if needed:
 
 - `DOTNET_TieredPGO=0` disables dynamic profile-guided optimization, avoiding the memory cost of instrumented code and profile data.
-- `DOTNET_GCHeapHardLimit` sets a hard cap on the managed heap in hexadecimal bytes (`0x2000000` = 32 MB). Without it, the GC allows the heap to grow to 75% of the container's memory limit.
-
-:::callout{tone=warning title="Don't set the heap cap too low"}
-With a 24 MB heap cap, publishing failed with `OutOfMemoryException`. Setting 32 MB or higher was reliable on this site.
-:::
+- `DOTNET_GCHeapHardLimit` sets a hard cap on the managed heap in hexadecimal bytes (`0x2000000` = 32 MB). It does not help on a small server: most of what is needed isn't the heap, so leave it unset.
 
 ## Complete Docker Compose example
 
@@ -200,8 +204,6 @@ services:
       DOTNET_gcServer: "0"
       DOTNET_GCConserveMemory: "9"
       DOTNET_TieredPGO: "0"
-      # 48 MB (hexadecimal). Leave it out, or keep it at 32 MB or more.
-      DOTNET_GCHeapHardLimit: "0x3000000"
       MALLOC_ARENA_MAX: "2"
       Aronia__Media__MaxConcurrentTransforms: "1"
       Aronia__Media__LibvipsThreads: "1"
@@ -216,13 +218,13 @@ volumes:
   blobs:
 ```
 
-Memory limits of 64 MB for Postgres and 128 MB for the host leave safe room for publishing and moderate image uploads. Tighten them only after observing your own peak usage. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [the example Compose file in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
+The 64 MB Postgres and 128 MB host limits above are an untested starting point, not a proven-safe setting: no shipped perf run uses them. In preview.20, the `vps` run peaked at 225 MB for the host and 322 MB for Postgres under 576 MB / 448 MB limits, and the `small` SQLite run peaked at 234 MB under a 384 MB limit. The tighter pool, transform, and `MaxPixels` settings here reduce load, but do not prove these limits hold. Measure `memory.peak` under your own publishing and uploads (see [Verify under load](#verify-under-load)) and raise the limits if the peak approaches them. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [the example Compose file in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
 
-In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [the Dockerfile in this site's repository](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with one addition):
+In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [the Dockerfile in this site's repository](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with two additions, keeping `$BUILD_PROPS`):
 
 ```dockerfile
 RUN dotnet publish MySite.Cms/MySite.Cms.csproj -c Release -o /app --no-restore \
-    -r linux-x64 --self-contained false
+    -r linux-x64 --self-contained false $BUILD_PROPS
 ```
 
 ## Verify under load

@@ -23,13 +23,13 @@ public static RoutePattern<BlogPost> Route { get; } = RoutePattern.For<BlogPost>
     .Slug();                                  // followed by the post's slug
 ```
 
-That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) use the same pattern: releases mount under the release notes page and sort by release date.
+That pattern produces URLs like `/blog/2026/v1-is-done`. If an editor renames or moves the blog page, every post updates with a single mount update and one prefix redirect. This site's [release notes](aronia:$changelog) mount releases under the release notes page without a year segment, and list them by `ReleasedOn`.
 
 Two collections can share a path, such as posts mounted at `/bikes` and products in a category with the slug `bikes`, as long as no two pages get the same URL. A publish that would give two pages the same URL is refused with `routeTaken`, whether it publishes a single page or moves a mount or category above many pages. The problem names the URL and both entries. Change the slug of one of them, or choose another path for the mount or category.
 
 ## Automatic redirects
 
-Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, or a collection's mount moves, Aronia automatically records a redirect from the old URL so inbound links keep working. A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
+Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, a collection's mount moves, or a referenced entry's slug (e.g. a category) changes, Aronia automatically records a redirect from the old URL so inbound links keep working. A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
 
 For manual redirects, such as legacy URLs from a site migration, every model with pages includes the built-in `Aronia.Navigation.Redirect` entry type (`from`, `to` as a `Link`, `status`, and `fromLocale` for host-per-locale sites). `GET /api/query/v1/sites/{site}/resolve` returns redirects as data (`{ "kind": "redirect", "location": "…", "status": 301 }`) instead of sending an HTTP redirect response.
 
@@ -43,13 +43,17 @@ A target URL in `to` can include a query string. Aronia resolves `to` the same w
 
 A redirect's `to` field is required for redirect statuses (`301`, `302`, `307`, and `308`) and refused for `410`. A draft with a missing or unexpected `to` shows a warning, and publishing it fails with `requiredMissing` or `fieldInvalid` on `/fields/to`. A `410` also works as a prefix: `/old-section/*` with status `410` answers every path below it as gone. It ends a redirect chain rather than continuing it, so another redirect can point to a gone path without forming a loop.
 
-Upgrade note: older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so update the front-end packages before publishing a `410`.
+:::callout{tone=warning title="Update front-end packages before publishing a 410"}
+Older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so update your front-end packages before publishing a `410` redirect.
+:::
 
 Write a `from` path as you read it (`/blåbær`, `/old page`) or percent-encoded as a browser copies it (`/bl%C3%A5b%C3%A6r`). Both redirect the same path: Aronia decodes the path once, as it does the path of a request, and the entry keeps the text you wrote. Two redirects whose `from` decode to the same path therefore collide (`routeTaken`), and a redirect to its own path in encoded form is a loop (`redirectLoop`). Encode a character that would otherwise mean something else in a URL: `%3F` for a question mark, `%23` for `#`, and `%25` for a percent sign. An encoded slash (`%2F`) stays encoded and is never treated as a slash. A path with a `.` or `..` segment, encoded or not, fails validation (`fieldInvalid`).
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`. A redirect that loops back to itself, directly or through other manual or prefix redirects, returns `redirectLoop`. A redirect whose target differs only in letter case from its own path is allowed, so a static file or another app can answer there; when nothing does, resolve treats the retry as a miss. A chain through another redirect back to its own path is still refused at publish. Publishing a manual prefix redirect whose target is below its own prefix in the same letter case is refused; one whose target only differs in case (for example `/files/*` to `/Files/new`) is allowed and harmless, because a retry at or below the target is a miss.
 
+:::callout{tone=warning title="A prefix redirect published after an exact redirect can loop undetected"}
 One edge case is not caught: if an exact redirect sends a path back under a prefix, and you publish the prefix redirect afterward, the loop is not detected. For example, if `/new/a` to `/old/a` is already live, publishing `/old/*` to `/new` succeeds and `/old/a` will loop.
+:::
 
 A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While a redirect with a target is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain. A `410` has no target and holds none live.
 

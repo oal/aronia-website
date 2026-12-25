@@ -1,8 +1,8 @@
-Aronia includes built-in tools to move content between environments: pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup. It applies privacy scrubbing and outbound-safety guards automatically.
+Aronia includes built-in tools to move content between environments: pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup. Privacy scrubbing is forced by `--scrub`, by `RequireScrub` outside `development`, or when the reader lacks `sync.readPersonalData`; outbound-safety guards apply automatically.
 
 ## Environment sync (`pull` and `push`)
 
-Entries carry permanent UUIDs: UUIDv7 for authored entries and deterministic UUIDv5 for [plans](aronia:$plans). Because IDs stay fixed across environments, Aronia syncs incrementally through its change feed instead of dumping and overwriting entire databases.
+Entries carry permanent UUIDs: a UUIDv7 when one is generated (an explicit `Id` overrides it), and, for [plans](aronia:$plans), deterministic UUIDv5 for keyed steps without an explicit `Id`. Because IDs stay fixed across environments, Aronia syncs incrementally through its change feed instead of dumping and overwriting entire databases.
 
 ### Pulling content from a source environment
 
@@ -35,7 +35,7 @@ Entries new to the target keep the date they were first published at the source 
 
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 
-When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left. A members-only file is fetched with the signed URL from the source's change feed using `Token`, so that token must be able to read it or the file is reported `refused`. Image sizes and formats are not fetched; the target renders them from the source files.
+When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left. A file is first fetched directly with `ReadToken`; only when the source answers `403` (a members-only file) does it fall back to the signed URL from the source's change feed using `Token`, so that token must be able to read it or the file is reported `refused`. Image sizes and formats are not fetched; the target renders them from the source files.
 
 ### Pushing changes to another environment
 
@@ -75,13 +75,15 @@ public sealed partial record Person : IEntry
 }
 ```
 
-When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
+When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), or their declared default when they can't be `null`, and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
 
 A computed value that reads personal data needs `[PersonalData]` too, or it is sent as it is; the build warns when it is missing (`ARN0041`).
 
-At build time, the model analyzer (`ARN0029`) verifies that every `[PersonalData]` field's scrubbed value still satisfies all field constraints (`[Pattern]`, `[MaxLength]`, `[Unique]`).
+At build time, the model analyzer (`ARN0029`) checks that a `[PersonalData]` field's scrubbed value still satisfies its `[Pattern]`, `[MinLength]`/`[MaxLength]`, and slug shape, and that a `[Unique]` field's placeholder carries `{hash}`; it also refuses required non-text fields without a value to scrub to.
 
-Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It refuses unscrubbed sync reads unless explicitly disabled and granted the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
+:::callout{tone=warning title="Scrubbing is forced outside development"}
+Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It scrubs `sync.changes` anyway, reporting `scrubbed`, unless `RequireScrub` is explicitly off and the reader holds the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
+:::
 
 ## Restoring production databases safely
 

@@ -30,6 +30,46 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
 
+## At a glance
+
+A page can open with a box of what a new reader most needs to know: the optional field `atAGlance`, above the text. Without
+it, the page has no box.
+
+- One or two sentences, then up to five bullets. Paragraphs, lists, bold, italic, inline code and links only.
+- Pick what the reader must not miss: what it is for, what to do first, what goes wrong. It is not a list of the sections.
+- Say nothing that isn't in the text too. The search doesn't read the box, so a fact only there can't be found.
+- Don't repeat the summary, which is right above it. If the text's introduction then says the same, shorten the introduction.
+- Link a bullet to the section it is about: `[Set up purging](#3-purge-by-tag-on-publish)`.
+- Leave it out of a short page and of the kinds' `index.md` pages.
+
+In `seed/plan.yaml` it goes before `body`:
+
+```yaml
+      atAGlance:
+        $markdown: |
+          A sentence or two.
+
+          - A bullet.
+```
+
+## Callouts
+
+A box in the text, colored by its tone, for what a reader skimming past the paragraph would regret missing:
+
+- `warning` (amber): what breaks, loses data or opens a hole if they miss it.
+- `tip` (green): a shortcut or a better way. The reader can do without it.
+- `note` (periwinkle): a fact that changes how to read what is around it, such as a version or an exception.
+
+```md
+:::callout{tone=warning title="Database first, then blobs"}
+Copying blobs first can leave the database pointing to a file missing from the backup.
+:::
+```
+
+- Give it a title that makes the point on its own, and one to three sentences.
+- At most one per section, and never two in a row: when everything is highlighted, nothing is.
+- Move the text out of the paragraph, don't repeat it. A step the reader must do stays in the steps.
+
 ## Pictures
 
 - **A ```` ```mermaid ```` fence** for how things relate or follow each other: states, the order of messages, what runs where.

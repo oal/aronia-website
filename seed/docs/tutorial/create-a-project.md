@@ -2,7 +2,7 @@ Aronia runs as a library inside your own ASP.NET Core app. Its only external dep
 
 ## Install the template
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. Razor renders inside the host and does not need Node.js.
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, or `razor`. Razor renders inside the host and does not need Node.js.
 
 Every project includes `.mcp.json` to connect coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
 
@@ -105,7 +105,7 @@ Example.Model/      content types, aronia.schema.json, aronia.graphql
 Example.Cms/        the host, which renders the site too:
   Program.cs          the host's setup, with AddRazorSite<App>()
   App.razor           the document around every page
-  Layouts/            the layout: header, footer
+  Layouts/            the layout (MainLayout.razor)
   Templates/          a component per page type
   wwwroot/            CSS and other static files
 Example.Tests/      integration tests on a real Postgres
@@ -137,7 +137,7 @@ This happens when a stored token from an earlier project on the same port is fou
 
 ### A port is already in use
 
-Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` if out of range); an occupied port returns `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` for `dev.pgPort` in `aronia.json`, `usage`/`badInput` for `--pg-port` if out of range); an occupied port returns `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
 
 ### Running two projects at once
 
@@ -149,12 +149,16 @@ The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's 
 
 A new project seeds entries for its starter site and page type. If your first model change removes or renames either of them, the database still holds live entries for the old model and the development host refuses to start. Run `dotnet aronia dev --reset` to start from an empty database and seed again.
 
+:::callout{tone=warning title="Resetting deletes more than the starter seed"}
+Resetting removes all content, plus local users, passkeys, and API tokens (unlike `dotnet aronia reset`, which keeps users, passkeys, and tokens). Uploaded files stay.
+:::
+
 `--reset` works differently depending on storage:
 
 - **Postgres:** drops and recreates the `aronia` database in the project's container. The container and its volume stay.
 - **SQLite:** deletes the database file the host's configuration names, along with its `-wal` and `-shm` logs. The file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. A file that does not exist yet is already empty, so there is nothing to delete. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
-Resetting removes all content, plus local users, passkeys, and API tokens (unlike `dotnet aronia reset`, which keeps users, passkeys, and tokens). Uploaded files stay. If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
+If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
 
 In an interactive terminal, `--reset` shows what will be lost and asks before changing anything or starting Postgres. In a pipe, from an agent, or with `--json`, the first call stops without changing or starting anything, shows what will be lost, and prints a `--confirm <token>` command. Pass `--dry-run` to get that token without an error.
 

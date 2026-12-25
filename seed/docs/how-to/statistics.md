@@ -1,12 +1,12 @@
 Enable statistics to see how visitors and bots find and read your site: page views, searches, missing pages (404s), and bot fetches. This guide adds the module to your host, configures a collection token for headless front ends, adds the tracking components, and verifies that counts arrive.
 
-You need a host with the [admin](aronia:$admin) and a site rendered with TanStack Start, Astro, or `Aronia.Razor`. Fully static sites have no server to forward counts and are not supported. For details on what is counted and stored, see [How statistics are counted](aronia:$statistics).
+You need a host and a site rendered with TanStack Start, Astro, or `Aronia.Razor`. Fully static sites have no server to forward counts and are not supported. For details on what is counted and stored, see [How statistics are counted](aronia:$statistics).
 
 :::callout{tone=note title="Version"}
 Statistics require Aronia 0.1.0-preview.17 or later for both the host and the npm packages.
 :::
 
-Projects created from the 0.1.0-preview.17 template or later already include the package, `AddStatistics()`, and the components. You only need to configure the [token](#2-give-the-front-end-a-token).
+Projects created from the 0.1.0-preview.17 template or later already include the package, `AddStatistics()`, and the page-view components. Razor templates need nothing further; headless front ends only need to configure the [token](#2-give-the-front-end-a-token). Search components ship only in the `blog` starter.
 
 ## 1. Add the module to the host
 
@@ -29,10 +29,10 @@ using Aronia.Statistics;
 
 builder.AddAronia(cms => cms
     .UsePostgres(connectionString)
-    .AddContentModel<SiteModel>()
+    .AddContentModel<StarterModel>()
     .AddSite<MainSite>()
-    .AddAdmin()
-    .AddStatistics());
+    .AddStatistics()
+    .AddAdmin());
 ```
 
 The module creates its own tables at startup on both PostgreSQL and SQLite. Collection is active in every environment except `development`, where it stays off unless you [enable it](#try-it-in-development).
@@ -189,7 +189,11 @@ Aronia__Statistics__Forward__Url=https://cms.example.com
 Aronia__Statistics__Forward__Token=ars_...
 ```
 
-Set these only on site-only hosts; a CMS host refuses to start if either setting is present. Without them, a site-only host logs a startup message and does not collect counts.
+Set these only on site-only hosts.
+
+:::callout{tone=warning title="Forward settings belong on site-only hosts only"}
+A CMS host refuses to start if either setting is present. Without them, a site-only host logs a startup message and does not collect counts.
+:::
 
 ## Check that it works
 
@@ -207,7 +211,7 @@ Set these only on site-only hosts; a CMS host refuses to start if either setting
    dotnet aronia op statistics.site site=main --env production
    ```
 
-Both `views` and `fetches` should be at least `1`. The `collecting` field reports which collectors are active and when each last received data.
+Both `views` and `fetches` should be at least `1`. The `collecting` field reports which collectors are active and the last day each received data.
 
 If a count stays at zero:
 

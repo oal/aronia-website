@@ -1,6 +1,6 @@
 Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists every event type, its payload, filter matching rules, and webhook delivery bodies, headers, and signatures.
 
-`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's label, retention class, and document source.
+`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's name, document source, and English label. With `--json`, the operation also carries each type's retention class, whether it is an entry event, and its Norwegian label.
 
 ## The event record
 
@@ -24,7 +24,7 @@ Payloads are a public contract. New members may be added over time, while existi
 
 ## Event types
 
-The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events (those with a Document column) allow `include`, `where`, and `select`.
+The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events, the types the catalog marks as entry events (`entry` in `events.types`), allow `include`, `where`, and `select`.
 
 ### Entries and drafts
 
@@ -48,20 +48,20 @@ The Document column shows which document a delivery includes when its webhook ha
 
 | Type | Emitted when | Retention | Document | Payload |
 |---|---|---|---|---|
-| `changeset.created` | A changeset is created. | Audit | | `ChangesetPayload` |
-| `changeset.updated` | Its title or description changed. | Audit | | `ChangesetPayload` |
+| `changeset.created` | A changeset is created. | Audit | None | `ChangesetPayload` |
+| `changeset.updated` | Its title or description changed. | Audit | None | `ChangesetPayload` |
 | `changeset.entryAdded` | Parts of an entry were forked into the changeset. | Audit | Draft | `ChangesetEntryPayload` |
 | `changeset.entryRemoved` | Parts of an entry (or the whole entry) were removed from the changeset. | Audit | None | `ChangesetEntryPayload` |
 | `changeset.changeAdded` | A structural change (a create, move, unpublish, delete, restore, or visibility change) was recorded in the changeset. | Audit | Draft | `ChangesetChangePayload` |
-| `changeset.scheduled` | It was scheduled to publish. | Audit | | `ChangesetPayload` |
-| `changeset.unscheduled` | Its schedule was removed. | Audit | | `ChangesetPayload` |
-| `changeset.published` | It was published. | Audit | | `ChangesetPublishedPayload` |
-| `changeset.failed` | A scheduled changeset couldn't publish when it came due. It keeps its drafts. | Audit | | `ChangesetFailedPayload` |
-| `changeset.abandoned` | It was abandoned. | Audit | | `ChangesetPayload` |
-| `changeset.reviewRequested` | A review was requested. | Audit | | `ChangesetReviewPayload` |
-| `changeset.approved` | A reviewer approved it. | Audit | | `ChangesetReviewPayload` |
-| `changeset.rejected` | A reviewer asked for changes. | Audit | | `ChangesetReviewPayload` |
-| `changeset.approvalDropped` | An approval stopped counting: the content changed, or the approver's credentials were revoked. | Audit | | `ChangesetReviewPayload` |
+| `changeset.scheduled` | It was scheduled to publish. | Audit | None | `ChangesetPayload` |
+| `changeset.unscheduled` | Its schedule was removed. | Audit | None | `ChangesetPayload` |
+| `changeset.published` | It was published. | Audit | None | `ChangesetPublishedPayload` |
+| `changeset.failed` | A scheduled changeset couldn't publish when it came due. It keeps its drafts. | Audit | None | `ChangesetFailedPayload` |
+| `changeset.abandoned` | It was abandoned. | Audit | None | `ChangesetPayload` |
+| `changeset.reviewRequested` | A review was requested. | Audit | None | `ChangesetReviewPayload` |
+| `changeset.approved` | A reviewer approved it. | Audit | None | `ChangesetReviewPayload` |
+| `changeset.rejected` | A reviewer asked for changes. | Audit | None | `ChangesetReviewPayload` |
+| `changeset.approvalDropped` | An approval stopped counting: the content changed, the approver's credentials were revoked, or the approval was given by the local developer and the host now runs outside development. | Audit | None | `ChangesetReviewPayload` |
 
 ### Schema, environment and system
 
@@ -71,7 +71,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `schema.applied` | A schema plan was applied. | Audit | `SchemaAppliedPayload` |
 | `operation.refused` | An operation was refused: a missing permission or scope, or a rule about the content, such as a grant's limit or a missing approval. Repeats are recorded at most once a minute. | Audit | `OperationRefusedPayload` |
 | `graphql.documentsRegistered` | Persisted GraphQL documents were registered. | Audit | `GraphQLDocumentsPayload` |
-| `environment.adopted` | A restored database was adopted (`dotnet aronia env adopt`). | Audit | `EnvironmentAdoptedPayload` |
+| `environment.adopted` | A restored database was adopted (`dotnet aronia env adopt`), when adoption changes its stored name or kind; a same-identity adoption is a no-op and emits nothing. | Audit | `EnvironmentAdoptedPayload` |
 | `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, or finished a sync changeset. | Audit | `SyncAppliedPayload` |
 | `content.reset` | `dotnet aronia reset` deleted all content. It is the first event of the new log. | Audit | `ContentResetPayload` |
 
@@ -104,7 +104,7 @@ None of these payloads contain secrets.
 
 ## Payloads
 
-Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Records in `Aronia.Events` are read with `e.Payload<T>()`; the others live alongside their operations in the namespace listed.
+Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Every record below is read with `e.Payload<T>()` (all are in the source-generated JSON context) in the namespace listed for each; only a caller-defined type needs the `Payload(jsonTypeInfo)` overload.
 
 ### Entry payloads (`Aronia.Events`)
 
@@ -177,7 +177,9 @@ Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters a
 | `Kinds` | Manifest kind (`page`, `entry`, `component`, `asset`) of each type named by the event, resolved against the current schema at match time (including `[RenamedFrom]` aliases). When combined with `Types`, the type must match both filters. Events that name no content type pass. |
 | `Locales` | Payload's `locale` and `locales`. Events that name no locale pass this filter. |
 
-An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
+:::callout{tone=warning title="Filters pass events that name no checked field"}
+An empty filter matches everything, so a filter narrows only events that carry the checked field. A webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
+:::
 
 If an event handler's `Types` filter lists a key not found in the model (including `[RenamedFrom]` names), the host logs one warning at startup and still starts, allowing an older host to run against a newer model. `Kinds` values must be `page`, `entry`, `component`, or `asset`.
 
@@ -236,9 +238,13 @@ A webhook with `include: document` gets one delivery per event and locale, with 
 | `document` | `{ "source": "published" \| "draft", "layer", "version", "locale", "body" }`, or `null`. `layer` is `shared` or the changeset's ID for a draft, and `null` for a published document. `body` is the document in Query API format, shaped by the webhook's `select`. |
 | `documentReason` | Included when an entry event whose type has a document includes none: `documentGone` (no document exists in that source and locale anymore), `documentWithheld` (the webhook's reader cannot read it), or `documentTooLarge` (`body` exceeds 1,000,000 JSON characters as sent, or its expanded references and shared components exceed `Aronia:Query:MaxExpandedSize`). Use a narrower `select` to reduce document size. |
 
-The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted. Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
+:::callout{tone=note title="Documents are read as the webhook's last editor"}
+The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted.
+:::
 
-A `where` filter that the Query API would refuse (such as comparing a number to a text field) is rejected when creating or updating a webhook, and prevents the host from starting when set in configuration. If an existing stored webhook has a `where` filter that is now rejected, it delivers its events with IDs only and logs a warning.
+Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
+
+A `where` filter that the Query API would refuse (such as comparing a number to a text field) is rejected when creating or updating a webhook, and prevents the host from starting when set in configuration. If an existing stored webhook has a `where` filter that is now rejected, it delivers its events with IDs only and the webhook shows the warning (`documentWarning`, via `webhooks.get`).
 
 With `visibility: public`, deliveries include only what an anonymous reader can read. Drafts are never included, and fields with a visibility restriction are omitted from `body`. An event about an entry the public cannot read is sent with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
 
@@ -283,7 +289,13 @@ Aronia never prints header values, though values passed on the command line rema
 
 ## Verify a delivery
 
-The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix. Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks. Any Standard Webhooks library handles both checks.
+The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix.
+
+:::callout{tone=warning title="Verify the raw body and the timestamp before parsing"}
+Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks.
+:::
+
+Any Standard Webhooks library handles both checks.
 
 In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, the timestamp (within 300 seconds by default, `toleranceSeconds` to change it), and the signature with Web Crypto, and throws `WebhookVerificationError` otherwise:
 
@@ -349,11 +361,13 @@ After a failed attempt, the retry delay starts at 30 seconds and doubles with ea
 
 If the receiver or a proxy closes a keep-alive connection as a delivery is sent and no response bytes arrive, the host immediately resends the message once on a new connection. The resend keeps the same `webhook-id` with a new signature. Both sends count as one attempt and share its timeout.
 
+:::callout{tone=warning title="Delivery is at least once and out of order"}
 Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
+:::
 
 ## Endpoint options
 
-Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` or **System → Webhooks** in the admin) or declared in configuration under `Aronia:Webhooks:Endpoints:{name}`. Configured webhooks are created or updated at startup, deleted when removed from configuration, and read-only through the API.
+Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` or **System → Webhooks** in the admin) or declared in configuration under `Aronia:Webhooks:Endpoints:{name}`. Configured webhooks are created or updated at startup, deleted when removed from configuration, and read-only through the API, except that `webhooks.update` may re-enable a disabled one.
 
 | Option | Configuration | CLI | Behavior |
 |---|---|---|---|

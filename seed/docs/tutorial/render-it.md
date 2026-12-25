@@ -3,7 +3,7 @@ The TanStack Start front end uses a single catch-all route at `web/src/routes/$.
 
 ```tsx
 export const Route = createFileRoute("/$")({
-  loader: ({ location }) => resolvePage({ data: location.pathname }),
+  loader: ({ location }) => resolvePage({ data: { path: location.pathname } }),
   component: CatchAll,
 });
 
@@ -38,7 +38,7 @@ With Razor, you don't write any routes. For every request, the host resolves the
 ## Register a template per page type
 
 :::variant{for=tanstack}
-Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
+Templates are mapped to page types in `web/src/templates/index.ts`. Once codegen has regenerated `web/src/aronia.gen.ts` (automatic under `aronia dev`; otherwise run `dotnet aronia codegen`), adding a page type to the C# model makes TypeScript flag the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
 
 ```sh
 cd web && npm run typecheck
@@ -57,7 +57,7 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=astro}
-Templates are mapped to page types in `web/src/templates/index.ts`. As soon as you add a page type to the C# model, TypeScript flags the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
+Templates are mapped to page types in `web/src/templates/index.ts`. Once codegen has regenerated `web/src/aronia.gen.ts` (automatic under `aronia dev`; otherwise run `dotnet aronia codegen`), adding a page type to the C# model makes TypeScript flag the template registry with a compile error until you provide a template for it. Run typecheck to see the error:
 
 ```sh
 cd web && npm run typecheck
@@ -76,13 +76,13 @@ export const templates = defineTemplates<Schema>()({
 :::
 
 :::variant{for=razor}
-You already registered the template in the previous part by inheriting `PageTemplate<BlogPost>`. The `ARN0034` build check catches missing templates, just as TypeScript's typecheck does for headless front ends.
+You already registered the template in the previous part by inheriting `PageTemplate<BlogPost>`. The `ARN0034` warning (a build failure in this project, which treats warnings as errors) catches page types without a `PageTemplate<T>`, just as TypeScript's typecheck does for headless front ends.
 :::
 
 ## Write the template
 
 :::variant{for=tanstack}
-Inside a template, `entry.fields` is fully typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. `useEditable` marks fields so that clicking them in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.tsx`:
+Inside a template, `entry.fields` is fully typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs carrying `sys.title` and `sys.url` (either may be `null`). `useEditable` marks fields so that clicking them in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.tsx`:
 
 ```tsx
 import { RichText, useEditable, type TemplateProps } from "@aronia-cms/tanstack-start";
@@ -105,7 +105,7 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 :::
 
 :::variant{for=astro}
-Inside a template, `entry.fields` is typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs with their title and URL. Pass `Astro.locals.aronia.preview` to `editableFor` so clicking fields in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.astro`:
+Inside a template, `entry.fields` is typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs carrying `sys.title` and `sys.url` (either may be `null`). Pass `Astro.locals.aronia.preview` to `editableFor` so clicking fields in the admin's preview opens them in the editor. Save the template at `web/src/templates/PostTemplate.astro`:
 
 ```astro
 ---
@@ -136,7 +136,7 @@ Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `D
 <PageHead />
 <article>
     <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
-    <time datetime="@Entry.PublishedOn.ToString("yyyy-MM-dd")">@Entry.PublishedOn.ToString("d MMMM yyyy")</time>
+    <time datetime="@Entry.PublishedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@Entry.PublishedOn.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</time>
     <RichTextView Value="Entry.Body" Field="@nameof(Entry.Body)" Class="body" />
 </article>
 ```
@@ -147,7 +147,7 @@ Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `D
 ## After a publish
 
 :::variant{for=headless}
-Rendered pages are cached using cache tags for every entry they read. When content is published, the host sends a signed webhook to the front end so only the pages affected by that publish are re-rendered. [Headless front ends](aronia:$headless) explains caching and revalidation.
+In `aronia dev`, the default page cache is off, so every request renders the page again. Once `ARONIA_REVALIDATE_SECRET` is set and a `revalidate` webhook is registered, rendered pages are cached using cache tags for every entry they read, and when content is published the host sends a signed webhook to the front end so only the pages affected by that publish are purged. Purged pages re-render on their next request. [Headless front ends](aronia:$headless) explains caching and revalidation.
 :::
 
 :::variant{for=razor}

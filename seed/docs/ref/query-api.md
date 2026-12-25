@@ -116,7 +116,11 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 `GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` event is emitted only for locales where the entry was previously published, and only to a reader who could read it when it was last live. If the host cannot determine that (for example, for an unknown type or unreadable entry parts), it keeps the `remove` event.
 
-Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts. A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
+Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts.
+
+:::callout{tone=note title="A cursor from before a reset returns badCursor"}
+A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
+:::
 
 ## Search
 
@@ -148,7 +152,10 @@ A `where` filter applies before candidates are ranked in both full-text search (
 - `by` (required) is one `[Filterable]` reference, reference list, list, enum, or boolean, of the same kind in every queried type. Other fields return `400` with reason `notFilterable`.
 - A reference's value is a stub of its target. A target that isn't live, or that the reader cannot read, is omitted.
 - The largest counts come first. `limit` returns between 1 and 500 (default 50), and `more` indicates whether values were omitted. There are no further pages.
-- It reads every entry the query matches. On a type with a hundred thousand entries, keep it behind a cache.
+
+:::callout{tone=tip title="Counts read every matching entry"}
+Keep counts behind a cache on large types. On a type with a hundred thousand entries, an uncached count reads every matching entry.
+:::
 
 ## Batching
 
@@ -178,7 +185,11 @@ Inspect the active rules at `GET /api/query/v1/media/policy`. In preview session
 
 `GET /api/query/v1/preview` (with `Authorization: Bearer arp_...`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `cursor` (an opaque stream position at the time of the check), expiration time, and admin origin. Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
 
-`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. Both `ready` and `change` carry the `position` of the latest event. Pass `?since=<cursor>` from the page render to receive `changed: true` in `ready` if the page missed an update. Each event's `id` is also a cursor, so a reconnecting `EventSource` resumes via `Last-Event-ID` (which takes precedence over `since`). Cursors are at most 1,000 characters; longer or invalid values return `usage`/`badCursor`. Do not compare positions numerically to detect changes, because a write can commit after one with a higher position.
+`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. Both `ready` and `change` carry the `position` of the latest event. Pass `?since=<cursor>` from the page render to receive `changed: true` in `ready` if the page missed an update. Each event's `id` is also a cursor, so a reconnecting `EventSource` resumes via `Last-Event-ID` (which takes precedence over `since`). Cursors are at most 1,000 characters; longer or invalid values return `usage`/`badCursor`.
+
+:::callout{tone=warning title="Do not compare preview stream positions numerically"}
+A write can commit after one with a higher position, so a higher position does not mean a later write.
+:::
 
 Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
 
@@ -188,7 +199,7 @@ Only preview reads carry hints: published reads, read and visitor tokens, and Gr
 
 ## Caching and limits
 
-Public responses include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). Preview responses are always `private, no-store`.
+Public engine reads include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). The standalone handlers do not all set these: `GET /media/policy` sets only `Cache-Control`, `GET /schema` and `GET /graphql/schema` set an `ETag` and `Aronia-Schema` but no `Vary`, and `GET /health` sets `Aronia-Schema` and `Cache-Control: no-store` but no `ETag` or `Vary`. Preview responses are always `private, no-store`.
 
 Every response emits **cache tags** in the configured header (`Cache-Tag` by default) and in `meta.cacheTags`:
 
@@ -199,9 +210,9 @@ Every response emits **cache tags** in the configured header (`Cache-Tag` by def
 - `s:{site}` for singletons, and as a site catch-all tag when a response exceeds the tag budget
 - `x:{site}` when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200), meaning its tags were collapsed
 
-Publishing, changing, unpublishing, deleting, restoring or rerouting a manual redirect emits `r:{site}:{locale}` for its site and for the locale its `from` path was in before and after. A page cache or CDN that keeps answers by tag drops a kept redirect or miss at those addresses.
+Publishing, changing, unpublishing, deleting, restoring, or rerouting a manual redirect emits `r:{site}:{locale}` for its site and for the locale its `from` path was in before and after. A page cache or CDN that keeps answers by tag drops a kept redirect or miss at those addresses.
 
-Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` so the first publish of that type purges it.
+Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both say the response depends on the site, but they purge differently: `s:{site}` means the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps a collapsed response purgeable without purging every page. A singleton read that misses on a known singleton type carries `s:{site}` and `l:{site}:{type}:{locale}`, so the first publish of that type purges it.
 
 Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
 
@@ -225,7 +236,7 @@ To bring a request under the budget, lower `limit`, expand fewer lists, or move 
 
 ### Restricted content
 
-To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses and flagged in `meta` as restricted. Restricted responses are sent as `private` instead of being publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on a value not every reader gets. See [Members-only content](aronia:$visibility).
+To read members-only entries or `[Visibility]`-restricted fields, pass a read token (`arr_…`) carrying the visitor's groups (or send `Aronia-Visitor-Groups` when authenticated as a front end). Hidden fields are omitted from responses. Restricted responses are sent as `private` instead of being publicly cached. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader, even when the response returns only public fields, because the result depends on a value not every reader gets. See [Members-only content](aronia:$visibility).
 
 ### Rate limits
 
@@ -237,4 +248,4 @@ Default rate limits per minute (`Aronia:RateLimits`):
 | GraphQL | 3,000 | 1,200 |
 | Search | 300 | 30 |
 
-Exceeded limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.
+The Search limit counts only uncached query embeddings for semantic and hybrid search; when it is exhausted, search falls back to `fts` with `Aronia-Search-Fallback: fts` instead of returning `429`. Full-text searches count under the Query API limit. Exceeded Query API and GraphQL limits return `429` `rate_limited`/`tooManyRequests` with `Retry-After`.

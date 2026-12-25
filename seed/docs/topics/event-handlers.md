@@ -48,7 +48,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 | `Timeout` | 30 seconds | How long handling one event can take. |
 | `IncludeOwnEvents` | `false` | Whether the handler gets events its own writes caused (below). |
 | `RunsWhenRestored` | `false` | Whether it runs on a restored database before it is adopted (below). |
-| `Description` | `""` | Shown by `dotnet aronia handlers ls` and in the admin. |
+| `Description` | `""` | Shown in the admin and in `handlers.list` JSON output, not in the `handlers ls` text listing. |
 
 `Kinds` is resolved against the current schema at match time, so new types added later are matched automatically. For example, the starter's page handler uses `Kinds = ["page"]` to cover every page type, including ones added later. At startup, the host logs a warning for any `Types` key not present in the model (including `[RenamedFrom]` names) and still starts, so an older host can run against a newer model. `handlers.list` and the admin's event handler cards display each handler's kinds.
 
@@ -67,7 +67,7 @@ public static EventHandlerDefinition Definition => new("feed.build", ["entry.pub
 };
 ```
 
-Audit-class events are retained permanently, while draft-class events (such as `entry.draftSaved`) are deleted after 90 days, so a backfill does not see older draft events.
+Audit-class events are retained permanently, while draft-class events (such as `entry.draftSaved`) are deleted after 90 days by default (`Aronia:Retention:DraftEvents`), so a backfill does not see older draft events.
 
 `StartAt` applies only to a handler without a cursor. Changing it later has no effect. Renaming the handler starts a new cursor from where `StartAt` specifies.
 
@@ -106,7 +106,9 @@ flowchart TD
 
 When a handler queues a job, the job insert commits in the same database transaction that advances the handler's event-log cursor. If the process crashes mid-flight, both roll back and the event is handled again, so the job is queued **exactly once**.
 
+:::callout{tone=warning title="Handlers run at least once; queue side effects as jobs"}
 A handler itself runs **at least once** per event. Side effects performed directly inside a handler have no transactional guarantee, so an HTTP call could fire twice.
+:::
 
 Keep handlers fast. A handler running longer than 5 seconds logs a warning, and one that reaches its timeout fails with a message telling you to move the work into a job.
 
@@ -114,7 +116,9 @@ Keep handlers fast. A handler running longer than 5 seconds logs a warning, and 
 
 A handler changes content only through the [operation catalog](aronia:$apis), using `context.ExecuteAsync(…)` and the operation types from `Aronia.Operations.*`. It runs as `system:{name}`, which can only read content until you grant it roles in `Aronia:Access:Grants` (see [Security](aronia:$security)). All core validation rules apply.
 
-The operation runs and commits in its own transaction. It is not rolled back if the handler fails later, so a retry would run it again. Pass `context.IdempotencyKey` so a repeat returns the first result instead of acting twice:
+:::callout{tone=warning title="Handler writes commit independently, so retries can run them again"}
+The operation runs and commits in its own transaction, so a later handler failure does not roll it back and a retry runs it again. Pass `context.IdempotencyKey` so a repeat returns the first result instead of acting twice.
+:::
 
 ```csharp
 public async Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct)
@@ -131,7 +135,7 @@ A handler does not receive events caused by its own writes or by the jobs it que
 
 ## Failure handling and parked events
 
-When a handler throws on an event, Aronia retries it after 30 seconds, doubling the delay with each attempt (60 s, 120 s, and so on, at most an hour apart). The handler waits at that event so its events stay in order, while other handlers continue. After `MaxAttempts` attempts (5 by default), the event is **parked** and the handler moves on to newer events. You can inspect and retry parked events from the [CLI](aronia:$cli) or in the admin under System → Event handlers:
+When a handler throws on an event, Aronia retries it after 30 seconds, doubling the delay with each attempt (60 s, 120 s, and so on, at most an hour apart). The handler waits at that event so its events stay in order, while other handlers continue. In `Park` mode (the default), after `MaxAttempts` attempts (5 by default), the event is **parked** and the handler moves on to newer events. You can inspect and retry parked events from the [CLI](aronia:$cli) or in the admin under System → Event handlers:
 
 ```sh
 dotnet aronia handlers ls                           # list handlers, cursor lag, and failures
@@ -147,10 +151,10 @@ Running `dotnet aronia doctor` flags both parked events and orphaned handler cur
 
 ## Restoring production databases safely
 
-A database restored into another environment suppresses event handlers, webhooks, jobs, emails, and other outbound work until you run `dotnet aronia env adopt`. This prevents a staging copy of production from re-announcing live articles.
+Outside production, a database restored into another environment suppresses event handlers, webhooks, jobs, emails, and other outbound work until you run `dotnet aronia env adopt`. A production host keeps outbound work on, since a restore there is a recovery. This prevents a staging copy of production from re-announcing live articles.
 
 A handler that only changes things inside the database can set `RunsWhenRestored = true` to keep running there. Outside production, adopting moves every other handler's cursor to the end of the log and drops its failures, so events from before adoption are never handled. See [Environment sync](aronia:$sync).
 
 ## Testing handlers
 
-The test host does not run the background worker, so tests run the handlers directly, followed by the jobs they queued. See [Test your site](aronia:$testing).
+The test host does not run the background worker, so tests run handlers directly with `RunEventHandlersAsync` and then run queued jobs separately with `JobScheduler.RunPendingAsync`. See [Test your site](aronia:$testing).

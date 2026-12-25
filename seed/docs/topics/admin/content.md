@@ -9,17 +9,19 @@
 
 ## The page tree
 
-The tree shows the site's pages for your active draft, including unpublished pages. Each row shows the page's languages, whether it is published, and who has it open.
+The tree shows the site's pages for your active draft, including unpublished pages. Each row shows the page's languages, whether it is published, and who else has it open.
 
-You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it under another page. The tree respects the rules of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` determine where each page type can go.
+You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it under another page when the rules allow that, otherwise after it. The tree respects the rules of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` determine where each page type can go.
 
+:::callout{tone=warning title="Shared-draft moves go live at once"}
 In the shared draft, moving a published page updates it on the live site immediately. In a changeset, the move goes live when the changeset is published.
+:::
 
 A page can't go under itself or one of the pages below it. In a changeset, that includes the pages the changeset's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still create a loop with your changeset's moves. For example, if your changeset moves page A under page B and someone then publishes B under A, you can't publish the changeset until you move A somewhere else in it.
 
 ## Entry lists
 
-Every other entry type gets its own list. Filter it by status, locale, or **Edited by me**. For assets, the **Where used** panel shows references. Unpublishing or deleting an entry that published content still requires is refused.
+Every other entry type gets its own list. Filter it by status, locale, **Edited by me**, or **Deleted**. The locale filter appears only for localized types or sites with more than one locale. Unpublishing or deleting an entry that published content still requires is refused. In the entry editor, an asset's **Where used** panel shows references to it.
 
 ## Redirects
 
@@ -37,9 +39,9 @@ Type in the search box to filter the list by address or target page. If you ente
 | Another site | A redirect points to another site. Aronia does not follow external sites. |
 | A loop | Redirects cycle back to an address already visited, or exceed 20 hops. |
 | Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. |
-| Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in. |
+| Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in, unless a redirect from there is waiting to be published. |
 
-Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes several hops to reach a page, Aronia suggests pointing the first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
+Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes two or more hops to reach a page and the first redirect is a manual one, Aronia suggests pointing that first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
 
 ### Add a redirect
 

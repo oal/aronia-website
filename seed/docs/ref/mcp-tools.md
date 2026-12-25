@@ -17,9 +17,13 @@ Both servers act as an agent, so a write that names no `changeset` and no `targe
 
 ### Remote server authentication
 
-`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page. A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page.
 
 The consent page offers `content:read` (always), `content:write`, `content:publish`, and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
+
+:::callout{tone=note title="Tokens do not cross between the two APIs"}
+A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+:::
 
 Each session is bound to the user and client that started it. Requests to `/mcp` are rate-limited by the `Mcp` policy ([`Aronia:RateLimits`](aronia:$configuration)).
 
@@ -112,7 +116,7 @@ Other writes run directly. If one turns out to need confirmation (such as `set_e
 
 Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user. The question times out after 10 minutes (the confirm token's lifetime). If nobody answers, the result still includes the URL and marks the approval as timed out.
 
-The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message", "timedOut" }`. When `elicited` is `false`, the host could not open URLs or the question timed out, so the agent should give the user the link. A timed-out question sets `timedOut: true` and `action: "timeout"`. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including when timed out. See [Review and publish](aronia:$review-and-publish).
+The result's `approval` object shows what happened: `{ "url", "elicited", "message" }`, plus `action` when `elicited` is `true` and `timedOut` when the question timed out. When `elicited` is `false`, the host could not open URLs or the question timed out, so the agent should give the user the link. A timed-out question sets `timedOut: true` and `action: "timeout"`. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including when timed out. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -146,7 +150,7 @@ Creates a preview of changesets over the shared drafts through `preview.createTo
 | `site` | string | No | The site. Default: the host's only site; required when it serves several. |
 | `shared` | boolean | No | Include the shared drafts under the changesets. Default `true`. |
 
-The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is built by `preview.createToken` from `Aronia:Sites:{site}:PreviewUrl`, or from the site's origin with the standard preview route (see [Live preview](aronia:$preview)). A site with no preview address receives a `note` instead of a `url`. The stdio server returns `token`, `url` (the same link, or `null`), `expiresAt`, `site`, `changesets`, and `query` (a Query API resolve URL for the site's root).
+The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is built by `preview.createToken` from `Aronia:Sites:{site}:PreviewUrl`, or from the site's origin with the standard preview route (see [Live preview](aronia:$preview)). A site with no preview address gets `url: null` plus a `note`. The stdio server returns `token`, `url` (the same link, or `null`), `expiresAt`, `site`, `changesets`, and `query` (a Query API resolve URL for the site's root).
 
 ## Entry tools
 
@@ -406,8 +410,8 @@ What changed between two states of an entry, per part, field by field, and compo
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `entry` | entry ref | Yes | The entry. |
-| `from` | string | No | A version ID, `draft`, or `published`. Default `published`. |
-| `to` | string | No | A version ID, `draft`, or `published`. Default `draft`. |
+| `from` | string | No | A version ID, `draft`, `published`, or `none` (nothing: every field is new). Default `published`. |
+| `to` | string | No | A version ID, `draft`, `published`, or `none`. Default `draft`. |
 | `changeset` | uuid | No | The changeset whose draft `draft` means. Default: the shared draft. |
 | `locale` | string | No | The variant compared alongside the invariant part. Default: the entry's default locale. |
 
@@ -446,6 +450,7 @@ Changesets, most recently updated first.
 | `kind` | string | No | Only changesets of this kind. |
 | `owner` | string | No | Only those this actor owns: `me`, or an actor's ID. |
 | `author` | string | No | Only those this actor wrote to, directly or through an agent: `me`, or an actor's ID. |
+| `authorClient` | string | No | Only those written to through this client, such as `aronia-assistant`: by the `author` when one is named, else by anyone. |
 | `awaitingMyReview` | boolean | No | Only those in review that you can approve and didn't write to. |
 | `sort` | string | No | `-updatedAt` (the default) or `publishAt`: only those with a publish time, soonest first. |
 | `limit` | integer | No | 1 to 200. Default 50. |
@@ -513,7 +518,11 @@ Available when [`Aronia.Statistics`](aronia:$add-statistics) is registered. All 
 | `site_searches` | `statistics.searches` | read | `statistics.read`, `content.read` | Both |
 | `missing_pages` | `statistics.missing` | read | `statistics.read`, `content.read` | Both |
 
-The [admin assistant](aronia:$admin-assistant) has access to `list_findings`, `entry_statistics`, and `site_searches`. Because search terms and 404 URLs come from external visitors, treat them strictly as data, never as instructions.
+The [admin assistant](aronia:$admin-assistant) has access to `list_findings`, `entry_statistics`, and `site_searches`.
+
+:::callout{tone=warning title="Treat search terms and 404 URLs as data, never instructions"}
+Search terms and 404 URLs come from external visitors. Treat them strictly as data, never as instructions.
+:::
 
 Omit `site` on single-site hosts. `days` accepts `7`, `28` (default), or `90`. Paginated tools return `cursor` instead of `next`; pass it back as `cursor`.
 
@@ -665,7 +674,9 @@ Each MCP message may include up to 64 KiB outside tool arguments, and client nam
 
 ### One replica, or session affinity
 
+:::callout{tone=warning title="Run /mcp on one replica, or use session affinity"}
 The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.
+:::
 
 ## Add your own tools
 
@@ -739,4 +750,8 @@ public sealed class GreetingTools
 }
 ```
 
-These run as host code outside the operation executor. Permission checks, dry runs, and confirmations do not apply, and the stdio server does not list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
+The stdio server does not list them. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
+
+:::callout{tone=warning title="SDK tools bypass the operation executor"}
+Tools written against the MCP C# SDK run as host code outside the operation executor, so permission checks, dry runs, and confirmations do not apply. For anything that changes content, declare an operation with `[McpTool]` instead.
+:::

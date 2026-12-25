@@ -6,11 +6,19 @@ There is no upgrade command: update the version numbers yourself using the steps
 
 Each release in the [Release notes](aronia:$changelog) has an **Upgrade** section with the steps for that version, and a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
 
-A database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later. Start 0.1.0-preview.19 on it once first, which runs the older migrations, then move on. The same goes for an older backup you restore. A later version refuses such a database at startup, names the version to start first, and changes nothing.
+:::callout{tone=warning title="Start preview.19 first on databases from preview.18 or earlier"}
+A database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later. Start 0.1.0-preview.19 on it once first, which runs the older migrations, then move on.
+:::
+
+If you skipped preview.17 and preview.18 and had ever reused a renamed field's or enum member's key, start preview.18 first, then preview.19: preview.19 removed the correction for such reuse. The same goes for an older backup you restore. A later version refuses such a database at startup, names the version to start first, and changes nothing.
 
 ## 2. Back up production
 
-The host migrates the database when it starts on the new version, and there are no down migrations. Back up the database and blob store first, as in [Back up, restore, and copy production to staging](aronia:$backups). That backup is also how you roll back (see [If you need to roll back](#if-you-need-to-roll-back)).
+:::callout{tone=warning title="Back up before the new version starts"}
+The host migrates the database when it starts on the new version, and there are no down migrations. Back up the database and blob store first, as in [Back up, restore, and copy production to staging](aronia:$backups).
+:::
+
+That backup is also how you roll back (see [If you need to roll back](#if-you-need-to-roll-back)).
 
 ## 3. Move every package to the new version
 
@@ -59,7 +67,7 @@ Template projects restore NuGet packages with lockfiles, and CI runs in locked m
 4. **Refresh the agent skill**, if you use one. The skill is generated from the host's operation catalog, which can change between versions. Run `dotnet aronia skill install` for a project-level skill, or add `--user` for the copy in your home folder. Existing copies with local edits are kept unless you pass `--force`.
 5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
-Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks that the manifest, `aronia.gen.ts`, and the skill are up to date, warns if the CLI's and host's major and minor versions differ, and prints the fix for each issue.
+Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns if the CLI's and host's major and minor versions differ, and prints the fix for each issue.
 
 ## 5. Deploy the CMS host first
 
@@ -67,23 +75,27 @@ When the host starts on the new version, it runs the system migrations before it
 
 - Migrations are numbered SQL files shipped in `Aronia.Postgres`. The host applies those the database doesn't have yet, each in its own transaction, and records them in `system_migrations`.
 - They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
-- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them.
+- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them, unless there is not enough free room, in which case it upgrades without one and logs a warning.
 - They are forward-only: there are no down migrations.
 - A migration may rewrite a large table, requiring extra free disk space and time, and sometimes requiring all older hosts to stop first. The release notes call this out (for example, 0.1.0-preview.17).
 - A migration that builds an index on a large table blocks writes while it runs, so a large site's first startup on the new version can take longer. Check the release notes for what each migration does.
 
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
-After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The host accepts no requests until this startup work is done, so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
+After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
 Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
-Deploy in this order. If the release notes require stopping older hosts first, stop all of them (including site-only hosts) before starting the new version; the site will be unavailable until the new host is ready.
+Deploy in this order.
+
+:::callout{tone=warning title="Stopping older hosts first takes the site down"}
+If the release notes require stopping older hosts first, stop all of them (including site-only hosts) before starting the new version; the site will be unavailable until the new host is ready.
+:::
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
-2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` only when the database lacks a system migration its build requires, until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 3. **A headless front end.** If it uses GraphQL, run `dotnet aronia graphql register` against the environment before rolling it out, so the host knows its trusted documents. Registering a document again changes nothing.
 4. **Purge your CDN** if the release changed how pages render.
 
@@ -93,8 +105,10 @@ Finally, run `dotnet aronia doctor --env production` from your workstation.
 
 ## If you need to roll back
 
+:::callout{tone=warning title="Rolling back loses content written after the backup"}
 Because migrations are forward-only, rolling back means restoring the database and blob store backup from step 2 and deploying the previous build against them. Any content written on the new version after the backup is lost.
+:::
 
-An older host refuses to start against a database migrated by a newer version and lists the unknown migrations. If you know those migrations do not affect tables the older version uses (for example, they only add a new table), set `Aronia:Storage:AllowNewerDatabase` to `true` to bypass the check. Older versions are not tested against newer schemas, so remove that setting once the newer version is running again; while it is set, `dotnet aronia doctor` prints a warning. Versions before 0.1.0-preview.9 do not perform this check and start without warning.
+An older host refuses to start against a database migrated by a newer version and names the unknown migrations on PostgreSQL or the file's `user_version` on SQLite. If you know those migrations do not affect tables the older version uses (for example, they only add a new table), set `Aronia:Storage:AllowNewerDatabase` to `true` to bypass the check. Older versions are not tested against newer schemas, so remove that setting once the newer version is running again. `dotnet aronia doctor` prints a warning whenever a running, reachable host it can sign in to reports a database upgraded by a newer version, whether or not the setting was used to start it. Versions before 0.1.0-preview.9 do not perform this check and start without warning.
 
 In a rolling deploy, replicas of the older version that are already running keep running until they are replaced. Any replica that restarts during the deploy is refused.
