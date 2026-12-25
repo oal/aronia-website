@@ -94,6 +94,8 @@ A schedule is either:
 
 Each due slot queues one run, regardless of how many worker replicas are running. The first replica to take the slot queues it. A worker that was down queues one run for the slots it missed, rather than one for each slot.
 
+A scheduled job skips a slot while an earlier run of the same job, queued by its schedule, is still waiting to start. Slots of a slow job therefore don't pile up: it has at most one running scheduled run and one queued. A run that is already running doesn't stop the next slot from being queued, and runs queued from code or by hand are never skipped.
+
 ## Queuing a run from code
 
 An event handler queues runs through `context.Jobs`. The run is inserted in the handler's transaction, which also moves its place in the event log, so it is queued exactly once per event:
@@ -173,7 +175,9 @@ An attempt fails if it throws an exception or runs past `Timeout`. When attempts
 
 A lease holds an active run (`Aronia:Jobs:Lease`, 1 minute by default) and is extended by heartbeats. If a worker dies mid-run, its lease expires and another worker picks up the run as its next attempt. A worker that loses its lease cancels its own attempt.
 
-A run waits while another run with the same concurrency key is running. Each worker runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default).
+A run waits while another run with the same concurrency key is running. Each worker process runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default), across its worker loop and any direct scheduler calls.
+
+The worker keeps queueing due jobs and starting queued runs while other runs are in progress. When the host stops, it cancels its running jobs and waits for them to unwind.
 
 :::callout{tone=warning title="Jobs can run more than once for one run"}
 Because a job can execute more than once for a single run, make its side effects safe to repeat. Pass the run's ID as an idempotency key when the external system supports one.
@@ -183,7 +187,7 @@ Because a job can execute more than once for a single run, make its side effects
 
 Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on by default. A host with both roles (the default) runs them itself. A deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything.
 
-Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. Otherwise, each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
+Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. A worker checks for due work every `Aronia:Jobs:Interval` (15 seconds), when a run is queued, and when one of its running runs ends. It does not wait for a run to finish before queueing other due jobs or starting other queued runs. See [Configuration](aronia:$configuration) for the settings.
 
 A web-only host still accepts `jobs.run` and queues from code; a worker runs what it queues.
 
@@ -235,7 +239,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 
 ## Testing jobs
 
-The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
+The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued until none is left, and `RunDueAsync` queues what came due and does the same. Both await the runs they start and share `Aronia:Jobs:MaxConcurrent`. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
 
 ```csharp
 var scheduler = host.Services.GetRequiredService<JobScheduler>();
