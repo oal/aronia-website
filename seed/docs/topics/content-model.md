@@ -23,6 +23,42 @@ public sealed partial record Person : IEntry
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
+### Starting content
+
+A content type can declare **starting content**: one set of field values a new entry of that type begins with. It is declared once per type with `[StartingContent("…")]`, a JSON object of field values in the same shape as `entries.create`'s `fields`, and recorded in the manifest as `types[].startingContent`. There is exactly one starting set per type, not a choice of templates.
+
+```csharp
+[Page("article"), Localized]
+[StartingContent("""
+{
+  "summary": "What this story is about, in a sentence or two.",
+  "body": {
+    "type": "doc",
+    "attrs": { "schemaVersion": 1 },
+    "content": [
+      { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Overview" }] }
+    ]
+  },
+  "sections": [ { "type": "hero", "fields": { "headline": "A banner" } } ]
+}
+""")]
+public sealed partial record Article : IPage<Article>
+{
+    [Title] public required string Heading { get; init; }
+    public string? Summary { get; init; }
+    public RichText Body { get; init; } = RichText.Empty;
+    public Components<ISection> Sections { get; init; } = [];
+}
+```
+
+- **`entries.create` applies it**, on every surface, only to the top-level fields its `fields` input leaves out. A field given as `null`, `""`, `[]` or an empty rich-text document counts as given and is left as sent. The ordinary write path validates and normalises it, so the result's `entry.fields`, `draft.changedFields` and `changes` show the filled fields and a dry run returns the same result. It may satisfy a `required` field, but a `required` field without starting content still has to be filled in before publishing.
+- **It is not a field default.** A property initializer (the manifest's `fields[].default`) is what an empty value is everywhere: old versions, a replaced part, a new locale and a schema plan's default for an added field. Starting content applies only when an entry is created. If a top-level field has a value in the input, that whole value wins; starting content is not merged inside components or plain objects.
+- **Field permissions.** Starting content fills only fields the actor may write. It never gives an actor a value in a field they may not change and never makes a create fail because of one; naming such a field in the input is still refused as any write is.
+- **Locales.** Localized starting values go into the variant of the locale the entry is created in; invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content: a new locale starts as a translation. There is no per-locale starting content.
+- **Keys are fresh.** Any `key` written in a starting component list, plain-object list or rich-text component node is ignored: each new entry gets newly generated component keys, so keys are never shared between entries.
+- **Nothing else applies it.** Existing entries never change, and plan creates or upserts, environment sync, restores, duplicates, component extraction and schema plans never fill starting content. A seed or import whose plan leaves a field out keeps it empty; applying a plan twice changes nothing and an exported entry applied elsewhere is the same entry. Changing starting content changes the manifest hash but creates no schema plan step.
+- **Checked at build time.** `ARN0042` refuses invalid starting content: invalid JSON, a key that is not a non-retired field, references (`ref`, `refs`, `asset`, `link`, shared components, internal rich-text links), a value of the wrong kind, text over `MaxLength` or under `MinLength`, too many items, a component type the field does not allow, or a rich-text node or mark outside `[RichText(Allow = …)]`. [Field types and attributes](aronia:$field-types) lists the attribute and diagnostic in full.
+
 ### Singletons, taxonomies, and plain objects
 
 A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field, and holds at most 2,048 bytes. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
@@ -173,6 +209,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
 | `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
 | `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
+| `[StartingContent("json")]` | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
 | `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
 

@@ -48,6 +48,8 @@ Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists 
 
 Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change.
 
+Starting content is separate from defaults: `[StartingContent]` on a type gives the values `entries.create` writes into fields the call leaves out, while a field's default is what every empty value is (old versions, a replaced part, a new locale, and a plan's default for an added field). See [Starting content](aronia:$content-model).
+
 :::callout{tone=note title="Retired fields are never checked"}
 A [retired](aronia:$schema-migrations) field and everything inside it are never checked, even for required values, because nobody can change them.
 :::
@@ -91,6 +93,7 @@ Content types are classes or records with a public or internal parameterless con
 | `[AllowedIn<TSite, …>]` | Entry, page, and asset types | Restricts which sites can contain entries of this type. Without it, all sites are allowed. |
 | `[Visibility("group", …)]` | Entry, page, and asset types | Sets the least restricted visibility entries of this type can have: `Visibility.SignedIn` or declared visibility groups. Individual entries can narrow visibility, never widen it. Not allowed on component types (`ARN0036`). |
 | `[WriteMode]` | Entry and page types | Opens entries in write mode in the admin, laying fields out in order as one document with grouped fields shown as chips under the title. Does not change storage, APIs, or plans. Requires a text, rich-text, or component-list field outside any group (`ARN0039`). See [Turn on write mode](aronia:$write-mode). |
+| `[StartingContent("json")]` | Entry, page, asset, and standalone component types | One JSON object of field values in `entries.create` input wire form, recorded as the manifest's `types[].startingContent`. `entries.create` applies it to the top-level fields its input leaves out (a field given as `null` or empty stays so); it is not a field default, never applies to existing entries, plan creates, sync, copies, restores or added locales, and strips component keys so each entry gets fresh ones. See [Starting content](aronia:$content-model). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | Records the type's previous key for migrations. See [Schema migrations](aronia:$schema-migrations). |
 | `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-migrations#retired-fields-that-are-still-needed) (`ARN0040`). |
 
@@ -193,6 +196,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0039` | Error | `[WriteMode]` cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired. |
 | `ARN0040` | Warning | New content depends on a `[Retired]` field or type. Applies to retired fields nobody can set (a route pattern field on the page or a referenced entry, a collection's mount reference, or a singleton's `Key`) and retired types nobody can create (a mount's settings type, or every target type a mount or route-segment reference can point to). See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `ARN0041` | Warning | A `[Computed]` property reads a field with `[Visibility]` or `[PersonalData]` and doesn't have that attribute itself. Only direct reads in the getter are checked. If the value is meant for everyone, suppress it with `#pragma warning disable ARN0041`. |
+| `ARN0042` | Error | Invalid `[StartingContent]`: invalid JSON or not an object; a key that is not a field of the type (or is computed or `[Retired]`); a reference (`ref`, `refs`, `asset`, `link`, a shared component, an internal rich-text link); a value of the wrong kind; text over `[MaxLength]` or under `[MinLength]`; more than `[MaxItems]` items; a component type the field does not allow; a rich-text node or mark `[RichText]` does not allow; or the attribute is on a non-standalone component type. |
 
 The same generator reports `ARN0101`–`ARN0106` for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, an `[Operation]` class that does not implement `IOperation<TResult>`, or an operation that does not name its effect and scope (errors), and an operation that writes but asks for no permission (warning, `ARN0106`).
 
