@@ -24,6 +24,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Run with Aspire](aronia:$aspire)
 - [Test your site](aronia:$testing) against a real host and database
 - [Query published content from EF Core](aronia:$ef-core) alongside your own tables
+- [Read content from .NET code](aronia:$read-content-in-dotnet) in a handler, service, or job, without an HTTP request
 - [Add likes and other counters](aronia:$likes-and-counters) in your own table, without creating a new version on every change
 - [Add semantic search](aronia:$semantic-search) (PostgreSQL only)
 - [Add the admin assistant](aronia:$add-assistant)

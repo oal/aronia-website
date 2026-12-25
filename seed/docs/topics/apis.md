@@ -2,7 +2,7 @@ Aronia separates reading published content from authoring it into two APIs, each
 
 ## The Query API
 
-The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients. In-process Razor sites read the same typed model directly. The API resolves paths, lists and counts entries, and searches them. It exposes both REST and read-only [GraphQL](aronia:$graphql) over one query engine, with strong `ETag` headers, cache headers, and tag-based invalidation.
+The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients. In-process Razor sites read the same typed model directly, and other .NET code in the host can open a reader the same way: see [Read content from .NET code](aronia:$read-content-in-dotnet). The API resolves paths, lists and counts entries, and searches them. It exposes both REST and read-only [GraphQL](aronia:$graphql) over one query engine, with strong `ETag` headers, cache headers, and tag-based invalidation.
 
 Published reads do not require a token unless a site is listed in `Aronia:Query:PrivateSites`, or the request reads signed-in or group-restricted entries. Both cases require a Query API token: a read token (`arr_…`) for published restricted content, or a preview token (`arp_…`) for its preview stack. See the [Query API reference](aronia:$query-api).
 

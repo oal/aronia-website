@@ -702,6 +702,25 @@ steps:
       body: { $markdown: "@docs/how-to/ef-core.md" }
 
   - create: docPage
+    key: read-content-in-dotnet
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: read-content-in-dotnet
+      heading: Read content from .NET code
+      summary: "Open a SiteReader from SiteReaders in a handler, service, or job, and query the C# model without an HTTP request."
+      group: "Develop"
+      atAGlance:
+        $markdown: |
+          Inject `SiteReaders` and call `OpenAsync` with a `ReadRequest` naming the site, locale, visitor groups, or preview token. The reader is the same typed `SiteReader` a Razor template uses, and every read collects cache tags.
+
+          - Open a reader for a signed-in visitor with `VisitorGroups`, or for a preview with `PreviewToken`; a preview token wins over groups and is never public.
+          - Query with `Query<T>()`, `EntryAsync<T>()`, `SingletonAsync<T>()`, `Search<T>()`, `TreeAsync()`, and `ResolveAsync()`; declare reference includes with `ReadIncludes.From`.
+          - Check `CacheTags`, `Failed`, `Cacheable`, and `Personal` before storing a response in a shared cache.
+      body: { $markdown: "@docs/how-to/read-content-in-dotnet.md" }
+
+  - create: docPage
     key: likes-and-counters
     site: main
     parent: { $key: how-to }
