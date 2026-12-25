@@ -9,7 +9,7 @@ Restrict an entry so only signed-in visitors, or visitors in particular groups, 
 
 ## Set an entry's visibility
 
-In the admin, open the editor's **Details** tab to see who can read the entry: its own visibility, its type's minimum, and what it inherits from ancestor pages. Select **Change…** to allow everyone, signed-in visitors, or specific groups from your model. You set an asset's visibility the same way from its card in the media library. Restricted pages show a lock icon in the page tree.
+In the admin, open the editor's **Details** tab to see who can read the entry: its own visibility, its type's minimum, and what it inherits from ancestor pages. Select **Change…** to allow everyone, signed-in visitors, or specific groups from your model. Open an asset from its card in the media library. Set its visibility the same way in the opened entry's **Details** tab. Restricted pages show a lock icon in the page tree.
 
 Outside the admin, use the `entries.setVisibility` operation with the entry ID and a list of targets (`["public"]`, `["signedIn"]`, or group names). From the CLI:
 
@@ -25,10 +25,10 @@ In a changeset (including an agent's changeset), the change is recorded in the c
 
 In the shared draft, changing visibility on a live entry applies on the site immediately by publishing and purging the cache. On an entry that is not live yet, the new visibility applies when the entry first publishes.
 
-A dry run lists the first 100 pages whose effective visibility changes (with the total in `count`), which includes the entry and its child pages. Narrowing visibility applies without extra confirmation.
+A dry run lists the first 100 pages whose effective visibility changes (with the total in `count`). For a tree page, that list includes the entry and its placed child pages when their effective visibility changes. An entry masked by its type minimum or an ancestor may list none. Narrowing visibility applies without extra confirmation.
 
 :::callout{tone=warning title="Widening needs the dry run's confirm token"}
-**Widening** lets visitors read content they could not read before, so it requires the dry run's confirm token. Moving a page under a more public parent also widens its visibility, so `entries.move` lists affected pages and requires confirmation the same way.
+**Widening** lets visitors read content they could not read before, so it requires the dry run's confirm token. Moving a *published* page under a more public parent also widens its visibility, so `entries.move` lists the affected pages and requires confirmation the same way. Moving an unpublished page just sets its drafted parent. Its visibility takes effect when it first publishes.
 :::
 
 Changing visibility requires the `content.visibility` permission. The built-in `editor` and `admin` roles have it; `author` and `viewer` do not. The `content:write` scope covers it, so an agent can propose a change in its changeset for human review. Without this permission, the admin shows visibility as read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only within its scope: a visibility change checks it where the entry is, a widening move checks it under the new parent, and widening found at publish checks it at the widening entry's place after the publish.
