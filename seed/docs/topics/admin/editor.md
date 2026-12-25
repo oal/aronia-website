@@ -10,7 +10,7 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor, preserves any existing query string, and can open the link in a new tab.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. A `[Computed]` value is shown as a calculated, read-only field and takes `[Display]` (without `Placeholder`) and `[Hidden]` too; its label and description are translated like a field's. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor, preserves any existing query string, and can open the link in a new tab.
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A site can also render that hint on the previewed page for an empty field; clicking one opens its field in the editor, and a plain-text hint edits in place from empty. The hint text is never saved as the field's value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).
 
@@ -31,7 +31,7 @@ Types marked `[WriteMode]` open as one document instead of a form beside the pre
 4. **Preview, problems, and details:** tabs beside the document. Preview in the header shows or hides them.
 :::
 
-Fields without a `Group` appear down the page in the model's order: text fields edit in place, component lists render as blocks, and image fields show the picture. Grouped fields appear as chips under the title. The layout comes from the content model, so adding or removing a field's `Group` moves it between the page flow and the chips. See [Turn on write mode](aronia:$write-mode).
+Fields without a `Group` appear down the page in the model's order: text fields edit in place, component lists render as blocks, and image fields show the picture. Grouped fields appear as chips under the title. A computed field's `[Display]` group and order place its chip too, and a `[Hidden]` one is left out. The layout comes from the content model, so adding or removing a field's `Group` moves it between the page flow and the chips. See [Turn on write mode](aronia:$write-mode).
 
 In a document, the `/` menu also reaches other places: typing `/ban` in the text can add a banner to the page's sections, and **Back to where you were** (Esc) returns to the same spot in the text.
 

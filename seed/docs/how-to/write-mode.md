@@ -54,6 +54,8 @@ The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing 
 
 `Placeholder` on `[Display]` sets the hint shown when a field is empty, including inputs, number inputs, text areas, the empty first paragraph of rich text, and write mode slots. It works on any field except a computed property, with or without write mode. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
 
+A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `Order`, and `[Hidden]`. Its chip shows the translated label in its group and order, or is left out of the document.
+
 ```xml
 <data name="article.heading:placeholder" xml:space="preserve">
   <value>Gi den en overskrift</value>
