@@ -2,7 +2,7 @@ Aronia runs as a library inside your own ASP.NET Core app. Its only external dep
 
 ## Install the template
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, or `razor`. Razor renders inside the host and does not need Node.js.
+Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. With `none`, you get the host, the model, and the tests, and no front end. Razor renders inside the host and does not need Node.js.
 
 Every project includes `.mcp.json` to connect coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
 
@@ -122,11 +122,11 @@ Every Aronia project has four main pieces:
 
 - **The model**: content types declared as C# records. Building the project writes `aronia.schema.json` alongside them.
 - **The host**: an ASP.NET Core app calling `AddAronia(...)` and `MapAronia()`.
-- **The front end**: any server-rendering framework, or in-process Razor (see [Front ends](aronia:$front-ends)). The template ships with TanStack Start, Astro, and Razor options.
+- **The front end**: any server-rendering framework, or in-process Razor (see [Front ends](aronia:$front-ends)). The template ships with TanStack Start, Astro, Razor, and `none` options. With `none`, the project has no front end.
 - **The seed**: a [plan](aronia:$plans) file defining the initial content for a fresh database.
 
 :::callout{tone=tip title="Commit the generated files"}
-The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json` and, with a headless front end, the generated `web/src/aronia.gen.ts`. CI checks fail if those files fall out of date.
+The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json` and, with a headless front end, the generated `web/src/aronia.gen.ts`. The template ships no CI workflow. With `ContinuousIntegrationBuild=true` in CI, a stale `aronia.schema.json` or `aronia.graphql` fails the build. Add `dotnet aronia codegen --check` to CI to fail on a stale `web/src/aronia.gen.ts`.
 :::
 
 ## Troubleshooting
@@ -160,7 +160,7 @@ Resetting removes all content, plus local users, passkeys, and API tokens (unlik
 
 For SQLite, the file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
-If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
+If Postgres's container is running and its database can be read, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
 
 In an interactive terminal, `--reset` shows what will be lost and asks before changing anything or starting Postgres. In a pipe, from an agent, or with `--json`, the first call stops without changing or starting anything, shows what will be lost, and prints a `--confirm <token>` command. Pass `--dry-run` to get that token without an error.
 
