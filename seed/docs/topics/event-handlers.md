@@ -39,7 +39,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 
 | Option | Default | What it does |
 |---|---|---|
-| `Name` | (required) | 1 to 100 characters without spaces. Its cursor is stored under the name, so renaming a handler makes a new one. |
+| `Name` | (required) | 1 to 100 characters, with no whitespace or control characters. Its cursor is stored under the name, so renaming a handler makes a new one. |
 | `Events` | (required) | Event types: exact (`entry.published`), a prefix (`entry.*`), or `*`. |
 | `Sites`, `Types`, `Kinds`, `Locales` | empty (all) | Filters. `Types` matches content type keys; `Kinds` matches manifest kinds (`page`, `entry`, `component`, `asset`). Events without a site, content type, or locale pass the corresponding filter; setting both `Types` and `Kinds` requires a match on both. See the [events reference](aronia:$events). |
 | `StartAt` | `HandlerStart.End` | Where a new handler starts reading the log (below). |
@@ -50,7 +50,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 | `RunsWhenRestored` | `false` | Whether it runs on a restored database before it is adopted (below). |
 | `Description` | `""` | Shown in the admin and in `handlers.list` JSON output, not in the `handlers ls` text listing. |
 
-`Kinds` is resolved against the current schema at match time, so new types added later are matched automatically. For example, the starter's page handler uses `Kinds = ["page"]` to cover every page type, including ones added later. At startup, the host logs a warning for any `Types` key not present in the model (including `[RenamedFrom]` names) and still starts, so an older host can run against a newer model. `handlers.list` and the admin's event handler cards display each handler's kinds.
+`Kinds` is resolved against the current schema at match time, so new types added later are matched automatically. For example, the starter's page handler uses `Kinds = ["page"]` to cover every page type, including ones added later. At startup, the host logs a warning for any `Types` key that matches neither a current key nor a `[RenamedFrom]`/earlier name in the current or stored schema, and still starts, so an older host can run against a newer model. `handlers.list` and the admin's event handler cards display each handler's kinds.
 
 You can configure the event-handler loop under `Aronia:EventHandlers` in [Configuration](aronia:$configuration). Its settings are `Enabled`, `Interval` (how often it checks for events when nothing wakes it, 5 seconds by default), `BatchSize` (100), and `SlowAfter` (5 seconds).
 
@@ -151,10 +151,10 @@ Running `dotnet aronia doctor` flags both parked events and orphaned handler cur
 
 ## Restoring production databases safely
 
-Outside production, a database restored into another environment suppresses event handlers, webhooks, jobs, emails, and other outbound work until you run `dotnet aronia env adopt`. A production host keeps outbound work on, since a restore there is a recovery. This prevents a staging copy of production from re-announcing live articles.
+Outside production, a database restored into another environment suppresses outbound work until you run `dotnet aronia env adopt`. That includes webhooks, jobs, emails, and other outbound work, plus every event handler except those with `RunsWhenRestored = true`. A production host keeps outbound work on, handlers included, since a restore there is a recovery. This prevents a staging copy of production from re-announcing live articles.
 
 A handler that only changes things inside the database can set `RunsWhenRestored = true` to keep running there. Outside production, adopting moves every other handler's cursor to the end of the log and drops its failures, so events from before adoption are never handled. See [Environment sync](aronia:$sync).
 
 ## Testing handlers
 
-The test host does not run the background worker, so tests run handlers directly with `RunEventHandlersAsync` and then run queued jobs separately with `JobScheduler.RunPendingAsync`. See [Test your site](aronia:$testing).
+By default the test host runs the web role only, so it does not run the background worker. Tests then run handlers directly with `RunEventHandlersAsync` and then run queued jobs separately with `JobScheduler.RunPendingAsync`. Pass `Aronia:Roles = web,worker` in the configuration to run the worker loop on the fake clock instead. See [Test your site](aronia:$testing).
