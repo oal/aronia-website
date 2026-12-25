@@ -25,7 +25,7 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Starting content
 
-A content type can declare **starting content**: one set of field values a new entry of that type begins with. It is declared once per type as a static property in the style of `Route`, and recorded in the manifest as `types[].startingContent`. There is exactly one starting set per type, not a choice of templates.
+A content type can declare **starting content**: one set of initial field values for new entries of that type. Declare it once per type as a static `StartingContent<T>` property (similar to `Route`), which the generator records in the manifest as `types[].startingContent`. Each type has at most one starting set rather than a menu of templates.
 
 ```csharp
 [Page("article"), Localized]
@@ -46,16 +46,33 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-`StartingContent<T>` lives in `Aronia.Abstractions`. `Set(field, value)` and `Markdown(field, markdown)` are typed, so a wrong value type or a field that is not on the type is a C# compiler error. The source generator reads the builder chain's syntax through the semantic model, as it reads `Route`; no model code runs at build time. `Set` takes constants, collection expressions without spread elements, and `new T { … }` (or `new() { … }`) of components and plain objects, nested. The selector must be a member directly on the lambda's own parameter (`a => a.Summary`), and the value must convert implicitly to the field's own type. Use `.Markdown(…)` for rich text at the type level, and `StartingMarkdown.From("…")` inside a component or plain object initializer (for both `RichText` and `RichText<T>`). A partial type may declare its fields and the static property in different files.
+`StartingContent<T>` lives in `Aronia.Abstractions`. Because `.Set(field, value)` and `.Markdown(field, markdown)` are typed, unknown fields and incompatible value types fail C# compilation. The source generator reads the builder chain from syntax through the semantic model, so no model code runs at build time. A partial type can declare its fields and `StartingContent` in separate files.
 
-- **`entries.create` applies it**, on every surface, only to the top-level fields its `fields` input leaves out. A field given as `null`, `""`, `[]` or an empty rich-text document counts as given and is left as sent. The ordinary write path validates and normalises it, so the result's `entry.fields`, `draft.changedFields` and `changes` show the filled fields and a dry run returns the same result. It may satisfy a `required` field, but a `required` field without starting content still has to be filled in before publishing.
-- **It is not a field default.** A property initializer (the manifest's `fields[].default`) is what an empty value is everywhere: old versions, a replaced part, a new locale and a schema plan's default for an added field. Starting content applies only when an entry is created. If a top-level field has a value in the input, that whole value wins; starting content is not merged inside components or plain objects.
-- **Field permissions.** Starting content fills only fields the actor may write, looked at only for the fields and nested fields the starting value actually uses. An unused component type with a restricted field does not take the value away. It never gives an actor a value in a field they may not change and never makes a create fail because of one; naming such a field in the input is still refused as any write is. A field the applied model renamed on an older host is left out too.
-- **Locales.** Localized starting values go into the variant of the locale the entry is created in; invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content: a new locale starts as a translation. There is no per-locale starting content.
-- **Keys are fresh.** Keys written in a starting component list, plain-object list or rich-text component node (Markdown directives included) are dropped: each new entry gets newly generated component keys, so keys are never shared between entries.
-- **Nothing else applies it.** Existing entries never change, and plan creates or upserts, environment sync, restores, duplicates, component extraction and schema plans never fill starting content. A seed or import whose plan leaves a field out keeps it empty; applying a plan twice changes nothing and an exported entry applied elsewhere is the same entry. Changing starting content changes the manifest hash but creates no schema plan step.
-- **Markdown and validation.** Markdown is written as `{ "$markdown": "…" }` in the manifest and converted by the core when the entry is created. The build (`ARN0042`) refuses non-constant expressions, nested or static selectors, spread elements, values that do not convert implicitly to the field's type, references, `[Unique]` fields, a page's `slug`, a singleton's `Key`, wrong kinds, `MaxLength`/`MinLength`/range/pattern/format/item-count violations, integer range overflows, disallowed component types, more than 16 levels of nesting and Markdown over 200 000 characters. When a host starts, it runs the core's own check once over **its own compiled model's** starting content, using its configured rich-text node limit, and refuses to start on a problem (Markdown's nodes and marks against `[RichText(Allow = …)]` and internal links included). It never runs that check on a stored or applied manifest, so an older host still runs and reads while the database holds starting content it does not support. [Field types and attributes](aronia:$field-types) lists the declaration and diagnostic in full.
+`.Set` accepts constants, collection expressions without spread elements, and nested `new T { … }` (or `new() { … }`) initializers for components and plain objects. Each selector must name a direct property on the lambda parameter (`a => a.Summary`), and each value must convert implicitly to the field's type. Use `.Markdown(…)` for rich text at the type level and `StartingMarkdown.From("…")` inside a component or plain object initializer (for both `RichText` and `RichText<T>`).
 
+#### When it applies
+
+`entries.create` applies starting content across every surface, filling only top-level fields omitted from its `fields` input. Passing `null`, `""`, `[]`, or an empty rich-text document counts as providing a value, so that field stays as sent. The normal write path validates and normalizes the result, meaning `entry.fields`, `draft.changedFields`, `changes`, and dry runs all reflect the filled values. Starting content can satisfy a `required` field, while `required` fields without starting content still need values before publishing.
+
+Starting content is not a field default. A property initializer (`fields[].default` in the manifest) defines what an empty value is everywhere: old versions, replaced parts, new locales, and added fields in schema plans. Starting content runs only at creation time, and if a top-level field is present in the create input, that value replaces the starting value completely without merging inside components or plain objects.
+
+#### Permissions, locales, and keys
+
+Starting content fills only fields the caller is permitted to write, checking permissions only for the fields and nested fields the starting value actually uses. An unused component type with a restricted field does not block the rest of the starting value. If the caller lacks permission for a field, starting content skips it rather than granting a value or failing creation (though passing that field explicitly in the input is still refused). Fields renamed by the applied model on an older host are skipped the same way.
+
+Localized starting values go into the variant for the entry's creation locale, and invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content, because a new locale starts as a translation; per-locale starting content is not supported.
+
+Any component keys written inside a starting component list, plain-object list, or rich-text component node (including Markdown directives) are stripped. Each new entry receives freshly generated keys so keys are never shared across entries.
+
+#### What never applies it
+
+Existing entries never change when you add or edit starting content. Plan creates and upserts, environment sync, restores, duplicates, component extraction, and schema plans never apply starting content either. A seed or import that omits a field leaves it empty, keeping repeated plan runs idempotent and exported entries identical across environments. Updating starting content changes the manifest hash without creating a schema plan step.
+
+#### Validation
+
+Markdown is stored as `{ "$markdown": "…" }` in the manifest and converted by the core on create. The build (`ARN0042`) rejects non-constant expressions, nested or static selectors, spread elements, values that do not convert implicitly, references, `[Unique]` fields, page `slug`, singleton `Key`, invalid kinds or constraint violations, integer overflows, disallowed component types, nesting beyond 16 levels, and Markdown over 200,000 characters.
+
+At startup, the host runs the core's validation once over its own compiled model's starting content (checking Markdown nodes, marks, internal links, and the configured rich-text node limit) and refuses to start if it fails. It never runs this check against stored or applied manifests, so older hosts continue running even if the database holds starting content they do not support. See [Starting content](aronia:$field-types#starting-content) in the field types reference for the full rule list.
 
 ### Singletons, taxonomies, and plain objects
 
