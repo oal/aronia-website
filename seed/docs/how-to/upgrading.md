@@ -82,11 +82,15 @@ When the host starts on the new version, it runs the system migrations before it
 
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
+### Schema plans and derived data
+
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
 Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
+
+### Deploy order
 
 Deploy in this order.
 
@@ -109,6 +113,8 @@ Finally, run `dotnet aronia doctor --env production` from your workstation.
 Because migrations are forward-only, rolling back means restoring the database and blob store backup from step 2 and deploying the previous build against them. Any content written on the new version after the backup is lost.
 :::
 
-An older host refuses to start against a database migrated by a newer version and names the unknown migrations on PostgreSQL or the file's `user_version` on SQLite. If you know those migrations do not affect tables the older version uses (for example, they only add a new table), set `Aronia:Storage:AllowNewerDatabase` to `true` to bypass the check. Older versions are not tested against newer schemas, so remove that setting once the newer version is running again. `dotnet aronia doctor` prints a warning whenever a running, reachable host it can sign in to reports a database upgraded by a newer version, whether or not the setting was used to start it. Versions before 0.1.0-preview.9 do not perform this check and start without warning.
+An older host refuses to start against a database migrated by a newer version and names the unknown migrations on PostgreSQL or the file's `user_version` on SQLite. If you know those migrations do not affect tables the older version uses (for example, they only add a new table), set `Aronia:Storage:AllowNewerDatabase` to `true` to bypass the check. Older versions are not tested against newer schemas, so remove that setting once the newer version is running again.
+
+`dotnet aronia doctor` prints a warning whenever a running, reachable host it can sign in to reports a database upgraded by a newer version, whether or not the setting was used to start it. Versions before 0.1.0-preview.9 do not perform this check and start without warning.
 
 In a rolling deploy, replicas of the older version that are already running keep running until they are replaced. Any replica that restarts during the deploy is refused.

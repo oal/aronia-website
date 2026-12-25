@@ -68,7 +68,11 @@ Write tools take `changeset` (a changeset ID) and `target` (`"shared"` for the s
 
 ### Rich text
 
-A rich-text field takes a ProseMirror-shaped document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, with nothing else in the object, at most 200,000 characters of Markdown or HTML. A Markdown directive writes a component (`:::callout{tone=tip} … :::`). HTML is converted in the host: links stay external and `target="_blank"` does not set `newTab`, images are skipped, scripts, styles and comments give no text, and unsupported elements or marks unwrap with `htmlUnsupported` warnings that name what was dropped and where. This works wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, and `set` and inserted items in `update_entry`. File references (`@texts/hello.md`, `@texts/page.html`) work only in [plans](aronia:$plans).
+A rich-text field takes a ProseMirror-shaped document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, with nothing else in the object, at most 200,000 characters of Markdown or HTML. A Markdown directive writes a component (`:::callout{tone=tip} … :::`).
+
+HTML is converted in the host: links stay external and `target="_blank"` does not set `newTab`, images are skipped, and scripts, styles, and comments give no text. Unsupported elements or marks unwrap with `htmlUnsupported` warnings naming what was dropped and where.
+
+These formats work wherever a tool takes field values: `fields` in `create_entry` and `add_locale`, and `set` and inserted items in `update_entry`. File references (`@texts/hello.md`, `@texts/page.html`) work only in [plans](aronia:$plans).
 
 ### Results
 

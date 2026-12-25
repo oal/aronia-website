@@ -25,11 +25,13 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field, and holds at most 2,048 bytes. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field of at most 2,048 bytes. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry.
 
 :::callout{tone=note title="A singleton key is fixed at creation"}
 Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
 :::
+
+Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -168,13 +170,17 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
 | `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). Indexed text and slug values hold at most 2,048 bytes (UTF-8); see [Sorting text](aronia:$field-types#sorting-text) for language-aware sorting. |
 | `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
-| `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). It is not validated as input or localized and is never rich text or a component field: put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, and `[AllowComponents<…>]` on the fields it is computed from (they are refused on the computed property, `ARN0025`). |
+| `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
 | `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
 | `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
 | `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
+
+### Computed properties
+
+A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. Put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, and `[AllowComponents<…>]` on the fields it is computed from; they are refused on the computed property (`ARN0025`).
 
 [Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
 

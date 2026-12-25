@@ -42,7 +42,15 @@ The Query API also sends a strong `ETag` (`If-None-Match` returns `304`) and `Va
 
 ### Assets
 
-Asset URLs under `/api/query/v1/assets/…` return `public, max-age=31536000, immutable` only when the URL is public and unsigned and its version parameter (`?v=`) is at least 8 characters and a prefix of the current blob's SHA-256; a `v` that does not match is a `404`. Every asset URL Aronia generates includes `?v=`. A restricted asset returns `private, max-age=<seconds left on its signed URL>`, and a public asset requested with an `access` parameter returns `private, max-age=3600`, even with `?v=`. Requests without `v` return `public, max-age=60, s-maxage=300`, and preview assets return `private, no-store`. If an AVIF render is not ready yet, the host serves WebP with `no-store` so the CDN does not cache WebP in place of AVIF.
+Asset URLs under `/api/query/v1/assets/…` return `public, max-age=31536000, immutable` only when the URL is public and unsigned and its version parameter (`?v=`) is at least 8 characters and a prefix of the current blob's SHA-256. A `v` that does not match returns `404`. Every asset URL Aronia generates includes `?v=`.
+
+Other asset requests use shorter or private lifetimes:
+
+- Restricted asset: `private, max-age=<seconds left on its signed URL>`.
+- Public asset with an `access` parameter: `private, max-age=3600`, even with `?v=`.
+- Request without `v`: `public, max-age=60, s-maxage=300`.
+- Preview asset: `private, no-store`.
+- AVIF render not ready yet: serves WebP with `no-store` so the CDN does not cache WebP in place of AVIF.
 
 ### CMS pages and APIs
 

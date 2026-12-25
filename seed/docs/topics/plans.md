@@ -152,6 +152,8 @@ Plans can reference local files relative to the plan folder and upload only blob
 
 Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` and `$html` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
 
+### Refused file uploads
+
 The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error using the first refusal's `reason`. The message names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
 
 Pass `--skip-refused-files` to `apply` or `seed` to skip refused files that are the sole value of an optional field, an optional field nested inside a component or plain object, or an item in a reference list. Those fields or items are omitted, with a `skippedFile` warning naming the step, JSON Pointer (such as `/steps/0/fields/hero`), and file.
@@ -175,9 +177,13 @@ When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Ar
 
 Steps can be in any order: a page's step can come before its parent's. If a page depends on a chain of more than 100 parents that all come later in the plan, Aronia refuses the plan with `tooComplex`, so put parents first in very deep trees.
 
+### Incomplete-field warnings
+
 Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports `requiredMissing` and publish-time field validation problems once per field, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
 
 Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
+
+### Applying into an existing changeset
 
 Applying a plan into an existing open changeset (using `changeset.id`) returns an `unnamedEntries` warning for entries created in that changeset that no step of the plan names or touches. For example, renaming a `$key` leaves the old entry's draft in the changeset, and removing a step leaves behind the entry it created. Edits to entries that already existed before the changeset do not warn. The plan still applies as normal and removes nothing.
 
@@ -185,9 +191,13 @@ The warning includes `count` (the total) and `entries` (the first 10 IDs), and i
 
 Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
+### Dry runs on large plans
+
 A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`.
 
-The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). The warning and the refusal name `aronia apply --check` and `plans.check` as the way to check a large plan. To check a large plan before publishing, run `dotnet aronia apply plan.yaml --check` (no transaction and no dry-run limit; the check step cap applies), then apply it with `--no-publish`, validate its changeset, and publish it.
+The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON).
+
+Both the warning and the refusal name `aronia apply --check` and `plans.check` as the way to check a large plan. To check a large plan before publishing, run `dotnet aronia apply plan.yaml --check` (no transaction and no dry-run limit; the check step cap applies), then apply it with `--no-publish`, validate its changeset, and publish it.
 
 ## Check a plan before applying it
 
@@ -205,8 +215,21 @@ The check catches what applying or publishing would refuse, returning the step i
 - **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`.
 - **Rich text, components, and retired fields:** Disallowed component types or rich-text nodes, invalid Markdown, and writes to retired or renamed fields on `create`, `set`, and inside components.
 - **Keys and step order:** `$key` references, duplicate keys, missing parent or neighbor keys, malformed target/`$key`/`$asset` shapes (typed `usage` problems), `mode: update` without a key or ID, and `after`/`before` on a non-tree entry. Writing a part after deleting or unpublishing it, or deleting or unpublishing a part after a `set` or `create` that writes fields to it, fails with `usage`/`badInput`. Unpublishing one locale leaves invariant fields and other locales writable. Deleting twice, or deleting then unpublishing, is accepted.
-- **Existing entries:** The check reads stored entry heads and changeset states in bulk. If an entry already exists in the target layer (or an earlier or later `create` step creates it, so `mode: update` before an `upsert` is accepted), create-only rules are skipped: its type and site come from the stored head, existing pages may omit `site` or a required `parent`, and retired types can be upserted. Conflicts return `conflict`/`entryExists` (wrong type or `mode: create` on an existing entry), `not_found`/`entry` (`mode: update` on a missing entry, or writing fields, `visibility`, `after`, `before`, or `publishedAt` to a deleted entry), or `conflict`/`entryInAnotherChangeset` (entry exists only in another open changeset, which is `not_found`/`entry` on `set` or `delete`). A `create` or `update` with no fields, `visibility`, `after`, `before`, or `publishedAt` writes nothing and skips deleted, taken-down, and locale checks. Entries left in an abandoned or published changeset are treated as new for `upsert`/`create` and missing for `update`.
-- **Named changesets (`changeset.id`):** The check reads the changeset's changes and draft part keys in two bulk queries (without loading draft field values), ignoring entries outside the caller's sites. Deleting or unpublishing an entry created or drafted in the changeset, or writing fields to a part it deletes or unpublishes, fails with `usage`/`badInput`. Taking one locale down leaves invariant fields and other locales writable.
+### Existing entries and named changesets
+
+The check reads stored entry heads and changeset states in bulk. If an entry already exists in the target layer (or an earlier or later `create` step creates it, so `mode: update` before an `upsert` is accepted), create-only rules are skipped: its type and site come from the stored head, existing pages may omit `site` or a required `parent`, and retired types can be upserted.
+
+Existence and state mismatches return typed errors:
+
+- `conflict`/`entryExists`: wrong type or `mode: create` on an existing entry.
+- `not_found`/`entry`: `mode: update` on a missing entry, or writing fields, `visibility`, `after`, `before`, or `publishedAt` to a deleted entry.
+- `conflict`/`entryInAnotherChangeset`: the entry exists only in another open changeset (reported as `not_found`/`entry` on `set` or `delete`).
+
+A `create` or `update` with no fields, `visibility`, `after`, `before`, or `publishedAt` writes nothing and skips deleted, taken-down, and locale checks. Entries left in an abandoned or published changeset are treated as new for `upsert`/`create` and missing for `update`.
+
+For **named changesets** (`changeset.id`), the check reads the changeset's changes and draft part keys in two bulk queries (without loading draft field values), ignoring entries outside the caller's sites. Deleting or unpublishing an entry created or drafted in the changeset, or writing fields to a part it deletes or unpublishes, fails with `usage`/`badInput`. Taking one locale down leaves invariant fields and other locales writable.
+
+### What `plans.check` does not verify
 
 The result includes a `notChecked` list of things `plans.check` does not verify:
 
@@ -221,7 +244,7 @@ References to stored entries are read in bulk to validate their type and site, u
 
 | Step kind | What the check covers |
 |---|---|
-| `create` (`upsert`, `create`, `update`) | For a new entry: the type and site, keys, namespace, duplicate keys, placement rules and locale, `publishedAt`, `visibility`, a keyed singleton's key, and fields, components, rich text, Markdown, assets, and references. For an existing entry: its stored type and site, field updates (untouched required fields are left out), and the conflict/missing rules above; a retired type is accepted when the entry already exists. `mode: create` on an existing entry and `mode: update` on a missing one fail as they do when applying. |
+| `create` (`upsert`, `create`, `update`) | New entries: type, site, keys, namespace, duplicate keys, placement rules, locale, `publishedAt`, `visibility`, keyed singleton keys, fields, components, rich text, Markdown, assets, and references. Existing entries: stored type and site, field updates (untouched required fields omitted), retired types, and `create`/`update` existence rules. |
 | `set` | The target, its locale, its fields and references when its type is known from the plan or the stored head, the read-only rule on retired fields, required fields the step clears, and the top-level name of a nested path. A set after the same entry is deleted or unpublished is refused. |
 | `move` | The target entry, that it is a tree page, and that its parent and neighbor targets exist. Tree cycles and routes are not checked. |
 | `delete` | The target entry; whether the plan or named changeset created it or drafts it; whether the plan already deleted it (deleting twice is accepted); and an earlier write in the plan or changeset draft, which refuses the delete. |

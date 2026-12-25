@@ -170,7 +170,9 @@ You can expose operations from your own modules to both the assistant and MCP by
 [McpTool("check_stock", Assistant = true, Title = "Check stock", Description = "How many of a product are in stock.")]
 ```
 
-The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID; the model never sees the property. A read tool keeps the `changeset` property, and the model supplies it. While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, set `Destructive = true` on its `[Operation]` (or use a publish, destructive, or external effect) and have its dry run return a confirm token.
+The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID; the model never sees the property. A read tool keeps the `changeset` property, and the model supplies it.
+
+While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, set `Destructive = true` on its `[Operation]` (or use a publish, destructive, or external effect) and have its dry run return a confirm token.
 
 ## Check that it works
 

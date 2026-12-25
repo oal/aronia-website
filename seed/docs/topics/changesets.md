@@ -58,11 +58,15 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
 
-`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `contentHash`, `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first; the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. `[PersonalData]` values are withheld from problem details for actors that don't read personal data; actors that can write but not read content have all field values withheld instead.
+`changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `contentHash`, `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect.
+
+Some checks still stop their phase at the first failure: a path that can't be planned at all, the moves check after the route checks, and the scheduled-changeset phase (which reports the first scheduled changeset the change would break, as publishing does). `[PersonalData]` values are withheld from problem details for actors that don't read personal data; actors that can write but not read content have all field values withheld instead.
 
 Validation also evaluates `[Computed]` properties against the projected published state. If a getter throws, `changesets.validate`, review requests, approvals, scheduling, and dry runs report the same `fieldInvalid` problem as publishing, naming the entry. This check runs for every locale where the entry will be live, because publishing an entry rewrites all of its published documents.
 
 A changeset's move can be fine when you make it and still fail later. If the changeset moves page A under page B, and someone then publishes B under A, publishing the changeset would put each page under the other. Validation and publishing refuse that with `treeCycle` and name the pages. Move one of them elsewhere in the changeset, then validate again.
+
+#### Where problems appear
 
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`, which the `dotnet aronia cs validate` command runs.
 
