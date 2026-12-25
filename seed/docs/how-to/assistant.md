@@ -7,7 +7,7 @@ The assistant runs inside your host and calls the model provider using an API ke
 Messages written by users and content read by the assistant are sent to your configured model provider. Members-only content is included whenever the signed-in user has access to it.
 
 :::callout{tone=warning title="Personal data stripping is best-effort"}
-Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles or slugs. Review your provider's data retention terms, or host a model on your own network.
+Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles or slugs. Stripping is on by default. Set `Aronia:Assistant:SendPersonalData` to `true` to send `[PersonalData]` values to the model instead. Review your provider's data retention terms, or host a model on your own network.
 :::
 
 ## Install and register it
@@ -158,7 +158,7 @@ Set `DailyBudget` to cap how many weighted tokens each user can spend per UTC da
 
 Token weights approximate provider pricing: input tokens count as `1`, cache writes as `1.25`, cache reads as `0.1`, and output tokens as `5`. Cache writes count as `2` instead of `1.25` when the global `CacheTtl` is `"1h"` and the model sets no `Weights`. Override `Weights` on a model if its pricing differs. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate.
 
-Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor (and 20 per network) per window (1 minute by default), counted per replica and off by default in development (`Aronia:RateLimits:Assistant`). See [Configuration](aronia:$configuration) for the full list.
+Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor and 20 per network per window, counted per replica. The `Assistant` policy under `Aronia:RateLimits:Assistant` sets the 20 per actor and 20 per network. The window is `Aronia:RateLimits:Window`, 1 minute by default. Limits are off by default in development, via `Aronia:RateLimits:Enabled`. See [Configuration](aronia:$configuration) for the full list.
 
 The host stores daily token counts per user and model for 90 days, and does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
 
@@ -176,10 +176,10 @@ While the tool cannot write Aronia content outside that changeset, any side effe
 
 ## Check that it works
 
-Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. Doctor only reports on the assistant when it can connect to a host environment with a token holding `assistant.use`; otherwise it prints no assistant finding. The assistant is disabled when:
+Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. Doctor only reports on the assistant when it can connect to a host environment with a token holding `assistant.use`; otherwise it prints no assistant finding. Other errors from the assistant endpoint are reported as an `info` finding. The assistant is disabled when:
 
 - No model is configured.
-- The database was restored from another environment and has not been [adopted](aronia:$sync).
+- The database was restored from another environment and has not been [adopted](aronia:$sync), except on a production host, whose policy keeps outbound calls on.
 - The host is running in [site-only](aronia:$site-only-hosts) mode.
 
 :::callout{tone=warning title="Run the admin host as a single replica"}
@@ -199,7 +199,7 @@ using Aronia.Testing;
 using Microsoft.Extensions.AI;
 
 var model = new ScriptedChatClient(
-    ScriptedReply.Call("call_1", "find_entries", new { type = "article" }),
+    ScriptedReply.Call("call_1", "find_entries", new { type = new[] { "article" } }),
     ScriptedReply.Say("You have three articles."));
 
 await using var host = await AroniaTestHost.StartAsync<SiteModel>(
