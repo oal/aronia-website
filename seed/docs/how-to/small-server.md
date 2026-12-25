@@ -116,21 +116,26 @@ If editors upload full-resolution camera photos, exporting them at 2,000–3,000
 
 Two .NET publish options trim memory usage and startup time further:
 
-- **ReadyToRun** precompiles IL ahead of time, reducing JIT memory overhead at startup. Specify a runtime identifier: `linux-x64`, or `linux-arm64` for ARM servers.
+- **ReadyToRun** compiles the host ahead of time, so it starts faster and uses less memory for compiling. The published files run only on the platform you name: `linux-x64`, `linux-arm64` for ARM servers, or `linux-musl-x64` for Alpine.
 - **Invariant globalization** omits ICU culture data.
 
 ```xml
 <PropertyGroup>
   <ServerGarbageCollection>false</ServerGarbageCollection>
   <InvariantGlobalization>true</InvariantGlobalization>
-  <PublishReadyToRun>true</PublishReadyToRun>
   <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+  <RuntimeIdentifier Condition="'$(PublishFor)' != ''">$(PublishFor)</RuntimeIdentifier>
+  <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != '' And '$(PublishAot)' != 'true'">true</PublishReadyToRun>
 </PropertyGroup>
 ```
 
+Projects made from the template since 0.1.0-preview.22 already have the last two lines. Name the platform when you publish:
+
 ```sh
-dotnet publish -c Release -r linux-x64 --self-contained false
+dotnet publish -c Release -p:PublishFor=linux-x64
 ```
+
+Without `PublishFor`, the published files run on any platform and aren't compiled ahead.
 
 Template projects restore in locked mode when `ContinuousIntegrationBuild` is enabled. Because adding `RuntimeIdentifiers` updates the lockfile, run `dotnet restore` once locally and commit the updated `packages.lock.json`.
 
@@ -222,11 +227,11 @@ The 64 MB Postgres and 128 MB host limits above are an untested starting point, 
 
 The tighter pool, transform, and `MaxPixels` settings here reduce load, but do not prove these limits hold. Measure `memory.peak` under your own publishing and uploads (see [Verify under load](#verify-under-load)) and raise the limits if the peak approaches them. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [the example Compose file in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
 
-In your Dockerfile, restore as usual and pass the runtime identifier to `dotnet publish` (matching [the Dockerfile in this site's repository](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with two additions, keeping `$BUILD_PROPS`):
+In your Dockerfile, pass `PublishFor` to both `dotnet restore` and `dotnet publish`. This is [the Dockerfile in this site's repository](https://github.com/oal/aronia-website/blob/main/deploy/cms.Dockerfile) with that addition, keeping `$BUILD_PROPS`:
 
 ```dockerfile
-RUN dotnet publish MySite.Cms/MySite.Cms.csproj -c Release -o /app --no-restore \
-    -r linux-x64 --self-contained false $BUILD_PROPS
+RUN dotnet restore MySite.Cms/MySite.Cms.csproj -p:PublishFor=linux-x64 $BUILD_PROPS
+RUN dotnet publish MySite.Cms/MySite.Cms.csproj -c Release -o /app --no-restore -p:PublishFor=linux-x64 $BUILD_PROPS
 ```
 
 ## Verify under load

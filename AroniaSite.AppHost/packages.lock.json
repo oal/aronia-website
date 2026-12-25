@@ -4,9 +4,9 @@
     "net10.0": {
       "Aronia.Aspire.Hosting": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.21, )",
-        "resolved": "0.1.0-preview.21",
-        "contentHash": "BuBnTcm53lwbMlXB9pPkgcZnnXJPjSmOXKsZqhwrLVy8EVIPY2ktf6nCyStauqXqPfvRcZ5gcAhtfzfuUnFAwA==",
+        "requested": "[0.1.0-preview.22, )",
+        "resolved": "0.1.0-preview.22",
+        "contentHash": "CWXi3KgkvrqxT6FuC355S1ihTnfWbJse7Sh/mEPibSXLaGgjNE+IY1+SCD/CHp9R3Q3WI5dDrZ8uaN3gw8VTGw==",
         "dependencies": {
           "Aspire.Hosting": "13.6.5",
           "Aspire.Hosting.JavaScript": "13.6.5",
