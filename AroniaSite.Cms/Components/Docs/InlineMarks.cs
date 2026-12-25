@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Aronia.Content;
 using Aronia.Razor;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -16,9 +17,10 @@ public static partial class InlineMarks
 {
     /// <summary>Renders a mark: <c>Mark="InlineMarks.View"</c>.</summary>
     public static RenderFragment<RichTextMark> View { get; } = mark =>
-        mark.Type == "code" && TextOf(mark.Content) is { } text && KeysOf(text) is { Count: > 0 } keys ? Keys(keys) : mark.Default;
+        mark.Type == "code" && TextOf(mark.Content) is { } text && Shown(text) is { } keys ? keys : mark.Default;
 
     /// <summary>The keys of a shortcut, in order; none when the text isn't one. <c>Ctrl K</c> is read as <c>Ctrl+K</c>.</summary>
+    /// <remarks>Only Ctrl and Cmd may have a space after them: "Option A" and "Shift 1" are more likely names.</remarks>
     public static IReadOnlyList<string> KeysOf(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -26,19 +28,33 @@ public static partial class InlineMarks
         return match.Success ? [.. match.Groups["key"].Captures.Select(key => key.Value)] : [];
     }
 
-    // The plus between the keys is for screen readers and copied text; the keys' outlines separate them for the eye.
-    private static RenderFragment Keys(IReadOnlyList<string> keys) => builder =>
+    /// <summary>
+    /// A shortcut's text as its keys, or null when it isn't one. In preview, a block's text starts with an invisible mark that
+    /// makes it editable on the page: it isn't part of the shortcut, and is kept in front of the keys.
+    /// </summary>
+    internal static RenderFragment? Shown(string text)
+    {
+        var clean = Stega.Clean(text);
+        return text.EndsWith(clean, StringComparison.Ordinal) && KeysOf(clean) is { Count: > 0 } keys
+            ? Keys(text[..^clean.Length], keys)
+            : null;
+    }
+
+    // The plus between the keys is for screen readers and copied text; the keys' outlines separate them for the eye. A Mac's
+    // symbols are written without one.
+    private static RenderFragment Keys(string mark, IReadOnlyList<string> keys) => builder =>
     {
         builder.OpenElement(0, "kbd");
         builder.AddAttribute(1, "class", "keys");
+        builder.AddContent(2, mark);
         for (var i = 0; i < keys.Count; i++)
         {
-            if (i > 0)
+            if (i > 0 && !"⌘⌥⇧⌃".Contains(keys[i - 1], StringComparison.Ordinal))
             {
-                builder.AddMarkupContent(2, "<span class=\"vh\">+</span>");
+                builder.AddMarkupContent(3, "<span class=\"vh\">+</span>");
             }
-            builder.OpenElement(3, "kbd");
-            builder.AddContent(4, keys[i]);
+            builder.OpenElement(4, "kbd");
+            builder.AddContent(5, keys[i]);
             builder.CloseElement();
         }
         builder.CloseElement();
@@ -70,6 +86,6 @@ public static partial class InlineMarks
 #pragma warning restore BL0006
     }
 
-    [GeneratedRegex(@"\A(?:(?:(?<key>Ctrl|Cmd|Alt|Option|Shift)[+ ])+|(?<key>[⌘⌥⇧⌃])+)(?<key>[A-Z0-9/]|F[0-9]{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Enter|Tab|Space|Esc|Backspace|Delete)\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?:(?:(?<key>Ctrl|Cmd)[+ ]|(?<key>Alt|Option|Shift)\+)+|(?<key>[⌘⌥⇧⌃])+)(?<key>[A-Z0-9,./;'\[\]\\=-]|[↑↓←→↵⏎⌫⇥]|F[0-9]{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Enter|Tab|Space|Esc|Backspace|Delete)\z", RegexOptions.CultureInvariant)]
     private static partial Regex Shortcut();
 }

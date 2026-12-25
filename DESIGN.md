@@ -362,7 +362,7 @@ Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline a
 - **Do** keep the page dark only, on the flat `night` ground, with `color-scheme: dark`.
 - **Do** use periwinkle as the only accent, and wine only for selection, a state label or the admin screenshots' pins.
 - **Do** set a section's heading and text beside the evidence (points, commands, a demo) and stack at 1000px.
-- **Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product, for code, for "At a glance" and for callouts.
+- **Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product, for code and keys, for "At a glance" and for callouts.
 - **Do** give role-switched elements of a similar height a shared grid cell so the page does not move; take taller, different panels out of layout so they cannot stretch or show through.
 - **Do** use the house ease (`cubic-bezier(.16, 1, .3, 1)`) and gate every entrance on reduced motion.
 - **Do** show real commands, real tool names and measured numbers with their source, and label demo content as demonstration.
