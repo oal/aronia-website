@@ -56,7 +56,7 @@ If an entry's published data cannot be deserialized as `T` (for example, due to 
 
 | Method | What it does |
 |---|---|
-| `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, enums, slugs, rich text, references, links, components, `GeoPoint`s, `JsonElement`/`JsonNode` values, or lists of these. |
+| `Set(x => x.Field, value)` | Sets one field, specified as an inline property expression on `T`. Pass values in their stored form: text, numbers, booleans, dates, times, instants, enums, slugs, rich text, references, links, components, `GeoPoint`s, `JsonElement`/`JsonNode` values, or lists of these. |
 | `Replace(value)` | Sets every field from a whole instance of `T`, such as `current with { … }`. Use it for plain objects and whole replacements: values `Set` cannot write on its own, which throw a `NotSupportedException` naming the unsupported type. |
 
 Both methods return the plan so you can chain calls: `plan.Set(p => p.SeoTitle, …).Set(p => p.Summary, …)`.
@@ -133,14 +133,14 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 - **Before its changeset is published**, running the migration again writes into the same open changeset. This lets you fix migration code, restart the host, and re-run. Entries that the updated migration no longer modifies retain changes from the earlier run; abandon the changeset if you need a clean slate.
 - **Once its changeset is published**, the migration is marked as applied. Subsequent runs detect the published changeset, make no edits, and return `"alreadyApplied": true`.
-- **If its changeset was abandoned**, the deterministic changeset ID is consumed, so every later run creates a new changeset. Abandon or publish any open changeset before running the migration again.
+- **If its changeset was abandoned**, the deterministic changeset ID is consumed, so the next run creates a new changeset. Re-runs write into that new changeset while it is open. Abandon or publish it only if you want a clean slate.
 
 ### Large migrations
 
 Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
-:::callout{tone=note title="Large migrations cannot be dry-run"}
-Migrations above `DryRunStepLimit` cannot be dry-run. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
+:::callout{tone=note title="Large migrations cannot be dry-run for ordinary callers"}
+For ordinary callers, migrations above `DryRunStepLimit` cannot be dry-run. An agent calling with `publish: true` gets a dry run that applies nothing and returns only a confirm token with a `notDryRun` warning. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
 :::
 
 ## Change a field's shape: expand, migrate, contract
@@ -212,7 +212,7 @@ Because a migration is plain C# code over typed values, you can test it against 
 using Aronia.Plans;
 using Aronia.Reading;
 using Aronia.Testing;
-using Example.Model;
+using AroniaStarter.Model;
 using Microsoft.Extensions.DependencyInjection;
 
 public sealed class BackfillSummaries() : ContentMigration<Page>("2027-03-backfill-summaries")
