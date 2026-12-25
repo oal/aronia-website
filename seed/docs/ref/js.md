@@ -15,7 +15,11 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
 | `aronia-cms` | The `aronia` CLI for JavaScript projects (`npx aronia-cms`). | The `aronia` binary | Node 18 or later |
 
-`dotnet new aronia --frontend astro` and `--frontend tanstack` scaffold a front end with these packages, pinned to the release the template came from. Keep every `@aronia-cms` package at one version.
+`dotnet new aronia --frontend astro` and `--frontend tanstack` scaffold a front end with these packages, pinned to the release the template came from.
+
+:::callout{tone=note title="Keep every @aronia-cms package at one version"}
+The packages are released together at one version.
+:::
 
 ## `@aronia-cms/client`
 
@@ -51,7 +55,9 @@ const result = await cms.resolve("/about");
 const articles = await cms.entries("article", { sort: ["-publishedAt"], limit: 10 });
 ```
 
-The client is server-side code: a read token must never reach a browser.
+:::callout{tone=warning title="A read token must never reach a browser"}
+The client is server-side code. Keep the read token on the server, or anyone who sees it can read with its visibility groups.
+:::
 
 ### `createClient` options
 
@@ -521,7 +527,11 @@ Configured origins are cached for 1 minute; after that, the last known origins a
 
 The middleware uses that resolved URL for preview routes, site selection, page cache keys, and `resolvePage`. It wraps `GET` and `HEAD` requests with the resolved URL; other methods keep their original request body and expose the URL in `Astro.locals.aronia.url`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`.
 
-The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` from `ARONIA_ALLOWED_HOSTS` (comma-separated public hostnames, including a port when it is not the scheme's default; empty by default and read at config load). Set `ARONIA_ALLOWED_HOSTS` to your public hostnames and configure your proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page. `security.allowedDomains` still controls Astro's `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy; the middleware's `Host` fallback only keeps site selection and previews working when Astro's URL is a probe host.
+The starter's `astro.config.mjs` populates Astro's `security.allowedDomains` from `ARONIA_ALLOWED_HOSTS` (comma-separated public hostnames, including a port when it is not the scheme's default; empty by default and read at config load). Set `ARONIA_ALLOWED_HOSTS` to your public hostnames and configure your proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. `security.allowedDomains` still controls Astro's `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy; the middleware's `Host` fallback only keeps site selection and previews working when Astro's URL is a probe host.
+
+:::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
+A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page.
+:::
 
 | Option | Default | What it does |
 |---|---|---|

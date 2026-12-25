@@ -141,7 +141,9 @@ A front end requests marks with the `Aronia-Stega: 1` request header on a previe
 
 Marks are for the admin's preview pane, so a preview opened in its own browser tab has plain text. Set `Aronia:Preview:Stega` to `false` (default `true`) to have the host ignore the header, or pass `stega: false` to an adapter whose front end cannot handle marked strings.
 
-A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters):
+:::callout{tone=warning title="Clean marked text before comparing, cutting, or putting it in a URL"}
+A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters).
+:::
 
 ```ts
 import { stegaClean } from "@aronia-cms/preview";

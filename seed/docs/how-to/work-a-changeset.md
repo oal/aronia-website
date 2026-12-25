@@ -40,7 +40,9 @@ If publishing requires approval, publishing without human approval is refused wi
 
 ## Validate a changeset
 
-Run `dotnet aronia cs validate` before publishing, especially when a changeset touches several entries:
+:::callout{tone=tip title="Validate before publishing"}
+Run `dotnet aronia cs validate` before publishing, especially when a changeset touches several entries.
+:::
 
 ```sh
 dotnet aronia cs validate
@@ -72,7 +74,9 @@ Unscheduling returns the changeset to `approved` if it still has a valid approva
 
 ## Abandon a changeset
 
+:::callout{tone=warning title="Abandoning cannot be undone"}
 Abandoning a changeset cannot be undone and leaves no checkpoint to restore, so both users and agents must confirm it. A scheduled changeset must be unscheduled first.
+:::
 
 In an interactive terminal, `dotnet aronia cs abandon` shows what will be removed and prompts for confirmation. In non-interactive scripts or agents, run `--dry-run` first and pass the printed token to `--confirm <token>`. Because the token is bound to the changeset's current state, any edit made in between causes confirmation to fail with `approvalStale` and requires a new dry run. Over the [Authoring API](aronia:$apis), calling `changesets.abandon` without a token returns `needs_confirmation`. The admin also prompts for confirmation before abandoning a changeset.
 
@@ -81,15 +85,25 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 
 ## Remove an entry from a changeset
 
-`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry; with other `parts`, only those parts are discarded.
+`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. With other `parts`, only those parts are discarded.
 
-Removing a newly created entry is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages). Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
+:::callout{tone=warning title="Removing a new entry deletes it"}
+If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. Removal is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages).
+:::
+
+Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
 
 ## Inspect version history and restore a version
 
 Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia restore-version` to bring an earlier version back as a draft (whole or per `--field`).
 
-Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites. Autosave is not a timer: the first write to a draft in a new `Aronia:History:AutosaveInterval` bucket (default 10 minutes) first checkpoints the draft as it stood at the end of its previous bucket. Checkpoints are also written on explicit saves and review requests, and on discards of parts with changed fields.
+Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
+
+:::callout{tone=note title="Autosave is not a timer"}
+The first write to a draft in a new `Aronia:History:AutosaveInterval` bucket (default 10 minutes) first checkpoints the draft as it stood at the end of its previous bucket.
+:::
+
+Checkpoints are also written on explicit saves and review requests, and on discards of parts with changed fields.
 
 ## How to check it worked
 

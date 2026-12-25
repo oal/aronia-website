@@ -41,7 +41,10 @@ public sealed class BackfillSeoTitles() : ContentMigration<Page>("2027-03-backfi
 
 ### What `Migrate` sees
 
-- **Published entries only.** Aronia invokes `Migrate` for every live entry of the target type across all sites using its published values. Drafts are ignored, so any entry with an open draft is migrated from its published state; check the changeset diff to reconcile drafts.
+:::callout{tone=warning title="Migrate sees published values only, not drafts"}
+Aronia invokes `Migrate` for every live entry of the target type across all sites using its published values. Drafts are ignored, so any entry with an open draft is migrated from its published state; check the changeset diff to reconcile drafts.
+:::
+
 - **Lenient field reading.** Entries are deserialized leniently, so a required field added after the entry was last published reads as `null` (or `0` / `false` for value types). That is why the example checks `string.IsNullOrEmpty(current.SeoTitle)` even though `SeoTitle` is declared `required string`.
 - **One call per locale.** For localized types, `Migrate` runs once for each locale in which the entry is published, using that locale's values. Changes to localized fields apply to that locale, while changes to invariant fields are taken only from the first call in locale order. Always compute invariant values identically across locales.
 
@@ -70,7 +73,11 @@ builder.AddAronia(cms => cms
     .AddContentMigration<BackfillSeoTitles>());
 ```
 
-Registering a migration does not execute it; migrations never run automatically at startup. Registering two migrations with the same ID prevents the host from starting.
+Registering a migration does not execute it; migrations never run automatically at startup.
+
+:::callout{tone=warning title="Duplicate migration IDs stop the host"}
+Registering two migrations with the same ID prevents the host from starting.
+:::
 
 ## Run it
 
@@ -132,7 +139,9 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
+:::callout{tone=note title="Large migrations cannot be dry-run"}
 Migrations above `DryRunStepLimit` cannot be dry-run. Run the migration without `publish`, inspect the resulting changeset, and then publish it.
+:::
 
 ## Change a field's shape: expand, migrate, contract
 
@@ -247,4 +256,8 @@ public sealed class MigrationTests
 }
 ```
 
-Pass `dryRun: true` to `ExecuteAsync` to preview the steps without persisting changes. Note that test hosts create entries using your current C# types, so cases like legacy values or fields missing from older published entries are hard to reproduce there. To test a migration against real production-like data, run a dry run against staging or a local database [synced](aronia:$sync) from it.
+Pass `dryRun: true` to `ExecuteAsync` to preview the steps without persisting changes.
+
+:::callout{tone=tip title="Test legacy data against staging, not a test host"}
+Note that test hosts create entries using your current C# types, so cases like legacy values or fields missing from older published entries are hard to reproduce there. To test a migration against real production-like data, run a dry run against staging or a local database [synced](aronia:$sync) from it.
+:::

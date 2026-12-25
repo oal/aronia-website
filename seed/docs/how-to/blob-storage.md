@@ -113,7 +113,11 @@ The host reads, writes, and deletes objects under its prefix. On AWS, attach a p
 }
 ```
 
-The host sends `HEAD` requests (`s3:GetObject`) to check whether keys exist before writing, during re-uploads, and when serving files or transforms. On AWS S3, a missing `s3:ListBucket` permission can cause `HEAD` requests for missing keys to return `403 Forbidden` instead of `404 Not Found`; that is AWS behaviour, and Aronia treats only `404` as missing. As a result, uploads fail and missing transforms or files return errors instead of re-rendering or returning `404`. Add `s3:CreateBucket` only if you enable `CreateBucket`.
+:::callout{tone=warning title="Grant s3:ListBucket, not just object permissions"}
+The host sends `HEAD` requests (`s3:GetObject`) to check whether keys exist before writing, during re-uploads, and when serving files or transforms. On AWS S3, a missing `s3:ListBucket` permission can cause `HEAD` requests for missing keys to return `403 Forbidden` instead of `404 Not Found`; that is AWS behaviour, and Aronia treats only `404` as missing. As a result, uploads fail and missing transforms or files return errors instead of re-rendering or returning `404`.
+:::
+
+Add `s3:CreateBucket` only if you enable `CreateBucket`.
 
 Do not enable public access, CORS rules, or static website hosting on the bucket. Uploads stream through the host, and the host serves all files.
 
@@ -151,7 +155,11 @@ Aronia__Blobs__Azure__ConnectionString=DefaultEndpointsProtocol=https;AccountNam
 Aronia__Blobs__Azure__Container=uploads
 ```
 
-One of `ServiceUri` or `ConnectionString` is required. If both are set, `ConnectionString` takes precedence.
+One of `ServiceUri` or `ConnectionString` is required.
+
+:::callout{tone=note title="ConnectionString takes precedence over ServiceUri"}
+If both are set, `ConnectionString` takes precedence.
+:::
 
 | Key | Default | What it does |
 |---|---|---|

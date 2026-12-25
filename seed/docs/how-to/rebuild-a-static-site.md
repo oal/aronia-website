@@ -15,7 +15,11 @@ dotnet aronia webhooks create static-rebuild \
 
 `--header` is optional and repeatable. Passing `--header` replaces any existing headers on the webhook; use `--no-headers` with `webhooks update` to clear them. The command prints the signing secret (`whsec_…`) once. Store it on your build service to verify deliveries (see [Events and webhook payloads](aronia:$events)). You can also manage webhooks in the admin or configuration; see [Webhooks](aronia:$webhooks).
 
-Publishing a single entry directly from the shared draft emits `entry.published` instead of `changeset.published`. Unpublishing or deleting directly from the shared draft emits `entry.unpublished` or `entry.deleted`; recorded in a changeset, those changes are only recorded as `changeset.changeAdded` and emit `entry.*` when the changeset publishes. If editors publish directly from the shared draft, add `--event entry.published`, `--event entry.unpublished`, and `--event entry.deleted`, and trigger a build for those events too. A changeset publish emits both the per-entry `entry.*` events and then `changeset.published`, as separate deliveries with different `webhook-id`s, so subscribing to both double-fires for one publish: coalesce by `changesetId` or accept duplicate builds.
+Publishing a single entry directly from the shared draft emits `entry.published` instead of `changeset.published`. Unpublishing or deleting directly from the shared draft emits `entry.unpublished` or `entry.deleted`; recorded in a changeset, those changes are only recorded as `changeset.changeAdded` and emit `entry.*` when the changeset publishes. If editors publish directly from the shared draft, add `--event entry.published`, `--event entry.unpublished`, and `--event entry.deleted`, and trigger a build for those events too.
+
+:::callout{tone=tip title="Subscribing to both kinds double-fires"}
+A changeset publish emits both the per-entry `entry.*` events and then `changeset.published`, as separate deliveries with different `webhook-id`s, so subscribing to both double-fires for one publish. Coalesce by `changesetId` or accept duplicate builds.
+:::
 
 ## Start a build from the delivery
 
@@ -36,7 +40,11 @@ GET /api/query/v1/sites/main/routes?locale=en&limit=500
 GET /api/query/v1/sites/main/resolve?path=/about&locale=en
 ```
 
-Read as an anonymous visitor for public content, or pass a read token if the static site includes restricted pages. The [Query API reference](aronia:$query-api) covers listings, trees, selection, and auth. On Astro, the [content layer loader](aronia:$js-client) builds public pages only: it reads as a signed-out visitor regardless of the client's token and leaves restricted pages out, so a site with restricted pages needs a custom build path that reads with a token and a visitor instead of the loader.
+Read as an anonymous visitor for public content, or pass a read token if the static site includes restricted pages. The [Query API reference](aronia:$query-api) covers listings, trees, selection, and auth.
+
+:::callout{tone=note title="The Astro loader builds public pages only"}
+On Astro, the [content layer loader](aronia:$js-client) builds public pages only: it reads as a signed-out visitor regardless of the client's token and leaves restricted pages out, so a site with restricted pages needs a custom build path that reads with a token and a visitor instead of the loader.
+:::
 
 ### Build from the change feed
 

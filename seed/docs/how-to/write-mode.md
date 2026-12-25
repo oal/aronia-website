@@ -33,7 +33,9 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
+:::callout{tone=note title="Write mode changes only the editor"}
 `[WriteMode]` goes on entry and page types. It changes nothing in storage, the APIs, or the schema plan.
+:::
 
 ## Arrange the fields
 
@@ -44,7 +46,9 @@ Write mode derives the document layout directly from your model attributes:
 
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
+:::callout{tone=warning title="ARN0039 needs an ungrouped writing field"}
 The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing field (a text, rich-text, or component-list field that is not grouped, hidden, or retired). It also fires when `[WriteMode]` is put on a component, asset, or plain-object type.
+:::
 
 ## Add placeholders
 
@@ -56,7 +60,9 @@ The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing 
 </data>
 ```
 
+:::callout{tone=note title="Placeholders never leave the admin"}
 A placeholder is admin metadata, like a description: it never reaches the Query API, GraphQL, or generated types.
+:::
 
 ## Check that it worked
 

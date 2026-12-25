@@ -23,7 +23,13 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
-When an uploaded raster image (JPEG, PNG, GIF, WebP, AVIF, or HEIC) has coordinates anywhere in its metadata, Aronia re-encodes it without them before storing it. The color profile, orientation, animation frames, and credits stay. Images without coordinates are stored as uploaded. Images stored by versions before 0.1.0-preview.20 keep what they have, so upload one again to have its coordinates removed. A host without an image processor can't check raster images, so it refuses them with `usage`/`notSupported`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
+When an uploaded raster image (JPEG, PNG, GIF, WebP, AVIF, or HEIC) has coordinates anywhere in its metadata, Aronia re-encodes it without them before storing it. The color profile, orientation, animation frames, and credits stay. Images without coordinates are stored as uploaded. A host without an image processor can't check raster images, so it refuses them with `usage`/`notSupported`.
+
+:::callout{tone=warning title="Already-stored images keep their coordinates"}
+The coordinate check runs when a file is uploaded. Images already stored keep what they have, so upload the image again to have its coordinates removed.
+:::
+
+If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
 
 ## Image presets and transforms
 

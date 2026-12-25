@@ -49,7 +49,9 @@ Use `pg_dump` version 18 or newer to match the server's major version. Managed d
 
 ## Back up the blob store
 
-Copy the blob store after taking the database dump, not before. That way, any file uploaded between the two steps is present in the blob copy, whereas copying blobs first can leave the database pointing to a file missing from the backup.
+:::callout{tone=warning title="Copy blobs after the database dump"}
+Copy the blob store after taking the database dump, not before. Any file uploaded between the two steps is present in the blob copy, whereas copying blobs first can leave the database pointing to a file missing from the backup.
+:::
 
 Keep blob backups at least as long as database backups. The `blobs.collect` job deletes unreferenced files older than `Aronia:Media:BlobGracePeriod` (one day by default, measured from the last upload). Without matching retention, restoring an older database backup can reference blobs that have since been deleted. S3 bucket versioning or Azure soft delete covers this without separate file copies.
 
@@ -66,7 +68,11 @@ pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.examp
 
 The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here), while `--no-owner` strips original ownership from the dump so restores work across servers with different usernames. If you use vector search, ensure the target database has the `pgvector` extension enabled. If site-only hosts connect as a read-only user, re-apply its grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
-Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan. If the backup came from a newer version of Aronia than the host binary and that version upgraded the system schema (added system migrations), startup fails unless `Aronia:Storage:AllowNewerDatabase` is enabled (see [Configuration](aronia:$configuration)).
+Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan.
+
+:::callout{tone=note title="A newer database needs AllowNewerDatabase"}
+If the backup came from a newer version of Aronia than the host binary and that version upgraded the system schema (added system migrations), startup fails unless `Aronia:Storage:AllowNewerDatabase` is enabled (see [Configuration](aronia:$configuration)).
+:::
 
 Restoring into the original environment, such as recovering production after an outage, resumes normal operation immediately (including webhooks and jobs). Purge your CDN afterward so visitors do not receive stale cached pages.
 

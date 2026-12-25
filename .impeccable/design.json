@@ -139,21 +139,6 @@
           "#ffe1ff"
         ]
       },
-      "wine-hi": {
-        "role": "secondary",
-        "displayName": "Wine Light",
-        "canonical": "#e0679f",
-        "tonalRamp": [
-          "#1b0212",
-          "#420e32",
-          "#6d2156",
-          "#9c357e",
-          "#c358a6",
-          "#dd86d0",
-          "#f6b3fc",
-          "#ffe0ff"
-        ]
-      },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
@@ -537,7 +522,7 @@
   ],
   "narrative": {
     "northStar": "Midnight",
-    "overview": "The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's \"In review\" state, a warning rule). The hero puts the product to work at once: the headline and its sub on the left, and beside them one plain request to a coding agent with what came back, a changeset in review with its entries and a preview, drawn on a light paper card. Below, the picker sentence \"I am an editor / a developer / an agent\" heads the demo it controls; the editor demo is the real admin running on demonstration content.\n\nThe world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.\n\nThe berry is the logo and nothing more: the live WebGL berry (the \"Midnight\" preset, with a stronger rim light on dark grounds) sits in the header beside the wordmark. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.",
+    "overview": "The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's \"In review\" state). The hero puts the product to work at once: the headline and its sub on the left, and beside them one plain request to a coding agent with what came back, a changeset in review with its entries and a preview, drawn on a light paper card. Below, the picker sentence \"I am an editor / a developer / an agent\" heads the demo it controls; the editor demo is the real admin running on demonstration content.\n\nThe world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.\n\nThe berry is the logo and nothing more: the live WebGL berry (the \"Midnight\" preset, with a stronger rim light on dark grounds) sits in the header beside the wordmark. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.",
     "keyCharacteristics": [
       "One flat black-violet ground (`night`) with a single raised step (`night-2`) for containers.",
       "Figtree throughout, heavy (700-750) and tightly tracked at display sizes; one accent, periwinkle.",
@@ -548,7 +533,7 @@
     "rules": [
       {
         "name": "The One Accent Rule",
-        "body": "Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, one callout rule.",
+        "body": "Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, and the numbered pins on the docs' admin screenshots. The one exception is a tip or warning callout, tinted in the code scheme's green or amber.",
         "section": "colors"
       },
       {
@@ -573,15 +558,15 @@
       },
       {
         "name": "The Hairline Not Card Rule",
-        "body": "Lists, points, numbers and feature rows are separated by 1px rules (`line` or `rule`), never boxed. Only things that show the product or hold something to copy get a container: the demo frame, the changeset card, the command block, code. The one exception is \"At a glance\" on docs pages, boxed so readers can tell it from the text and skip it.",
+        "body": "Lists, points, numbers and feature rows are separated by 1px rules (`line` or `rule`), never boxed. Only things that show the product or hold something to copy get a container: the demo frame, the changeset card, the command block, code. The exceptions are \"At a glance\" on docs pages, boxed so readers can tell it from the text and skip it, and callouts in long text, boxed so readers skimming it stop at them.",
         "section": "elevation"
       }
     ],
     "dos": [
       "**Do** keep the page dark only, on the flat `night` ground, with `color-scheme: dark`.",
-      "**Do** use periwinkle as the only accent, and wine only for selection, a state label or a warning rule.",
+      "**Do** use periwinkle as the only accent, and wine only for selection, a state label or the admin screenshots' pins.",
       "**Do** set a section's heading and text beside the evidence (points, commands, a demo) and stack at 1000px.",
-      "**Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product, for code and for \"At a glance\".",
+      "**Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product, for code, for \"At a glance\" and for callouts.",
       "**Do** give every role-switched element a shared grid cell so the page never moves.",
       "**Do** use the house ease (`cubic-bezier(.16, 1, .3, 1)`) and gate every entrance on reduced motion.",
       "**Do** show real commands, real tool names and measured numbers with their source, and label demo content as demonstration.",

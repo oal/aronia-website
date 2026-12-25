@@ -78,7 +78,9 @@ volumes:
   data:
 ```
 
-A rolling deploy (waiting for the new host to become healthy before stopping the old one) does not work: the new host waits 45 seconds for the file (`LockTimeout`) and then gives up.
+:::callout{tone=warning title="Rolling deploys do not work on SQLite"}
+A rolling deploy, which waits for the new host to become healthy before stopping the old one, does not work. The new host waits 45 seconds for the file (`LockTimeout`) and then gives up.
+:::
 
 Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly (such as `recovery-link`), and run it with the same working directory and environment as the host so it opens the same file.
 
@@ -92,7 +94,11 @@ The `storage.backup` job copies the database every night at 02:45 UTC while the 
 dotnet aronia jobs run storage.backup --env production
 ```
 
-Those copies are on the same disk as the database, so copy the backup folder and uploads to another machine as well. Do not copy `aronia.db` itself while the host runs, because the newest commits are in the log next to it.
+Those copies are on the same disk as the database, so copy the backup folder and uploads to another machine as well.
+
+:::callout{tone=warning title="Do not copy aronia.db while the host runs"}
+The newest commits are in the log next to the database file, so a copy of `aronia.db` alone misses them. Use `storage.backup` to make a copy while the site runs.
+:::
 
 To restore:
 
@@ -120,7 +126,11 @@ When a new version of Aronia changes the database schema, the host first copies 
 4. Run `dotnet aronia sync pull --from old` until there is nothing more to pull. If it reports awaiting approval, approve the sync changeset and run `sync pull` again.
 5. Run `dotnet aronia sync files` (requires 0.1.0-preview.10 or later) until it reports no failed files and none left, then stop the old host. The count includes every source's files.
 
-`sync pull` does not copy files. Until you run `sync files`, the new host fetches each file from the old host the first time it is requested, which fails once the old host is stopped. Copying the uploads folder directly does not work because the new host keeps each file under a storage key of its own. Image sizes and formats are not fetched either; the new host renders them from the source files.
+:::callout{tone=warning title="sync pull does not copy files"}
+Until you run `sync files`, the new host fetches each file from the old host the first time it is requested, which fails once the old host is stopped.
+:::
+
+Copying the uploads folder directly does not work because the new host keeps each file under a storage key of its own. Image sizes and formats are not fetched either; the new host renders them from the source files.
 
 If `sync files` reports a file as `refused`, it is members-only on the old host and the token from step 2 cannot read it. Give the new host a token that can, and run `sync files` again.
 

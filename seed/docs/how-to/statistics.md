@@ -189,7 +189,11 @@ Aronia__Statistics__Forward__Url=https://cms.example.com
 Aronia__Statistics__Forward__Token=ars_...
 ```
 
-Set these only on site-only hosts; a CMS host refuses to start if either setting is present. Without them, a site-only host logs a startup message and does not collect counts.
+Set these only on site-only hosts.
+
+:::callout{tone=warning title="Forward settings belong on site-only hosts only"}
+A CMS host refuses to start if either setting is present. Without them, a site-only host logs a startup message and does not collect counts.
+:::
 
 ## Check that it works
 

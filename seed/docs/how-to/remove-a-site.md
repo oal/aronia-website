@@ -7,7 +7,11 @@ Shared entries, such as authors used by multiple sites, stay because they belong
 
 ## 1. Take the site down
 
-The plan refuses to remove a site while any of its entries are live, held by a scheduled or publishing changeset, referenced from outside the site, or a shared entry has a variant in a locale the site was the last to have. Clear all four while the site is still in the code. If you deploy the removal first, the plan is refused and the host does not start. The last refusal has no workaround yet: removing a locale isn't supported, so a shared entry with a variant in a locale only the removed site has blocks the removal.
+The plan refuses to remove a site while any of its entries are live, held by a scheduled or publishing changeset, referenced from outside the site, or a shared entry has a variant in a locale the site was the last to have. Clear all four while the site is still in the code.
+
+:::callout{tone=warning title="Deploying the removal first stops the host"}
+If you deploy the removal first, the plan is refused and the host does not start. The last refusal has no workaround yet: removing a locale isn't supported, so a shared entry with a variant in a locale only the removed site has blocks the removal.
+:::
 
 ### Unpublish live entries
 
@@ -49,7 +53,11 @@ In one change and one deploy:
 - Delete the site's class and its `AddSite<HelpSite>()` line, and remove the `site:help` key from every `Labels.{language}.resx` file.
 - Remove `HelpSite` from every `[AllowedIn<…>]` attribute. If a type was only allowed in that site, either remove the type (which creates its own `prune` step) or write `[AllowedIn<RemainingSite>]` for the site it should stay in. Dropping the attribute entirely makes the type allowed in every site.
 - For a Razor site, remove the templates and views of the types you removed. For a headless front end, regenerate its types (`dotnet aronia codegen`) and remove code that references the site.
-- Remove `Aronia:Sites:help` and everything under it from configuration in every environment. The host stops at startup if configuration contains a site it no longer serves.
+- Remove `Aronia:Sites:help` and everything under it from configuration in every environment.
+
+:::callout{tone=warning title="The host stops on stale site configuration"}
+The host stops at startup if configuration contains a site it no longer serves.
+:::
 
 Build the project, then commit `aronia.schema.json` and `aronia.graphql` with the change (and the regenerated `aronia.gen.ts` for a headless front end).
 

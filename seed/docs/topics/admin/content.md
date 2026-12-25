@@ -13,7 +13,9 @@ The tree shows the site's pages for your active draft, including unpublished pag
 
 You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it under another page when the rules allow that, otherwise after it. The tree respects the rules of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` determine where each page type can go.
 
+:::callout{tone=warning title="Shared-draft moves go live at once"}
 In the shared draft, moving a published page updates it on the live site immediately. In a changeset, the move goes live when the changeset is published.
+:::
 
 A page can't go under itself or one of the pages below it. In a changeset, that includes the pages the changeset's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still create a loop with your changeset's moves. For example, if your changeset moves page A under page B and someone then publishes B under A, you can't publish the changeset until you move A somewhere else in it.
 

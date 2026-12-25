@@ -121,8 +121,11 @@ When you import content that was already published somewhere else, give its `cre
 
 The entry's first publish records that time as its `firstPublishedAt` and `publishedAt` instead of the moment the plan publishes, so listings sorted by `publishedAt` show the imported posts in their original order rather than all at the time of the import. Later publishes record their own time, while `firstPublishedAt` keeps the original.
 
+:::callout{tone=warning title="Backdating needs content.backdate, not admin's *"}
+It needs the `content.backdate` permission, which the `admin` role's `*` does not include. Add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
+:::
+
 - `publishedAt` can't be later than now. To publish something in the future, [schedule its changeset](aronia:$changesets) instead.
-- It needs the `content.backdate` permission, which the `admin` role's `*` does not include. Add it to a role for the users or tokens that run imports (see [Security](aronia:$security)). The local developer has it.
 - Re-applying the plan is still a no-op. For an entry that was already published, `publishedAt` must match the time it was first published, or the step is refused. An unpublished entry takes a new date only when the plan's own changeset created it. If it sits in the shared draft, the step is refused so it does not change outside the changeset's review. Times are kept to the microsecond.
 - `publishedAt` belongs to the entry, not to one locale. Two `create` steps in one plan that give the same entry different times are refused before any write, naming both steps. Give the entry the same time on every `create` step, or leave it off the others.
 - Only the first publish takes the date. Before it, a preview lists the imported entry as new, and the publish puts it in place.

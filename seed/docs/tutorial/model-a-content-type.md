@@ -28,7 +28,11 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 ## Save and let the schema update
 
-Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Non-destructive changes apply automatically, while destructive steps (such as removing a field or type with stored data) leave the schema pending: the host starts, reads work and writes are refused, until you apply explicitly with `dotnet aronia schema apply --allow-destructive` (outside development, a person must first approve the plan). An added required field needs a default or a migration that backfills it. [The content model](aronia:$content-model) explains the concepts behind the rules.
+Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Non-destructive changes apply automatically. An added required field needs a default or a migration that backfills it. [The content model](aronia:$content-model) explains the concepts behind the rules.
+
+:::callout{tone=warning title="Destructive steps hold writes until you apply them"}
+Destructive steps, such as removing a field or type with stored data, leave the schema pending. The host starts and reads work, but writes are refused until you apply explicitly with `dotnet aronia schema apply --allow-destructive`. Outside development, a person must first approve the plan.
+:::
 
 `aronia dev` also watches the manifest for site changes. If the model gains a single site or that site changes (a rename, or its `hostPerLocale` default locale), it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note. If you add a second site or remove the only one, it restarts without site environment variables. A manifest caught mid-write is read again after a short wait.
 

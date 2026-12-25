@@ -78,7 +78,11 @@ A changeset can hold entries from several sites, and the Changesets list shows w
 
 Sites are added and removed through the [schema plan](aronia:$schema-migrations). Adding a site is a safe step that applies automatically.
 
-Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site, or while a shared entry has a variant in a locale only that site has. Once clear, removal is a destructive step when something is stored for the site; when nothing is stored for it, the step isn't destructive and applies at startup. It deletes the site's entries and their history, revokes its tokens, removes grants limited to it, and webhooks stop filtering on it. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries are live, scheduled, or referenced from outside the site, or while a shared entry has a variant in a locale only that site has. Once clear, removal is a destructive step when something is stored for the site; when nothing is stored for it, the step isn't destructive and applies at startup. Shared entries stay. See [Add a second site](aronia:$add-a-site) and [Remove a site](aronia:$remove-a-site).
+
+:::callout{tone=warning title="Removing a site deletes its entries and history"}
+It deletes the site's entries and their history, revokes its tokens, removes grants limited to it, and webhooks stop filtering on it.
+:::
 
 ## When to use separate installs instead
 

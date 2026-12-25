@@ -149,12 +149,16 @@ The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's 
 
 A new project seeds entries for its starter site and page type. If your first model change removes or renames either of them, the database still holds live entries for the old model and the development host refuses to start. Run `dotnet aronia dev --reset` to start from an empty database and seed again.
 
+:::callout{tone=warning title="Resetting deletes more than the starter seed"}
+Resetting removes all content, plus local users, passkeys, and API tokens (unlike `dotnet aronia reset`, which keeps users, passkeys, and tokens). Uploaded files stay.
+:::
+
 `--reset` works differently depending on storage:
 
 - **Postgres:** drops and recreates the `aronia` database in the project's container. The container and its volume stay.
 - **SQLite:** deletes the database file the host's configuration names, along with its `-wal` and `-shm` logs. The file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. A file that does not exist yet is already empty, so there is nothing to delete. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
-Resetting removes all content, plus local users, passkeys, and API tokens (unlike `dotnet aronia reset`, which keeps users, passkeys, and tokens). Uploaded files stay. If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
+If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
 
 In an interactive terminal, `--reset` shows what will be lost and asks before changing anything or starting Postgres. In a pipe, from an agent, or with `--json`, the first call stops without changing or starting anything, shows what will be lost, and prints a `--confirm <token>` command. Pass `--dry-run` to get that token without an error.
 

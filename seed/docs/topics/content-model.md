@@ -25,7 +25,11 @@ Deleting an entry unpublishes it and marks it as deleted in place. Nothing is mo
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code. See [Pages and routes](aronia:$routes).
+
+:::callout{tone=note title="A singleton key is fixed at creation"}
+Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
+:::
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -138,7 +142,11 @@ public sealed partial record ArticleTeaser : ISection
 
 References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
-A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that. A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
+A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
+
+:::callout{tone=note title="A required reference in a retired field can read as null"}
+A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
+:::
 
 Every reference across every published version and each draft's changed fields is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
 
@@ -174,6 +182,10 @@ Building your model project writes `aronia.schema.json`. On startup, the host co
 
 Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
 
-Destructive steps, such as pruning a removed field or type with stored data, hold the entire plan, including its additions and renames. The host starts in `schemaPending`, where reads continue against the previous schema and writes pause. Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+
+:::callout{tone=warning title="Destructive schema steps pause writes until the plan is applied"}
+Destructive steps hold the whole plan, including its additions and renames. Until the plan is applied, the host starts in `schemaPending`: reads continue against the previous schema and writes pause.
+:::
 
 Unapplicable steps stop the host from starting.

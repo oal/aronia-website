@@ -74,7 +74,11 @@ Aronia always separates tags with commas. Fastly's `Surrogate-Key` expects space
 
 ## 1. Choose a lifetime
 
-Razor pages default to a one-year edge lifetime (`s-maxage=31536000`), which assumes your CDN purges pages on publish. Set up tag purging (step 3) before putting a CDN in front. Until purging is configured, or if your CDN cannot purge by tag, shorten `s-maxage` so edits appear within a few minutes:
+:::callout{tone=warning title="Set up purging before putting a CDN in front"}
+Razor pages default to a one-year edge lifetime (`s-maxage=31536000`), which assumes your CDN purges pages on publish. Set up tag purging (step 3) before putting a CDN in front.
+:::
+
+Until purging is configured, or if your CDN cannot purge by tag, shorten `s-maxage` so edits appear within a few minutes:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -218,7 +222,11 @@ Publish a change and inspect the delivery log with `dotnet aronia webhooks deliv
 
 ### A headless front end
 
-In a headless setup, the front end renders pages and sets `Cache-Control` and `Cache-Tag` headers from Query API responses. The Aronia adapter already handles the revalidate webhook at `/__aronia/revalidate` (see [Deploy Aronia to production](aronia:$deploy)). Pass a `purge` callback to call your CDN's purge API, and disable the adapter's in-memory cache with `cache: null` since the CDN is handling caching. Set `revalidateSecret` (or `ARONIA_REVALIDATE_SECRET`); without one, `/__aronia/revalidate` answers `404` and `purge` never runs.
+In a headless setup, the front end renders pages and sets `Cache-Control` and `Cache-Tag` headers from Query API responses. The Aronia adapter already handles the revalidate webhook at `/__aronia/revalidate` (see [Deploy Aronia to production](aronia:$deploy)). Pass a `purge` callback to call your CDN's purge API, and disable the adapter's in-memory cache with `cache: null` since the CDN is handling caching. Set `revalidateSecret` (or `ARONIA_REVALIDATE_SECRET`).
+
+:::callout{tone=warning title="Without a secret, revalidation answers 404"}
+If `revalidateSecret` (or `ARONIA_REVALIDATE_SECRET`) is unset, `/__aronia/revalidate` answers `404` and `purge` never runs.
+:::
 
 ```ts
 // src/middleware.ts (Astro)
@@ -268,7 +276,11 @@ Aronia__ForwardedHeaders__KnownNetworks__1=173.245.48.0/20
 builder.Services.Configure<ForwardedHeadersOptions>(o => o.ForwardLimit = 2);
 ```
 
-The host reads `X-Forwarded-For` from right to left and stops at the first untrusted address, preventing visitors from spoofing earlier headers. Keep your CDN IP list updated when the provider publishes new ranges. Never set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts headers from any caller (see [Deploy Aronia to production](aronia:$deploy)).
+The host reads `X-Forwarded-For` from right to left and stops at the first untrusted address, preventing visitors from spoofing earlier headers. Keep your CDN IP list updated when the provider publishes new ranges.
+
+:::callout{tone=warning title="Never enable forwarded headers for any caller"}
+Never set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`. It trusts headers from any caller, so a visitor can pick a new address per request and pass rate limits and sign-in throttles.
+:::
 
 Without this setup, the site still serves traffic, but all visitors share rate limits under the proxy or CDN IP address.
 

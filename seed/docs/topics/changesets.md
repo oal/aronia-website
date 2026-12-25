@@ -44,7 +44,11 @@ stateDiagram-v2
 | `scheduled` | Queued for automatic atomic publication at `publishAt`. It takes no edits. `dotnet aronia cs unschedule` returns it to `approved` if it still has a valid approval, or to `open` otherwise. |
 | `published` | Live. A changeset can be published from `open`, `in_review`, or `approved` (only when approved if [approval is required](#isolated-changesets-for-agents)), or when its scheduled time arrives. |
 | `failed` | A scheduled publish could not run. Its drafts are kept: unschedule it to reopen it, then fix and reschedule, or abandon it. |
-| `abandoned` | Discarded via `dotnet aronia cs abandon`, from any state except `scheduled` and `published`. Its drafts are thrown away and every entry created in it is removed. Nothing is kept to restore, so abandoning always requires confirmation from both users and scripts (see [Work a changeset](aronia:$work-a-changeset)). |
+| `abandoned` | Discarded via `dotnet aronia cs abandon`, from any state except `scheduled` and `published`. Confirmation is required from both users and scripts (see [Work a changeset](aronia:$work-a-changeset)). |
+
+:::callout{tone=warning title="Abandoning a changeset cannot be undone"}
+Abandoning throws away its drafts and removes every entry created in it. Nothing is kept to restore.
+:::
 
 The API also lists a `publishing` state, but no changeset is ever in it: a publish is one transaction, so a changeset goes straight to `published`.
 

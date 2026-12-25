@@ -4,7 +4,11 @@ The assistant runs inside your host and calls the model provider using an API ke
 
 ## Before you start
 
-Messages written by users and content read by the assistant are sent to your configured model provider. Members-only content is included whenever the signed-in user has access to it. Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles or slugs. Review your provider's data retention terms, or host a model on your own network.
+Messages written by users and content read by the assistant are sent to your configured model provider. Members-only content is included whenever the signed-in user has access to it.
+
+:::callout{tone=warning title="Personal data stripping is best-effort"}
+Fields marked `[PersonalData]` are stripped from entry reads, diffs, and validation messages on a best-effort basis, though values can still appear in titles or slugs. Review your provider's data retention terms, or host a model on your own network.
+:::
 
 ## Install and register it
 
@@ -114,7 +118,13 @@ System instructions are prepended to every conversation to set tone, terminology
 - Leave the terms and conditions page alone.
 ```
 
-The path is resolved relative to the host's content root, so ensure the file is copied to your publish output. For short inline text in configuration, use `Instructions` instead. Set only one of them: setting both stops the host from starting. Instructions guide model behavior but do not enforce access boundaries; enforce restrictions with [permissions](aronia:$permissions).
+The path is resolved relative to the host's content root, so ensure the file is copied to your publish output. For short inline text in configuration, use `Instructions` instead.
+
+:::callout{tone=warning title="Set only one of Instructions and InstructionsFile"}
+Set only one of them: setting both stops the host from starting.
+:::
+
+Instructions guide model behavior but do not enforce access boundaries; enforce restrictions with [permissions](aronia:$permissions).
 
 ## Decide who may use it
 
@@ -170,7 +180,9 @@ Run `dotnet aronia doctor` to verify whether the assistant is active and see how
 - The database was restored from another environment and has not been [adopted](aronia:$sync).
 - The host is running in [site-only](aronia:$site-only-hosts) mode.
 
-Run the admin host as a single replica. Pending confirmation prompts live in the memory of the host instance that created them, so users must re-confirm if the host restarts.
+:::callout{tone=warning title="Run the admin host as a single replica"}
+Pending confirmation prompts live in the memory of the host instance that created them, so users must re-confirm if the host restarts. Another replica does not have them.
+:::
 
 If replies appear all at once instead of streaming, a reverse proxy is buffering responses. The host sends `X-Accel-Buffering: no` for nginx; for other proxies, disable response buffering on `/api/authoring/v1/assistant/`.
 

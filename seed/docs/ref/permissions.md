@@ -40,7 +40,11 @@ The operation catalog (`GET /operations` on the Authoring API) lists each operat
 
 ### Explicit permissions
 
-`content.backdate` and `sync.readPersonalData` are explicit permissions. Wildcard `*` does not include them, so not even the `admin` role has them. No built-in role includes them either; a role gets them only when named directly. Backdating makes content look older than it is, and unscrubbed personal data should not leave production by accident, so both must be granted intentionally in a [custom role](#custom-roles) for the import or sync that needs them.
+`content.backdate` and `sync.readPersonalData` are explicit permissions. Backdating makes content look older than it is, and unscrubbed personal data should not leave production by accident, so both must be granted intentionally in a [custom role](#custom-roles) for the import or sync that needs them.
+
+:::callout{tone=note title="Explicit permissions are not covered by *"}
+Wildcard `*` does not include explicit permissions, so not even the `admin` role has them. No built-in role includes them either; a role gets them only when named directly.
+:::
 
 The local developer, the identity a development host signs you in as over loopback, holds every permission, including the explicit ones.
 
@@ -144,7 +148,11 @@ A grant can be limited to part of the content. Every limit on a single grant app
 | Locales | `Aronia:Access:Grants:{name}:Locales` | `locales=en\|nb` | Changes to these locales' variants. A locale limit never covers the invariant part: shared fields, the entry's place, deleting, or moving it. |
 | Own entries | `Aronia:Access:Grants:{name}:OwnOnly` | `own` | Changes to entries the holder created. |
 
-The subtree, types, locales, and own-entries limits narrow what the grant lets its holder change: writing drafts, creating, moving, deleting, setting visibility, publishing, and approving. Reading stays across the site, so a user limited to the blog still sees the rest of the tree, read-only in the admin, and can pick references outside it. An empty `Types` or `Locales` list would give nothing, so it stops the host at startup. The host also refuses to start if a grant has an unknown setting (`Own` instead of `OwnOnly`), a list written as a single value (`Types` instead of `Types:0`), or an empty limit (`Site` set from an empty environment variable). This prevents a mistyped limit from silently granting an unrestricted role. `users.invite` and `users.setRoles` refuse unknown properties and an empty `site` in `grants` for the same reason.
+The subtree, types, locales, and own-entries limits narrow what the grant lets its holder change: writing drafts, creating, moving, deleting, setting visibility, publishing, and approving. Reading stays across the site, so a user limited to the blog still sees the rest of the tree, read-only in the admin, and can pick references outside it. An empty `Types` or `Locales` list would give nothing, so it stops the host at startup. `users.invite` and `users.setRoles` refuse unknown properties and an empty `site` in `grants` for the same reason.
+
+:::callout{tone=warning title="A mistyped grant limit stops the host"}
+The host also refuses to start if a grant has an unknown setting (`Own` instead of `OwnOnly`), a list written as a single value (`Types` instead of `Types:0`), or an empty limit (`Site` set from an empty environment variable). This prevents a mistyped limit from silently granting an unrestricted role.
+:::
 
 In configuration, the limits sit alongside `Roles`:
 
