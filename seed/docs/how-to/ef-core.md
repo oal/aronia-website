@@ -103,7 +103,7 @@ builder.AddAronia(cms => cms
 builder.Services.AddDbContext<ShopDb>((sp, o) => o.UseNpgsql(connectionString, x => x.UseAronia(sp)));
 ```
 
-:::callout{tone=note title="Changed after 0.1.0-preview.21"}
+:::callout{tone=note title="Changed in 0.1.0-preview.22"}
 Through `0.1.0-preview.21`, there was a single `Aronia.EntityFrameworkCore` package registered with `UseNpgsql(connectionString).UseAronia(sp)`. Switch to the storage-specific package and move `UseAronia(sp)` into the `UseNpgsql` options callback.
 :::
 
