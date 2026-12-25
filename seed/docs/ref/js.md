@@ -189,6 +189,8 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 | `extensions` | Members beyond the documented ones (`stepUp`, `approvalPath`, `contentHash`). |
 | `cacheTags` | The failed response's cache tags. A `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. |
 
+#### Error codes and restricted reads
+
 - A network failure has code `unavailable` and reason `unreachable`. A timeout has code `unavailable` and reason `timeout`.
 - A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (such as a proxy's error page) gets the code for its status, such as `unavailable` for a 502, 503, or 504, with no reason.
 - A read of live content the reader isn't admitted to throws a `RestrictedError` subclass. It adds `visibility` (what admits a reader) and `signedIn`: `false` means ask the visitor to sign in (`401`), and `true` means they are not allowed to read it (`403`).
