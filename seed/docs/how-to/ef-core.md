@@ -290,7 +290,7 @@ SQLite stores dates, decimals, and IDs as text, and EF Core writes some of them 
 
 | Your column | With content in SQL |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numbers, `DateOnly` | Works |
+| `Ref<T>`, `string`, `bool`, numbers, `DateOnly` | Works, unless the column has a value converter of your own |
 | `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Refused with `NotSupportedException` |
 
 This also covers joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then use it as a variable:
