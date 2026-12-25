@@ -42,7 +42,7 @@ The Query API also sends a strong `ETag` (`If-None-Match` returns `304`) and `Va
 
 ### Assets
 
-Asset URLs under `/api/query/v1/assets/…` return `public, max-age=31536000, immutable` only when the URL is public and unsigned and its version parameter (`?v=`) is at least 8 characters and a prefix of the current blob's SHA-256. A `v` that does not match returns `404`. Every asset URL Aronia generates includes `?v=`.
+Asset URLs under `/api/query/v1/assets/…` return `public, max-age=31536000, immutable` only when the asset is public, the URL has no `access` parameter, and its version parameter (`?v=`) is at least 8 characters and a prefix of the current blob's SHA-256. A signed transform URL (`sig=`) is `immutable` too when `?v=` matches. A `v` that does not match returns `404`. Every asset URL Aronia generates includes `?v=`.
 
 Other asset requests use shorter or private lifetimes:
 
@@ -54,7 +54,11 @@ Other asset requests use shorter or private lifetimes:
 
 ### CMS pages and APIs
 
-The admin UI pages, Authoring API, and sign-in and OAuth pages (`/auth`, `/oauth`) return `no-store`; preview routes under `/__aronia/preview` return `private, no-store`. The bare `/admin` → `/admin/` redirect sets no `Cache-Control`. Versioned static files and blob downloads are exceptions and return `immutable` or `private`. So are `/__aronia/preview/overlay.js` (`public, max-age=31536000, immutable` when its `?v=` matches, else `no-cache`), the `/auth/assets/*` files (`public, max-age=604800`) and the identity stylesheet (`immutable` or `no-cache` by `?v=`), and `/.well-known/*` metadata (`public, max-age=300` or `3600`).
+The admin UI pages, Authoring API, and sign-in and OAuth pages (`/auth`, `/oauth`) return `no-store`; preview routes under `/__aronia/preview` return `private, no-store`.
+
+The catalog reads `GET /api/authoring/v1/operations` and `GET /api/authoring/v1/operations/{name}`, and `openapi.json` under `/api/authoring/v1` and `/api/query/v1`, send no `Cache-Control` on success.
+
+The bare `/admin` → `/admin/` redirect sets no `Cache-Control`. Versioned static files and blob downloads are exceptions and return `immutable` or `private`. So are `/__aronia/preview/overlay.js` (`public, max-age=31536000, immutable` when its `?v=` matches, else `no-cache`), the `/auth/assets/*` files (`public, max-age=604800`) and the identity stylesheet (`immutable` or `no-cache` by `?v=`), and `/.well-known/*` metadata (`public, max-age=300` or `3600`).
 
 ### Cache tags
 
@@ -255,7 +259,7 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts `cache`, `purge`, `tagHeader`, `maxTags`, and `revalidateSecret` (default `ARONIA_REVALIDATE_SECRET`); `cacheControl` and `tagHeader` for a page go on the `loadPage`/`withRequest` request options, not on the handler. There is no `renderPage`. See [JavaScript packages](aronia:$js-client).
+`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts `cache`, `purge`, `tagHeader`, `maxTags`, and `revalidateSecret` (default `ARONIA_REVALIDATE_SECRET`). `cacheControl` is request-only. `tagHeader` exists on both layers: on the handler for the page cache and tag budget, and on `loadPage`/`withRequest` request options for an individual page. There is no `renderPage`. See [JavaScript packages](aronia:$js-client).
 
 ## 4. Keep the visitor's real IP address
 
