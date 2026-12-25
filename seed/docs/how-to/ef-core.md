@@ -2,7 +2,7 @@ Applications often keep their own tables (such as orders, reviews, and bookings)
 
 The bridge is read-only: entries are modified only through Aronia operations (the [Authoring API](aronia:$apis), admin, or plans), never via EF Core, and no Aronia tables are added to your EF Core migrations. Use this bridge for application screens, reports, and internal APIs. Front-end pages should continue reading through the [Query API](aronia:$query-api) or a Razor `SiteReader` for previews, URLs, and cache tags (see [What the bridge leaves out](#what-the-bridge-leaves-out)).
 
-The bridge works on PostgreSQL and on [SQLite storage](aronia:$sqlite), with a package for each. The examples show PostgreSQL; the queries are the same on both, and [On SQLite storage](#on-sqlite-storage) covers what differs.
+The bridge supports both PostgreSQL and [SQLite storage](aronia:$sqlite), with a separate package for each. The examples below use PostgreSQL; queries work the same on both, and [On SQLite storage](#on-sqlite-storage) covers the SQLite differences.
 
 The examples below use this model of localized articles with an optional reference to a shared author:
 
@@ -38,14 +38,14 @@ public sealed partial record Author : IEntry
 
 ## Install the package
 
-Pick the package for your host's storage, at the same version as your other Aronia packages:
+Install the package for your host's storage at the same version as your other Aronia packages:
 
-| Storage | Package | EF Core provider it brings |
+| Storage | Package | EF Core provider |
 |---|---|---|
 | PostgreSQL | `Aronia.EntityFrameworkCore.Postgres` | `Npgsql.EntityFrameworkCore.PostgreSQL` |
 | SQLite | `Aronia.EntityFrameworkCore.Sqlite` | `Microsoft.EntityFrameworkCore.Sqlite.Core` |
 
-Both bring `Aronia.EntityFrameworkCore`, which holds what they share. In template projects, add the version to `Directory.Packages.props`:
+Both packages depend on `Aronia.EntityFrameworkCore` for their shared types. In template projects, add the version to `Directory.Packages.props`:
 
 ```xml
 <PackageVersion Include="Aronia.EntityFrameworkCore.Postgres" Version="$(AroniaVersion)" />
@@ -90,7 +90,7 @@ public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options
 }
 ```
 
-Register the context in `Program.cs`, calling `UseAronia` on the options of `UseNpgsql`:
+Register the context in `Program.cs` and pass `UseAronia(sp)` inside `UseNpgsql`:
 
 ```csharp
 using Aronia.EntityFrameworkCore;
@@ -104,13 +104,13 @@ builder.Services.AddDbContext<ShopDb>((sp, o) => o.UseNpgsql(connectionString, x
 ```
 
 :::callout{tone=note title="Changed after 0.1.0-preview.21"}
-Up to 0.1.0-preview.21 there was one package, `Aronia.EntityFrameworkCore`, and the call was `UseNpgsql(connectionString).UseAronia(sp)`. Reference the package for your storage and move the call.
+Through `0.1.0-preview.21`, there was a single `Aronia.EntityFrameworkCore` package registered with `UseNpgsql(connectionString).UseAronia(sp)`. Switch to the storage-specific package and move `UseAronia(sp)` into the `UseNpgsql` options callback.
 :::
 
 `AddDbContextPool` works the same way. `UseAronia` requires the host's `IServiceProvider` so it can read the content model and Aronia's schema name, which carries four requirements:
 
 - **Host-only execution.** The `DbContext` must run inside the Aronia host with `AddAronia`. Separate applications should query the Query API instead.
-- **The host's storage.** `UseAronia` from the PostgreSQL package refuses a host on SQLite, and the other way round.
+- **Matching storage.** `UseAronia` from the PostgreSQL package rejects a SQLite host, and vice versa.
 - **Same database.** On PostgreSQL, the context's connection string must point to the same PostgreSQL database as Aronia so SQL queries can join both schemas.
 - **Read access to Aronia's read model.** On PostgreSQL, the bridge queries `published_documents` and calls `visibility_admits` in Aronia's schema (`aronia` by default). Using the host's database user grants this automatically; if your context connects as a separate user, grant read access from the owner of Aronia's tables:
 
@@ -209,7 +209,7 @@ What `Field` reads:
 Other limits:
 
 - **Indexed text length.** See [Sorting text](aronia:$field-types#sorting-text) for the bound on value indexes versus sortable-only text.
-- **Stored JSON comparisons.** String methods such as `StartsWith`, `string.Contains`, and `EF.Functions.Like`, and `.Length`, are not supported. Equality checks and `Contains` over a collection of values are supported.
+- **Stored JSON comparisons.** String methods such as `StartsWith`, `string.Contains`, `EF.Functions.Like`, and `.Length` are not supported. Equality checks and `Contains` over a collection of values are supported.
 - **Inline property expressions.** Pass a direct property access on `T` in the lambda (optionally cast to nullable), such as `d.Field(a => a.Heading)`.
 - **Null semantics.** A JSON `null` value and a field missing from an older document both read as `null`.
 - **Query-only.** Calling `Field` in memory (outside an EF Core expression tree) throws an exception.
@@ -269,31 +269,31 @@ The bridge only reads published documents. Use the Query API (or `SiteReader` in
 
 ## On SQLite storage
 
-Reference `Aronia.EntityFrameworkCore.Sqlite`, and give the `DbContext` a file of its own:
+Install `Aronia.EntityFrameworkCore.Sqlite` and point your `DbContext` at its own SQLite file:
 
 ```csharp
 builder.Services.AddDbContext<ShopDb>((sp, o) =>
     o.UseSqlite("Data Source=data/shop.db", x => x.UseAronia(sp)));
 ```
 
-The bridge attaches Aronia's file to each of the context's connections, read-only, so one SQL statement can join your tables with content. Your saves and the CMS's writes don't wait for each other. The bridge refuses Aronia's own file as your database.
+The bridge attaches Aronia's database file read-only to each connection opened by your context, so a single SQL query can join your tables with published content. Keeping your tables in a separate file means your app's writes and CMS writes do not block each other. The bridge rejects configurations that point directly at Aronia's database file.
 
-`dotnet ef migrations add` and `database update` work before the host's first start. Until that start has created Aronia's file, `Published<T>` throws an error saying there is no published content yet.
+You can run `dotnet ef migrations add` and `dotnet ef database update` before starting the host for the first time. Until the host starts and creates Aronia's database file, calling `Published<T>` throws an error indicating that no published content exists yet.
 
 :::callout{tone=warning title="Back up your own file"}
-The `storage.backup` job copies Aronia's database only. Set up a backup for the file with your tables.
+The `storage.backup` job backs up Aronia's database only. Configure a separate backup for your own database file.
 :::
 
 ### Comparing your columns with content
 
-SQLite stores dates, decimals, and IDs as text, and EF Core writes some of them differently from Aronia. The bridge refuses a query that would compare the two in SQL, because it could miss rows without an error:
+SQLite stores dates, decimals, and IDs as text, and EF Core formats some of these types differently from Aronia. To prevent silent query mismatches, the bridge rejects SQL comparisons between incompatible types:
 
-| Your column | With content in SQL |
+| Your column type | SQL comparison with content |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numbers, `DateOnly` | Works, unless the column has a value converter of your own |
-| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Refused with `NotSupportedException` |
+| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported (unless the column has a custom value converter) |
+| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` |
 
-This also covers joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then use it as a variable:
+This restriction also applies to joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then pass it as a local variable:
 
 ```csharp
 var published = await db.Published<Article>(MainSite.Definition, "en")
@@ -303,11 +303,11 @@ var synced = await db.Syncs.AnyAsync(s => s.At == published);
 
 ### Other differences
 
-- **One process.** SQLite storage allows only one host process, and your `DbContext` runs in it.
-- **Separate commits.** A transaction in your `DbContext` never includes a change to content.
-- **Sort order.** Content fields sort empty values last ascending, as on PostgreSQL. Your own columns keep SQLite's order, with empty values first. Text fields that aren't `[Sortable]` sort byte by byte.
-- **Long reads.** A read transaction you hold open over content keeps Aronia's log file growing until it ends.
-- **Open connections.** If you pass `UseSqlite` a `SqliteConnection`, pass it closed.
+- **Single process.** SQLite storage supports only one host process, and your `DbContext` runs inside it.
+- **Separate commits.** A transaction on your `DbContext` never spans changes to Aronia content.
+- **Sort order.** Content fields sort null and empty values last in ascending order, matching PostgreSQL. Your own columns keep SQLite's default order (nulls first). Text fields without `[Sortable]` sort byte-by-byte.
+- **Long reads.** Holding an open read transaction over content prevents SQLite from checkpointing Aronia's WAL file, so the log grows until the transaction ends.
+- **Open connections.** If you pass a `SqliteConnection` instance to `UseSqlite`, pass it closed.
 
 ## Migrations and compiled models
 
@@ -326,6 +326,6 @@ await using var db = new ShopDb(new DbContextOptionsBuilder<ShopDb>()
 await db.Database.ExecuteSqlRawAsync(db.Database.GenerateCreateScript(), TestContext.Current.CancellationToken);   // your own tables
 ```
 
-On SQLite, give the context a temporary file of its own instead of the host's connection string.
+On SQLite, pass the context a temporary database file of its own instead of `host.ConnectionString`.
 
 Seed and publish content through the test host, then run your queries and assertions. Call `ToQueryString()` to inspect the generated SQL.

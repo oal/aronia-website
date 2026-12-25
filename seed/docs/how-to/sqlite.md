@@ -20,7 +20,7 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 
 Choose PostgreSQL if you need any of these, or if many people edit at once.
 
-Keep your app's own tables in a file of their own, never in Aronia's. The [EF Core bridge](aronia:$ef-core#on-sqlite-storage) joins the two.
+Store your app's own tables in a separate SQLite file, never in Aronia's database file. Use the [EF Core bridge](aronia:$ef-core#on-sqlite-storage) to join them in a single query.
 
 ## Create a project with it
 
