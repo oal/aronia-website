@@ -1723,7 +1723,7 @@ steps:
 
           - Field types, allowed components, reference targets, and `[RichText]` features are checked on every write, while `required` and value constraints are enforced on publish (draft writes return warnings).
           - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) (`= []`, `= RichText.Empty`, `= new()`, or a constant; numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`) or the build fails with `ARN0012`; lists are never `null`.
-          - [Plain objects](#plain-objects) need a parameterless constructor (no positional records), and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Searchable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`.
+          - [Plain objects](#plain-objects) need a parameterless constructor (no positional records), and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`; `[Searchable]` is allowed on their text, slug, and rich-text fields.
           - Because `[Display]`, `[MaxLength]`, `[Range]`, and `[ReadOnly]` collide with `System.ComponentModel.DataAnnotations` names (and `System.ComponentModel` for `[ReadOnly]`), alias Aronia's [field attributes](#field-attributes) whenever both namespaces are in scope.
       body: { $markdown: "@docs/ref/field-types.md" }
 
