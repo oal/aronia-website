@@ -473,11 +473,11 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          Site removal happens in two stages so you do not lock out startup. Shared entries and asset files stay, while everything owned by the site is deleted when the plan runs.
+          Site removal happens in two stages so you do not lock out startup. Shared entries and asset files stay. Applying the step deletes shared entries' documents in a locale only this site has, and everything owned by the site.
 
           - Unpublish live entries, unschedule scheduled changesets (publishing ones block too, until they finish), clear references from shared entries, and ensure no shared entry has a variant in a locale only this site has while [taking the site down](#1-take-the-site-down), or the `removeSite` step is refused and the host does not start.
           - Delete the site's `Aronia:Sites:{site}` settings from every environment when [removing the site from code and configuration](#2-remove-the-site-from-code-and-configuration), because unknown site config stops startup.
-          - Test against a staging copy first, then approve and apply `removeSite` when [reviewing the plan](#3-review-and-apply-the-plan), if it is destructive (outside development, that needs approval; with nothing stored it applies automatically); while it waits in production, the Query API keeps serving.
+          - Test against a staging copy first, then approve and apply `removeSite` when [reviewing the plan](#3-review-and-apply-the-plan) if it is destructive. Outside development, that needs approval. With nothing stored, it applies automatically, even if the site has a locale only it has, but applying it deletes that locale and shared entries' documents in it. While it waits in production, the Query API keeps serving.
           - Check [what the step removes](#what-the-step-removes) before applying, including read and preview tokens, site-scoped grants, and site filters on webhooks (webhooks filtered only to that site are disabled, not deleted).
       body: { $markdown: "@docs/how-to/remove-a-site.md" }
 
