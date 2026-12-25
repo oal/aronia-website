@@ -100,7 +100,7 @@ export const onRequest = aroniaMiddleware(cms, {
 
 A signed-in visitor's requests skip the page cache and return `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
 
-In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache, and a signed-in visitor's request neither reads from nor fills the shared page cache. The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
+In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` unless already `private` or `no-store`, and an answer to any request carrying a preview cookie is never public. The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
 
 ```ts
 // src/server.ts
