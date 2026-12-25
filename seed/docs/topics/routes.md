@@ -31,7 +31,7 @@ Two collections can share a path, such as posts mounted at `/bikes` and products
 
 Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, a collection's mount moves, or a referenced entry's slug (such as a category) changes, Aronia automatically records a redirect from the old URL so inbound links keep working.
 
-A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews every URL that will change before anything goes live.
+A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews the URLs that will change, the first 100 with the total count, before anything goes live.
 
 ### Manual redirects and 410s
 
@@ -50,13 +50,13 @@ Older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500`
 A redirect's `from` value is a path, optionally ending in `/*` to match everything under a prefix. It accepts any path, including dots and uppercase (`/v1.2/Old-Page`), so an old address that a slug cannot hold can redirect to a new page.
 
 - **No queries or fragments in `from`:** saving a draft with a query string or fragment warns (`fieldInvalid` on `/fields/from`) and publishing fails validation. Omit the query or fragment to redirect every request for that path. If a published redirect already has one, it keeps its route and `dotnet aronia doctor` reports `redirectFrom`; remove it and publish again.
-- **Prefix redirects (`/*`):** keep the rest of the path as requested, including encoded characters (with `/old/*` to `/new`, `/old/a%3Fb` leads to `/new/a%3Fb`). When a request matches only after case folding, the rest is lowercased on this site after decoding (`/Y/%C3%85%41` reaches `/new/%C3%A5a` in one redirect), or kept as requested when the target is on another host. A prefix redirect whose target is at or below its own prefix does not answer for paths at or below that target (own-origin absolute targets included), though publishing it is allowed. Existing live redirects keep their routes when a schema plan recomputes routes.
+- **Prefix redirects (`/*`):** keep the rest of the path as requested, including encoded characters (with `/old/*` to `/new`, `/old/a%3Fb` leads to `/new/a%3Fb`). Case-folded matches lowercase the rest on this site after decoding (`/Y/%C3%85%41` reaches `/new/%C3%A5a` in one redirect), and keep it for another host. A target at or below its prefix does not answer for paths at or below it, own-origin absolute targets included. Case-differing targets (`/files/*` to `/Files/new`) and absolute own-origin URLs may publish. A same-case relative target at or below the prefix is refused with `redirectLoop`. Live redirects keep their routes through schema-plan recomputes.
 - **Target (`to`) resolution:** `to` can include a query string and resolves like a browser URL (from `/news`, `news`, `?page=2`, and `/x/../news` all resolve back to `/news`). A prefix redirect must use a target starting with `/` or a full URL; relative targets fail validation (`fieldInvalid` on `/fields/to`). A redirect that resolves to its own `from` path is refused (`redirectLoop` on `/fields/to`).
 - **Percent-encoding:** write `from` as you read it (`/blåbær`, `/old page`) or percent-encoded (`/bl%C3%A5b%C3%A6r`). Aronia decodes the path once while keeping the text you wrote, so two redirects that decode to the same path collide (`routeTaken`), and a redirect to its own encoded path is a loop (`redirectLoop`). Encode reserved URL characters (`%3F` for `?`, `%23` for `#`, `%25` for `%`). An encoded slash (`%2F`) stays encoded and is never treated as a slash. A `.` or `..` segment, encoded or not, fails validation (`fieldInvalid`).
 
 ### Collisions, loops, and precedence
 
-Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`, and a redirect that loops back to itself (directly or through other manual or prefix redirects) returns `redirectLoop`.
+Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site and locale, a second redirect from the same path returns `routeTaken` (on a host-per-locale site, the same path in a different locale via `fromLocale` is a different redirect), and a redirect that loops back to itself (directly or through other manual or prefix redirects) returns `redirectLoop`.
 
 Case-only self-redirects are allowed so a static file or another app can answer there (for example `/old` to `/OLD`, or `/files/*` to `/Files/new`), and a retry at or below the target is a miss. A chain through another redirect back to its own path, or a prefix redirect whose target is below its own prefix in the same letter case, is still refused at publish.
 
@@ -94,11 +94,11 @@ When the site's paths include the locale, a first segment that matches a locale 
 
 - **Encoding and stored uppercase:** paths are decoded once before case folding, so `/bl%C3%85B%C3%86R` reaches a redirect from `/blåbær`. An encoded slash (`%2F`) and non-UTF-8 bytes stay unchanged. Because slugs are lowercase, a stored path with uppercase outside the site's locale prefix (such as a manual redirect's `from` or an old address) is found only as written (`/old` does not find `/Old`).
 - **Scope and caching:** the retry works identically across `resolve?path=`, `resolve?url=`, GraphQL, batches, typed reads, preview stacks, and Razor. Responses carry the route's cache tags for every locale involved, misses with uppercase letters are tagged for both lookups, and statistics do not count matched retries as missing.
-- **Diagnostics and reserved paths:** in the admin and `aronia redirects check`, a retry step reports `origin: letterCase` with no entry to open. Reserved CMS paths are unchanged (`/Admin` still belongs to the CMS on a shared hostname).
+- **Diagnostics and reserved paths:** in the admin and `aronia redirects check`, a retry step reports `origin: letterCase`. A retry that found a page has no entry to open. One that found a manual redirect still opens that redirect's entry. Reserved CMS paths are unchanged (`/Admin` still belongs to the CMS on a shared hostname).
 
 ## Reserved URL prefixes
 
-When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself.
+When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself and the site shares an address with the CMS. That means its origin is the CMS's, or it has no origin. A rendered host with a distinct origin of its own leaves `/health` free.
 
 Every publish path runs this check. A changeset scheduled before the hostname became shared fails when it comes due. A schema plan is also refused if its new route pattern would move live pages or scheduled changeset pages under a reserved prefix. On every site, `/__aronia` is reserved for front-end preview routes and a Razor site's images and health checks.
 
@@ -141,6 +141,6 @@ Hostnames live in environment configuration, not in code or the database. Config
 }
 ```
 
-For `UrlStrategy.HostPerLocale`, declare origins per locale instead (`Aronia:Sites:main:Locales:en:Origin` and `…:nb:Origin`). `GET /api/query/v1/resolve?url=` matches the site and locale from the hostname and returns a `308` redirect for aliases. `Indexable` defaults to `true` only in `production`, so staging and preview deployments stay out of search indexes automatically. A site is previewed at its origin unless `PreviewUrl` specifies another address (see [Live preview](aronia:$preview)).
+For `UrlStrategy.HostPerLocale`, declare origins per locale instead (`Aronia:Sites:main:Locales:en:Origin` and `…:nb:Origin`). `GET /api/query/v1/resolve?url=` matches the site and locale from the hostname and returns a `308` redirect for aliases. `Indexable` defaults to `true` only in `production`, so staging and preview deployments stay out of search indexes automatically. A site is previewed at its origin unless `PreviewUrl` specifies another address. On a host-per-locale site, each locale's `PreviewUrl` applies first, then the site's `PreviewUrl`, then that locale's origin. A rendered site with no origin previews at the CMS's address (see [Live preview](aronia:$preview)).
 
 Each site has its own tree, routes, and redirects, so two sites can both have a page at `/about`. A host serving [several sites](aronia:$sites) tells them apart by hostname.
