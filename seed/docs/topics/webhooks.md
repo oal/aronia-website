@@ -84,4 +84,4 @@ Webhook deliveries cannot target the Authoring API; Aronia refuses those request
 
 Outside `development`, webhook URLs must use `https` and cannot target loopback or private network addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration.
 
-Restoring a production database into staging or local development automatically suppresses outbound webhook deliveries until `dotnet aronia env adopt` is run. Outside production, adopting disables restored API webhooks and drops unsent deliveries.
+Restoring a production database into staging or local development automatically suppresses outbound webhook deliveries until `dotnet aronia env adopt` is run. Outside production, adopting disables restored API webhooks and drops unsent deliveries. Restoring into a production host does not suppress outbound webhook deliveries. Adopting there only re-stamps the database, without disabling webhooks or dropping unsent deliveries.
