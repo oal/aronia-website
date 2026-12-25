@@ -40,7 +40,7 @@
                             <p class="highlight-area">@area</p>
                         }
                         <h2 id="@id">@highlight.Title</h2>
-                        <RichTextView Value="highlight.Text" Class="highlight-text" />
+                        <RichTextView Value="highlight.Text" Class="highlight-text" Mark="InlineMarks.View" />
                         @if (highlight.Link is not null)
                         {
                             <SiteLink Link="highlight.Link" class="more">@(highlight.LinkLabel ?? "Read more") <span aria-hidden="true">→</span></SiteLink>
@@ -59,7 +59,7 @@
                             }
                             @if (!highlight.Result.IsEmpty)
                             {
-                                <RichTextView Value="highlight.Result" Class="highlight-result" />
+                                <RichTextView Value="highlight.Result" Class="highlight-result" Mark="InlineMarks.View" />
                             }
                         </div>
                     }
