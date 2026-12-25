@@ -94,7 +94,7 @@ A schedule is either:
 
 Each due slot queues one run, regardless of how many worker replicas are running. The first replica to take the slot queues it. A worker that was down queues one run for the slots it missed, rather than one for each slot.
 
-A scheduled job skips a slot while an earlier run of the same job, queued by its schedule, is still waiting to start. Slots of a slow job therefore don't pile up: it has at most one running scheduled run and one queued. A run that is already running doesn't stop the next slot from being queued, and runs queued from code or by hand are never skipped.
+A scheduled job skips a slot while an earlier scheduled run of the same job is still waiting for its first attempt. Slots of a slow job therefore don't pile up. A run that is already running doesn't stop the next slot from being queued, runs queued from code or by hand are never skipped, and a run waiting for a retry doesn't make the schedule skip slots.
 
 ## Queuing a run from code
 
@@ -177,7 +177,7 @@ A lease holds an active run (`Aronia:Jobs:Lease`, 1 minute by default) and is ex
 
 A run waits while another run with the same concurrency key is running. Each worker process runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default), across its worker loop and any direct scheduler calls.
 
-The worker keeps queueing due jobs and starting queued runs while other runs are in progress. When the host stops, it cancels its running jobs and waits for them to unwind.
+The worker keeps queueing due jobs and starting queued runs while other runs are in progress. Each run runs on the thread pool, so a job that blocks synchronously doesn't stop the worker from starting others. When the host stops, it cancels its running jobs and waits for them to unwind.
 
 :::callout{tone=warning title="Jobs can run more than once for one run"}
 Because a job can execute more than once for a single run, make its side effects safe to repeat. Pass the run's ID as an idempotency key when the external system supports one.
@@ -239,7 +239,9 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 
 ## Testing jobs
 
-The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued until none is left, and `RunDueAsync` queues what came due and does the same. Both await the runs they start and share `Aronia:Jobs:MaxConcurrent`. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
+The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued until none is left, and `RunDueAsync` queues what came due and does the same. Both await the runs they start and share `Aronia:Jobs:MaxConcurrent`. When nothing is runnable they return without waiting for a slot, even while the worker loop holds every slot. Called from inside a running job, either throws `InvalidOperationException`: queue the run with `IJobQueue` instead.
+
+A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
 
 ```csharp
 var scheduler = host.Services.GetRequiredService<JobScheduler>();
