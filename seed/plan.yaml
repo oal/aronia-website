@@ -709,7 +709,7 @@ steps:
     fields:
       slug: likes-and-counters
       heading: Add likes and other counters
-      summary: "Keep numbers that visitors change in your own table, count them safely, and list the most liked entries."
+      summary: "Store visitor-updated counters in your own table, increment them safely, and list the most-liked entries."
       group: "Develop"
       body: { $markdown: "@docs/how-to/likes-and-counters.md" }
 

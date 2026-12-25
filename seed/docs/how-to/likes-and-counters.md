@@ -1,22 +1,22 @@
-Likes, ratings, and similar numbers belong to an entry, but visitors change them and nobody reviews them. This guide keeps them in a table of your own beside Aronia's content, using likes on an article as the example. You add the table, an endpoint that counts a like, and a "most liked" list.
+Store visitor-updated counters (such as likes, votes, or ratings) in your own database table beside Aronia's content. This guide uses article likes as an example: you add an EF Core table, expose endpoints to increment and read counts, rate-limit writes, fetch counts in the browser, and query a "most liked" list.
 
-You need a host where the [EF Core bridge](aronia:$ef-core) is set up. The code uses that guide's `Article` and `MainSite`, with a `ShopDb` for this table.
+You need a host with the [EF Core bridge](aronia:$ef-core) configured. The examples reuse `Article`, `MainSite`, and `ShopDb` from that guide.
 
-## Check that it isn't content
+## When to use your own table
 
-Don't use a field on the content type for a number that visitors change. Each change to a field is a publish, which:
+Do not store visitor-updated counters as fields on an Aronia content type. Updating a content field creates a publish, which:
 
-- stores a new version of the entry, and published versions are never removed
-- purges the cached pages that show the entry or list its type
-- drops the approval of an approved [changeset](aronia:$changesets) that holds the entry
+- Saves a new permanent version of the entry (published versions are never deleted).
+- Purges cached pages that display the entry or list its content type.
+- Clears approvals on any approved [changeset](aronia:$changesets) that includes the entry.
 
-A field is the right place when an editor sets the value, or when it should be reviewed, scheduled, or previewed with the rest of the entry.
+Use a content field only when an editor sets the value or when it needs review, scheduling, or preview alongside the rest of the entry.
 
-To count page views, turn on [statistics](aronia:$add-statistics) instead.
+If you only want to count page views, turn on [statistics](aronia:$add-statistics) instead of building your own table.
 
 ## 1. Add the table
 
-Use the entry's reference as the key, so each article has at most one row:
+Key the table by `Ref<Article>` so each article has at most one row:
 
 ```csharp
 using Aronia;
@@ -44,20 +44,22 @@ public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options
 }
 ```
 
-All locales of an article share the row. To count per locale, add a `Locale` property and make it part of the key.
+With `Article` as the sole key, all locales of an article share one counter. To track counts per locale, add a `Locale` property and include it in a composite key.
 
-For an average rating, store the sum and the number of ratings, and divide when you read. Two visitors can then rate at the same time without overwriting each other.
+For an average rating, store the total sum and the rating count as separate columns, then divide when reading. That lets concurrent ratings update atomically without overwriting each other.
 
-Create the table with a migration:
+Create and apply the migration:
 
 ```sh
 dotnet ef migrations add ArticleLikes
 dotnet ef database update
 ```
 
-## 2. Count a like
+## 2. Add the like endpoints
 
-Let the database do the addition. If you load the row, add one, and save it, two likes at the same moment can count as one.
+Expose two endpoints: `POST /api/likes/{id}` to record a like and `GET /api/likes?id=...` to read counts for up to 100 articles at once.
+
+Increment the count in the database with `ExecuteUpdateAsync` instead of loading the row, adding one in C#, and saving it back. A read-modify-write loses updates when two visitors click at the same time.
 
 ```csharp
 using Aronia;
@@ -117,13 +119,13 @@ public static class LikeEndpoints
 }
 ```
 
-The check against `Published<Article>` returns `404` for IDs that aren't published articles, so strangers can't fill the table with made-up rows. It covers the locale you pass and its fallbacks. If some articles exist only in another locale, check that locale too.
+Checking `Published<Article>` returns `404` for unknown or unpublished IDs, so callers cannot fill your table with bogus rows. The query checks the locale you pass and its fallback chain; if some articles are published only in another locale, check that locale as well.
 
-By default the check admits only `public` articles. For [restricted](aronia:$visibility) ones, check the visitor's access yourself and pass a matching `Reader`.
+By default, `Published<Article>` admits only `public` articles. For [restricted](aronia:$visibility) articles, verify the visitor's access first and pass a matching `Reader`.
 
-## 3. Limit how often a visitor can count
+## 3. Rate-limit the endpoint
 
-Aronia's own rate limits don't cover your endpoints. Add ASP.NET Core's rate limiter in `Program.cs`:
+Aronia's built-in rate limits do not apply to your custom endpoints. Register ASP.NET Core's rate limiter and map your endpoints in `Program.cs`:
 
 ```csharp
 using System.Threading.RateLimiting;
@@ -143,21 +145,23 @@ app.MapLikes();
 app.Run();
 ```
 
-Behind a reverse proxy, set `Aronia:ForwardedHeaders` as described in [Deploy Aronia to production](aronia:$deploy). Otherwise all visitors share the proxy's address, and one limit.
+Behind a reverse proxy, configure `Aronia:ForwardedHeaders` as shown in [Deploy Aronia to production](aronia:$deploy). Otherwise every visitor appears to come from the proxy's IP address and shares a single limit.
 
-:::callout{tone=warning title="A limit is not one like per person"}
-Anyone can still like an article many times, slowly. To count each person once, require sign-in and store a row per person and article with a unique key on both.
+:::callout{tone=warning title="Rate limiting is not one like per person"}
+A rate limit still allows someone to like the same article repeatedly over time. To enforce one like per person, require sign-in and store one row per user and article with a unique constraint on both columns.
 :::
 
-## 4. Show the number
+## 4. Display the count on the page
 
-Fetch the number in the browser, separately from the page. The page can then stay in caches while the number changes. Put the article's entry ID on the button and leave the count empty:
+Fetch counts from the browser instead of rendering them into the HTML. That way, the page stays cached even while the count changes.
+
+Put the article's entry ID on the button and leave the count element empty:
 
 ```html
 <button type="button" data-like="0195…">Like <span></span></button>
 ```
 
-Put the script in a file of its own, since a strict Content Security Policy blocks inline scripts:
+Place the client script in an external file so it works under a strict Content Security Policy:
 
 ```js
 const button = document.querySelector("[data-like]");
@@ -178,11 +182,11 @@ if (button) {
 }
 ```
 
-For a list of articles, send all the IDs in one request: `/api/likes?id=…&id=…`. Articles nobody has liked are missing from the answer.
+On listing pages, fetch all visible articles in one request with repeated query parameters (`/api/likes?id=…&id=…`). Articles with zero likes are omitted from the JSON response, so default missing keys to `0`.
 
-### When the site has another address than the host
+### Cross-origin (headless) sites
 
-A headless site usually runs on its own origin. Use the host's full address in the script, and allow the site's origin in the host:
+If your front end runs on a different origin from the Aronia host, call the host's full URL in `fetch` and enable CORS on the host:
 
 ```csharp
 builder.Services.AddCors(o => o.AddPolicy("likes", p => p.WithOrigins("https://www.example.com")));
@@ -191,11 +195,11 @@ builder.Services.AddCors(o => o.AddPolicy("likes", p => p.WithOrigins("https://w
 app.UseCors();
 ```
 
-Then add the policy to the endpoints with `app.MapGroup("/api/likes").RequireCors("likes")`. If your site sends a Content Security Policy, add the host's address to `connect-src`.
+Attach the policy to the group with `app.MapGroup("/api/likes").RequireCors("likes")`. If your site sends a Content Security Policy, add the host's origin to `connect-src`.
 
-## 5. List the most liked
+## 5. List the most-liked articles
 
-The [Query API](aronia:$query-api) can't sort by a value in your table, so sort in the host. Join the counts with the published articles, and keep those without a row as zero. Add this to `MapLikes`:
+The [Query API](aronia:$query-api) cannot sort by columns in your own tables. Instead, join `Published<Article>` with `db.Likes` in the host using `LeftJoin` so articles without a row default to `0`. Add this endpoint to `MapLikes`:
 
 ```csharp
 likes.MapGet("/top", async (ShopDb db, CancellationToken ct) =>
@@ -208,25 +212,28 @@ likes.MapGet("/top", async (ShopDb db, CancellationToken ct) =>
         .ToListAsync(ct));
 ```
 
-The bridge doesn't return URLs. Read the articles themselves by ID, up to 100 at a time, with `where[id][in]` in the Query API or `.WhereIn("id", ids)` on a Razor `SiteReader`. They come back in that query's own order, so put them in the order of your list afterwards.
+The EF Core bridge does not return page URLs. Fetch the full articles by ID (up to 100 at a time) using `where[id][in]` in the Query API or `.WhereIn("id", ids)` on a Razor `SiteReader`. Because that query uses its own sort order, re-sort the returned articles in your front end to match `/api/likes/top`.
 
-A cached page with this list keeps its old order until it expires or is purged. If the order must be current, fetch the list in the browser too.
+If you render this list into a cached page, its order stays stale until the cache expires or is purged. Fetch `/api/likes/top` in the browser if you need live ordering.
 
-## Check it worked
+## Check that it worked
 
-Like a published article, then read its count:
+Send a like for a published article, then read its count:
 
 ```sh
 curl -i -X POST http://localhost:5180/api/likes/<entry-id>
 curl "http://localhost:5180/api/likes?id=<entry-id>"
 ```
 
-The first command returns `204`, and the second returns the ID with its count. An unknown ID returns `404`, and a client over the limit gets `429`.
+- The `POST` request returns `204 No Content`.
+- The `GET` request returns a JSON object mapping the entry ID to its updated count.
+- An unknown or unpublished ID returns `404 Not Found`.
+- Exceeding 20 requests per minute from the same IP returns `429 Too Many Requests`.
 
-Open the article in the admin: its history has no new version.
+Open the article in the admin and check its version history: no new version was created.
 
-## What to know when you run it
+## Operational notes
 
-- The admin doesn't show the numbers, and [environment sync](aronia:$sync) doesn't copy them.
-- A row stays when its article is unpublished or deleted, so the count is still there if the article comes back. To remove rows, handle `entry.deleted` in an [event handler](aronia:$event-handlers).
-- [Restoring a version](aronia:$work-a-changeset) of the article doesn't change its count.
+- Counters live outside Aronia's content model: the admin does not display them, and [environment sync](aronia:$sync) does not copy them.
+- Unpublishing or deleting an article leaves its counter row intact, so the count survives if the article is restored. To delete rows when an entry is removed, handle `entry.deleted` in an [event handler](aronia:$event-handlers).
+- [Restoring an earlier version](aronia:$work-a-changeset) of an article does not change its counter.

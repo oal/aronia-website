@@ -24,7 +24,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Run with Aspire](aronia:$aspire)
 - [Test your site](aronia:$testing) against a real host and database
 - [Query published content from EF Core](aronia:$ef-core) alongside your own tables (PostgreSQL only)
-- [Add likes and other counters](aronia:$likes-and-counters) in your own table, without a new version for each change
+- [Add likes and other counters](aronia:$likes-and-counters) in your own table, without creating a new version on every change
 - [Add semantic search](aronia:$semantic-search) (PostgreSQL only)
 - [Add the admin assistant](aronia:$add-assistant)
 - [Turn on statistics](aronia:$add-statistics) to track page views, searches, missing pages, and bot fetches
