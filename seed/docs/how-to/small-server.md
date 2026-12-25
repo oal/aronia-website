@@ -223,7 +223,7 @@ volumes:
   blobs:
 ```
 
-The 64 MB Postgres and 128 MB host limits above are an untested starting point, not a proven-safe setting: no shipped perf run uses them. In preview.20, the `vps` run peaked at 225 MB for the host and 322 MB for Postgres under 576 MB / 448 MB limits, and the `small` SQLite run peaked at 234 MB under a 384 MB limit.
+The 64 MB Postgres and 128 MB host limits above are an untested starting point, not a proven-safe setting: no shipped perf run uses them. In preview.20, the `vps` run's largest median action peak was 231 MB for the host and 297 MB for Postgres under 576 MB / 448 MB limits, and the `small` SQLite run's largest median action peak was 212 MB under a 384 MB limit.
 
 The tighter pool, transform, and `MaxPixels` settings here reduce load, but do not prove these limits hold. Measure `memory.peak` under your own publishing and uploads (see [Verify under load](#verify-under-load)) and raise the limits if the peak approaches them. A full production deployment also needs settings like the site's public origin, initial admin bootstrap, and revalidation webhooks. See [Deploy Aronia to production](aronia:$deploy) and [the example Compose file in this site's repository](https://github.com/oal/aronia-website/blob/main/docker-compose.yml) for a complete reference.
 

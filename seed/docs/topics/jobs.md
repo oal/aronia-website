@@ -183,13 +183,13 @@ Because a job can execute more than once for a single run, make its side effects
 
 Jobs run in the `worker` role (`Aronia:Roles`), with `Aronia:Jobs:Enabled` on by default. A host with both roles (the default) runs them itself. A deployment can run them on dedicated worker replicas instead (see [Deploy to production](aronia:$deploy)), except on [SQLite storage](aronia:$sqlite), where one process does everything.
 
-Any number of workers can run, and each run is claimed by one worker. A run queued on one replica wakes the others through PostgreSQL notifications. Otherwise, each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
+Any number of workers can run, and each run is claimed by one worker. A run queued from code wakes the others through PostgreSQL notifications. A manual `jobs.run` wakes only this process, so other replicas pick it up on their next interval check. Otherwise, each worker checks for due work every `Aronia:Jobs:Interval` (15 seconds). See [Configuration](aronia:$configuration) for the settings.
 
 A web-only host still accepts `jobs.run` and queues from code; a worker runs what it queues.
 
 ### Restored databases
 
-A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. See [Environment sync](aronia:$sync).
+Outside production, a database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. A production host keeps jobs running after a restore. Adoption on a production host only re-stamps the database. See [Environment sync](aronia:$sync).
 
 :::callout{tone=warning title="Adopting a restored database fails queued runs and clears their inputs"}
 Outside production, adopting marks every queued and running run as failed and clears the stored inputs of all runs, so work from the other environment does not run.
@@ -235,9 +235,11 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 
 ## Testing jobs
 
-The test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
+By default, the test host from `Aronia.Testing` runs the `web` role only, so no job runs automatically. Pass `Aronia:Roles = web,worker` in `configuration` to run the worker loop on the fake clock instead. Run the scheduler yourself: `RunPendingAsync` runs what is queued, and `RunDueAsync` queues what came due and runs it. A scheduled job's next run is first set when the scheduler first queues due jobs, using the clock at that moment, so queue once before advancing `host.Clock`:
 
 ```csharp
+private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
 var scheduler = host.Services.GetRequiredService<JobScheduler>();
 await scheduler.RunPendingAsync(Ct);
 await scheduler.QueueDueAsync(Ct);      // sets each schedule's next run from now

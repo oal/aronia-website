@@ -11,7 +11,7 @@
 
 The tree shows the site's pages for your active draft, including unpublished pages. Each row shows the page's languages, whether it is published, and who else has it open.
 
-You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it under another page when the rules allow that, otherwise after it. The tree respects the rules of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` determine where each page type can go.
+You can reorder and nest pages by dragging them or using the keyboard: `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it under another page when the rules allow that, otherwise after it if that is allowed too. If neither is allowed, nothing moves. The tree respects the rules of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` determine where each page type can go.
 
 :::callout{tone=warning title="Shared-draft moves go live at once"}
 In the shared draft, moving a published page updates it on the live site immediately. In a changeset, the move goes live when the changeset is published.
@@ -38,10 +38,12 @@ Type in the search box to filter the list by address or target page. If you ente
 | A page | A published page answers, either directly or after the redirects listed. |
 | Another site | A redirect points to another site. Aronia does not follow external sites. |
 | A loop | Redirects cycle back to an address already visited, or exceed 20 hops. |
-| Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. |
+| Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. Click **Create redirect** to open the form with the address filled in, unless a redirect from there is waiting to be published. A manual 410 answer offers no new redirect. |
 | Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in, unless a redirect from there is waiting to be published. |
 
-Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes two or more hops to reach a page and the first redirect is a manual one, Aronia suggests pointing that first redirect straight to the final page. Unpublished draft redirects appear as waiting, since they do not take effect until published.
+Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes two or more hops to reach a page and the first redirect is a manual one, Aronia suggests pointing that first redirect straight to the final page.
+
+A draft or changed redirect that would answer at an address appears as waiting, except where a page still answers there in the shared draft. In a changeset, it also stays hidden when the changeset does not take that page away. Waiting redirects do not take effect until published.
 
 ### Add a redirect
 

@@ -52,7 +52,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `changeset.updated` | Its title or description changed. | Audit | None | `ChangesetPayload` |
 | `changeset.entryAdded` | Parts of an entry were forked into the changeset. | Audit | Draft | `ChangesetEntryPayload` |
 | `changeset.entryRemoved` | Parts of an entry (or the whole entry) were removed from the changeset. | Audit | None | `ChangesetEntryPayload` |
-| `changeset.changeAdded` | A structural change (a create, move, unpublish, delete, restore, or visibility change) was recorded in the changeset. | Audit | Draft | `ChangesetChangePayload` |
+| `changeset.changeAdded` | A structural change (a move, unpublish, delete, restore, or visibility change) was recorded in the changeset. A create in a changeset emits `entry.created`, not this event. | Audit | Draft | `ChangesetChangePayload` |
 | `changeset.scheduled` | It was scheduled to publish. | Audit | None | `ChangesetPayload` |
 | `changeset.unscheduled` | Its schedule was removed. | Audit | None | `ChangesetPayload` |
 | `changeset.published` | It was published. | Audit | None | `ChangesetPublishedPayload` |
@@ -72,7 +72,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `operation.refused` | An operation was refused: a missing permission or scope, or a rule about the content, such as a grant's limit or a missing approval. Repeats are recorded at most once a minute. | Audit | `OperationRefusedPayload` |
 | `graphql.documentsRegistered` | Persisted GraphQL documents were registered. | Audit | `GraphQLDocumentsPayload` |
 | `environment.adopted` | A restored database was adopted (`dotnet aronia env adopt`), when adoption changes its stored name or kind; a same-identity adoption is a no-op and emits nothing. | Audit | `EnvironmentAdoptedPayload` |
-| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, or finished a sync changeset. | Audit | `SyncAppliedPayload` |
+| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, or finished a sync changeset, or set entries aside while finishing a sync changeset (`step: setAside`). | Audit | `SyncAppliedPayload` |
 | `content.reset` | `dotnet aronia reset` deleted all content. It is the first event of the new log. | Audit | `ContentResetPayload` |
 
 ### People, tokens and clients
@@ -118,7 +118,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `EntryLifecyclePayload` | `type`, `site` |
 | `DraftRebasedPayload` | `locale`, `revision`, `dropped` (fields removed from the draft), `conflicts` (fields given conflict markers), `viewChanged` |
 | `EntryMovedPayload` | `type`, `site`, `parent` (`null` for a root), `routes`, `moved` |
-| `EntryVisibilityChangedPayload` | `type`, `site`, `visibility` (entry's own: `["public"]`, `["signedIn"]`, or group names), `effective` (requirements that must all hold, each a list of names any one of which admits a reader; `[]` for public) |
+| `EntryVisibilityChangedPayload` | `type`, `site`, `visibility` (entry's own: `["public"]`, `["signedIn"]`, or group names), `effective` (requirements that must all hold, each a list of names any one of which admits a reader; `[]` for public), `previous` (the effective visibility it was last live with, in the same shape as `effective`, or `null` when it never was live) |
 | `CheckpointSavedPayload` | `locale`, `version`, `number`, `reason`, `note` |
 | `DraftDiscardedPayload` | `locale`, `changedFields`, `checkpoint` (checkpoint holding the discarded draft) |
 | `LeaseTakenOverPayload` | `locale`, `from` (previous lease holder), `since`. The event's `actor` is the new holder. |
@@ -129,7 +129,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 |---|---|---|
 | `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
 | `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal), `revision` (the entry revision the added drafts were written at; `null` on removal) |
-| `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`create`, `move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
+| `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
 | `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
 | `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
 | `ChangesetReviewPayload` | `Aronia.Operations.Changesets` | `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner` |
@@ -187,7 +187,7 @@ A webhook receives only events that occurred after it was created. An event hand
 
 ## Changeset publishes
 
-Publishing a changeset writes one event per changed entry (`entry.published`, `entry.unpublished`, `entry.deleted`, `entry.restored`, `entry.moved`, `entry.visibilityChanged`) with the changeset's `changesetId`, followed by one `changeset.published` event listing all entries and all cache tags for the publish. Publishing a single entry directly (`entries.publish`) writes entry events without a `changesetId`.
+Publishing a changeset writes one or more events per changed entry (the applicable ones of `entry.published`, `entry.unpublished`, `entry.deleted`, `entry.restored`, `entry.moved`, `entry.visibilityChanged`) with the changeset's `changesetId`, followed by one `changeset.published` event listing all entries and all cache tags for the publish. Publishing a single entry directly (`entries.publish`) writes entry events without a `changesetId`.
 
 Events webhooks and event handlers receive each matching entry event and the `changeset.published` event.
 
@@ -376,7 +376,7 @@ Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` 
 | Option | Configuration | CLI | Behavior |
 |---|---|---|---|
 | Name | `{name}` key | `<name>` | Unique, at most 100 characters. |
-| `Url` | `Url` | `--url` | Delivery target URL. Outside `development`, must use `https` and cannot target private or loopback addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration. |
+| `Url` | `Url` | `--url` | Delivery target URL. Outside `development`, or anywhere `Aronia:Webhooks:AllowPrivateTargets` is explicitly `false`, must use `https` and cannot target private or loopback addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration. When `Aronia:Webhooks:AllowPrivateTargets` is unset, it allows private targets in `development` only. |
 | `Kind` | `Kind` | `--kind` | `events` (default) or `revalidate`. |
 | `Events` | `Events` | `--event` | Event types for an `events` webhook: exact type, `prefix.*`, or `*`. Required in the API; defaults to `*` in configuration. Ignored for `revalidate`. |
 | `Sites`, `Types`, `Locales` | Same names | `--site`, `--type`, `--locale` | Filters matched using [How filters match](#how-filters-match). |

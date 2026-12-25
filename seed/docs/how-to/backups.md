@@ -8,7 +8,7 @@ The database commands below target PostgreSQL. If you use SQLite, see [Keep a sm
 |---|---|---|
 | The PostgreSQL database | Your database server | Content, drafts, history, changesets, the schema, users, passkeys, tokens, webhooks, jobs, the event log, and the search index. |
 | The blob store | The S3 bucket, Azure container, or folder you configured | Uploaded files and cached image transforms. The database refers to them but does not contain them. |
-| Configuration secrets | Your deployment's environment or secret store | Values Aronia reads from configuration and never writes to the database. |
+| Configuration secrets | Your deployment's environment or secret store | Values Aronia reads from configuration, apart from configured webhooks, whose endpoint rows (including their `Secret`) are synced into the `webhooks` table at startup. |
 
 Everything Aronia stores lives in one PostgreSQL schema (`aronia` by default), including keys you might expect to find elsewhere:
 
@@ -66,9 +66,9 @@ createdb -h db.example.com -U postgres --owner=aronia aronia_restored
 pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.example.com/aronia_restored" aronia-2026-12-14.dump
 ```
 
-The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here), while `--no-owner` strips original ownership from the dump so restores work across servers with different usernames. If you use vector search, ensure the target database has the `pgvector` extension enabled. If site-only hosts connect as a read-only user, re-apply its grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here), while `--no-owner` strips original ownership from the dump so restores work across servers with different usernames. If you use vector search, give the host the right to create the `pgvector` extension in the system schema, or create it there first. The host creates it at startup. If site-only hosts connect as a read-only user, re-apply its grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
-Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan.
+Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan. If the schema plan has destructive steps awaiting confirmation, the host starts with the schema pending. Reads work and writes are refused until an explicit `schema.apply`.
 
 :::callout{tone=note title="A newer database needs AllowNewerDatabase"}
 If the backup came from a newer version of Aronia than the host binary and that version upgraded the system schema (added system migrations), startup fails unless `Aronia:Storage:AllowNewerDatabase` is enabled (see [Configuration](aronia:$configuration)).
@@ -103,10 +103,10 @@ Aronia__Identity__Issuer=https://cms.staging.example.com
 Aronia__Sites__main__Origin=https://staging.example.com
 ```
 
-Because site origins and the identity issuer live in configuration rather than the database, nothing in the restored database points to production hostnames. Webhooks declared under `Aronia:Webhooks:Endpoints` also come from staging's configuration.
+Because site origins and the identity issuer live in configuration rather than the database, those come from staging's configuration. API-created webhook URLs are still in the database. See adoption below. Webhooks declared under `Aronia:Webhooks:Endpoints` also come from staging's configuration.
 
 :::callout{tone=warning title="Set the environment on every non-production host"}
-A host without `Aronia:Environment` whose ASP.NET Core environment is not `Development`, `Staging`, `Test`, or `Testing` is treated as production. Production hosts never enter restored mode: they log a warning about the mismatched stamp and continue sending webhooks and emails. Verify `Aronia:Environment` before starting any non-production host on a copy of production.
+A host without `Aronia:Environment` whose ASP.NET Core environment is not `Development`, `Staging`, `Test`, or `Testing` is treated as production. A production host is flagged restored (`restoredOutboundOn`): it logs a warning about the mismatched stamp, but its policy keeps outbound work on, so webhooks, jobs and email continue until it is adopted. Verify `Aronia:Environment` before starting any non-production host on a copy of production.
 :::
 
 ### What restored mode holds back
@@ -119,12 +119,17 @@ Until you adopt the copy, a non-production host runs in restored mode:
 - Email is disabled: email invitations are rejected, and recovery requests wait.
 - The embedding provider is not called, so vector searches rank by full text alone.
 - Environment sync's blob fall-through fetches nothing, and `sync files` is refused.
+- `sync pull` is refused (`unavailable`/`restoredDatabase`).
+- The admin assistant is off.
+- Statistics counting is off.
 
 Content reads, the Query API, publishing, scheduled publishing, plan runs, and full-text search continue working normally because they only touch the local database.
 
-Readiness (`/health/ready`) becomes unhealthy if a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). `dotnet aronia doctor` also reports lag under "outbox", but with its own thresholds, separate from `MaxOutboxLag`: a consumer with 1,000 or more pending events, or an event waiting over 5 minutes, counts as lagging there. A load balancer gating on `/health/ready` will remove the instance after its first publish, so either adopt the copy promptly or point the probe at `/health/live`. Run `dotnet aronia env status` to compare the database stamp with the host's identity, or `dotnet aronia doctor` to check for restored-mode warnings.
+Readiness (`/health/ready`) becomes unhealthy if a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). `dotnet aronia doctor` also reports lag under "outbox", but with its own thresholds, separate from `MaxOutboxLag`: a consumer with 1,000 or more pending events, or an event waiting over 5 minutes, counts as lagging there.
 
-Restored mode blocks outbound work, not authentication. Until you adopt the copy, it still accepts production tokens and sessions, so restrict network access to authorized users.
+A load balancer gating on `/health/ready` will remove the instance once a held-back event has waited longer than `Aronia:Health:MaxOutboxLag`, so either adopt the copy promptly or point the probe at `/health/live`. Run `dotnet aronia env status` to compare the database stamp with the host's identity, or `dotnet aronia doctor` to check for restored-mode warnings.
+
+On a non-production host, restored mode blocks outbound work, not authentication. Until you adopt the copy, it still accepts production tokens and sessions, so restrict network access to authorized users.
 
 ### Sign in to the copy
 
@@ -147,7 +152,7 @@ Alternatively, you can sign in with a production personal access token that has 
 Run `dotnet aronia env adopt` to stamp the database with the host's identity, generate a new environment ID, and resume outbound work. On non-production hosts, adoption first clears and disables state copied from production:
 
 - API-created webhooks are disabled because their URLs belong to production. Review each webhook and re-enable the ones you want with `dotnet aronia webhooks update <id> --enabled true`.
-- Unsent webhook deliveries are marked dead. The webhook consumer and all outbound handlers (those without `RunsWhenRestored`) advance to the end of the event log, recorded failures are cleared, and all stored job-run inputs are cleared so no pre-adoption work runs.
+- Unsent webhook deliveries are marked dead. The webhook consumer and all outbound handlers (those without `RunsWhenRestored`) advance to the end of the event log, recorded failures are cleared, and all stored job-run inputs are cleared. Finished plan runs' inputs and checkpoints are cleared, and their stored plans are deleted. No pre-adoption work runs.
 - Queued and running job runs are marked failed, and pending recovery requests are cleared.
 - Copied credentials are revoked, including API tokens, OAuth connections, sessions, service client secrets, and unused invitations or recovery links. The token, connection, and session used to run `adopt` remain active so you stay signed in. Passkeys and passwords remain intact so users can sign in again.
 

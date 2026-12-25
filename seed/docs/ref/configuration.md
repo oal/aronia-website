@@ -1,6 +1,6 @@
 Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.json`, environment variables with `__` separators, and user secrets) under the `Aronia` section. Configuration is validated at startup so invalid settings stop the host immediately instead of failing silently in production.
 
-Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's `IValidateOptions<T>` registered with `ValidateOnStart()`). A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
+Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, media, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's `IValidateOptions<T>` registered with `ValidateOnStart()`). A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
 
 Failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example. The host logs it as one critical message without a stack trace and exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally.
 
@@ -19,7 +19,8 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | `Aronia:Plans:DryRunStepLimit` | `500` | Maximum steps applied in a single transaction and eligible for dry run; larger [plans](aronia:$plans) run in chunks. |
 | `Aronia:Plans:ChunkSize` | `100` | Steps per transaction during a chunked plan run. |
 | `Aronia:Plans:MaxUnfinishedRuns` | `5` | Maximum queued and running plan runs per actor. |
-| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply` and `sync.push`. |
+| `Aronia:Plans:CheckStepLimit` | `50000` | Maximum steps `plans.check` accepts in one plan. |
+| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply`, `plans.check` and `sync.push`. |
 | `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names lagging consumers. Advisory consumers calling external services (such as a vector indexer) report `degraded` instead and keep `/health/ready` ready. |
 
 ### PostgreSQL storage options
@@ -29,7 +30,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | Option | Default | Purpose |
 |---|---|---|
 | `Schema` | `"aronia"` | PostgreSQL schema containing Aronia's tables, keeping them separate from host application tables. |
-| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Total pooled connections opened by this process, split between Query API reads (majority) and operations (about one quarter, min `2`). Leaves headroom under PostgreSQL's default `max_connections` of `100`. Idle connections close after one minute unless the connection string sets `Connection Idle Lifetime` (or the connection string's `Connection Pruning Interval`, if longer). |
+| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Budget for the operations and Query API read pools. The three event-consumer claim connections and the wake listener sit beside it. Split: reads (majority), operations (one quarter, min `2`). Leaves headroom under PostgreSQL's `max_connections` of `100`. Idle connections close after one minute, unless `Connection Idle Lifetime` (or a longer `Connection Pruning Interval`) is set. |
 | `PrepareStatements` | `null` (on, unless PgBouncer is detected) | Keeps the query plans of the most common page lookups on each connection. Set `false` behind a connection pooler that the host can't detect. Set `true` behind PgBouncer only with its `max_prepared_statements` above `0` and `No Reset On Close=true` in the connection string: without them, reads can fail or return wrong rows. |
 
 ### Storage (`Aronia:Storage`)
@@ -79,7 +80,7 @@ The host fails startup if site configuration contains any of these errors:
 - `Locales` configured on a site that does not use `UrlStrategy.HostPerLocale`
 - A site-level `Origin` or `Aliases` on a `HostPerLocale` site
 - A `Locales` entry for a locale the site does not have
-- A locale without an origin outside development or test on a `HostPerLocale` site
+- A locale without an origin outside development or test on a `HostPerLocale` site named under `Aronia:Sites` (an unnamed site only warns, see below).
 - A `PreviewUrl` that is neither an origin nor a URL containing `{token}`
 - Removed keys `Aronia:Admin:PreviewUrl` or `Aronia:Mcp:PreviewUrl`
 - Removed key `Aronia:Sites:{site}:Hosts`
@@ -211,7 +212,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Email:From` | `null` | Sender address (`Aronia <no-reply@example.com>`). Required when using SMTP. |
-| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp`, `development`, or `none`). `development` only logs or writes emails, so a host outside `development` refuses to start with it. |
+| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp`, `development`, or `none`). `development` only logs or writes emails, so a non-site-only host outside `development` refuses to start with it. |
 | `Aronia:Email:Directory` | `null` | Directory where the development sender writes `.eml` files. |
 | `Aronia:Email:Smtp:Host`, `Port`, `Security`, `UserName`, `Password`, `Timeout` | `null`, `587`, `"auto"`, `null`, `null`, `00:00:30` | SMTP relay settings (`Security`: `auto`, `starttls`, `tls`, or `none`). |
 
@@ -386,9 +387,9 @@ Each model sits under a key name of 1 to 40 letters, digits, dashes, or undersco
 | Key (`Aronia:Assistant:Models:{name}:`) | Default | Purpose |
 |---|---|---|
 | `Protocol` | *(required)* | `anthropic` (Messages API) or `openai` (Chat Completions). Not needed when the host registers its own `IChatClient` under the name. |
-| `Model` | *(required)* | Provider model ID. |
+| `Model` | *(required)* | Provider model ID. Not needed with a registered `IChatClient` under the name. |
 | `Endpoint` | Protocol's public API | Base URL, such as `https://api.openai.com/v1`. |
-| `ApiKey` | `null` | Provider API key. Required for `anthropic`. |
+| `ApiKey` | `null` | Provider API key. Required for `anthropic`. Not needed with a registered `IChatClient` under the name. |
 | `Effort` | `null` | Reasoning effort passed to the provider. |
 | `MaxOutputTokens` | `8000` | Output tokens per model call (`256` to `128,000`). |
 | `Weights` | `Input` `1`, `CacheWrite` `1.25` (`2` with `CacheTtl` `1h`), `CacheRead` `0.1`, `Output` `5` | Multipliers for counting each token type against `DailyBudget`. |
@@ -405,7 +406,7 @@ Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia
 | `Search` | `true` | Records search terms, result counts, and result clicks. |
 | `Bots` | `true` | Records bot fetches and bot 404s. |
 | `FlushInterval` | `00:00:10` | How often buffered counts are written to the database (`1s` to `5m`). An abrupt shutdown loses at most one interval of buffered counts. |
-| `MinTermSearches` | `3` | Minimum searches in the requested period before a term appears in reports (`1` or more). |
+| `MinTermSearches` | `3` | Minimum searches in the requested period before a term appears in reports (`1` to `1,000,000`). |
 | `MaxTermsPerDay` | `1000` | Distinct search terms retained per site per day (`1` to `100,000`). Overflow counts group under "other". |
 | `MaxReferrersPerDay` | `500` | Distinct referring hosts retained per site per day (`1` to `100,000`). |
 | `MaxMissingPerDay` | `1000` | Distinct 404 URLs retained per site per day, separately for visitors and bots (`1` to `100,000`). |

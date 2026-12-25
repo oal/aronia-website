@@ -3,7 +3,7 @@ The TanStack Start front end uses a single catch-all route at `web/src/routes/$.
 
 ```tsx
 export const Route = createFileRoute("/$")({
-  loader: ({ location }) => resolvePage({ data: { path: location.pathname } }),
+  loader: ({ location }) => resolvePage({ data: location.pathname }),
   component: CatchAll,
 });
 
@@ -25,14 +25,14 @@ The Astro front end uses a single catch-all route at `web/src/pages/[...path].as
 ---
 import { resolvePage } from "@aronia-cms/astro";
 const result = await resolvePage(Astro);
-if (result.kind !== "page") return result.response;   // redirect, 404, or members-only refusal (401/403)
+if (result.kind !== "page") return result.response;   // redirect, 404, 410 gone, or members-only refusal (401/403)
 ---
 <PageTemplate templates={templates} page={result.page} />
 ```
 :::
 
 :::variant{for=razor}
-With Razor, you don't write any routes. For every request, the host resolves the URL and renders the matching `PageTemplate<T>` component inside `App.razor` and the layout in `Example.Cms/Layouts/`.
+With Razor, you don't write any routes. For every request, the host resolves the URL and renders the matching `PageTemplate<T>` component through the `<PageView>` in `App.razor`, inside the layout the template names or, by default, `MainLayout` in `Example.Cms/Layouts/`.
 :::
 
 ## Register a template per page type
@@ -131,6 +131,7 @@ Open `http://localhost:5181/hello` to see your post rendered, then run `npm run 
 Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `DateOnly` and `Entry.Body` is `RichText`, with no codegen step. `Edit(...)` marks a field so that clicking it in the admin's preview opens it in the editor. Replace the stub in `Example.Cms/Templates/PostTemplate.razor`:
 
 ```razor
+@using System.Globalization
 @inherits PageTemplate<BlogPost>
 
 <PageHead />

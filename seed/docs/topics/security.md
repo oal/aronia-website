@@ -30,7 +30,7 @@ Role mapping reads `RoleClaim` (`roles` or `groups`) and applies `RoleMappings` 
 
 By default, account linking matches a user by verified email only when that user has no existing sign-in method yet. Enable `LinkByEmail: true` only for your organization's own workforce directory, and enable `TrustEmailWithoutVerification: true` only for single-tenant directories (such as Entra ID) that omit `email_verified`.
 
-Roles mapped from a provider's groups count for seven days after a person's last sign-in through that provider (`Aronia:Identity:MappedRolesMaxAge`), so someone who loses access there loses it in Aronia too. See [Single sign-on](aronia:$sso).
+Roles mapped from a provider's groups count for seven days after a person's last sign-in through that provider (`Aronia:Identity:MappedRolesMaxAge`) for connections, personal tokens, work that runs later, and sessions started some other way. A session that sign-in started keeps them while it lives. Roles given in Aronia or in configuration always count. See [Single sign-on](aronia:$sso).
 
 Set `Aronia:Identity:BuiltInUsers: false` for OIDC-only mode without local passkeys. With one provider configured, sign-in goes straight to it; with several, the sign-in page lists them.
 
@@ -40,7 +40,7 @@ Aronia embeds its own OAuth 2.1 authorization server for first-party and agent c
 
 | Client | Authentication flow |
 |---|---|
-| Admin UI and approval pages | Server session cookie (`aronia_session`, `aronia_session_{port}` in development, or [`Aronia:Identity:SessionCookie`](aronia:$configuration)) that exchanges for short-lived session-bound bearer tokens |
+| Admin UI and approval pages | Server session cookie (`aronia_session`, or `aronia_session_{port}` in development on a port other than 80 or 443, or [`Aronia:Identity:SessionCookie`](aronia:$configuration)) that exchanges for short-lived session-bound bearer tokens |
 | CLI | Authorization code + PKCE on loopback (`dotnet aronia login`), or device flow (`--device`) |
 | Remote MCP hosts | Authorization code + PKCE via Client ID Metadata Documents (CIMD) or dynamic registration |
 | CI and backend services | OAuth client credentials (`dotnet aronia clients create`, secret `arcs_…` → hour-long `aro_…` tokens), or service tokens (`ars_…`) |
@@ -49,7 +49,7 @@ Aronia embeds its own OAuth 2.1 authorization server for first-party and agent c
 Every token starts with a typed prefix (`aru_` user, `ars_` service, `arr_` read, `arp_` preview, `aro_` OAuth access, `aror_` OAuth refresh, `arcs_` service client secret) so secret scanners can identify leaks. Tokens are stored hashed in the database and validated with a short in-process cache, so revoking a token or OAuth connection takes effect within seconds.
 
 :::callout{tone=note title="Local developer isolation"}
-In `development`, loopback requests can sign in as the local developer without setting up passkeys or OIDC. Every token, role grant, invitation, or scheduled changeset created by the local developer is stamped and unconditionally refused outside `development`, so restoring a local database into staging or production does not grant access.
+In `development`, loopback requests can sign in as the local developer without setting up passkeys or OIDC. Every token, role grant, and invitation created by the local developer is stamped and refused outside `development`, so restoring a local database into staging or production does not grant access through them. A scheduled changeset it made is not stamped; outside `development`, the publisher re-checks its scheduler and fails it.
 :::
 
 ## Roles, permissions, and grants
@@ -177,7 +177,7 @@ Give the CMS its own hostname alongside the site's origin:
 
 - The admin, the Authoring and Query APIs, sign-in, MCP, and `/.well-known` are served on the CMS hostname (and on the issuer hostname when it is a different host), and their cookies belong to those hostnames alone.
 - The site's pages are served on the site hostname, so scripts on public pages cannot run on the admin's origin, and `/admin` or `/api` on the site hostname remain free for pages.
-- Any other hostname, such as the IP address a load balancer probes, gets the site's pages and `/health`.
+- Any other hostname, such as the IP address a load balancer probes, gets the site's pages and `/health`. If not every rendered site has an origin distinct from the CMS's, it also gets the CMS surfaces.
 - The app's own endpoints and static files respond on every hostname, except that a page your app renders as the site from an endpoint (such as a search page) returns `404` on the CMS hostname.
 
 Two hostnames under one domain (`www.example.com` and `cms.example.com`) are enough because browsers treat them as two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's hostname as a note (`sharedHostName`), not as a warning, and outside development the host logs a warning at startup for each site it renders at the CMS's own address. If you keep a single hostname, avoid loading third-party scripts on the site's pages and send a strict Content Security Policy there.

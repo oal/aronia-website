@@ -36,4 +36,4 @@ dotnet aronia dev
 Requires the .NET 10 SDK and Node.js 22 or later. You do not need Docker or a database server. When the terminal prints `Running`, open the blog at `http://localhost:5181` (if it does not load yet, the front end's dev server is still starting). The admin UI is at `http://localhost:5180/admin`.
 :::
 
-Content is stored in [a SQLite file](aronia:$sqlite). Omitting `--storage sqlite` uses PostgreSQL instead: `aronia dev` runs PostgreSQL 18 in a Podman or Docker container, and a production host sets `ConnectionStrings:aronia` to a PostgreSQL 18 server.
+Content is stored in [a SQLite file](aronia:$sqlite). Omitting `--storage sqlite` uses PostgreSQL instead: `aronia dev` runs PostgreSQL 18 in a Podman or Docker container, and a production host sets `ConnectionStrings:aronia` to a PostgreSQL 18 or later server.

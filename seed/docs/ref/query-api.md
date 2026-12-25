@@ -32,7 +32,7 @@ Rendering a page takes a single call that resolves a URL path to either an entry
 GET /api/query/v1/sites/main/resolve?path=/blog
 ```
 
-The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }`, `{ "kind": "redirect", "location": "…", "status": 301 }`, or `{ "kind": "gone", "locale": "en" }` (for a manual `410` redirect). Redirects and gone results return HTTP `200` as data so the front end controls the HTTP response and status; a missing path still returns a `404` problem. On a site using `HostPerLocale`, pass `locale` because the path has no locale prefix.
+The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcrumbs": [ … ] }`, `{ "kind": "redirect", "location": "…", "status": 301 }` (plus `locale` when the location is a path of the site), or `{ "kind": "gone", "locale": "en" }` (for a manual `410` redirect). Redirects and gone results return HTTP `200` as data so the front end controls the HTTP response and status; a missing path still returns a `404` problem. On a site using `HostPerLocale`, pass `locale` because the path has no locale prefix.
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
@@ -42,7 +42,7 @@ Paths match exactly first: live pages, manual redirects, `410` answers, and rout
 
 - **Page match:** returns a `301` redirect to the page's canonical address.
 - **Redirect, `410`, or earlier address:** returns that answer as-is. A fallback route keeps its own mode (redirect mode keeps its status and target; canonical mode redirects to the fallback route's own address).
-- **Prefix redirect loop guard:** a prefix redirect found by the retry is a miss when its target is at or below its own prefix and at or below the requested path (own-origin targets included).
+- **Prefix redirect loop guard:** a prefix redirect found by the retry is a miss when its target is at or below its own prefix and the requested path is at or below the target (own-origin targets included).
 - **Stored uppercase paths:** a stored path with uppercase anywhere outside the site's locale prefix is found only as written.
 - **Cache tags:** a wrong-case match carries the route's cache tags for every locale involved; a wrong-case miss carries the tags of both lookups.
 
@@ -54,7 +54,7 @@ To resolve by hostname across multi-site or host-per-locale setups, pass the ful
 GET /api/query/v1/resolve?url=https://www.example.com/blog
 ```
 
-Requests matching a configured site alias (`Aronia:Sites:{site}:Aliases`) return `{ "kind": "redirect", "location": "…", "status": 308 }` pointing at the canonical origin.
+Requests matching a configured site alias (`Aronia:Sites:{site}:Aliases`) return `{ "kind": "redirect", "location": "…", "status": 308 }` (plus `locale` when the matched locale is known) pointing at the canonical origin.
 
 ## Listings, filtering, and sorting
 
@@ -76,7 +76,7 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
 
 ### Sorting
 
-A sort name uses the content field when it is `[Sortable]` with the same kind in every queried type; otherwise it falls back to the system field of that name, or fails if none exists. For example, `sort=title` sorts by the entry's title unless the type's own `title` field is marked `[Sortable]`.
+A sort name uses the content field when it is `[Sortable]` with the same kind in every queried type; otherwise it falls back to the system field of that name, or fails if none exists. `Decimal`, `Ref`, `Refs` and `List` fields never sort by content field (they fall back to a system field of the same name, or fail), and `sort` takes 1 to 4 fields. For example, `sort=title` sorts by the entry's title unless the type's own `title` field is marked `[Sortable]`.
 
 - **Text collation:** the system `title` sort and `[Sortable]` text fields follow the alphabet of each document's own locale identically on PostgreSQL and SQLite. Missing, null, and empty text sort last ascending and first descending. See [Sorting text](aronia:$field-types#sorting-text) for language rules, numbers, and `aa`.
 - **Range filter differences:** `where` compares stored values rather than sort keys, so a range filter and a sort can disagree (for example, on `Å`).
@@ -116,7 +116,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - **Locale resolution:** references, links, assets, shared components, and breadcrumbs resolve in the requested locale's [reading chain](aronia:$localization) (its fallback chain plus each fallback's own chain), even when the outer document came from a fallback locale. Each target uses its first live document in that chain for `sys.title`, `sys.url`, `sys.locale`, and expanded fields, while the outer document keeps the locale it was served from. If the reader cannot access that first document, the target is omitted (`null` for an optional reference).
 - **Components and fragments:** embedded and shared components resolve inline automatically. Narrow polymorphic component lists or multi-type queries with `...typeKey{…}` fragments (`sections{...hero{headline}}` or `...post{heading}`).
 - **Wildcards inside components and rich text:** `*` keeps unnamed component types whole (`sections{*,...hero{headline}}` returns every section, with only `headline` for `hero` components). Rich text with embedded components takes the same fragments (`body{...factBox{source{name}}}`), returning the document whole with each embedded component filtered by the fragment.
-- **Shared component limits:** nested shared components resolve breadth-first (outer levels first) up to 5 levels deep, up to 1,000 components or 4,000,000 JSON characters per entry. Components beyond those limits are returned as stored (`{ key, type, ref }`), without `sys` or `fields`.
+- **Shared component limits:** nested shared components resolve breadth-first (outer levels first) up to 5 levels deep, up to 1,000 components or 4,000,000 JSON characters per entry. Components beyond those limits are returned as stored (`{ key, type, ref }`), without `sys` or `fields`. In rich text the stored form is the component node whose `attrs` carry `key`, `componentType` and `ref`.
 
 ### Computed values and multi-type reads
 
@@ -158,14 +158,14 @@ A cursor read before a test environment reset, or before the database was restor
 | `type` | Restrict results to one or more comma-separated content types. |
 | `where` | Filter using [listing `where` syntax](#filtering-where), such as `where[ancestor]=<id>` or `where[publishedOn][gte]=2026-01-01`. |
 | `mode` | `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; exhausted embedding budgets fall back to `fts` with `Aronia-Search-Fallback: fts`. |
-| `snippet` | Pass `snippet=true` to attach `meta.snippet` (`{ "text", "section", "matches": [{ "start", "end" }] }` as UTF-16 offsets) to each item. |
+| `snippet` | Pass `snippet=true` to attach `meta.snippet` to each item: `{ "text", "matches": [{ "start", "end" }] }` (UTF-16 offsets), plus `section` only when the match is in a rich-text field with a heading above it; `meta.snippet` is `null` when the hit has no snippet. |
 
 ### What gets indexed
 
 - **Entry and nested fields:** entry titles (weight A) and `[Searchable]` fields are indexed, including fields inside embedded components, plain objects at any depth, and rich text.
 - **Component boundaries:** rich text stops at embedded components, so a component's rich text is searched only through its own `[Searchable]` fields. Shared components are not followed.
 - **Visibility and permissions:** fields with a `[Visibility]`, nested fields inside a component or plain object that ask for a permission, and anything nested below them are excluded. An entry's own `[Searchable]` field that asks for an edit permission is still indexed.
-- **Personal data:** searchable personal fields are indexed so the entry can be found. When an actor withholds personal data, snippets are cut from the other searchable fields instead.
+- **Personal data:** searchable personal fields are indexed, so the entry can be found and personal values can appear in snippets. Withholding applies to authoring `entries.search`, not to the Query API.
 - **Size limit:** nested components and plain objects contribute at most 100,000 characters per entry, cut in document order.
 
 ### Filtering, ranking, and snippets
@@ -219,13 +219,13 @@ Unsigned image transforms allow a named `preset` (with optional `w` bucket and `
 
 Signed transforms (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
 
-Restricted assets (`access` signature parameter) are served with a short-lived signed grant when the asset belongs to a members-only entry. Their responses are `private, no-store`.
+Restricted assets (an asset whose own visibility is not public) are served only on a URL carrying the short-lived `access` signature, with `private, max-age=<time left on the grant>`. The grant runs to the end of the next hour.
 
 Inspect the active rules at `GET /api/query/v1/media/policy`. In preview sessions, asset URLs include a scoped `preview` grant so unpublished uploads render privately (`private, no-store`) while the preview token is active.
 
 ## Preview endpoints
 
-`GET /api/query/v1/preview` (with `Authorization: Bearer arp_...`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `cursor` (an opaque stream position at the time of the check), expiration time, and admin origin. Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
+`GET /api/query/v1/preview` (with `Authorization: Bearer arp_...`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `cursor` (an opaque stream position at the time of the check), expiration time, and admin origin. Content reads through a token whose version overlay was built for an outdated model return `conflict`/`previewOutdated`; `GET /preview` itself still returns the token's metadata. Create a new token to rebuild the overlay.
 
 `GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. Both `ready` and `change` carry the `position` of the latest event. Pass `?since=<cursor>` from the page render to receive `changed: true` in `ready` if the page missed an update. Each event's `id` is also a cursor, so a reconnecting `EventSource` resumes via `Last-Event-ID` (which takes precedence over `since`). Cursors are at most 1,000 characters; longer or invalid values return `usage`/`badCursor`.
 
@@ -241,7 +241,7 @@ Sending `Aronia-Hints: 1` alongside a preview token adds `sys.hints` to each sha
 
 - **What counts as empty:** `null` or `""` for unformatted text, an empty rich-text document, a `null` asset or component, or an empty component list. Whitespace and `[Format]` text are not empty.
 - **Language:** labels and placeholders use the preview token's `language` (`preview.createToken`, else the creator's stored language, else the model's own), with a per-key fallback to the model's `[Display]` text.
-- **Scope and caching:** only preview reads carry hints; published reads, read and visitor tokens, and GraphQL ignore the header. Withheld fields (by visibility, a permission gate, or an older applied model) are absent and never reported as empty. The response includes `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`, leaving published documents, ETags, and cache tags unchanged.
+- **Scope and caching:** only preview reads carry hints; published reads, read and visitor tokens, and GraphQL ignore the header. Withheld fields (by visibility, or unknown to an older applied model) are absent and never reported as empty. The response includes `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`, leaving published documents, ETags, and cache tags unchanged.
 
 ## Caching and limits
 
@@ -249,7 +249,7 @@ Public engine reads include a strong `ETag` (`If-None-Match` returns `304`), `Ca
 
 ### Cache tags
 
-Every response emits **cache tags** in the configured header (`Cache-Tag` by default) and in `meta.cacheTags`:
+Successful engine reads emit cache tags in the configured header (`Cache-Tag` by default, when there are any) and in `meta.cacheTags`. Problem responses and the feed's `since=latest` answer may carry no tags. Assets carry the header only, with no `meta.cacheTags`.
 
 - `e:{id}` for entries whose fields were returned (including expanded references and shared components)
 - `l:{site}:{type}:{locale}` for listings, search, and singleton reads (so a page that showed no singleton is purged when one is first published)
@@ -279,7 +279,9 @@ Aronia estimates request cost before reading any data and refuses requests over 
 | What | Cost |
 |---|---|
 | Entries a query may return | 1 each: the `limit` of a listing, search, or tree, or the default page size when none is given. |
-| What each entry expands | The expanded entry's own cost for each reference, link, or asset field, times 10 in a list. Stubs cost nothing. |
+| A single read (`resolve`, `entry`, `singleton`) | 1 each. |
+| A batch `routes` sub-query | Its `limit`, or the default page size when none is given. |
+| What each entry expands | The expanded entry's own cost for each reference, link, asset, list-valued plain object, or component field, times 10 in a list. Stubs cost nothing. |
 | A count (`counts`, `count=exact`, or GraphQL's `totalCount`) | 2,000. `counts` also costs the number of values it may return. |
 | A search | 1,000. |
 | A page of a tree | 500. |

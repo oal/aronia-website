@@ -27,7 +27,7 @@ Once a redirect is published, its missing-URL finding clears from the list. A `4
 
 A dismissed finding reappears if its count doubles or after 90 days. Click **Undo** to restore it immediately.
 
-The admin **Home** screen also surfaces the top four findings under **Worth a look**.
+The admin **Home** screen also surfaces up to four findings under **Worth a look**: the chosen site's top four, or, under All sites, the first finding of each site in turn.
 
 ## Pages
 
@@ -35,18 +35,18 @@ The admin **Home** screen also surfaces the top four findings under **Worth a lo
 
 :::adminShot{shot=statistics-pages pins="period filters list page"}
 1. **Period:** last 7, 28, or 90 days.
-2. **Filters:** rising views (up over 10%) or falling views (down over 5%), pages AI search has never fetched (published over 7 days ago) or has not fetched since their last update, pages read less (views down 20% or more with AI fetches down no more than 5%; not available for the 90-day period), and pages not updated in over a year.
+2. **Filters:** rising views (up over 10%, with at least 20 views in the period or the period before) or falling views (down over 5%, same guard), pages AI search has never fetched (published over 7 days ago) or fetched before their last update but not since, pages read less (views down 20% or more and AI fetches down no more than 5%, with at least 20 views and 20 AI fetches in the period before; not available for the 90-day period), and pages not updated in over a year.
 3. **Page list:** sort by views or fetches, then select a page to inspect its details.
-4. **Page details:** daily views with publish markers, the AI-search bots that have fetched it and when, and search terms that led to the page.
+4. **Page details:** daily views with publish markers, every AI-search bot that fetched the site in the last 28 days (with when it last fetched the page, or that it never has, and whether that fetch was before or after the page's last publish) plus other AI bots that fetched the page, and search terms that led to the page.
 :::
 
-Trend percentages compare the daily average for the selected period against the preceding period, excluding today. Pages show **New** when there is too little prior traffic to compare, and **Too early to compare** when collection had not started yet.
+Trend percentages compare the daily average for the selected period against the preceding period, excluding today. Pages show **New** when there was no prior traffic to compare or when views are up over 500%, and **Too early to compare** when counting did not cover the preceding period.
 
 The same metrics appear in the entry editor's **Details** tab. When unpublishing or deleting a page, the confirmation dialog displays its views and fetches from the last 28 days.
 
 ## Searches, missing pages, and sources
 
-- **Searches:** lists terms visitors searched for, the latest result count, and how many searches led to a click. Expand a row to see which pages visitors opened. Terms searched fewer than three times by default (`Aronia:Statistics:MinTermSearches`) are hidden.
+- **Searches:** lists terms visitors searched for, the latest result count, and the share of searches that led to a click. Expand a row to see which pages visitors opened. Terms searched fewer than three times by default (`Aronia:Statistics:MinTermSearches`) are hidden.
 - **Missing pages:** lists 404 URLs requested by visitors or bots.
 - **Sources:** shows referring sites for visitors and crawler categories for bots. Bots are classified by their user-agent string.
 
@@ -58,6 +58,7 @@ Every built-in role can view statistics. If your permissions cover only part of 
 
 - **Nothing is counted yet:** the front end has not sent any data yet.
 - **Nothing is counted here:** collection is turned off on this host (for example, in development).
+- **This is a copy, and nothing is counted here:** the host's database was restored from another environment. Counting pauses on non-production hosts until the database is adopted; a production host keeps counting.
 - **Numbers suddenly drop to zero:** the front end's service token was likely revoked, which happens if the user who created it logs out that session or is disabled. An administrator must create a new token.
 
 Aronia's totals will not match other analytics tools. See [How statistics are counted](aronia:$statistics) for why, and for details on what is stored.

@@ -25,7 +25,7 @@ Generate a [preview link](aronia:$preview) to view the front end with the change
 dotnet aronia cs preview <changeset>
 ```
 
-If the agent makes further edits while you have the preview open, the page reloads automatically.
+If the agent makes further edits while you have the preview open, the preview refreshes automatically. Razor and Astro pages reload. TanStack Start re-runs its loaders (`router.invalidate()`).
 
 ## Publish or discard
 

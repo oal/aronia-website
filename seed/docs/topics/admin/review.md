@@ -1,7 +1,7 @@
 **Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page covers the admin interface for them.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
-1. **Filters:** all changesets, those waiting for your review, those you own or wrote in, by state, and by kind (named, agent, migration, sync).
+1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync).
 2. **New changeset:** start one, then work in it from the working-in bar.
 3. **The list:** each changeset's state, who wrote in it, and when it last changed.
 :::
@@ -10,7 +10,7 @@
 
 When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when a touched site has a preview address, and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. Below the header, the card lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
+Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. Below the header, a **Visibility changed** row appears when the changeset changes who may read the entry. The card then lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
 Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
 
@@ -21,13 +21,13 @@ Changed formatted text appears in one column, with added and removed words marke
 | Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
 | Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
 
-Link titles and addresses reflect the changeset, so pages it creates or moves are named too. When a link is added, changed, or removed, the text is shown as deleted and inserted with both the old and new addresses. This applies in paragraphs, table cells, list items, and whole added, removed, or unchanged blocks.
+Link titles and addresses reflect the changeset, so pages it creates or moves are named too. In a paragraph, table cell, or list item edited in place, a link that was added, removed, or retargeted is named after the text, giving the old and new addresses when it was retargeted and the one address when it was added or removed. A whole added, removed, or unchanged block shows only its own link's address, after the text.
 
 A changed image or file shows a small thumbnail with its title, file name, and size.
 
 The page's **Validation** section runs the same check as `dotnet aronia cs validate`. It groups every problem by entry, links each entry to its editor, and says when the list stops at the first 100.
 
-Each entry's card also has small before-and-after pictures of its page. An entry without a page of its own, such as an author, is pictured on a page that shows it, labeled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+When you can compare on pages (a site has a preview address and you may run `preview.createToken`), each entry's card also has small before-and-after pictures of its page. Entries with no page and no page that shows them have no pictures. An entry without a page of its own, such as an author, is pictured on a page that shows it, labeled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
@@ -59,9 +59,9 @@ The comparison bar offers three views (stored in the URL as `view`):
 - **Text and page**: field changes beside one rendered page.
 - **Pages**: Before and After pages side by side.
 
-By default, entries with only text or rich-text changes (without embedded components) open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone and has no view switch.
+By default, entries with only text or rich-text changes (without embedded components) open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. So do new entries, visibility changes, changes to any other field kind (assets, dates, numbers, and so on), and entries with no changed fields. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone and has no view switch.
 
-Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in the changeset's color on After, and dashed in amber on Before. Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly. A changed embedded component is outlined by its own region.
+Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in teal on After (the site may recolour it with `--aronia-compare-after-color`), and dashed in amber on Before (the site may recolour it with `--aronia-compare-before-color`). Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly. A changed embedded component is outlined by its own region.
 
 Each side outlines only the blocks it has. A block added or removed on one side is not marked as current on the other; instead, the other side scrolls to the neighboring kept block. A block that cannot be found falls back to its field's outline (outline only, never filled). For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
 
@@ -77,7 +77,7 @@ In **Text and page**, a **Before** / **After** toggle switches the displayed pag
 
 The rail lists each entry by title with badges for notable states: **New entry**, **Taken down**, **Moved** (in both open and published changesets), and **Changed again since**. Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
 
-Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus any non-page entries that use it). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
+Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus a count of entries that use it without a page of their own, which are not listed). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
 
 Field changes appear in the main column in the text views, or in a drawer below the pages in **Pages**. The drawer remembers whether you left it open.
 
@@ -95,7 +95,7 @@ Tick **Reviewed** on each entry as you go. The bar counts how many you have look
 
 ### Published changesets
 
-You can also compare a published changeset. **Home** lists the most recently published changesets under **Recently published**, including those published by `dotnet aronia seed` or `plans.apply`, each with **Compare**.
+You can also compare a published changeset. When you can compare on pages (a site has a preview address and you may run `preview.createToken`), **Home** lists the five most recently published changesets under **Recently published**, including those published by `dotnet aronia seed` or `plans.apply`, each with **Compare**.
 
 Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**Published version**). The bar says who published it and when, and the selected entry's notes appear above the pages:
 

@@ -14,7 +14,7 @@ When someone signs in, Aronia looks for the user in this order:
 
 1. The user this provider's subject (`sub`) was linked to at an earlier sign-in.
 2. The user whose ID is the token's email, if the email is trusted (see [Link sign-ins by email](#link-sign-ins-by-email)).
-3. Otherwise, when just-in-time provisioning is enabled (`Provisioning`, on by default), Aronia creates a new user. Their ID is the trusted email, or the provider's subject when there is no trusted email. A subject that looks like an email address is never used as an ID, so without a trusted email, that sign-in is refused.
+3. Otherwise, when just-in-time provisioning is enabled (`Provisioning`, on by default), Aronia creates a new user. Their ID is the trusted email, or the provider's subject when there is no trusted email. A subject that looks like an email address is never used as an ID, so without a trusted email, that sign-in is refused. A subject that is one of Aronia's reserved IDs (the local developer, `system`, or an ID starting `system:`, `service:`, or `deleted-user:`) is likewise never used as an ID, so without a trusted email that sign-in is refused too.
 
 A bare subject never matches an existing user directly. Subjects are unique per provider only, so another provider's user with the same subject is treated as a different user.
 
@@ -85,7 +85,7 @@ To manage roles in the provider, set `RoleClaim` to the ID token claim that cont
 ```
 
 - On every sign-in through the provider, Aronia replaces the roles that came from this provider with what the claim's values map to now. Removing someone from a group takes the role away at their next sign-in. Values without a mapping grant nothing.
-- Mapped roles count for seven days after a person's last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`). Signing in with a passkey or through another provider doesn't renew them. A browser session started through the provider keeps them until it ends, at most 12 hours. After that, the person signs in through the provider again, and the same connections and tokens work at once.
+- Mapped roles count for seven days after the last group-reading sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`). A passkey sign-in, another provider, a step-up at the provider, or a provider sign-in with no `RoleClaim` does not renew them. A session started through the provider keeps the roles the provider still gives in the current configuration, until the session ends, at most 12 hours. After that, sign in through the provider again, and the same connections and tokens work at once.
 - Keep at least one administrator whose role doesn't come from the provider, assigned in Aronia or granted in configuration. If the provider is down for longer than the limit, mapped roles stop counting.
 - These provider grants sit alongside roles assigned in the admin and roles granted in configuration. Mapping never touches the other two.
 - Every role named in `RoleMappings` must exist, either as a built-in role (`admin`, `editor`, `author`, `viewer`) or under `Aronia:Access:Roles`. `RoleMappings` without `RoleClaim` also stops the host at startup.

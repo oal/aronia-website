@@ -29,7 +29,7 @@ A site-only host makes no changes to the database. It does not run system migrat
 - Read and preview tokens used only on a site-only host do not have their last-used timestamp updated.
 - Image transforms not yet in the transform cache are generated in memory (up to 64 MB, least recently used) and are not written to the cache. If there is no capacity to encode an AVIF, the host sends WebP instead and does not queue a background encode.
 
-The CMS host's `worker` role still runs the search index, scheduled publishing, and all other background work.
+The CMS host's `worker` role still runs the search index, scheduled publishing, and all other background work. That holds in production, or on a database that is not restored. On a non-production host over a restored database, jobs, webhooks, embeddings, and event handlers that do not run when restored stay off until you adopt the database with `aronia env adopt`.
 
 ## 1. Create a read-only database user
 
@@ -50,7 +50,7 @@ If you passed another schema to `UsePostgres(…, o => o.Schema = …)`, use tha
 
 Publish one build and run it from the same container image for both hosts. Point both hosts to the same database and blob store (the same S3 bucket, Azure container, or shared disk folder; object storage is easier across separate machines).
 
-The CMS host uses its normal configuration, with its own hostname and the site's origin:
+The examples below show a site with one origin. The CMS host uses its normal configuration, with its own hostname and the site's origin:
 
 ```text
 Aronia__Environment=production
@@ -70,6 +70,15 @@ Aronia__Sites__main__Indexable=true
 Aronia__Admin__Origin=https://cms.example.com
 ```
 
+A site with a host per locale (`UrlStrategy.HostPerLocale`) has no site-level origin. On both hosts, drop `Aronia__Sites__main__Origin` (and any site-level `Aliases`) from the examples above. Set one origin per locale instead, on both hosts:
+
+```text
+Aronia__Sites__main__Locales__en__Origin=https://www.example.com
+Aronia__Sites__main__Locales__nb__Origin=https://www.example.no
+```
+
+Use your site's locale codes in place of `en` and `nb`. Keep `Aronia__Sites__main__Indexable=true` as shown. A host-per-locale site named under `Aronia:Sites` fails startup outside development and test until every locale has an origin.
+
 `Aronia:Admin:Origin` specifies which admin origin can show this site's previews in its preview pane; if unset, it falls back to `Aronia:Identity:Issuer`. The site-only host does not need `Aronia:Identity:Issuer` because it does not sign anyone in.
 
 `Program.cs` stays the same because `Aronia:Roles` controls what `MapAronia()` maps.
@@ -78,7 +87,7 @@ Aronia__Admin__Origin=https://cms.example.com
 However, the host must configure a Razor site: running with `Aronia:Roles=site` and no `AddRazorSite<App>()` stops the host at startup.
 :::
 
-Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. You can run as many site-only hosts side by side as you need. Both the admin preview pane and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
+Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview pane and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
 
 ## 3. Share the keys
 
@@ -141,7 +150,9 @@ By default, a site-only host keeps no page cache in memory: `Aronia:PageCache:Me
 
 Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. By default, a public page sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN caches it until purged.
 
-To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends this webhook once per publish regardless of how many site-only hosts you run. `Aronia.Razor` has no built-in revalidation endpoint: its optional in-memory page cache is purged by following the event log, not by an endpoint. The webhook above purges the CDN, a separate cache.
+To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends one revalidation per publish, regardless of how many site-only hosts you run. A publish with more cache tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, each with at most that many tags.
+
+`Aronia.Razor` has no built-in revalidation endpoint: its optional in-memory page cache is purged by following the event log, not by an endpoint. The webhook above purges the CDN, a separate cache.
 
 :::callout{tone=tip title="Shorten s-maxage if nothing purges the CDN"}
 If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)` so the CDN does not serve outdated pages after a publish.

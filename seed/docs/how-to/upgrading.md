@@ -6,11 +6,11 @@ There is no upgrade command: update the version numbers yourself using the steps
 
 Each release in the [Release notes](aronia:$changelog) has an **Upgrade** section with the steps for that version, and a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
 
-:::callout{tone=warning title="Start preview.19 first on databases from preview.18 or earlier"}
-A database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later. Start 0.1.0-preview.19 on it once first, which runs the older migrations, then move on.
+:::callout{tone=warning title="Start preview.19 first on some older databases"}
+On PostgreSQL, a database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later, so start 0.1.0-preview.19 on it once first, which runs the older migrations. On SQLite, only a database last started on 0.1.0-preview.16 or earlier needs preview.19 first, because its schema version is below 9. Preview.17 and preview.18 already reach version 9 and can go straight to preview.20 or later.
 :::
 
-If you skipped preview.17 and preview.18 and had ever reused a renamed field's or enum member's key, start preview.18 first, then preview.19: preview.19 removed the correction for such reuse. The same goes for an older backup you restore. A later version refuses such a database at startup, names the version to start first, and changes nothing.
+If you reused a renamed field's or enum member's key on 0.1.0-preview.16 or earlier, and then skipped preview.17 and preview.18, start preview.18 first, then preview.19. Preview.19 removed the correction for such reuse. A later version starts on such a database without refusing it and without naming a version to start first, so go through preview.18 first to put the history right. The same goes for an older backup you restore.
 
 ## 2. Back up production
 
@@ -75,7 +75,7 @@ When the host starts on the new version, it runs the system migrations before it
 
 - Migrations are numbered SQL files shipped in `Aronia.Postgres`. The host applies those the database doesn't have yet, each in its own transaction, and records them in `system_migrations`.
 - They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
-- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them, unless there is not enough free room, in which case it upgrades without one and logs a warning.
+- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them, except on a fresh or empty file, or when an unfinished upgrade already left a copy beside it. If there is not enough free room, it upgrades without one and logs a warning.
 - They are forward-only: there are no down migrations.
 - A migration may rewrite a large table, requiring extra free disk space and time, and sometimes requiring all older hosts to stop first. The release notes call this out (for example, 0.1.0-preview.17).
 - A migration that builds an index on a large table blocks writes while it runs, so a large site's first startup on the new version can take longer. Check the release notes for what each migration does.
@@ -86,9 +86,11 @@ If you added custom views, indexes, or triggers to Aronia's tables, keep their S
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
-Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
+Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field. On the first start on the new version, the host rebuilds every document's keys before it is ready. Cursors issued before the upgrade for a listing sorted by a title or a `[Sortable]` text field are refused. The Query API returns `badCursor`. `entries.find` returns `badInput` for its title sort. Cursors for other sorts still work.
 
-Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
+Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
+
+Deploy the host before updating front ends or tools that rely on new fields or formats. For example, a host on 0.1.0-preview.14 or earlier rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 
 ### Deploy order
 

@@ -14,8 +14,10 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 |---|---|
 | More than one process | One host runs everything. There are no replicas, no separate worker, and no [site-only hosts](aronia:$site-only-hosts). |
 | Deploys without a pause | The old host must stop before the new one starts. |
-| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content do not wait. |
+| Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content through the Query API do not wait. What needs a session (looking up a token, a preview, an image, a read in the admin) waits for one when `MaxConnections` writers are queued. |
+| A handler's own commits | Once an event handler has written itself (queued a job, say), its operations commit with it and not one by one. The next operations see what they wrote. Site reads, including the Query API, see it when the handler is done. |
 | [Semantic search](aronia:$semantic-search) | Needs pgvector. Full-text [search](aronia:$search) works. |
+| Text fields in a language's order | Titles and `[Sortable]` text fields sort by the language's alphabet, through stored sort keys. Other fields keep their own order. |
 | Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
 
 Choose PostgreSQL if you need any of these, or if many people edit at once.

@@ -29,7 +29,11 @@ Handle the webhook in your build service:
 2. Trigger a build for the events you subscribed to. Ignore `webhook.test` messages if your receiver should not rebuild for tests, or accept them to test the path without publishing.
 3. Return `2xx` as soon as you record or queue the build so the receiver responds before the default 10-second timeout. Deliveries are at-least-once and retry on failure, so use `webhook-id` to ignore duplicate triggers you already queued.
 
-`changeset.published` deliveries carry `payload.entries`; every delivery carries `data.cacheTags`. `entry.*` payloads instead carry the parts, locales, and routes for that entry. A full rebuild can ignore them, while a cache purge or partial rebuild can use `cacheTags`. For incremental builds, see [Build from the change feed](#build-from-the-change-feed).
+`changeset.published` deliveries carry the changed entries at `data.payload.entries`. Events deliveries carry `data.cacheTags`. A `webhook.test` delivery does not carry `data.cacheTags`.
+
+`entry.published` payloads carry the parts, locales, and routes for that entry. `entry.unpublished` payloads carry `parts` and `locales`. The `parts` list names the locales that were unpublished, with `null` for the invariant part. The `locales` list names where the entry is still live. `entry.unpublished` payloads carry no routes. `entry.deleted` payloads carry only `type` and `site`.
+
+A full rebuild can ignore them. A cache purge or partial rebuild can use `data.cacheTags`. For incremental builds, see [Build from the change feed](#build-from-the-change-feed).
 
 ## Build from published content
 

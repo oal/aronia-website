@@ -39,7 +39,7 @@ Responses use `application/graphql-response+json`, or `application/json` if the 
 Under `application/graphql-response+json`, executor request errors (parse, validation, variable coercion, and shape/cost limit failures) return HTTP `400` (`200` under `application/json`).
 :::
 
-Other pre-execution endpoint failures (invalid token, ad-hoc refusal, bad document id) keep their problem status. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
+Invalid tokens (401) and ad-hoc refusals (403) keep their problem status under either media type. Other 4xx pre-execution failures (such as a bad document id) keep their problem status only under `application/graphql-response+json` and return `200` under `application/json`; a 5xx problem status returns `200` under either media type. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
 
 ## Root query fields
 
@@ -48,13 +48,15 @@ The generated `Query` type mirrors the REST Query API:
 | Field | Return type | Purpose |
 |---|---|---|
 | `resolve(site, path!, locale)` | `ResolveResult` (`EntryRoute \| Redirect \| Gone`) | Resolve a path to an entry, route, and breadcrumbs, a redirect, or `Gone` (`410`). |
-| `entry(id!, site, locale)` | `Entry` | Fetch one entry by UUID (including standalone components). |
-| `entries(site, locale, types, where, sort, first, after)` | `EntryConnection` | List entries across multiple types using system filters and sorts. `first` defaults to 50 and is capped at 500. |
-| `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). `first` defaults to 50 and is capped at 500. |
+| `entry(id!, site, locale)` | `Entry` | Fetch one entry by UUID. Standalone components are not fetchable this way: component types do not implement `Entry` in the GraphQL schema (they are fetchable by id over REST). |
+| `entries(site, locale, types, where, sort, first, after)` | `EntryConnection` | List entries across multiple types using system filters and sorts. `first` is 1 to 500 (default 50); outside that range is a field-level `badInput` error. |
+| `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). `first` is 1 to 500 (default 50); outside that range is a field-level `badInput` error. |
 | `<singletonType>(site, key, locale)` | `<Type>` | Fetch a site singleton. Keyed singletons such as `menu` take a required `key: String!`; unkeyed ones have no `key` argument. |
-| `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). `depth` defaults to every level, at most 64; `first` defaults to 50 and is capped at 500. |
-| `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS` (default), `SEMANTIC`, and `HYBRID` modes, filtered by `EntryWhere`; pass `prefix: true` for search-as-you-type. `first` defaults to 50 (max 500). |
-| `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). Generated for listable types with at least one countable field. Returns `items { count value }` and `more` (`first` defaults to 50, max 500). |
+| `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). `depth` defaults to every level, at most 64; `first` is 1 to 500 (default 50); outside that range is a field-level `badInput` error. |
+| `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS` (default), `SEMANTIC`, and `HYBRID` modes, filtered by `EntryWhere`; pass `prefix: true` for search-as-you-type. `first` is 1 to 500 (default 50); outside that range is a field-level `badInput` error. |
+| `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). Generated for listable types with at least one countable field. Returns `items { count value }` and `more` (`first` is 1 to 500 (default 50); outside that range is a field-level `badInput` error). |
+
+`SEMANTIC` and `HYBRID` search need vector search (`Aronia.Search.Vector` / `AddVectorSearch()`) and a ready index. Without one, or while the index is not ready, they return a field-level `notSupported` error.
 
 Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query, which costs 2,000 in the cost budget. Their `sort` inputs match the Query API: titles and `[Sortable]` text fields follow the language's alphabet.
 
@@ -62,7 +64,7 @@ Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo
 
 In `<type>Counts`, `by` is a per-type enum (such as `PostCountBy`) of `[Filterable]` references, reference lists, lists, enums, and booleans, except lists of points (`geo`). A hidden field still appears in the enum but is refused with `fieldHidden` when read. Each item's `value` is `CountedEntry { id type title url }`, `CountedString { string }`, `CountedNumber { number: Float! }`, or `CountedBoolean { boolean }`, and `more` indicates whether `first` omitted any values.
 
-`ValueCounts` has no paging. A count costs 2,000 plus the effective page size (`first`, default 50, capped at 500) in the cost budget because it reads every entry it matches. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
+`ValueCounts` has no paging. A count costs 2,000 plus the effective page size (`first`, default 50, 1 to 500; values outside the range are refused) in the cost budget because it reads every entry it matches. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
 
 ## Schema generation
 
@@ -80,7 +82,7 @@ Computed values are public stored fields and are not restricted by the visibilit
 
 ## Trusted documents
 
-Outside development, the GraphQL endpoint accepts only **trusted documents** by default. Extract query documents from the front end with [`dotnet aronia codegen`](aronia:$cli) (`--graphql-documents <glob>`, repeatable; default from `codegen.graphql.documents` in `aronia.json`), then register them during deployment with [`dotnet aronia graphql register`](aronia:$cli). Callers execute registered documents over cacheable HTTP GET using their lowercase hex SHA-256 hash:
+Outside development, the GraphQL endpoint accepts only **trusted documents** by default. Extract query documents from the front end with [`dotnet aronia codegen`](aronia:$cli) (`--graphql-documents <glob>`, repeatable; default from `codegen.graphql.documents` when `--graphql` is passed or `codegen.graphql` is set in `aronia.json`), then register them during deployment with [`dotnet aronia graphql register`](aronia:$cli). Callers execute registered documents over cacheable HTTP GET using their lowercase hex SHA-256 hash:
 
 ```http
 GET /api/query/v1/graphql?id=<sha256>&variables={"path":"/blog/hello"}
@@ -92,7 +94,7 @@ Run `dotnet aronia graphql ls` to check a page of registered documents against t
 
 ## Ad-hoc queries and introspection
 
-In `development`, ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled automatically.
+In `development`, ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled by default. `Aronia:GraphQL:AdHoc` and `Aronia:GraphQL:Introspection` can turn them off.
 
 :::callout{tone=note title="Introspection is off outside development"}
 In every non-development environment, introspection is always disabled and returns `refused`/`introspectionOff`.

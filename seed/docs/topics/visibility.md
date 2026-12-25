@@ -34,7 +34,9 @@ Groups are declared in the model assembly, once each:
 
 Declared group names must be 1 to 64 ASCII characters, starting with a lowercase letter followed by ASCII letters, digits, or hyphens. `public`, `signedIn`, and `nobody` are reserved.
 
-Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups, and once the model declares any, read tokens, the visitor header, and Razor's visitor groups are checked against them.
+Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups.
+
+Once the model declares any, read tokens and Razor's visitor groups are checked against them. The visitor header is checked only for the ASCII rule and against the read token's groups. Content visibility is always checked against the declared groups. A group the model does not declare is refused, even when the model declares none.
 
 To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups:
 
@@ -51,7 +53,7 @@ public sealed partial record Report : IPage<Report>
 
 ## Fields only some readers get
 
-`[Visibility]` on a field of an entry type restricts that field only. A reader without access gets the entry without the field: it is omitted rather than `null`, so a hidden field can't be mistaken for an empty one. Use `Visibility.Nobody` for an authoring-only field that should not reach the Query API, even in a preview.
+`[Visibility]` on a field of an entry type restricts that field only. In REST and other JSON documents, a reader without access gets the entry without the field: it is omitted rather than `null`, so a hidden field can't be mistaken for an empty one. GraphQL and typed reads give `null` instead, or an empty list for a list. Use `Visibility.Nobody` for an authoring-only field that should not reach the Query API, even in a preview.
 
 ```csharp
 [Page("article")]
@@ -74,9 +76,13 @@ A restricted field is never indexed for full-text or vector search, regardless o
 
 When a field gains or loses a visibility and any searchable field at or below it is affected (in the old or new schema, including one inside a component or plain object it holds, or a component's or plain object's own field), applying the schema plan drops the search documents and vector chunks of every entry type that can hold it before the indexers rebuild them.
 
-An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
+An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable when read without a token. A read with a token is `private, max-age=0` regardless of the fields used.
 
-A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it the same `[Visibility]`; the build warns when you don't (`ARN0041`). Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
+A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it a `[Visibility]`. Use the same one if it should reach the same readers.
+
+The build warns (`ARN0041`) only when it declares no `[Visibility]` at all. It sees only fields the getter or `Compute…` method reads directly. It does not see fields read through a called method or on a referenced entry. It stays silent for a `bool` that only compares the field with `null`. The names are not compared.
+
+Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
 
 ```csharp
 [Visibility("members")]
@@ -141,7 +147,7 @@ A listing or count whose `where`, `sort`, or `by` uses a field with a visibility
 
 A [schema plan](aronia:$schema-migrations) requires confirmation before making restricted content more public:
 
-- Widening a type's `[Visibility]` minimum, or widening or removing a field's `[Visibility]`, is a **destructive** step because more readers get the content. It requires `dotnet aronia schema apply --allow-destructive` in development, and reviewer approval outside development. Narrowing applies like any other change, though narrowing a field isn't consumer-safe because front ends must handle it missing.
+- Widening a type's `[Visibility]` minimum, or widening or removing a field's `[Visibility]`, is a **destructive** step because more readers get the content. It requires `dotnet aronia schema apply --allow-destructive` in development. Outside development, a person must approve the plan (`schema.approve`). Apply the approved plan with `dotnet aronia schema apply --plan <hash>`. `--plan` implies `--allow-destructive`. Narrowing applies like any other change, though narrowing a field isn't consumer-safe because front ends must handle it missing.
 - Removing a group is refused while entries name it.
 - To rename a group, keep the old name in `RenamedFrom` on the group's own attribute. The plan rewrites stored visibilities and read tokens' groups and purges the site; front ends that send the old name as a visitor's group must move to the new one.
 

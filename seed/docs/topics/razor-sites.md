@@ -280,7 +280,7 @@ On `<PageHead>`, `Canonical` replaces the page's own URL: `?after=…` for an ol
 
 `NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages: a component that inherits one is picked up automatically. `NotFoundTemplate.Gone` indicates whether something was once published at the path. `ErrorTemplate.TraceId` is the identifier recorded in the host's log. The error page is shown outside development and should not read content, as reading might be what failed.
 
-Structured data is on by default: every entry page has a JSON-LD graph of the site and the page. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
+Structured data is on by default: every entry page with an absolute canonical URL has a JSON-LD graph of the site and the page. A canonical URL is absolute when a configured origin makes it so, or when the page's own canonical URL is already absolute. Without an absolute canonical URL, no graph is emitted. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main one first. Null and empty values are omitted.
 
 ### Share images
 
@@ -363,7 +363,7 @@ Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of th
 | `SiteName` | none | The site's name in the pages' structured data. |
 | `Organization` | none | Who publishes the site, as a schema.org `Organization` `JsonObject`, in the structured data. |
 | `StructuredData` | `true` | Whether pages have a JSON-LD graph. `false` for a site that writes its own. |
-| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public, even if your own page or endpoint sets a public header. |
+| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of tagged pages anyone can see, and their tagged redirects, 404s, and 410s. Untagged answers get `no-store`. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public, even if a page or endpoint sets a public header. |
 | `ContentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`: `new() { Scripts = ["https://plausible.io"] }`, or `new()` for nothing more. Also `Styles`, `Images`, `Media`, `Fonts`, `Connect`, `Frames`, and `Forms`. The starter sets it. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `FrameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |

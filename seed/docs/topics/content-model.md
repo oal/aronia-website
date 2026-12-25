@@ -19,7 +19,9 @@ public sealed partial record Person : IEntry
 }
 ```
 
-`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-blank text field that isn't retired and that every reader gets (no `[Visibility]` or `[RequiresPermission]`). An asset whose title is blank uses its blob's file name. Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$field-types#sorting-text) of the document's own locale; missing or empty text sorts last ascending and first descending, and `where` still compares values as before.
+`[Title]` marks the text field that names the entry everywhere: `sys.title`, the admin, pickers, search, and sorting by `title`. If a type has no `[Title]` field, Aronia uses its first non-blank text field that isn't retired and that every reader gets (no `[Visibility]` or `[RequiresPermission]`). An asset whose title is blank uses its blob's file name.
+
+Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$field-types#sorting-text) of the document's own locale. In the Query API, missing or empty text sorts last ascending and first descending. `entries.find` sorted by `title` keeps untitled entries last in either direction. `where` still compares values as before.
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 

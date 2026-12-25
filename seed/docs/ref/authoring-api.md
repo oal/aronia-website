@@ -2,7 +2,7 @@ The Authoring API is the HTTP API used by every tool that changes content, inclu
 
 ## Base path and discovery
 
-Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes, the OpenAPI document, CLI commands, and MCP tools are all generated from this catalog, and every request runs through the same operation executor and authorization checks.
+Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes and the OpenAPI document are generated from this catalog, as are the `ops`/`op` commands and MCP tools. The other CLI commands are hand-written wrappers over catalog operations. Every request runs through the same operation executor and authorization checks.
 
 | Endpoint | Token | Returns |
 |---|---|---|
@@ -23,7 +23,7 @@ An operation's description contains:
 - `reasons` it can return (each with `code`, `reason`, `description`, and `hint`, including common reasons)
 - `mcpTool`, when the operation is also an MCP tool
 
-The OpenAPI document includes the same metadata as `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, `x-aronia-reasons`, and `x-aronia-examples` on each operation. It also adds `x-aronia-catalog-hash` in `info` and every reason under the `Problem` schema's `x-aronia-reasons`.
+The OpenAPI document includes `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, and `x-aronia-reasons` (the operation's own reasons) on each operation, and `x-aronia-examples` on operations without a body. Body operations put examples in the request body. `x-aronia-max-input-bytes` appears on body operations whose limit differs from the default, and `x-aronia-module` appears when the operation belongs to a module. It also adds `x-aronia-catalog-hash` in `info` and every reason under the `Problem` schema's `x-aronia-reasons`.
 
 ```sh
 dotnet aronia ops                                 # the catalog
@@ -70,7 +70,7 @@ Each endpoint has a method and a path from the catalog. Operation inputs are bou
 | Path | Route parameters (`{entry}`, `{changeset}`) bind to the matching input property. Entries can be identified by ID, `id:locale`, or a page's published path or URL with escaped slashes (`/entries/%2Fabout`). |
 | Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
 | Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
-| Body size | At most 30 MB for `plans.apply` and `sync.push` (configurable), 16 MiB for content writes and `graphql.registerDocuments`, and 1 MiB for every other operation. The catalog gives each operation's own limits on lists and texts too. A larger input fails with `usage`/`tooComplex`. |
+| Body size | At most 30 MB for `plans.apply`, `plans.check`, and `sync.push` (configurable), 16 MiB for `entries.create`, `entries.update`, `entries.replacePart`, `entries.addLocale`, `drafts.resolveConflicts`, and `graphql.registerDocuments`, and 1 MiB for every other operation. The catalog gives each operation's own limits on lists and texts too. A larger input fails with `usage`/`tooComplex`. |
 
 If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
 
@@ -89,7 +89,7 @@ If-Match: "7"
 
 ### Responses
 
-A successful request returns the operation's success status (`200`, or `201` with a `Location` header when creating a resource) and a JSON body. Responses include `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. The exception is `uploads.file`, which sends the file's private cache header and a `sandbox` policy.
+A successful request returns the operation's success status (`200`, or `201` with a `Location` header when creating a resource) and a JSON body. Responses include `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Catalog operations, `GET /meta`, and `POST /auth/local` also send `Cache-Control: no-store`. `GET /operations`, `GET /operations/{name}`, and `GET /openapi.json` do not. The exception is `uploads.file`, which sends the file's private cache header and a `sandbox` policy.
 
 | Header | When |
 |---|---|
@@ -134,7 +134,9 @@ Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`
 
 ### Paging
 
-Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way. `tokens.list` and `runs.list` are unpaged: they accept only `limit` (default 50, max 500) and always return `next: null`. Other list endpoints return no `next`.
+Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page, except the statistics list endpoints (`statistics.pages`, `statistics.searches`, `statistics.missing`), whose results carry a `cursor` field instead of `next`. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way.
+
+`tokens.list` and `runs.list` are unpaged: they accept `limit` (default 50, max 500) and `all` (`all=true` lists everyone's, with `tokens.manage` for `tokens.list` and `audit.read` for `runs.list`) and always return `next: null`. Other list endpoints return no `next`.
 
 `limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
@@ -180,11 +182,11 @@ Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, 
 A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
 :::
 
-The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
+The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running runs the operation itself. It does not wait. When one of the two commits first, the other returns that call's result as a replay if a stored result is available. If no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
 
 An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. The same key never acts again once claimed.
 
-A second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key.
+For an external operation, a second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key.
 
 A call refused before the claim (authorization, validation, bad input, an invalid or spent confirm token, or a missing required token) claims nothing. After the claim, `409` `conflict`/`approvalStale` and a missing target (such as an unknown webhook or delivery) spend the key too, as does a failure, cancellation, or crash; use a new key.
 
@@ -217,10 +219,12 @@ Every client needs a confirm token to:
 - move a published page outside a changeset
 - abandon a changeset
 - skip an event handler's failing event
-- adopt a restored database
+- adopt a restored database on a non-production host
 - make content more public (`entries.setVisibility`, or a move that widens visibility)
 - return an invitation or recovery link in the response instead of emailing it
 - `system.reset` in a test environment
+
+On a production host, `environment.adopt` only re-stamps the database. It needs no confirm token there.
 
 Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`, and for every operation that acts outside Aronia, such as `webhooks.test` and `webhooks.redeliver`.
 
@@ -279,9 +283,9 @@ The [Query API](aronia:$query-api), the CLI's exit codes, and MCP tool errors us
 
 Reasons any operation can return:
 
-- `usage`: `badInput`, `badConfirmToken`
+- `usage`: `badInput`, `tooComplex`, `badConfirmToken`
 - `unauthenticated`: `missingToken`, `invalidToken`, `tokenExpired`, `tokenRevoked`
-- `refused`: `missingScope`, `missingPermission`, `environmentPolicy`
+- `refused`: `missingScope`, `missingPermission`, `providerSignInRequired`, `environmentPolicy`
 - `conflict`: `idempotencyKeyReused`, `approvalStale`, `concurrentChange`
 - `needs_confirmation`: `confirmTokenRequired`
 - `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`
@@ -292,7 +296,7 @@ An unknown path returns `404` `not_found`/`endpoint`, and a path that only suppo
 
 ## Rate limits
 
-When rate limits are enabled (`Aronia:RateLimits:Enabled`, on by default outside `development`), requests are counted per fixed window, which defaults to one minute. Requests with a valid Authoring API token count against both their actor (user or token) and client. All other requests count against their network (an IPv4 address or IPv6 `/64`) and its wider prefix. The defaults are 1,200 requests per actor, 12,000 per client, and 300 per network per window.
+When rate limits are enabled (`Aronia:RateLimits:Enabled`, on by default outside `development`), requests are counted per fixed window, which defaults to one minute. Requests with a valid Authoring API token count against their actor (user or token), and also against their client when the token names one. All other requests count against their network (an IPv4 address or IPv6 `/64`) and its wider prefix. The defaults are 1,200 requests per actor, 12,000 per client, and 300 per network per window.
 
 Responses include the active limits using the IETF draft's structured fields:
 
@@ -384,7 +388,7 @@ Within an entry, all field problems are returned together, and route problems ar
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
-| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, and `unresolvedKeys`. |
+| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, `unresolvedKeys`, and `unresolvedKeyCount`. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
@@ -395,7 +399,7 @@ Within an entry, all field problems are returned together, and route problems ar
 | `GET /redirects/check` | `redirects.check` | `content:read` | Check where an address leads on the published site, one redirect at a time. |
 | `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (omitted if the site has no preview address). Accepts `changesets` (optionally with `shared`), `published: true`, or `versions: { changeset, side }`. |
 
-`plans.check` returns up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` as the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines. It has no transaction or low dry-run limit, supporting up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes.
+`plans.check` returns up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` as the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and up to 100 `unresolvedKeys` (with `unresolvedKeyCount` as the total) for keys no step defines. It has no transaction or low dry-run limit, supporting up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes.
 
 Each item from `sites.list` includes `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one). `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites.
 
@@ -477,7 +481,7 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
 
-In `sync.fetchFiles`, each file's `outcome` is `fetched`, `present` (already here), `wouldFetch` (dry run), `removed` (nothing used it anymore by the time it arrived), or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`). `left` counts files that still fall through from every source. Call it with `after` set to `next` until `more` is `false`. An unknown `source` returns `not_found`/`syncSource`, and a restored database returns `unavailable`/`restoredDatabase`.
+In `sync.fetchFiles`, each file's `outcome` is `fetched`, `present` (already here), `wouldFetch` (dry run), `removed` (nothing used it anymore by the time it arrived), or `failed` with a `reason` (`missing`, `mismatch`, `refused`, `unreachable`, `unknownSource`). `left` counts files that still fall through from every source. Call it with `after` set to `next` until `more` is `false`. An unknown `source` returns `not_found`/`syncSource`, and a restored database on a non-production host returns `unavailable`/`restoredDatabase`. A production host still fetches files from a restored database.
 
 ### Statistics
 
@@ -686,11 +690,11 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 | `syncSourceUnavailable` | The sync source didn't respond, refused the token, or returned something other than its change feed. | Check `Aronia:Sync:Sources:{name}:Url` and Token (a token of the source with content:read), and that the source runs the same Aronia version. |
 | `databaseUnavailable` | The database didn't respond: it is restarting, or the connection to it was lost. Nothing was written. | Retry in a moment (Retry-After); the host reconnects automatically. |
 | `blobStoreUnavailable` | The blob store didn't accept the file (a folder that isn't writable, a bucket or container out of reach). Nothing was uploaded. | Upload it again later; the host's log says why. |
-| `restoredDatabase` | The database belongs to another environment (a restored copy): jobs, webhooks, email, and other outbound work are off here. | Check that nothing in it points at the other environment, then run aronia env adopt (`environment.adopt`) to make it this environment's. |
+| `restoredDatabase` | The database belongs to another environment (a restored copy) on a non-production host: jobs, webhooks, email, and other outbound work are off here. A production host still runs outbound work on a restored database. Handler pausing is per-handler (`RunsWhenRestored`). | Check that nothing in it points at the other environment, then run aronia env adopt (`environment.adopt`) to make it this environment's. |
 | `runInterrupted` | A run was picked up several times without finishing its next steps, because its worker stopped or lost the database each time. Finished steps are kept in its changeset, unpublished. | Check the host's log, then apply the plan again to resume the run. |
 | `lockTableFull` | The database had no room for another lock, so the operation was rolled back. | Try again when less is running; if it happens again, raise `max_locks_per_transaction` on the Postgres server and restart it. |
 | `entriesBusy` | Another operation was writing very many entries at once and held every entry's lock for longer than a write waits. Nothing was changed. | Try again when it is done (`Retry-After`); raising `max_locks_per_transaction` on the Postgres server lets larger operations run beside other writes. |
-| `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
+| `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment on a non-production host, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
 
 ### `rate_limited`
 

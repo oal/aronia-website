@@ -8,7 +8,7 @@ The template always writes `.mcp.json` to connect coding agents to the host's MC
 The first MCP connection still needs the browser sign-in, and the skill is Claude Code's. Other agents use `.mcp.json` and the CLI.
 :::
 
-When an agent runs the CLI, Aronia detects the environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`) and authenticates with an **agent token** instead of your personal token. A stored agent token is reused first; otherwise, in a development environment over loopback, that token comes from the development identity. In deployed environments, it is minted from your own sign-in.
+When an agent runs the CLI, Aronia detects the environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`) and authenticates with an **agent token** instead of your personal token. An `ARONIA_TOKEN` from the environment wins. Otherwise, a still-valid stored agent token is reused. Otherwise, in a development environment over loopback, that token comes from the development identity. In deployed environments, it is minted from your own sign-in.
 
 ## Ask for a revision
 
@@ -34,10 +34,10 @@ ARONIA_AGENT=1 dotnet aronia set <id> heading="Hello again"
 
 ## Guardrails
 
-The CLI, MCP, and admin UI each dry-run publish and destructive calls first, and the core then refuses agent calls and a few unconditional operations, such as abandoning a changeset, without the dry run's confirmation token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
+The CLI, MCP, and admin UI each dry-run publish and destructive calls first. The core then refuses an agent call that publishes, destroys, or reaches outside without the dry run's confirmation token. A few unconditional operations, such as abandoning a changeset, need a token from everyone. Ordinary draft writes need no token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
 
 - Agents write to an isolated changeset by default, not the shared draft or the live site, unless a changeset or `--shared` is named or `aronia cs use` has set a write target.
-- Publish and destructive calls go through a dry run first; the core refuses agent calls (and a few unconditional operations) without the dry run's confirmation token.
+- Publish, destructive, and external calls go through a dry run first. The core refuses an agent call that publishes, destroys, or reaches outside without the dry run's confirmation token. A few unconditional operations, such as abandoning a changeset, need a token from everyone. Ordinary draft writes need no token.
 - Whenever publishing requires human approval (the default in production for agent clients), the agent must first request a review and wait for a person's approval before it can publish.
 
 In the [final part](aronia:$review-and-publish), you will inspect the agent's changeset, preview it on the site, and publish it.

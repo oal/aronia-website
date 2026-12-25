@@ -1,7 +1,7 @@
 Remove a site from a [multi-site](aronia:$sites) installation (for example, the help center from [Add a second site](aronia:$add-a-site)) after you have moved its content elsewhere. Because removing a site deletes everything stored for it, you do it in two stages:
 
 1. Take the site down through normal review while it is still in the code.
-2. Remove the site from the code, then apply the `removeSite` step in the [schema plan](aronia:$schema-migrations). If the site still has anything stored for it, the step is destructive and, outside development, requires human approval. Stored items include entries, routes, redirects, live (unexpired, unrevoked) tokens, grants, or webhook filters. If nothing is stored for it, the step applies automatically.
+2. Remove the site from the code, then apply the `removeSite` step in the [schema plan](aronia:$schema-migrations). If the site still has anything stored for it, the step is destructive and, outside development, requires human approval. Stored items include entries, routes, redirects, live (unexpired, unrevoked) tokens, grants, or webhook filters. A locale no remaining site uses does not by itself make the step destructive. Applying the step still deletes that locale and shared entries' documents in it. If nothing is stored for it, the step applies automatically, even when it has such a locale.
 
 Shared entries, such as authors used by multiple sites, stay because they belong to no site.
 
@@ -65,14 +65,14 @@ Build the project, then commit `aronia.schema.json` and `aronia.graphql` with th
 
 Run the new code against a staging copy of the production database first (see [Backups, restores, and staging copies](aronia:$backups)). If the site still has live entries, the host stops at startup in staging instead of in production.
 
-The plan includes a `removeSite` step. If nothing is stored for the site, the step is not destructive and applies automatically. Otherwise, it is destructive. Use `--json` to see its description listing what will be removed and the removal counts; the terminal text only flags the step as destructive:
+The plan includes a `removeSite` step. If nothing is stored for the site, the step is not destructive and applies automatically. A locale no remaining site uses does not change that, but applying the step deletes the locale and shared entries' documents in it. Otherwise, it is destructive. Use `--json` to see its description listing what will be removed and the removal counts; the terminal text only flags the step as destructive:
 
 ```sh
 dotnet aronia schema plan --json
 ```
 
 - In development, run `dotnet aronia schema apply --allow-destructive`.
-- In production, the host starts with the plan pending. The Query API keeps serving while authoring waits. Have a person approve the plan in the browser after stepping up (`dotnet aronia schema approve`), then run `dotnet aronia schema apply --plan <planHash>`.
+- In any non-development environment, including staging and production, `--allow-destructive` alone is refused. The host starts with the plan pending. The Query API keeps serving while authoring waits. Have a person approve the plan in the browser after stepping up (`dotnet aronia schema approve`), then run `dotnet aronia schema apply --plan <planHash>`.
 
 ## What the step removes
 

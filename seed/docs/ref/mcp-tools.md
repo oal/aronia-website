@@ -44,7 +44,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
-`--env` (or `ARONIA_ENV`) also takes the host's URL directly. The server reads the host's operation catalog (`GET /api/authoring/v1/operations`) when its tools are first listed or called, and keeps that list until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
+`--env` (or `ARONIA_ENV`) also takes the host's URL directly. When its tools are first listed or called, the server gets the host's operation catalog. It may use a per-host cache on disk, validated against the host's catalog hash and a recorded SHA-256. It fetches `GET /api/authoring/v1/operations` only on a cache miss. It keeps the catalog in memory until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
 
 To run it from a `.mcp.json` next to `aronia.json`:
 
@@ -60,7 +60,7 @@ To run it from a `.mcp.json` next to `aronia.json`:
 
 ### Entry references
 
-An argument of type *entry ref* takes an entry ID, `id@version`, or `id:locale`. A page can also be named by its published path or URL (`/blog/hello`, `https://www.example.com/blog/hello`), which is replaced by the page's ID before the input is bound.
+An argument of type *entry ref* takes an entry ID or `id:locale`. Only `get_entry` also takes `id@version`, to read a published version. A page can also be named by its published path or URL (`/blog/hello`, `https://www.example.com/blog/hello`), which is replaced by the page's ID before the input is bound.
 
 ### Write targets
 
@@ -76,7 +76,7 @@ These formats work wherever a tool takes field values: `fields` in `create_entry
 
 ### Results
 
-A result is one text content block holding JSON. The tools declare no output schema. A write's result names the entry it wrote (`entry: { id, type, locale, sys }`) alongside its `changes`, and `get_entry` reads the rest.
+A result is one text content block holding JSON. The tools declare no output schema. An entry write that returns an `entry` with `fields` and a `changes` array is trimmed to name the entry it wrote (`entry: { id, type, locale, sys }`) alongside its `changes`. Use `get_entry` to read the rest. Writes without that shape return their own result: changeset writes return the changeset, and stdio `upload_asset` returns the created entry untrimmed, with its `blob`.
 
 ### Problems
 
@@ -111,16 +111,23 @@ Every write tool mapped from an operation also takes two arguments in addition t
 When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
-2. If the MCP host supports form elicitation (`elicitation.form`, or `elicitation` with no modes), the server asks the user with a form. The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox. If the user confirms, the call runs with the token and the permissions they hold at that moment; otherwise it returns `{ "declined": true, "message": … }` without changing anything. The question times out after 10 minutes (the confirm token's lifetime), returning `isError: true` with `unavailable`/`confirmationTimeout`. While waiting, it holds no database connection or lock.
+2. If the MCP host supports form elicitation (`elicitation.form`, or `elicitation` with no modes), the server asks the user with a form.
+   - The form shows the operation, the environment, the dry run's result (cut at 1,500 characters), and a single `confirm` checkbox.
+   - If the user confirms, the call runs with the token and the permissions they hold at that moment. Otherwise it returns `{ "declined": true, "message": … }` without changing anything.
+   - On the remote server, the question times out after 10 minutes (the confirm token's lifetime), returning `isError: true` with `unavailable`/`confirmationTimeout`. On the stdio server, there is no timeout. The question ends when the host answers, the client cancels, or standard input closes. While waiting, it holds no database connection or lock.
 3. Otherwise, including for a host that declares only `elicitation.url`, the result is `{ "needsConfirmation": true, "message", "confirmToken", "dryRun" }`. The agent shows the user the dry run and calls the tool again with the same arguments and `confirmToken` only if the user agrees.
 
 Other writes run directly. If one turns out to need confirmation (such as `set_entry_visibility` making an entry more public), the server runs the same flow.
 
 ### Approvals
 
-Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user. The question times out after 10 minutes (the confirm token's lifetime). If nobody answers, the result still includes the URL and marks the approval as timed out.
+Where publishing needs a person's approval (by default, an agent publishing in production), the agent cannot approve. `request_review` puts the changeset in review and returns `approvalUrl`, the host's approval page (`/admin/changesets/{id}`, served by `AddAdmin()`). If the MCP host supports URL-mode elicitation (`elicitation.url`), the server asks it to open that page for the user.
 
-The result's `approval` object shows what happened: `{ "url", "elicited", "action", "message", "timedOut" }`. When `elicited` is `false`, the host could not open URLs or the question timed out, so the agent should give the user the link. A timed-out question sets `timedOut: true` and `action: "timeout"`. A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including when timed out. See [Review and publish](aronia:$review-and-publish).
+On the remote server, the question times out after 10 minutes (the confirm token's lifetime). If nobody answers, the result still includes the URL and marks the approval as timed out. On the stdio server, there is no timeout. It returns `elicited: false` with the URL when it cannot ask.
+
+The result's `approval` object shows what happened. It always includes `url`, `elicited`, and `message`. An answered question also includes `action`. On the remote server only, a timed-out question also sets `timedOut: true` and `action: "timeout"`. When `elicited` is `false`, the host could not open URLs or, on the remote server, the question timed out. In either case, the agent should give the user the link.
+
+A person approves on that page after step-up authentication (a passkey with user verification, or the identity provider's multi-factor sign-in). A `publish_changeset` call refused with `approvalRequired` or `approvalStale` includes the same `approvalUrl` and `approval` in its error, including when timed out. See [Review and publish](aronia:$review-and-publish).
 
 ## Session tools
 
@@ -672,7 +679,7 @@ The remote server keeps a session in memory for each connected client:
 | `Aronia:Mcp:SessionIdleTimeout` | `00:30:00` | How long a session can be idle before it ends. |
 | `Aronia:Mcp:MaxSessionsPerPerson` | `50` | Sessions one person can have on a replica, across all their clients. |
 
-At the limit, a new session ends the person's own session that has been idle longest. A session with a request running, such as one waiting for a confirmation, is never ended to make room. If every session is busy, the server answers `429` `rate_limited`/`tooManySessions`. A client whose session ended gets `404` and starts a new one, as the protocol describes.
+At the limit, a new session first ends the person's least recently used session with no request running and no open stream. If none qualifies, it ends the least recently used stream-only session. A session with a request running, such as one waiting for a confirmation, is never ended to make room. If every session has a request running, the server answers `429` `rate_limited`/`tooManySessions`. A client whose session ended gets `404` and starts a new one, as the protocol describes.
 
 Each MCP message may include up to 64 KiB outside tool arguments, and client names and versions may be up to 200 characters each. Tool arguments follow each operation's [body size limits](aronia:$authoring-api).
 

@@ -1,10 +1,10 @@
 The **assistant** is an agent built into the admin. You ask for a change in plain language, it does the work in a [changeset](aronia:$changesets), and you review and publish the result. It suits editors who don't have their own AI assistant connected over [MCP](aronia:$agents).
 
-It is optional. You see an **Assistant** button next to Search when the host has it configured and your role allows it. To set it up, see [Add the admin assistant](aronia:$add-assistant).
+It is optional. You see an **Assistant** button next to Search when the host has it configured and your role allows it. It also stays hidden while the database was restored from another environment on a non-production host, until the database is adopted. On a production host, a restored database still calls the provider. To set it up, see [Add the admin assistant](aronia:$add-assistant).
 
 ## Ask for a change
 
-Open the panel with the **Assistant** button, or with **Ask the assistant** in the command palette (`Ctrl+K`). Then write what you want:
+Open the panel with the **Assistant** button, or with **Ask the assistant** in the command palette (`Ctrl+K`, or `⌘K` on a Mac). Then write what you want:
 
 > Make the summaries of the three newest articles shorter, at most 30 words each.
 
@@ -52,7 +52,7 @@ If it expires, answer **Don't** first.
 | Find, search, and read entries, their history, and where they are used | Publish, schedule, approve, or abandon |
 | Read the page tree, compare versions of an entry, and read a changeset | Write to the shared draft, or to another changeset |
 | Create and update entries, and add languages | Change who can read an entry directly (a confirmed move into a more public section can widen access) |
-| Move, delete, and restore, after prompting for confirmation when required | Upload or view images |
+| Move, delete, and restore an earlier version. Deleting and moving into a more public section prompt for confirmation first | Upload or view images |
 | Check a changeset for problems, and ask for a review | Change people, webhooks, jobs, or the content model |
 | Read entry and site statistics, what people search for, and suggested improvements | |
 | List redirects and check where an address leads | |

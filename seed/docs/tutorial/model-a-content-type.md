@@ -31,10 +31,14 @@ public sealed partial record BlogPost : IPage<BlogPost>
 Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Non-destructive changes apply automatically. An added required field needs a default or a migration that backfills it. [The content model](aronia:$content-model) explains the concepts behind the rules.
 
 :::callout{tone=warning title="Destructive steps hold writes until you apply them"}
-Destructive steps, such as removing a field or type with stored data, leave the schema pending. The host starts and reads work, but writes are refused until you apply explicitly with `dotnet aronia schema apply --allow-destructive`. Outside development, a person must first approve the plan.
+Destructive steps, such as removing a field or type with stored data, leave the schema pending. The host starts and reads work, but writes are refused until you apply explicitly with `dotnet aronia schema apply --allow-destructive`. Outside development, a person must first approve the plan, and you apply it with `dotnet aronia schema apply --plan <hash>`, which implies `--allow-destructive`.
 :::
 
-`aronia dev` also watches the manifest for site changes. If the model gains a single site or that site changes (a rename, or its `hostPerLocale` default locale), it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note. If you add a second site or remove the only one, it restarts without site environment variables. A manifest caught mid-write is read again after a short wait.
+`aronia dev` also watches the manifest for site changes. If the model gains a single site, or that site's id changes, it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note.
+
+It also restarts when the site's effective `hostPerLocale` locale changes, such as a switch of `urlStrategy` to or from `hostPerLocale`, a change of the default locale, or a change of the first locale when there is no default. The effective locale counts only while `urlStrategy` is `hostPerLocale`, so a default locale change on another strategy does not restart the host.
+
+If you add a second site or remove the only one, it restarts without site environment variables. A manifest caught mid-write is read again after a short wait.
 
 For a headless front end, Aspire's `WithAronia(...)` sets the site at launch and does not watch the manifest, so update `site:` in the AppHost and restart it after changing a site. A Razor project has no `WithAronia` call, so renaming a site there needs only an AppHost restart. If a change removes or renames the starter's seeded site or page type, see [Troubleshooting](aronia:$create-a-project) for `aronia dev --reset`.
 
@@ -58,7 +62,7 @@ Inheriting `PageTemplate<BlogPost>` is all it takes to register the template. Yo
 
 ## Create and publish a post
 
-Create your first post under the home page using the CLI. As a person at a terminal, new writes go into the shared draft, so publish it right after. Publishing asks for confirmation first (agents write to their own changeset, and non-interactive runs use a `--confirm` token instead), which [part 5](aronia:$review-and-publish) covers in detail:
+Create your first post under the home page using the CLI. As a person at a terminal, new writes go into the shared draft by default, so publish it right after. A changeset set as the current target with `aronia cs use`, or `--changeset`, sends the write there instead. `dotnet aronia publish <id>` publishes the shared draft only, so it does not publish an entry written to a changeset. Publishing asks for confirmation first (agents write to their own changeset, and non-interactive runs use a `--confirm` token instead), which [part 5](aronia:$review-and-publish) covers in detail:
 
 ```sh
 dotnet aronia create post --parent / slug=hello heading="Hello" publishedOn=2026-12-10 body="The **first** post."

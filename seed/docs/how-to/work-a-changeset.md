@@ -26,7 +26,7 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia cs preview          # generate a link showing the site with this changeset applied
    ```
 
-   On a host serving more than one site, pass `--site <site>`. If the site has no preview address (`Aronia:Sites:{site}:PreviewUrl`) or origin, the command prints a preview token instead of a link.
+   On a host serving more than one site, pass `--site <site>`. If the site has no preview address (`Aronia:Sites:{site}:PreviewUrl`) or origin, the command prints a preview token instead of a link, unless the host renders the site itself with `AddRazorSite` alongside the CMS, in which case the preview link is on the CMS's address.
 
 2. Open the preview link to review the site with the changeset applied.
 
@@ -88,7 +88,7 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 `changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. With other `parts`, only those parts are discarded.
 
 :::callout{tone=warning title="Removing a new entry deletes it"}
-If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. Removal is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages).
+If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. In that case, removal is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages). Other removals discard only the named parts and are not refused on those grounds.
 :::
 
 Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
@@ -100,14 +100,14 @@ Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia r
 Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
 
 :::callout{tone=note title="Autosave is not a timer"}
-The first write to a draft in a new `Aronia:History:AutosaveInterval` bucket (default 10 minutes) first checkpoints the draft as it stood at the end of its previous bucket.
+When a draft already exists with pending changes, the first write in a new `Aronia:History:AutosaveInterval` bucket (default 10 minutes) first checkpoints the draft as it last stood, unless a checkpoint already covers its last write. An interval of zero or less turns autosave off.
 :::
 
 Checkpoints are also written on explicit saves and review requests, and on discards of parts with changed fields.
 
 ## How to check it worked
 
-- After `dotnet aronia cs preview`, the preview link shows the site with the changeset applied (or a preview token is printed when the site has no preview address or origin).
+- After `dotnet aronia cs preview`, the preview link shows the site with the changeset applied (or a preview token is printed when the site has no preview address or origin, and the host does not render the site itself).
 - After `dotnet aronia cs publish`, the changeset is `published` and its changes are live.
 - After `dotnet aronia cs validate`, the result is `valid` or lists up to 100 problems from the first failing phase, with the total count when there were more.
 - After `dotnet aronia cs unschedule`, the changeset takes edits again, in `approved` or `open`.

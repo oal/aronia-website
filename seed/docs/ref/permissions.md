@@ -6,7 +6,7 @@ Every operation runs through one executor, whatever surface calls it: the admin,
 effective rights = grants(user) ∩ scopes(token) ∩ policy(client kind, environment)
 ```
 
-A user with no grants has no permissions, regardless of a token's scopes. A refusal is the problem `refused` with the reason `missingScope` or `missingPermission`, and it is recorded in the audit trail as `operation.refused`.
+A user with no grants has no permissions, regardless of a token's scopes. A refusal is the problem `refused` with the reason `missingScope`, `missingPermission`, or `providerSignInRequired` (a permission from an identity provider whose last sign-in is too old), and it is recorded in the audit trail as `operation.refused`.
 
 ## Permissions
 
@@ -14,7 +14,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 
 | Permission | What it gates |
 |---|---|
-| `content.read` | Reading drafts, versions, and history through the Authoring API: `entries.get`, `entries.singleton`, `entries.getVersion`, `entries.find`, `entries.search`, `entries.versions`, `entries.diff`, `entries.whereUsed`, `entries.events`, `sites.list`, `sites.tree`, `changesets.get`, `changesets.list`, `changesets.diff`, `changesets.validate`, `changesets.compare`, `plans.check`, `schema.get`, `schema.plan`, `sync.changes`, `sync.sources`, `uploads.get`, `uploads.file`. Also `preview.createToken`, and the operations on a user's own resources: their tokens, connections, passkeys, runs, and preferences, `access.mine`, `roles.list`, and `system.status`. |
+| `content.read` | Reading drafts, versions, and history through the Authoring API: `entries.get`, `entries.singleton`, `entries.getVersion`, `entries.find`, `entries.search`, `entries.versions`, `entries.diff`, `entries.whereUsed`, `entries.events`, `sites.list`, `sites.tree`, `changesets.get`, `changesets.list`, `changesets.diff`, `changesets.validate`, `changesets.compare`, `plans.check`, `schema.get`, `schema.plan`, `sync.changes`, `sync.sources`, `uploads.get`, `uploads.file`, `redirects.list`, `redirects.check`. Also `preview.createToken`, and the operations on a user's own resources: their tokens, connections, passkeys, runs, and preferences, `access.mine`, `roles.list`, and `system.status`. |
 | `content.write` | Creating entries and writing drafts: `entries.create`, `entries.update`, `entries.addLocale`, `entries.duplicate`, `entries.replacePart`, `entries.restoreVersion`, all `drafts.*` operations except `drafts.list` (which needs `content.read`), `components.extract` and `components.inline`, creating and editing changesets (`changesets.create`, `update`, `addEntry`, `removeEntry`, `requestReview`, `abandon`), `plans.apply`, `migrations.run`, `sync.push`, and `sync.fetchFiles`. A [field permission](#field-permissions) narrows it. |
 | `content.publish` | `entries.publish`, `entries.unpublish`, `entries.move`, `changesets.publish`, `changesets.schedule`, and `changesets.unschedule`, and `sync.pull` (which needs `content.write` too). A plan or content migration with `publish: true` needs it too. |
 | `content.delete` | `entries.delete` and `entries.restore`. Publishing a changeset that deletes an entry needs it too. |
@@ -23,16 +23,16 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `changesets.approve` | `changesets.approve` and `changesets.reject`, with `content.publish`. Approving also requires a person in a browser session with a recent step-up. |
 | `assets.upload` | `uploads.create`. |
 | `assistant.use` | Using the [admin assistant](aronia:$admin-assistant), which spends the host's model budget. It grants no other permissions, so the assistant can change only what the user can. |
-| `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations except `statistics.dismiss`, paired with `content.read`. `statistics.dismiss` also needs `content.write`. |
+| `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations except `statistics.dismiss`, paired with `content.read`. `statistics.dismiss` also needs `content.read` and `content.write` (in addition to `statistics.read`). |
 | `schema.apply` | `schema.apply` and `schema.approve`. |
-| `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds. |
+| `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds (except `assistant.use` and `statistics.read`, which never block acting on a user). |
 | `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants. |
 | `settings.manage` | `environment.adopt` (`aronia env adopt`), and with `content.delete`, `system.reset` (`aronia reset`). |
 | `webhooks.manage` | The `webhooks.*` operations and `events.types`. |
 | `jobs.run` | `jobs.list`, `jobs.get`, `jobs.getRun`, and `jobs.run`. |
 | `handlers.manage` | `handlers.list`, `handlers.failures`, `handlers.replay`, `handlers.skip`, and `handlers.forget`. |
 | `tokens.manage` | The `clients.*` operations (service clients), creating service and read tokens, listing other users' tokens and connections (`--all`), and revoking other users' tokens and connections. |
-| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`, `runs.cancel`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). |
+| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). `runs.cancel` cancels only the actor's own runs. |
 | `graphql.register` | `graphql.registerDocuments` and `graphql.listDocuments`: what a front end's deploy pipeline needs to register trusted documents. |
 | `sync.readPersonalData` | Reading `[PersonalData]` values unscrubbed from `sync.changes` where `Aronia:Sync:RequireScrub` is off. An [explicit permission](#explicit-permissions). |
 
@@ -134,7 +134,7 @@ Aronia__Access__Grants__ops__Roles__0=admin
 
 Two grants of the same user with the same limits stop the host at startup: merge them. Grants with different limits are allowed.
 
-No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, which exposes only aggregate totals). Issuing a service token or client needs every permission of its roles, everywhere, with the same exceptions. Disabling, recovering, or deleting a user, or revoking another user's token or connection, needs every permission that user holds. Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
+No one can give more than they hold. Granting a role needs `roles.manage` and every permission the role grants (except `assistant.use`, which adds no other permissions, and `statistics.read`, which exposes only aggregate totals). Issuing a service token or client needs every permission of its roles, everywhere, except `statistics.read`. Disabling, recovering, or deleting a user, or revoking another user's token or connection, needs every permission that user holds (except `assistant.use` and `statistics.read`, which never block acting on a user). Neither `users.setRoles`, `users.disable`, nor `users.delete` removes `roles.manage` from the last user who can assign roles, except on a development host.
 
 ## Grant limits
 
@@ -218,10 +218,10 @@ Who can ask for which scopes:
 
 | Client | Scopes |
 |---|---|
-| The admin, in a browser session | Every scope. |
+| The admin, in a browser session | Every Authoring scope (all except `statistics:collect`). |
 | `aronia login` | `content:read`, `content:write`, `content:publish`, `content:delete`, and `schema:apply`. `--admin` adds `admin`, offered only to a user whose grants go beyond content. |
 | Other OAuth clients (remote MCP hosts) | `content:read`, `content:write`, `content:publish`, and `content:delete` only; `content:read` and `content:write` when they ask for none. The consent page offers only the scopes the user's grants allow. |
-| Personal access tokens (`aronia token create --scope`) | Any scope the creating token includes (asking for another is refused with `missingScope`); the creating token's scopes when none is given. |
+| Personal access tokens (`aronia token create --scope`) | Any scope the creating token includes (asking for another is refused with `missingScope`); when none is given, the creating token's scopes except `statistics:collect` (a `*` token yields all scopes except `statistics:collect`). |
 | Read tokens (`arr_…`) | None. A read token reads the Query API only, for one site and the visibility groups it was created with. |
 
 `aronia whoami` shows the scopes the stored token includes, and the `access.mine` operation reports the actor's effective permissions per site and type, with any limited grants.
