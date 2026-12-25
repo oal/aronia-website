@@ -1,8 +1,8 @@
-Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 640-pixel WebP image. A fixed set of transforms is served without signing so caches hold fewer variants. Anything outside that set, such as an arbitrary height crop or a PNG output, requires a `sig` query parameter signed with the host's media signing key. This guide covers what requires a signature, how to generate one, and how to manage the key.
+Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 640-pixel WebP image. A fixed set of transforms is served without signing so caches hold fewer variants. Anything outside that set, such as an arbitrary height crop or a `fmt=png` output without a preset that lists `png`, requires a `sig` query parameter signed with the host's media signing key. This guide covers what requires a signature, how to generate one, and how to manage the key.
 
 ## You may not need to sign anything
 
-Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>`, the `imageUrl`, `imageSrcSet`, and `pictureOf` helpers from `@aronia-cms/client`, and the `<Image>` components build URLs using only presets and width buckets, which do not need a signature.
+Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>` and `<Image>`, and the `pictureOf` helper from `@aronia-cms/client`, build URLs using only presets and width buckets. Those URLs do not need a signature. `imageUrl` takes `width` and `format` as given. `imageSrcSet` uses the `widths` list you pass, or the default buckets, and takes `format` as given. Pass a width bucket and, with a preset, one of the preset's formats for an unsigned URL.
 
 :::callout{tone=tip title="Use a preset for a fixed transform"}
 If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it.
@@ -13,7 +13,7 @@ If the transform you want is always the same, such as a 1200 × 630 crop for soc
 public sealed partial class SiteModel : IContentModel;
 ```
 
-A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`) without a signing key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs only when a transform varies dynamically and cannot be named ahead of time, such as a crop sized from content fields, a per-page focal point, or a PNG export.
+A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`) without a signing key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs only when a transform varies dynamically and cannot be named ahead of time, such as a crop sized from content fields, a per-page focal point, or a PNG export without a preset that lists `png`.
 
 ## What needs a signature
 
@@ -25,7 +25,8 @@ A preset defines its own height, fit, and formats, and anyone can request it by 
 | | `fit` (`cover`, `contain`, `fill`, `inside`) |
 | | `q` (quality, `1` to `100`) |
 | | `fp` (a focal point `x,y`, both from `0` to `1`) |
-| | `fmt=png` |
+| | `fmt=png` without a preset, or with a preset that does not list `png` |
+| | `preset` with a `fmt` not among the preset's formats |
 
 :::callout{tone=note title="Without a preset, fmt and dpr alone need a signature"}
 Without a preset, the unsigned set requires a bucket `w`; `fmt` or `dpr` on their own needs a signature.
