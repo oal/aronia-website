@@ -14,11 +14,11 @@ Forms are generated from your C# [content model](aronia:$content-model) using `[
 
 A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A site can also render that hint on the previewed page for an empty field; clicking one opens its field in the editor, and a plain-text hint edits in place from empty. The hint text is never saved as the field's value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).
 
-A page's slug follows its title until you edit it. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
+A page's slug follows its title until you edit it, while the entry is unpublished. Once the entry is published, editing the title does not move the slug. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
 
 ## Check for problems
 
-The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems, linking each one to its field, locale, and component. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
+The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems. Field-level problems link to their field and show a locale when the problem names one, navigating to that locale when needed. Problems about the entry as a whole are listed without a field link. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
 
 ## Write mode
 
@@ -27,11 +27,11 @@ Types marked `[WriteMode]` open as one document instead of a form beside the pre
 :::adminShot{shot=write pins="title arrangement chips side"}
 1. **Title:** the first text field, written large, with the subtitle under it. Enter moves on to the next place.
 2. **Write / Canvas:** each person chooses per type; Canvas is the form beside the preview.
-3. **Chips:** the fields that have a `Group`, under the title. Each opens its own editor.
+3. **Chips:** fields with a `Group`, plus built-in, computed, and retired fields, which are chips even without a `Group`, under the title. Each opens its own editor.
 4. **Preview, problems, and details:** tabs beside the document. Preview in the header shows or hides them.
 :::
 
-Fields without a `Group` appear down the page in the model's order: text fields edit in place, component lists render as blocks, and image fields show the picture. Grouped fields appear as chips under the title. The layout comes from the content model, so adding or removing a field's `Group` moves it between the page flow and the chips. See [Turn on write mode](aronia:$write-mode).
+Ordinary fields without a `Group` appear down the page in the model's order: text fields edit in place, component lists render as blocks, and image fields show the picture. Grouped fields appear as chips under the title, as do built-in, computed, and retired fields even without a `Group`. The layout comes from the content model, so adding or removing a `Group` moves an ordinary field between the page flow and the chips. See [Turn on write mode](aronia:$write-mode).
 
 In a document, the `/` menu also reaches other places: typing `/ban` in the text can add a banner to the page's sections, and **Back to where you were** (Esc) returns to the same spot in the text.
 
@@ -47,7 +47,7 @@ In a list of components or items, a new one can go anywhere: use **Add above** o
 
 ## Live preview and click-to-edit
 
-Open the live site next to the editor to preview the shared draft or the working changeset. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`. Empty fields that declare a placeholder can show their hint on the page; the hint disappears when you type a value and comes back when the field is empty again.
+Open the live site next to the editor to preview the shared draft or the working changeset. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via the preview stream (`/__aronia/preview/stream`). Empty fields that declare a placeholder can show their hint on the page; the hint disappears when you type a value and comes back when the field is empty again.
 
 To view the full site, open the [full-screen preview](aronia:$admin-preview). There you can also edit images, formatted text, links, and lists directly on the page without returning to the form.
 
