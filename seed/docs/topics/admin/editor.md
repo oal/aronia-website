@@ -39,6 +39,10 @@ In a document, the `/` menu also reaches other places: typing `/ban` in the text
 
 In any rich-text field, `/` at the start of a line or after a space opens a menu of what the field allows: a paragraph, headings, lists, quotes, code, a divider, a table, and its component types. Keep typing to filter, use the arrows to choose, and press Enter (or Tab). Items with a Markdown shortcut show it (`## ` for a heading), and those shortcuts work as you type.
 
+Type `@` at the start of text or after a space, opening bracket, or quote to open an internal-link menu for entries the field can link to. The menu searches the current site and draft (or changeset), displays each entry's type and address beneath its title to distinguish duplicates, and shows when it is searching, when nothing matches, or when search fails. An `@` inside an email address does not open the menu, and pressing Esc closes it while keeping what you typed.
+
+Keep typing to filter, use the arrow keys to choose an entry, and press Enter to insert an internal link. The link text uses the entry's title in the language you are editing, falling back to the listed title if that language has none. Entries without a title appear as **Untitled** and use what you typed (or their address if you typed nothing); an untitled entry with neither is omitted. Inside a changeset, selecting an entry marked **Shared draft only** adds it to the changeset before inserting the link.
+
 In a list of components or items, a new one can go anywhere: use **Add above** or **Add below** in an item's **More** menu, or the insert point that shows between two items under the pointer.
 
 ## Live preview and click-to-edit
