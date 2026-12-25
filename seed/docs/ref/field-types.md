@@ -24,7 +24,7 @@ The kind column shows the field's `kind` in `aronia.schema.json`. The JSON colum
 | `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Links carry optional `newTab` and `title` attributes; internal links also carry `anchor` and `query`, and reads add a resolved `url` beside `ref`. See [Rich-text links](#rich-text-links). |
 | `RichText<T>` | `richText` with `components` | The same | Also embeds components matching `T` (a component type or an interface implemented by multiple components). |
 | `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`) or a relative path. Internal `anchor` and `query` follow [rich-text links](#rich-text-links). Reads add `url` (and `locale` for internal links) and return a reference stub in `ref`. |
-| `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. |
+| `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. A required reference on a shared entry cannot target a site entry; see [Site entries and shared entries](aronia:$sites#site-entries-and-shared-entries). |
 | `Refs<T>` | `refs` with `targets` | `[ … ]` of references | Ordered list of references. |
 | `Asset<T>` | `asset` with `targets` | A reference | `T` is an asset type (`Aronia.Assets.Image`) or an asset interface (`IImage`). Reads return an asset stub: the reference stub plus `url`, `mediaType`, `width`, `height`, `alt`, `focalPoint`, and `placeholder` (`placeholder` is always `null`, reserved for a future ThumbHash). See [Media and image transforms](aronia:$media). |
 | `Component<T>` | `component` with `components` | `{ "key", "type", "sys": { "ref" }, "fields": { … } }` | Embedded component, or a shared component whose `sys.ref` names its entry. `T` is a component type or an interface extending `IComponent`. |
@@ -41,6 +41,8 @@ For `Link` reads, `url` holds the target's current URL with query and anchor for
 ### Required, optional, and defaults
 
 A `required` field must have a value before the entry can be published. Drafts can leave it empty, though draft writes return a validation warning. Empty means `null`, an empty string, an empty rich-text document, or an empty list. A required reference or link must point to a live entry.
+
+A shared entry is served on every site, so a required reference on it must target a shared entry. Otherwise the write is refused with `crossSite`: create the entry in the target's site (set `site`), or make it optional. See [Sites](aronia:$sites#site-entries-and-shared-entries).
 
 Nullable types (`string?`, `int?`, `Ref<T>?`) are optional and default to `null`.
 
