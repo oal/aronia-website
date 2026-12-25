@@ -265,7 +265,11 @@ A revalidate webhook receives every event that includes cache tags (direct publi
 }
 ```
 
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`, with message IDs `msg_{event id}_{part}` (using the event ID without hyphens). Single-part deliveries omit `_{part}`. Every publish that can change a site's published content emits `x:{site}` for that site: the entry's site, every site of the model when a shared entry or referrer changes, and each site named by a moved anchor or route tag. Schema changes and `content.reset` emit it for every site they can change. A response whose tags exceeded `Aronia:Cache:MaxTags` carries `s:{site}` and `x:{site}`, so the receiver purges it through `x:{site}`. For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
+An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`. Message IDs take the form `msg_{event id}_{part}` (using the event ID without hyphens); single-part deliveries omit `_{part}`.
+
+Every publish that can change a site's published content emits `x:{site}` for that site: the entry's site, every site of the model when a shared entry or referrer changes, and each site named by a moved anchor or route tag. Schema changes and `content.reset` emit `x:{site}` for every site they can change. A response whose tags exceeded `Aronia:Cache:MaxTags` carries `s:{site}` and `x:{site}`, so the receiver purges it through `x:{site}`.
+
+For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
 
 ### Test messages
 

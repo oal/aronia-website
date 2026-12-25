@@ -252,12 +252,14 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 |---|---|
 | `<SiteHead />` | Goes in `App.razor`'s `<head>`. Writes what `<PageHead>` says, Blazor's `PageTitle` and `HeadContent`, and the structured data. |
 | `<PageView DefaultLayout="…" />` | Goes in `App.razor`'s `<body>`. Renders the page's template (or the 404, error, or app page) in its layout, and in preview the overlay. |
-| `<PageHead Title Description Canonical NoIndex XDefault Image>` | The page's title, description, canonical URL, `hreflang` alternates, and `noindex` where search engines shouldn't have it (a preview, any environment but production, a 404). `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. `Image` is the page's [share image](#share-images). Its child content adds more tags (the rest of Open Graph, a feed link). The last one rendered counts. |
+| `<PageHead Title Description Canonical NoIndex XDefault Image>` | Sets the page's title, description, canonical URL, `hreflang` alternates, [share image](#share-images) (`Image`), and `noindex` (automatic for previews, non-production environments, and 404s). The last `<PageHead>` rendered counts. |
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark; a link mark has `Href`, `Title`, and `NewTab`. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
 | `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
 | `<SearchStatistics Term Locale Results>` | Wraps search results, with `data-aronia-entry` on each item. Records the search term, result count, and clicked result. |
+
+On `<PageHead>`, `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. Its child content adds extra tags such as additional Open Graph tags or a feed link.
 
 `<Node>` is how these docs highlight code blocks, using a custom highlighting component (`CodeBlockView` here):
 
@@ -338,7 +340,11 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 
 ## Page cache
 
-The host can keep finished pages in memory, for a site with no CDN in front of it: set `Aronia:PageCache:Megabytes` to the memory they may take. `0`, the default, keeps none. A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now. A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes; a host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path at most eight variants. Previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, and pages whose `Cache-Control` is `private` or `no-store` or that set a cookie are rendered each time, as are redirects, 404 and 410 responses, page endpoints, and the app's own pages.
+The host can keep finished pages in memory for a site with no CDN in front of it. Set `Aronia:PageCache:Megabytes` to the memory they may take (`0`, the default, keeps none). A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now.
+
+A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes. A host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path holds at most eight variants.
+
+Some responses are always rendered fresh and never cached: previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, pages whose `Cache-Control` is `private` or `no-store` or that set a cookie, redirects, 404 and 410 responses, page endpoints, and the app's own pages.
 
 Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of the SHA-256 of the HTML), and a request whose `If-None-Match` matches it gets a `304` without the page. It is skipped for previews, `no-store`, responses that set a cookie, an `ETag` the app set itself, and page endpoints; kept pages replay the stored `ETag`.
 
@@ -349,7 +355,7 @@ Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of th
 | Option | Default | What it does |
 |---|---|---|
 | `Assemblies` | The assembly of `App` | Where templates and component views are looked for. Add an assembly to use views from a library. |
-| `Site` | none | The site to render, by ID, for a host that serves several. Without it the request's hostname picks one (its origin or an alias), a preview shows the site its token is for, and pages are sent with `Vary: Host` when the host serves several sites. `SiteRequest.Site.Scope.Site.Id` tells a template which site it renders. See [Sites](aronia:$sites). |
+| `Site` | none | Site ID to render on a multi-site host. Without it, the request hostname selects a site (by origin or alias), previews use the token's site, and multi-site hosts send `Vary: Host`. Templates read the active site from `SiteRequest.Site.Scope.Site.Id`. See [Sites](aronia:$sites). |
 | `VisitorGroups` | none | `HttpContext → groups`: the visibility groups a visitor signed in with the app's own ASP.NET Core sign-in can read. Null for an anonymous visitor, or an empty list for one in no group. What they get is never stored by a shared cache. See [visitor visibility](aronia:$security). |
 | `VisitorScheme` | none | The authentication scheme visitors sign in with. A members-only page a visitor can't access responds with its challenge (not signed in) or forbid (not in an allowed group). Without it, a plain `401` or `403`. |
 | `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store` unless you set a `private` header of your own; it is never public. |

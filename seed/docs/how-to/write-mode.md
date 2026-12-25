@@ -128,6 +128,8 @@ Clicking a hint in the admin's preview pane opens its field in the editor. Doubl
 
 ## Check that it worked
 
-Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document, unless you previously chose Canvas for this type: type a heading, press Enter to move to the summary, and press Enter again to move to the body text. The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
+Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document, unless you previously chose Canvas for this type: type a heading, press Enter to move to the summary, and press Enter again to move to the body text.
+
+The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
 
 See [Field types](aronia:$field-types) for every attribute and diagnostic.

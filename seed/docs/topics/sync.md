@@ -35,7 +35,9 @@ Entries new to the target keep the date they were first published at the source 
 
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 
-When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left. A file is first fetched directly with `ReadToken`; only when the source answers `403` (a members-only file) does it fall back to the signed URL from the source's change feed using `Token`, so that token must be able to read it or the file is reported `refused`. Image sizes and formats are not fetched; the target renders them from the source files.
+When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left.
+
+A file is first fetched directly with `ReadToken`. Only when the source answers `403` (a members-only file) does it fall back to the signed URL from the source's change feed using `Token`, so that token must be able to read it or the file is reported `refused`. Image sizes and formats are not fetched; the target renders them from the source files.
 
 ### Pushing changes to another environment
 
