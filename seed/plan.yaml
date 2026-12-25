@@ -1559,7 +1559,7 @@ steps:
       group: "Tools"
       atAGlance:
         $markdown: |
-          Every command talks to the environment in `--env` (defaulting to `ARONIA_ENV`, `local`, or the only entry in `aronia.json`) and switches to `--json` automatically when stdout is not a terminal. Pass `--text` to keep readable output when piping.
+          Commands that talk to a host take the environment in `--env`, defaulting to `ARONIA_ENV`, `local`, or the only entry in `aronia.json`. `aronia codegen` and `aronia dev` work locally and ignore `--env`; `codegen` takes a host with `--from` instead. The CLI switches to `--json` automatically when stdout is not a terminal. Pass `--text` to keep readable output when piping.
 
           - When no valid token is stored, on a development host over loopback, commands sign in as the local developer automatically; elsewhere, run [`aronia login`](#aronia-login) with a browser, `--device`, or `--token`.
           - Most publishing and destructive commands support `--dry-run` to preview without saving, and require `--confirm <token>` from a prior `--dry-run` when no interactive confirmation is possible and the dry run issues a token.
