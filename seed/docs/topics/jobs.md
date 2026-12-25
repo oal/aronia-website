@@ -175,7 +175,9 @@ A lease holds an active run (`Aronia:Jobs:Lease`, 1 minute by default) and is ex
 
 A run waits while another run with the same concurrency key is running. Each worker runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default).
 
+:::callout{tone=warning title="Jobs can run more than once for one run"}
 Because a job can execute more than once for a single run, make its side effects safe to repeat. Pass the run's ID as an idempotency key when the external system supports one.
+:::
 
 ## Where jobs run
 
@@ -187,7 +189,11 @@ A web-only host still accepts `jobs.run` and queues from code; a worker runs wha
 
 ### Restored databases
 
-A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. Outside production, adopting marks every queued and running run as failed and clears the stored inputs of all runs, so work from the other environment does not run. See [Environment sync](aronia:$sync).
+A database restored from another environment holds jobs back until it is adopted with `dotnet aronia env adopt`. Until then, no schedule comes due and queued runs wait. See [Environment sync](aronia:$sync).
+
+:::callout{tone=warning title="Adopting a restored database fails queued runs and clears their inputs"}
+Outside production, adopting marks every queued and running run as failed and clears the stored inputs of all runs, so work from the other environment does not run.
+:::
 
 ## Running jobs manually
 

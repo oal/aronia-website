@@ -33,7 +33,11 @@ Aronia__Environment=production
 Aronia__Identity__Issuer=https://cms.example.com
 ```
 
-If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind: the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup. Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, and event handlers that do not set `RunsWhenRestored`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
+If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind: the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup.
+
+:::callout{tone=warning title="A production host does not pause outbound work on a restored database"}
+Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, and event handlers that do not set `RunsWhenRestored`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
+:::
 
 ## 2. Configure site origins and indexability
 
@@ -74,7 +78,11 @@ On a headless front end, asset URLs are relative by default (`/api/query/v1/asse
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. The admin bundle and Razor's embedded script text assets are also Brotli-compressed in memory by `EmbeddedFile` when the client accepts `br`, distinct from `MapStaticAssets()` precompression. Enable compression at the reverse proxy or CDN. Do not compress responses inside a TanStack Start app before `aroniaHandler`: the handler cannot inspect a compressed page, so it sends the response without a `Content-Security-Policy` header.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. The admin bundle and Razor's embedded script text assets are also Brotli-compressed in memory by `EmbeddedFile` when the client accepts `br`, distinct from `MapStaticAssets()` precompression. Enable compression at the reverse proxy or CDN.
+
+:::callout{tone=warning title="Do not compress before aroniaHandler in TanStack Start"}
+Do not compress responses inside a TanStack Start app before `aroniaHandler`: the handler cannot inspect a compressed page, so it sends the response without a `Content-Security-Policy` header.
+:::
 
 With Caddy:
 

@@ -18,7 +18,11 @@ Your own code and any other packages you reference must also work under native A
 - Serialize JSON through a source-generated `JsonSerializerContext`, as a [job's input](aronia:$jobs) already does. Reflection-based serialization is disabled.
 - Avoid finding or creating types with reflection at runtime.
 
-Aronia's end-to-end tests run a native host on Linux x64. They do not exercise S3 or vector search at runtime: the sample references both packages, so their AOT analyzers run on every build, but neither is configured in the test. The sample does not reference Azure Blob Storage at all, so for that package only the build's analyzers stand guard. Test all three yourself before relying on them. Other platforms may work, but are not tested.
+Aronia's end-to-end tests run a native host on Linux x64. The sample references both the S3 and vector search packages, so their AOT analyzers run on every build. Other platforms may work, but are not tested.
+
+:::callout{tone=warning title="S3, vector search, and Azure blobs are build-checked only"}
+The end-to-end tests do not exercise S3 or vector search at runtime, and the sample does not reference Azure Blob Storage at all. Test all three yourself before relying on them.
+:::
 
 If your host cannot use native AOT, [ReadyToRun](aronia:$small-server) gives part of the startup improvement without these limits.
 
@@ -56,7 +60,11 @@ dotnet publish Example.Cms -c Release -o out
 
 The binary targets the machine you publish on, so omit `-r`. Passing `-r` also applies to the model project and causes a locked restore to fail there.
 
-Check the build warnings. Any warning starting with `IL` flags code that compiled but might fail in the native binary. Template projects treat these warnings as errors and stop the build or publish; keep that setting enabled.
+Check the build warnings.
+
+:::callout{tone=warning title="IL warnings may fail in the native binary"}
+Any warning starting with `IL` flags code that compiled but might fail in the native binary. Template projects treat these warnings as errors and stop the build or publish; keep that setting enabled.
+:::
 
 In a container, build on the SDK image and run on `runtime-deps`, which includes the system libraries without .NET:
 

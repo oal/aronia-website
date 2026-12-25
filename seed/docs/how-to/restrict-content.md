@@ -27,7 +27,9 @@ In the shared draft, changing visibility on a live entry applies on the site imm
 
 A dry run lists the first 100 pages whose effective visibility changes (with the total in `count`), which includes the entry and its child pages. Narrowing visibility applies without extra confirmation.
 
+:::callout{tone=warning title="Widening needs the dry run's confirm token"}
 **Widening** lets visitors read content they could not read before, so it requires the dry run's confirm token. Moving a page under a more public parent also widens its visibility, so `entries.move` lists affected pages and requires confirmation the same way.
+:::
 
 Changing visibility requires the `content.visibility` permission. The built-in `editor` and `admin` roles have it; `author` and `viewer` do not. The `content:write` scope covers it, so an agent can propose a change in its changeset for human review. Without this permission, the admin shows visibility as read-only. A [limited grant](aronia:$permissions) gives `content.visibility` only within its scope: a visibility change checks it where the entry is, a widening move checks it under the new parent, and widening found at publish checks it at the widening entry's place after the publish.
 
@@ -71,7 +73,11 @@ const member = cms.withVisitor({ groups: ["members"] });
 const anonymous = cms.withVisitor(null);
 ```
 
-The header is sent only when the client has a token. Without a `visitor`, a client using a read token reads with all of the token's groups, so always pass `visitor` when rendering for a visitor.
+The header is sent only when the client has a token.
+
+:::callout{tone=warning title="Without a visitor, the token reads with all its groups"}
+Without a `visitor`, a client using a read token reads with all of the token's groups, so always pass `visitor` when rendering for a visitor.
+:::
 
 The Astro and TanStack Start adapters fail closed: without a `visitor`, every client they give you reads as an anonymous visitor, including `clientForRequest` in server routes and `Astro.locals.aronia.client` on prerendered pages. To read with all of the token's groups, ask for it with `withVisitor(undefined)`.
 

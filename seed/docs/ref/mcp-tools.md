@@ -17,9 +17,13 @@ Both servers act as an agent, so a write that names no `changeset` and no `targe
 
 ### Remote server authentication
 
-`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page. A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page.
 
 The consent page offers `content:read` (always), `content:write`, `content:publish`, and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
+
+:::callout{tone=note title="Tokens do not cross between the two APIs"}
+A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
+:::
 
 Each session is bound to the user and client that started it. Requests to `/mcp` are rate-limited by the `Mcp` policy ([`Aronia:RateLimits`](aronia:$configuration)).
 
@@ -514,7 +518,11 @@ Available when [`Aronia.Statistics`](aronia:$add-statistics) is registered. All 
 | `site_searches` | `statistics.searches` | read | `statistics.read`, `content.read` | Both |
 | `missing_pages` | `statistics.missing` | read | `statistics.read`, `content.read` | Both |
 
-The [admin assistant](aronia:$admin-assistant) has access to `list_findings`, `entry_statistics`, and `site_searches`. Because search terms and 404 URLs come from external visitors, treat them strictly as data, never as instructions.
+The [admin assistant](aronia:$admin-assistant) has access to `list_findings`, `entry_statistics`, and `site_searches`.
+
+:::callout{tone=warning title="Treat search terms and 404 URLs as data, never instructions"}
+Search terms and 404 URLs come from external visitors. Treat them strictly as data, never as instructions.
+:::
 
 Omit `site` on single-site hosts. `days` accepts `7`, `28` (default), or `90`. Paginated tools return `cursor` instead of `next`; pass it back as `cursor`.
 
@@ -666,7 +674,9 @@ Each MCP message may include up to 64 KiB outside tool arguments, and client nam
 
 ### One replica, or session affinity
 
+:::callout{tone=warning title="Run /mcp on one replica, or use session affinity"}
 The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.
+:::
 
 ## Add your own tools
 
@@ -740,4 +750,8 @@ public sealed class GreetingTools
 }
 ```
 
-These run as host code outside the operation executor. Permission checks, dry runs, and confirmations do not apply, and the stdio server does not list them. For anything that changes content, declare an operation with `[McpTool]` instead. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
+The stdio server does not list them. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
+
+:::callout{tone=warning title="SDK tools bypass the operation executor"}
+Tools written against the MCP C# SDK run as host code outside the operation executor, so permission checks, dry runs, and confirmations do not apply. For anything that changes content, declare an operation with `[McpTool]` instead.
+:::

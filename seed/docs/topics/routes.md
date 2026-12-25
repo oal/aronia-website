@@ -43,13 +43,17 @@ A target URL in `to` can include a query string. Aronia resolves `to` the same w
 
 A redirect's `to` field is required for redirect statuses (`301`, `302`, `307`, and `308`) and refused for `410`. A draft with a missing or unexpected `to` shows a warning, and publishing it fails with `requiredMissing` or `fieldInvalid` on `/fields/to`. A `410` also works as a prefix: `/old-section/*` with status `410` answers every path below it as gone. It ends a redirect chain rather than continuing it, so another redirect can point to a gone path without forming a loop.
 
-Upgrade note: older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so update the front-end packages before publishing a `410`.
+:::callout{tone=warning title="Update front-end packages before publishing a 410"}
+Older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so update your front-end packages before publishing a `410` redirect.
+:::
 
 Write a `from` path as you read it (`/blåbær`, `/old page`) or percent-encoded as a browser copies it (`/bl%C3%A5b%C3%A6r`). Both redirect the same path: Aronia decodes the path once, as it does the path of a request, and the entry keeps the text you wrote. Two redirects whose `from` decode to the same path therefore collide (`routeTaken`), and a redirect to its own path in encoded form is a loop (`redirectLoop`). Encode a character that would otherwise mean something else in a URL: `%3F` for a question mark, `%23` for `#`, and `%25` for a percent sign. An encoded slash (`%2F`) stays encoded and is never treated as a slash. A path with a `.` or `..` segment, encoded or not, fails validation (`fieldInvalid`).
 
 Redirects belong to their site, so two sites can redirect the same path without colliding or forming loops. Within a single site, a second redirect from the same path returns `routeTaken`. A redirect that loops back to itself, directly or through other manual or prefix redirects, returns `redirectLoop`. A redirect whose target differs only in letter case from its own path is allowed, so a static file or another app can answer there; when nothing does, resolve treats the retry as a miss. A chain through another redirect back to its own path is still refused at publish. Publishing a manual prefix redirect whose target is below its own prefix in the same letter case is refused; one whose target only differs in case (for example `/files/*` to `/Files/new`) is allowed and harmless, because a retry at or below the target is a miss.
 
+:::callout{tone=warning title="A prefix redirect published after an exact redirect can loop undetected"}
 One edge case is not caught: if an exact redirect sends a path back under a prefix, and you publish the prefix redirect afterward, the loop is not detected. For example, if `/new/a` to `/old/a` is already live, publishing `/old/*` to `/new` succeeds and `/old/a` will loop.
+:::
 
 A manual redirect resolves its target in the locale of its `from` path (and that locale's fallback chain), not the site's default locale. The target only needs to be live in that locale or one of its fallbacks, and the redirect points to its URL there. While a redirect with a target is live, Aronia refuses (`referenced`) any publish that removes the target from every locale in that fallback chain. Removing the target from other locales is allowed as long as it stays live in the chain. A `410` has no target and holds none live.
 

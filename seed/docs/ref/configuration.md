@@ -174,7 +174,11 @@ Aronia__ForwardedHeaders__KnownProxies__0=10.0.0.10
 Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ```
 
-With either list set, the host runs ASP.NET Core's forwarded-headers middleware first and applies `X-Forwarded-For` and `X-Forwarded-Proto` only from those addresses. An entry that isn't an IP address or CIDR network fails the startup configuration report. Do not use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts forwarding headers from any caller.
+With either list set, the host runs ASP.NET Core's forwarded-headers middleware first and applies `X-Forwarded-For` and `X-Forwarded-Proto` only from those addresses. An entry that isn't an IP address or CIDR network fails the startup configuration report.
+
+:::callout{tone=warning title="Do not use ASPNETCORE_FORWARDEDHEADERS_ENABLED=true"}
+Do not use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts forwarding headers from any caller.
+:::
 
 Outside development, the first request that carries an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender's address and `Aronia:ForwardedHeaders:KnownProxies` with an example. This runs on every endpoint, whether or not rate limits are enabled, and is not repeated, so a visitor can't fill the log. A request from a known proxy has its headers applied and removed, so it logs nothing. Development hosts log no warning.
 
@@ -263,7 +267,9 @@ These responses are always rendered fresh and never cached:
 
 On every host, publishing purges the pages that read changed content, typically within milliseconds and within about 2 seconds at most. If a host cannot read the event log for 1 minute, it stops serving from its cache.
 
+:::callout{tone=warning title="Check for visitor-specific content before enabling the cache"}
 Before enabling the cache, check that no template renders visitor-specific content (such as a name or basket from a cookie) or your application's own data. Any such page must set `Cache-Control: private` or `no-store`, just as it must behind a CDN.
+:::
 
 ## Media and blob storage
 
@@ -428,7 +434,11 @@ Astro and TanStack Start front ends read the token from `ARONIA_STATISTICS_TOKEN
 }
 ```
 
-`aronia.json` has no preview setting. The CLI and stdio MCP server print the preview link built by the host from `Aronia:Sites:{site}:PreviewUrl` (or the site's origin). Any `preview` property from older files is ignored.
+`aronia.json` has no preview setting. The CLI and stdio MCP server print the preview link built by the host from `Aronia:Sites:{site}:PreviewUrl` (or the site's origin).
+
+:::callout{tone=note title="A preview property in aronia.json is ignored"}
+Any `preview` property from older files is ignored.
+:::
 
 `dev` configures `dotnet aronia dev`. The Aspire AppHost reads `webPort` and `storage` from it too:
 

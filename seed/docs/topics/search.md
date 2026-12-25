@@ -90,7 +90,11 @@ Alternatively, register your own `IEmbeddingGenerator<string, Embedding<float>>`
 
 ### How vector indexing and fallback work
 
-Long rich-text documents are split into overlapping chunks (`ChunkCharacters`: `1500`, `ChunkOverlap`: `200`, up to `MaxChunksPerDocument`: `64`) and indexed in an HNSW index (up to 2,000 dimensions). Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
+Long rich-text documents are split into overlapping chunks (`ChunkCharacters`: `1500`, `ChunkOverlap`: `200`, up to `MaxChunksPerDocument`: `64`) and indexed in an HNSW index (up to 2,000 dimensions).
+
+:::callout{tone=note title="Changing the model or dimensions rebuilds the index"}
+Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
+:::
 
 Each chunk stores its entry's visibility, so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
 

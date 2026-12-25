@@ -33,7 +33,13 @@ query Article($path: String!) {
 | `/api/query/v1/graphql` | `POST` | Accepts a JSON body: `{ "documentId": "…", "variables": { … } }`, `{ "id": "…", "variables": { … } }`, or `{ "query": "…", "operationName": "…", "variables": { … } }`, with optional `extensions`. `query` and a trusted-document id (`documentId` or `id`) are mutually exclusive. Shared caches do not cache `POST` responses. |
 | `/api/query/v1/graphql/schema` | `GET` | Serves the current schema SDL (`application/graphql; charset=utf-8`) with an `ETag` of the read schema's manifest hash. |
 
-Responses use `application/graphql-response+json`, or `application/json` if the client accepts only `application/json`. Under `application/graphql-response+json`, executor request errors (parse, validation, variable coercion, and shape/cost limit failures) return HTTP `400` (`200` under `application/json`). Other pre-execution endpoint failures (invalid token, ad-hoc refusal, bad document id) keep their problem status. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
+Responses use `application/graphql-response+json`, or `application/json` if the client accepts only `application/json`.
+
+:::callout{tone=note title="Request errors are 400 only under the GraphQL media type"}
+Under `application/graphql-response+json`, executor request errors (parse, validation, variable coercion, and shape/cost limit failures) return HTTP `400` (`200` under `application/json`).
+:::
+
+Other pre-execution endpoint failures (invalid token, ad-hoc refusal, bad document id) keep their problem status. Field-level problems return HTTP `200`; engine field problems carry `errors[].extensions` with Aronia's `code`, `reason`, `status`, and `hint`, while GraphQL-layer field errors carry `code` and `reason`, plus `hint` when set, and no `status`.
 
 ## Root query fields
 
@@ -47,7 +53,7 @@ The generated `Query` type mirrors the REST Query API:
 | `<pluralType>(site, locale, where, sort, first, after)` | `<Type>Connection` | Per-type listing with `[Filterable]` and `[Sortable]` inputs (e.g. `posts`, `people`). `first` defaults to 50 and is capped at 500. |
 | `<singletonType>(site, key, locale)` | `<Type>` | Fetch a site singleton. Keyed singletons such as `menu` take a required `key: String!`; unkeyed ones have no `key` argument. |
 | `tree(site, root, depth, locale, first, after)` | `TreeConnection` | Walk a site's page tree (`nodes { entry depth hasChildren }`, `pageInfo`, `treeVersion`). `depth` defaults to every level, at most 64; `first` defaults to 50 and is capped at 500. |
-| `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS`, `SEMANTIC`, and `HYBRID` modes (`mode` defaults to `FTS`), `EntryWhere` system-field filtering, `prefix: true` for search-as-you-type, and `hits { node snippet { text section matches { start end } } }` for excerpts. `first` defaults to 50 and is capped at 500. |
+| `search(site, locale, q!, types, where, mode, prefix, first, after)` | `SearchConnection` | Search `[Searchable]` fields on entries, embedded components, and plain objects (shared components are not followed). Supports `FTS`, `SEMANTIC`, and `HYBRID` modes (`mode` defaults to `FTS`), filtered by the system fields in `EntryWhere`; pass `prefix: true` for search-as-you-type. `first` defaults to 50 and is capped at 500. Select `hits { node snippet { text section matches { start end } } }` for excerpts. |
 | `<type>Counts(site, locale, by!, where, first)` | `ValueCounts` | Count a type's entries by one field, sorted largest first (for example, `postCounts`). Only listable types with at least one countable field get a counts field. `by` is a per-type enum (`PostCountBy`) of countable fields: `[Filterable]` references, reference lists, lists, enums, and booleans, except lists of points (`geo`). A hidden field still appears in the enum but is refused with `fieldHidden` when read. Returns `items { count value }`, where `value` is `CountedEntry { id type title url }`, `CountedString { string }`, `CountedNumber { number: Float! }`, or `CountedBoolean { boolean }`, plus `more` indicating whether `first` (default 50, max 500) omitted any values. |
 
 Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo { endCursor hasNextPage }`, and `totalCount`. Selecting `totalCount` runs an extra count query, which costs 2,000 in the cost budget. Their `sort` inputs match the Query API: titles and `[Sortable]` text fields follow the language's alphabet. `SearchConnection` has `nodes`, `hits`, and `pageInfo`, and `TreeConnection` has `nodes`, `pageInfo`, and `treeVersion`. Neither has `totalCount`.
@@ -62,7 +68,11 @@ Building the model project writes the GraphQL SDL to `aronia.graphql` alongside 
 - Component interfaces become GraphQL unions only when they have members; reference interfaces become GraphQL interfaces implementing `Entry`, carrying only shared fields whose rendered type is identical across all implementers. A field that allows multiple component types also gets a per-field union.
 - Customize a type's plural listing field name with `Plural`: `[Entry("person", Plural = "people")]`.
 - Fields renamed with `[RenamedFrom]` remain available as `@deprecated` aliases, and `[Retired]` fields are marked `@deprecated` until pruned.
-- Computed values become output fields beside the type's fields and return their stored published values. They do not inherit the visibility of the fields they derive from, but can have a `[Visibility]` of their own.
+- Computed values become output fields beside the type's fields and return their stored published values.
+
+:::callout{tone=warning title="Computed values do not inherit source visibility"}
+Computed values are public stored fields and are not restricted by the visibility of the fields they derive from. Give a computed value its own `[Visibility]` if it derives from restricted fields.
+:::
 
 ## Trusted documents
 
@@ -80,7 +90,11 @@ Run `dotnet aronia graphql ls` to check a page of registered documents against t
 
 In `development`, ad-hoc `query` documents and GraphQL introspection (`__schema`, `__type`) are enabled automatically.
 
-In every non-development environment, introspection is always disabled and returns `refused`/`introspectionOff`. Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead. Ad-hoc queries are also disabled by default (`refused`/`adHocDocumentsOff`), though a site can enable them for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
+:::callout{tone=note title="Introspection is off outside development"}
+In every non-development environment, introspection is always disabled and returns `refused`/`introspectionOff`.
+:::
+
+Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead. Ad-hoc queries are also disabled by default (`refused`/`adHocDocumentsOff`), though a site can enable them for callers with a read or preview token via `Aronia:GraphQL:Sites:{site}:AdHoc`.
 
 ## Caching and limits
 

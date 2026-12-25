@@ -4,7 +4,13 @@ You can generate embeddings with OpenAI, an Ollama model on your own machine, an
 
 ## What it needs
 
-You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. When the `vector` extension is not already installed, the host creates it in Aronia's schema at startup. Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in. Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
+You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. When the `vector` extension is not already installed, the host creates it in Aronia's schema at startup.
+
+:::callout{tone=warning title="Creating the extension needs the right to create it"}
+Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in.
+:::
+
+Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
 
 You need an embedding model. Each published document is embedded when published and again whenever it changes, and each new search query is embedded once. Hosted models charge per API call; see [Budgets and fallback](#budgets-and-fallback) for rate and concurrency limits.
 
@@ -126,7 +132,9 @@ ollama pull nomic-embed-text
 
 ### Private networks
 
+:::callout{tone=warning title="Private-network endpoints need explicit opt-in"}
 The host refuses to call a provider on a private network or loopback unless `Endpoint` explicitly names `localhost` or a literal loopback or private IP address. If `Endpoint` uses a hostname that resolves to a private address, such as `http://ollama:11434` in a Compose network, set `AllowPrivateNetworks: true`.
+:::
 
 ### Your own embedding generator
 
@@ -148,7 +156,9 @@ The first time the host starts with vector search enabled, it creates the index 
 
 Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. Short paragraphs are packed together into a chunk, and when a paragraph longer than `ChunkCharacters` is cut, the next chunk repeats `ChunkOverlap` characters (`200` by default) from the end of the previous one. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
 
+:::callout{tone=warning title="Changing Model or Dimensions drops the index"}
 On a host with the CMS, changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
+:::
 
 When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule:
 
@@ -183,7 +193,9 @@ query {
 
 A search in a [batch](aronia:$query-api) takes `mode` too.
 
+:::callout{tone=note title="The JavaScript client and Razor search run full-text only"}
 The JavaScript client's `search` and the Razor `SiteReader`'s `Search` run full-text search only. To search by meaning from a front end, call the REST endpoint or GraphQL.
+:::
 
 In a preview, drafted entries rank by full text only because embeddings are not computed per request. `hybrid` finds drafted entries, while `semantic` shows published entries that the preview does not replace.
 

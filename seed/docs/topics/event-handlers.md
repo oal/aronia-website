@@ -106,7 +106,9 @@ flowchart TD
 
 When a handler queues a job, the job insert commits in the same database transaction that advances the handler's event-log cursor. If the process crashes mid-flight, both roll back and the event is handled again, so the job is queued **exactly once**.
 
+:::callout{tone=warning title="Handlers run at least once; queue side effects as jobs"}
 A handler itself runs **at least once** per event. Side effects performed directly inside a handler have no transactional guarantee, so an HTTP call could fire twice.
+:::
 
 Keep handlers fast. A handler running longer than 5 seconds logs a warning, and one that reaches its timeout fails with a message telling you to move the work into a job.
 
@@ -114,7 +116,9 @@ Keep handlers fast. A handler running longer than 5 seconds logs a warning, and 
 
 A handler changes content only through the [operation catalog](aronia:$apis), using `context.ExecuteAsync(…)` and the operation types from `Aronia.Operations.*`. It runs as `system:{name}`, which can only read content until you grant it roles in `Aronia:Access:Grants` (see [Security](aronia:$security)). All core validation rules apply.
 
-The operation runs and commits in its own transaction. It is not rolled back if the handler fails later, so a retry would run it again. Pass `context.IdempotencyKey` so a repeat returns the first result instead of acting twice:
+:::callout{tone=warning title="Handler writes commit independently, so retries can run them again"}
+The operation runs and commits in its own transaction, so a later handler failure does not roll it back and a retry runs it again. Pass `context.IdempotencyKey` so a repeat returns the first result instead of acting twice.
+:::
 
 ```csharp
 public async Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct)

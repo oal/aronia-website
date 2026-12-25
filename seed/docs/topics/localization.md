@@ -30,7 +30,10 @@ Changing `[Site]` locales affects the [schema plan](aronia:$schema-migrations):
 |---|---|
 | Adding a locale | Applied as a schema plan step. Existing entries do not get a variant in the new locale until one is written. Entries of types without localized fields (such as site settings) are live in it right away. |
 | Changing the default locale | With `LocalePrefixExceptDefault`, changing which locale comes first changes the URLs of both locales. The plan moves every page to its new URL and redirects the old one, so `/news/hello` becomes `/en/news/hello` when `nb` becomes the default. |
-| Removing a locale | Cannot be applied by the schema plan because its variants and routes would have no locale. Unpublish and delete them first with a content migration. |
+
+:::callout{tone=warning title="Removing a locale is not a schema-plan step"}
+Removing a locale cannot be applied by the schema plan because its variants and routes would have no locale. Unpublish and delete them first with a content migration.
+:::
 
 ## Localized and invariant fields
 
@@ -104,7 +107,9 @@ A standalone component type (`[Component("banner", Standalone = true)]`) can liv
 
 Localizing an invariant field is a schema plan step that applies automatically. Each variant reads the invariant value until it sets its own. When a type gains its first localized field, the plan gives each of its entries a variant per locale holding the localized values, published where the entry is.
 
+:::callout{tone=warning title="Making a field invariant needs a content migration"}
 Making a localized field invariant cannot be planned automatically because one locale's value would have to win. Add an invariant field, move the values with a content migration, and retire the old field. See [Schema and content migrations](aronia:$schema-migrations).
+:::
 
 ## Variants
 

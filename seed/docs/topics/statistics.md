@@ -114,7 +114,11 @@ Visitors sometimes type personal data into search boxes, and legacy URLs can con
 
 URLs are stored without query strings, and requests for static files are ignored.
 
-These filters are heuristics. They can miss personal data (such as a standalone name) and occasionally drop harmless input. Search terms also require at least three searches in the selected period before appearing in the admin, keeping one-off queries out of reports.
+:::callout{tone=warning title="The personal-data filters are heuristics"}
+These filters are heuristics. They can miss personal data (such as a standalone name) and occasionally drop harmless input.
+:::
+
+Search terms also require at least three searches in the selected period before appearing in the admin, keeping one-off queries out of reports.
 
 Each site caps the number of distinct search terms, referring hosts, and missing URLs stored per day. Overflow counts are grouped under "other", preventing fabricated traffic from filling the database.
 

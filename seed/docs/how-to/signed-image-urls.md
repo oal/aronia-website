@@ -4,7 +4,9 @@ Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 64
 
 Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>`, the `imageUrl`, `imageSrcSet`, and `pictureOf` helpers from `@aronia-cms/client`, and the `<Image>` components build URLs using only presets and width buckets, which do not need a signature.
 
-If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it:
+:::callout{tone=tip title="Use a preset for a fixed transform"}
+If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it.
+:::
 
 ```csharp
 [ImagePreset("social", Width = 1200, Height = 630, Fit = ImageFit.Cover)]
@@ -25,7 +27,9 @@ A preset defines its own height, fit, and formats, and anyone can request it by 
 | | `fp` (a focal point `x,y`, both from `0` to `1`) |
 | | `fmt=png` |
 
+:::callout{tone=note title="Without a preset, fmt and dpr alone need a signature"}
 Without a preset, the unsigned set requires a bucket `w`; `fmt` or `dpr` on their own needs a signature.
+:::
 
 Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
@@ -83,7 +87,11 @@ An image's `url` field from the Query API looks like this:
    /api/query/v1/assets/0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f/harbour.jpg?v=4f1c2a8e0b7d&w=500&h=500&fit=cover&fmt=webp&sig=…
    ```
 
-Parameter order in the final URL does not matter because the host sorts them before verifying. Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
+Parameter order in the final URL does not matter because the host sorts them before verifying.
+
+:::callout{tone=warning title="A new file upload invalidates old signed URLs"}
+Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
+:::
 
 For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps such renders in memory instead, an AVIF request over the AVIF budget is served as WebP with `Cache-Control: no-store`, and a render whose store write fails is served without caching and rendered again next time.
 
@@ -155,7 +163,11 @@ static string Sign(byte[] key, Guid assetId, IEnumerable<KeyValuePair<string, st
 
 ## Sign in JavaScript
 
-Always sign URLs on the server, because signing in browser code would expose the key. In server-side Node code, store the same value as `Aronia:Media:SigningKey` in an environment variable (here `ARONIA_MEDIA_SIGNING_KEY`):
+:::callout{tone=warning title="Sign URLs on the server, not in browser code"}
+Always sign URLs on the server, because signing in browser code would expose the key.
+:::
+
+In server-side Node code, store the same value as `Aronia:Media:SigningKey` in an environment variable (here `ARONIA_MEDIA_SIGNING_KEY`):
 
 ```ts
 import { createHmac } from "node:crypto";
@@ -204,4 +216,6 @@ The key also signs preview asset URLs and restricted asset URLs. Rotating the ke
 - Existing preview asset URLs stop working until you reopen the preview.
 - Existing restricted asset URLs stop working before their expiration; readers receive new URLs on their next read.
 
+:::callout{tone=warning title="Rotating the key has no grace period"}
 There is no grace period with two active keys, so change the key when you can re-render pages containing signed URLs.
+:::

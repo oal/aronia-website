@@ -60,7 +60,13 @@ Aronia signs every delivery following the [Standard Webhooks](https://www.standa
 | `webhook-timestamp` | Unix timestamp in seconds. |
 | `webhook-signature` | `v1,<base64>`, computed as HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{body}` using the raw secret bytes (the base64 portion after `whsec_`). |
 
-The signing secret is printed once when a webhook is created. Always verify both the signature and that `webhook-timestamp` falls within a short tolerance window (such as 5 minutes) to reject replayed requests. See the [events reference](aronia:$events) for C# and JavaScript verification examples (`verifyWebhook` from `@aronia-cms/client`).
+The signing secret is printed once when a webhook is created.
+
+:::callout{tone=warning title="Verify the signature and the timestamp"}
+Always verify both the signature and that `webhook-timestamp` falls within a short tolerance window (such as 5 minutes) to reject replayed requests.
+:::
+
+See the [events reference](aronia:$events) for C# and JavaScript verification examples (`verifyWebhook` from `@aronia-cms/client`).
 
 ## Retries, failures, and safety
 

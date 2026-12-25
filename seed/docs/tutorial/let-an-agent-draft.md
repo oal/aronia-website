@@ -2,7 +2,11 @@ AI agents use the same operations as human editors, with their own guardrails. B
 
 ## What the template set up
 
-The template always writes `.mcp.json` to connect coding agents to the host's MCP server. Because you passed `--skill`, it also generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. [Agents](aronia:$agents) explains both ways to connect. The files need no editing, but the first MCP connection still needs the browser sign-in, and the skill is Claude Code's: other agents use `.mcp.json` and the CLI.
+The template always writes `.mcp.json` to connect coding agents to the host's MCP server. Because you passed `--skill`, it also generated an agent skill in `.claude/skills/aronia` documenting the CLI, rules, and your project's content types. [Agents](aronia:$agents) explains both ways to connect. The files need no editing.
+
+:::callout{tone=note title="The first MCP connection still opens a browser"}
+The first MCP connection still needs the browser sign-in, and the skill is Claude Code's. Other agents use `.mcp.json` and the CLI.
+:::
 
 When an agent runs the CLI, Aronia detects the environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`) and authenticates with an **agent token** instead of your personal token. A stored agent token is reused first; otherwise, in a development environment over loopback, that token comes from the development identity. In deployed environments, it is minted from your own sign-in.
 

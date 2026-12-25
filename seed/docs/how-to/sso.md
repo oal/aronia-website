@@ -4,7 +4,11 @@ Sign-in comes from `Aronia.Identity`, which `AddAdmin()` and `AddMcp()` add to t
 
 ## How a provider sign-in works
 
-Each provider uses the authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler. Aronia reads only the ID token and does not call the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
+Each provider uses the authorization code flow with PKCE, run by ASP.NET Core's OpenID Connect handler.
+
+:::callout{tone=note title="Aronia reads only the ID token"}
+Aronia does not call the provider's userinfo endpoint, so every claim it uses (`sub`, `email`, `email_verified`, `name`, your role claim, `amr`, `acr`, and `auth_time`) must be in the ID token itself.
+:::
 
 When someone signs in, Aronia looks for the user in this order:
 
@@ -127,7 +131,11 @@ Leave it off for providers anyone can register with, such as consumer Google acc
 
 ### Only people you invited
 
-With `Provisioning: false`, only existing users (invited or already linked) can sign in through the provider. Everyone else is refused. Leave provisioning enabled while bootstrapping the first administrator (below): a configuration grant alone does not create a user, so with provisioning off, that address is refused too.
+With `Provisioning: false`, only existing users (invited or already linked) can sign in through the provider. Everyone else is refused.
+
+:::callout{tone=warning title="Keep provisioning on for the first administrator"}
+A configuration grant alone does not create a user, so with provisioning off, the first administrator's address is refused too. Leave provisioning enabled while bootstrapping the first administrator below.
+:::
 
 ## 5. Bootstrap the first administrator
 

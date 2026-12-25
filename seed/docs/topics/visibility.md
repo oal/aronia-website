@@ -113,7 +113,9 @@ An asset's file follows the asset's visibility. A restricted asset's URL include
 
 The plain URL of a restricted file, or one with a wrong or expired signature, is refused as `refused`/`signatureRequired` (`403`), for the file and every transform of it. A signed file is served `private`.
 
+:::callout{tone=warning title="A public asset in a restricted field stays public"}
 A public asset in a members-only field is as public as the asset: make the asset restricted too.
+:::
 
 ## Search, sitemaps, and caching
 

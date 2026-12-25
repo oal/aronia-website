@@ -1,6 +1,6 @@
 /* The docs and the changelog: reading pages on the same ground. One column of text at a reading measure, the
    navigation tree beside it and the page's contents on the right; hairlines, never boxes, except code (something to
-   copy, so it gets the command block's container, in the demos' code colours) and "At a glance". */
+   copy, so it gets the command block's container, in the demos' code colours), "At a glance" and callouts. */
 .docs { display: grid; grid-template-columns: 240px minmax(0, 46rem) 200px; justify-content: center; gap: 0 clamp(32px, 4vw, 64px); max-width: var(--max); margin: 0 auto; padding: clamp(32px, 5svh, 56px) var(--gutter) clamp(72px, 9vw, 130px); }
 .docs-main, .changelog, .release { min-width: 0; }
 .changelog { max-width: 46rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); box-sizing: content-box; }
@@ -145,12 +145,16 @@ html.js .diagram:not([data-failed]) pre { animation: diagram-source 0s 2s backwa
 /* Where a diagram is measured and drawn before it is put in the page. */
 .diagram-draft { position: fixed; left: 0; top: 0; width: 1200px; visibility: hidden; pointer-events: none; }
 
-/* A callout: a rule on the left, its title in ink; a warning's rule is wine. */
-.callout { margin: 0 0 24px; padding: 2px 0 2px 20px; border-left: 2px solid var(--rule); }
-.callout-warning { border-left-color: var(--wine-hi); }
-.callout-title { margin: 0 0 6px; color: var(--ink); font-weight: 650; }
-.callout p { margin: 0 0 10px; }
-.callout > :last-child > :last-child, .callout p:last-child { margin-bottom: 0; }
+/* A callout (Components/Docs/CalloutView.razor): a box tinted in its tone's color, which its icon and title carry. The tip's
+   green and the warning's amber are the code scheme's. */
+.callout { --tone: var(--peri); --edge: 1px solid color-mix(in srgb, var(--tone) 32%, transparent); margin: 0 0 24px; padding: 15px 19px 17px; border: var(--edge); border-radius: 12px; background: color-mix(in srgb, var(--tone) 9%, var(--night)); }
+.callout-tip { --tone: #9fe0b5; }
+.callout-warning { --tone: #ffc98a; }
+.callout .callout-title { display: flex; gap: 10px; margin: 0 0 6px; color: var(--tone); font-weight: 650; }
+.callout-title svg { flex: none; width: 20px; height: 20px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.callout-title span { min-width: 0; }
+.callout :is(p, ul, ol) { margin: 0 0 10px; }
+.callout > :last-child { margin-bottom: 0; }
 
 /* Framed images (Components/Docs/InlineImageView.razor and blog covers): the Demo Frame vocabulary. */
 .blog-media-frame { display: block; border-radius: 14px; padding: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line), 0 32px 64px -32px rgb(0 0 0 / .85); }
@@ -306,6 +310,8 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
   .release-notes .prose > h2 + * { border-top: 0; padding-top: 0; margin-top: 0; }
   .release-notes .prose > h2 { margin-bottom: 16px; }
 }
+/* A callout right after a heading keeps its own edge and padding instead of the section's hairline. */
+.release-notes .prose > h2 + .callout { padding-top: 15px; border-top: var(--edge); }
 
 /* An admin screenshot (Components/Docs/AdminShotView.razor): the admin's light picture on the night ground, its pins
    wine discs with white numerals at their elements' corners, and the list under it numbered with the same discs. The picture sits in a

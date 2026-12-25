@@ -177,7 +177,9 @@ Event handlers (`EventHandlerDefinition`) and webhooks accept the same filters a
 | `Kinds` | Manifest kind (`page`, `entry`, `component`, `asset`) of each type named by the event, resolved against the current schema at match time (including `[RenamedFrom]` aliases). When combined with `Types`, the type must match both filters. Events that name no content type pass. |
 | `Locales` | Payload's `locale` and `locales`. Events that name no locale pass this filter. |
 
-An empty filter matches everything, so a filter narrows only events that carry the checked field. For example, a webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
+:::callout{tone=warning title="Filters pass events that name no checked field"}
+An empty filter matches everything, so a filter narrows only events that carry the checked field. A webhook subscribed to `*` with `Types = ["article"]` still receives every user, token, and changeset event except `changeset.published` (whose entries name their types), because those events name no content type. Subscribe to specific event types in `Events` as well as setting `Sites`, `Types`, or `Locales` (and `Kinds` for event handlers).
+:::
 
 If an event handler's `Types` filter lists a key not found in the model (including `[RenamedFrom]` names), the host logs one warning at startup and still starts, allowing an older host to run against a newer model. `Kinds` values must be `page`, `entry`, `component`, or `asset`.
 
@@ -236,7 +238,11 @@ A webhook with `include: document` gets one delivery per event and locale, with 
 | `document` | `{ "source": "published" \| "draft", "layer", "version", "locale", "body" }`, or `null`. `layer` is `shared` or the changeset's ID for a draft, and `null` for a published document. `body` is the document in Query API format, shaped by the webhook's `select`. |
 | `documentReason` | Included when an entry event whose type has a document includes none: `documentGone` (no document exists in that source and locale anymore), `documentWithheld` (the webhook's reader cannot read it), or `documentTooLarge` (`body` exceeds 1,000,000 JSON characters as sent, or its expanded references and shared components exceed `Aronia:Query:MaxExpandedSize`). Use a narrower `select` to reduce document size. |
 
-The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted. Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
+:::callout{tone=note title="Documents are read as the webhook's last editor"}
+The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted.
+:::
+
+Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
 
 A `where` filter that the Query API would refuse (such as comparing a number to a text field) is rejected when creating or updating a webhook, and prevents the host from starting when set in configuration. If an existing stored webhook has a `where` filter that is now rejected, it delivers its events with IDs only and the webhook shows the warning (`documentWarning`, via `webhooks.get`).
 
@@ -283,7 +289,13 @@ Aronia never prints header values, though values passed on the command line rema
 
 ## Verify a delivery
 
-The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix. Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks. Any Standard Webhooks library handles both checks.
+The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix.
+
+:::callout{tone=warning title="Verify the raw body and the timestamp before parsing"}
+Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks.
+:::
+
+Any Standard Webhooks library handles both checks.
 
 In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, the timestamp (within 300 seconds by default, `toleranceSeconds` to change it), and the signature with Web Crypto, and throws `WebhookVerificationError` otherwise:
 
@@ -349,7 +361,9 @@ After a failed attempt, the retry delay starts at 30 seconds and doubles with ea
 
 If the receiver or a proxy closes a keep-alive connection as a delivery is sent and no response bytes arrive, the host immediately resends the message once on a new connection. The resend keeps the same `webhook-id` with a new signature. Both sends count as one attempt and share its timeout.
 
+:::callout{tone=warning title="Delivery is at least once and out of order"}
 Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
+:::
 
 ## Endpoint options
 

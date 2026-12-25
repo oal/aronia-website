@@ -116,7 +116,11 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 
 `GET /api/query/v1/feed?site=main&since=<cursor>` streams published `upsert` and `remove` events since the last cursor. A `remove` event is emitted only for locales where the entry was previously published, and only to a reader who could read it when it was last live. If the host cannot determine that (for example, for an unknown type or unreadable entry parts), it keeps the `remove` event.
 
-Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts. A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
+Pass `since=latest` to start at the current end of the log instead of draining its history on a first build. The response is `{ "items": [], "next": "<cursor>", "more": false }`, where `next` points past the last committed transaction and before any transaction still in flight. This works on read-only hosts, including site-only hosts.
+
+:::callout{tone=note title="A cursor from before a reset returns badCursor"}
+A cursor read before a test environment reset, or before the database was restored on another PostgreSQL server, returns `badCursor` so consumers perform a full resync.
+:::
 
 ## Search
 
@@ -148,7 +152,10 @@ A `where` filter applies before candidates are ranked in both full-text search (
 - `by` (required) is one `[Filterable]` reference, reference list, list, enum, or boolean, of the same kind in every queried type. Other fields return `400` with reason `notFilterable`.
 - A reference's value is a stub of its target. A target that isn't live, or that the reader cannot read, is omitted.
 - The largest counts come first. `limit` returns between 1 and 500 (default 50), and `more` indicates whether values were omitted. There are no further pages.
-- It reads every entry the query matches. On a type with a hundred thousand entries, keep it behind a cache.
+
+:::callout{tone=tip title="Counts read every matching entry"}
+Keep counts behind a cache on large types. On a type with a hundred thousand entries, an uncached count reads every matching entry.
+:::
 
 ## Batching
 
@@ -178,7 +185,11 @@ Inspect the active rules at `GET /api/query/v1/media/policy`. In preview session
 
 `GET /api/query/v1/preview` (with `Authorization: Bearer arp_...`) validates a preview token and returns `private, no-store` with the token's metadata: its site, changeset stack, whether shared drafts are included, `published` (whether it reads currently published content), `versions` (the published changeset and side it compares, or `null`), `cursor` (an opaque stream position at the time of the check), expiration time, and admin origin. Version overlays built for an outdated model return `conflict`/`previewOutdated`; create a new token to rebuild them.
 
-`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. Both `ready` and `change` carry the `position` of the latest event. Pass `?since=<cursor>` from the page render to receive `changed: true` in `ready` if the page missed an update. Each event's `id` is also a cursor, so a reconnecting `EventSource` resumes via `Last-Event-ID` (which takes precedence over `since`). Cursors are at most 1,000 characters; longer or invalid values return `usage`/`badCursor`. Do not compare positions numerically to detect changes, because a write can commit after one with a higher position.
+`GET /api/query/v1/preview/stream` streams Server-Sent Events (`ready`, `change`, `expired`) whenever shared drafts, publishing, or a changeset in the stack changes. Both `ready` and `change` carry the `position` of the latest event. Pass `?since=<cursor>` from the page render to receive `changed: true` in `ready` if the page missed an update. Each event's `id` is also a cursor, so a reconnecting `EventSource` resumes via `Last-Event-ID` (which takes precedence over `since`). Cursors are at most 1,000 characters; longer or invalid values return `usage`/`badCursor`.
+
+:::callout{tone=warning title="Do not compare preview stream positions numerically"}
+A write can commit after one with a higher position, so a higher position does not mean a later write.
+:::
 
 Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
 

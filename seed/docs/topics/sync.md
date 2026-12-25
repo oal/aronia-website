@@ -81,7 +81,9 @@ A computed value that reads personal data needs `[PersonalData]` too, or it is s
 
 At build time, the model analyzer (`ARN0029`) checks that a `[PersonalData]` field's scrubbed value still satisfies its `[Pattern]`, `[MinLength]`/`[MaxLength]`, and slug shape, and that a `[Unique]` field's placeholder carries `{hash}`; it also refuses required non-text fields without a value to scrub to.
 
+:::callout{tone=warning title="Scrubbing is forced outside development"}
 Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It scrubs `sync.changes` anyway, reporting `scrubbed`, unless `RequireScrub` is explicitly off and the reader holds the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
+:::
 
 ## Restoring production databases safely
 

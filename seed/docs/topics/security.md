@@ -153,7 +153,13 @@ Every approval binds cryptographically to the changeset's `contentHash` (or sche
 
 A host that renders the site with `Aronia.Razor` serves the site and the CMS from one process. A proxy that sends `/admin` and the APIs to the host and everything else to a front end does the same.
 
-Both can share one hostname, including in production, which is simpler to run. However, the browser then treats the site and the admin as one origin. A script injected into a public page (such as a third-party tag or an injection bug in a template) runs with the session of any editor who visits the page and can call the Authoring API as that editor, within their permissions. `HttpOnly` cookies and the admin's Content Security Policy do not stop same-origin requests. Actions requiring step-up verification still require the user, unless they stepped up a moment ago.
+Both can share one hostname, including in production, which is simpler to run.
+
+:::callout{tone=warning title="A shared hostname lets page scripts act as the editor"}
+The browser then treats the site and the admin as one origin. A script injected into a public page (such as a third-party tag or an injection bug in a template) runs with the session of any editor who visits the page and can call the Authoring API as that editor, within their permissions. `HttpOnly` cookies and the admin's Content Security Policy do not stop same-origin requests.
+:::
+
+Actions requiring step-up verification still require the user, unless they stepped up a moment ago.
 
 Give the CMS its own hostname alongside the site's origin:
 

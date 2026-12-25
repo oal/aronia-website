@@ -9,7 +9,13 @@ dotnet aronia cs ls
 dotnet aronia cs diff <changeset>
 ```
 
-`cs diff` prints the first page of entries (50 by default), each modified field before and after. Pass `--all` to `cs diff` to read every page, and pass `--all` to `cs ls` if you also want to see published and abandoned changesets.
+`cs diff` prints the first page of entries, each modified field before and after.
+
+:::callout{tone=note title="cs diff shows only the first 50 entries by default"}
+By default, `cs diff` prints only the first page, 50 entries. Pass `--all` to `cs diff` to read every page.
+:::
+
+Pass `--all` to `cs ls` if you also want to see published and abandoned changesets.
 
 ## Preview it on the site
 
@@ -37,7 +43,9 @@ To discard the changeset instead:
 dotnet aronia cs abandon <changeset>
 ```
 
-Abandoning permanently deletes the changeset's drafts and any entries the agent created in it, so it prompts for confirmation the same way.
+:::callout{tone=warning title="Abandoning deletes the changeset for good"}
+Abandoning permanently deletes the changeset's drafts and any entries the agent created in it. It prompts for confirmation the same way.
+:::
 
 ## Approvals in production
 

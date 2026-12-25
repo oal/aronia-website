@@ -108,7 +108,9 @@ GRANT USAGE ON SCHEMA aronia TO shop_app;
 GRANT SELECT ON aronia.published_documents TO shop_app;
 ```
 
-The bridge also does not run trimmed or as native AOT: it builds types and queries at runtime, so publish this host without `PublishAot`.
+:::callout{tone=warning title="Do not publish the bridge host with PublishAot"}
+The bridge builds types and queries at runtime, so it does not run trimmed or as native AOT. Publish this host without `PublishAot`.
+:::
 
 ## Refer to entries from your own tables
 
@@ -170,7 +172,9 @@ var rows = await db.Reviews
     .ToListAsync();
 ```
 
+:::callout{tone=note title="Shared types have no site"}
 Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them for any served site in a locale that site has (site and locale are still validated, as above).
+:::
 
 ## Filter and sort on fields
 
@@ -210,7 +214,13 @@ var document = await db.Published<Article>(MainSite.Definition, "en").SingleOrDe
 var article = document?.Entry;
 ```
 
-Because `Entry` is materialized in memory, selecting it loads the full JSON document. For list views that only need a few fields, project them with `Field` instead. `d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Field` resolves the field by key history and reads that field's value, while `Entry` reads what is stored under the key now (through your code manifest's upgrade), so on a host running an older model it can show another field's value. Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
+:::callout{tone=tip title="Project fields for list views"}
+Selecting `Entry` materializes it in memory and loads the full JSON document. For list views that only need a few fields, project them with `Field` instead.
+:::
+
+`d.Entry` and `d.Field` can differ once a stored key has gone to another field: `Field` resolves the field by key history and reads that field's value, while `Entry` reads what is stored under the key now (through your code manifest's upgrade), so on a host running an older model it can show another field's value.
+
+Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can read `Entry` after the context is disposed.
 
 ## Visibility: what the bridge reads
 
@@ -223,7 +233,11 @@ Because `Entry` is materialized in memory, selecting it loads the full JSON docu
 var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGroups(["members"]));
 ```
 
-The `Reader` parameter filters entries, not individual fields. Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields. The stored sort keys stay internal to the bridge.
+:::callout{tone=warning title="Reader filters entries, not fields"}
+Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields.
+:::
+
+The stored sort keys stay internal to the bridge.
 
 ## What the bridge leaves out
 

@@ -59,8 +59,13 @@ When imported posts were already published elsewhere, put `publishedAt` on each 
 
 - `publishedAt` belongs to the entry, not to one locale. If two `create` steps for the same entry give different times, the plan is refused before any write and names both steps. Give the entry the same time on every `create` step, or leave it off the others.
 - A time later than now is refused. To publish something in the future, schedule its changeset instead.
-- When you apply the plan again, `publishedAt` must match the entry's first publish time, or the step is refused. An unpublished entry accepts `publishedAt` only if the plan's own changeset created it. [Plans](aronia:$plans) covers the remaining rules.
 - `publishedAt` needs `content.backdate`. Add it to your import role, or have someone whose role names it apply the plan.
+
+:::callout{tone=warning title="publishedAt must match the first publish on re-apply"}
+When you apply the plan again, `publishedAt` must match the entry's first publish time, or the step is refused. An unpublished entry accepts `publishedAt` only if the plan's own changeset created it.
+:::
+
+[Plans](aronia:$plans) covers the remaining rules.
 
 ## Put asset files in another folder
 
@@ -72,9 +77,12 @@ dotnet aronia apply import/plan.yaml --files original-site/images --no-publish
 
 With `--files`, `$asset` and `$blob` paths are looked up in that folder instead of the plan's folder:
 
-- Paths must be relative and stay inside the folder: no leading `/`, no drive letter, no `..`, and no symbolic link that resolves outside the folder.
 - `$markdown` and `$html` files (`@texts/...`) stay relative to the plan's folder.
 - The plan file cannot set the files folder; pass `--files` on the command line.
+
+:::callout{tone=warning title="Paths must stay inside the files folder"}
+Paths must be relative and stay inside the folder: no leading `/`, no drive letter, no `..`, and no symbolic link that resolves outside the folder.
+:::
 
 A missing or non-directory `--files` folder fails with `fileNotFound` before anything is applied.
 
@@ -100,7 +108,11 @@ dotnet aronia cs publish <changeset>
 
 Replace `<changeset>` with the ID the apply printed. Validation checks the state publishing would create, and the preview shows the site with the changeset applied. Preview includes the shared drafts by default; use `--no-shared` for the changeset over published content only. When you are satisfied, publish it, or request a review and let an approver publish it. See [Work a changeset](aronia:$work-a-changeset).
 
-If publishing requires human approval, a plan with `publish: true` within the dry-run limit fails with `approvalRequired` and saves nothing. A larger publishing plan keeps the chunks it already wrote in an open changeset when its final publish is refused. Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
+:::callout{tone=warning title="A large publishing plan keeps written chunks"}
+If publishing requires human approval, a plan with `publish: true` within the dry-run limit fails with `approvalRequired` and saves nothing. A larger publishing plan keeps the chunks it already wrote in an open changeset when its final publish is refused.
+:::
+
+Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
 
 `dotnet aronia seed` applies the project's seed plan and accepts the same `--no-publish`, `--files <dir>`, and `--skip-refused-files` options.
 
@@ -136,7 +148,9 @@ Otherwise, running the command again starts a new changeset. Any `create` step f
 
 ### Change a key
 
+:::callout{tone=warning title="Changing a key creates a different entry"}
 An entry's ID is derived from the plan's `namespace` and the step's `key`. Changing a key in a plan creates a different entry, leaving the old entry behind.
+:::
 
 While an import is still an open changeset, remove the old entry with `changesets.removeEntry` (the **Remove** action on the changeset page in the admin). [Work a changeset](aronia:$work-a-changeset) explains how removal behaves and when it is refused. Then apply the fixed plan into the same changeset, or publish or abandon the changeset and apply again.
 

@@ -41,7 +41,11 @@ public sealed class SiteTests
 }
 ```
 
-The test host doesn't run your `Program.cs`. `StartAsync<TModel>` adds the content model automatically, and the `configure` callback registers everything else the test needs: sites, `AddRazorSite<App>()`, event handlers, and jobs. The callback also runs once to build the template database (see below), so keep it deterministic. The host maps `MapAronia()` only, so endpoints you map yourself in `Program.cs` aren't there.
+:::callout{tone=warning title="The test host does not run Program.cs"}
+The test host does not run your `Program.cs`. It maps `MapAronia()` only, so endpoints you map yourself in `Program.cs` are not there.
+:::
+
+`StartAsync<TModel>` adds the content model automatically, and the `configure` callback registers everything else the test needs: sites, `AddRazorSite<App>()`, event handlers, and jobs. The callback also runs once to build the template database (see below), so keep it deterministic.
 
 `StartAsync<TModel>` takes:
 
@@ -162,7 +166,13 @@ Assert.Equal(["About"], children.Select(c => c.Entry.Heading));
 
 ## Control time and scheduled publishing
 
-Every timestamp comes from `host.Clock`, a `FakeTimeProvider`. Advance it to test time-dependent behavior. Because the test host runs only the `web` role, background schedules do not run automatically; run the scheduled publisher directly after advancing the clock. In this example, a changeset updates the published front page one hour later:
+Every timestamp comes from `host.Clock`, a `FakeTimeProvider`. Advance it to test time-dependent behavior.
+
+:::callout{tone=warning title="Scheduled publishing does not run on its own"}
+Because the test host runs only the `web` role, background schedules do not run automatically. Run the scheduled publisher directly after advancing the clock.
+:::
+
+In this example, a changeset updates the published front page one hour later:
 
 ```csharp
 using Aronia.Operations.Changesets;
@@ -206,14 +216,20 @@ Assert.Equal("succeeded", (string?)job["runs"]![0]!["state"]);
 
 `RunEventHandlersAsync("pages.published")` runs one handler by name and returns how many events were handled. A test host's handlers start at the point where the host started, so they see only the events the test makes.
 
-`RunEventHandlersAsync` calls `WaitForEventsAsync()` first. Event consumers read only up to the oldest open transaction on the server, so in a parallel test run another test's open transaction can briefly delay visibility of newly committed events. `WaitForEventsAsync()` waits until every event committed so far is readable. Call it before running any other event consumer directly and asserting its output.
+:::callout{tone=warning title="Wait before asserting event output"}
+`WaitForEventsAsync()` waits until every event committed so far is readable. Event consumers read only up to the oldest open transaction on the server, so in a parallel test run another test's open transaction can briefly delay visibility of newly committed events. Call it before running any other event consumer directly and asserting its output.
+:::
 
 The search index is updated on the worker too. Run `host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct)` (from `Aronia.Search`) before testing a search.
 
 ## Restart the host or start a replica
 
-- `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database. The new host owns the database, so dispose the new host instead of the old one.
+- `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database.
 - `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host alongside the CMS. Dispose the replica before the first host.
+
+:::callout{tone=note title="Dispose the new host, not the old"}
+The new host owns the database, so dispose the new host instead of the old one.
+:::
 
 ## Test sign-in
 
@@ -342,7 +358,10 @@ test("published state comes from the worker's sandbox", async ({ cms, sandbox, p
 - `cms.create(type, fields, options)` drafts an entry in the worker's changeset, or with `published: true` publishes it in the sandbox (under its root unless `parent` says otherwise). `cms.update(id, fields, options)` changes an entry in the changeset; field names are checked against the schema.
 - `cms.query` is a Query API client that reads through the worker's preview token: what the test's browser sees. `cms.authoring` is the Authoring API client, for any other operation.
 - `test.use({ aroniaPreview: false })` turns the preview cookie off, so the browser sees published content only.
-- Sandbox pages are published, so they appear in every worker's listings. A test that counts a listing should filter by its own sandbox (`sandbox.root` or `sandbox.name`) instead of asserting against the whole site.
+
+:::callout{tone=tip title="Filter listings by your own sandbox"}
+Sandbox pages are published, so they appear in every worker's listings. A test that counts a listing should filter by its own sandbox (`sandbox.root` or `sandbox.name`) instead of asserting against the whole site.
+:::
 
 When a worker ends, its sandbox is deleted, its changeset abandoned, and its preview token revoked. A worker that crashes before then leaves them behind; the next run's global setup abandons other runs' worker changesets older than two hours and deletes the sandboxes they recorded. Pass `leftovers: false` to `aroniaGlobalSetup` to skip that, or `leftovers: { olderThanMs }` to change the age.
 

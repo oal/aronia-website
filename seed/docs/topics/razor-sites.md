@@ -208,7 +208,11 @@ The query throws an `ArgumentException` naming the member, method, or path if a 
 - passes an entry, reference, component, or collection or container of them to a helper; or
 - coalesces or switches on one.
 
-A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. A computed value does not inherit the visibility of the fields it derives from, but can have [a `[Visibility]` of its own](aronia:$visibility). A visitor it doesn't admit gets null or an empty list, including on an entry read whole.
+A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. A computed value can have [a `[Visibility]` of its own](aronia:$visibility); a visitor it doesn't admit gets `null` or an empty list, including on an entry read whole.
+
+:::callout{tone=warning title="Computed values do not inherit source visibility"}
+Computed values are public stored fields unless you give them a `[Visibility]` of their own, so they are not restricted by the visibility of the fields they derive from. Give a computed value its own `[Visibility]` if it derives from restricted fields, or narrow the entry's visibility.
+:::
 
 When a selector reads a subset of fields, the host parses only the selected fields and the type's computed values, and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
 

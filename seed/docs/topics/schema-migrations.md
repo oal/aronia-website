@@ -119,7 +119,11 @@ This is a warning because entries that already have a value can still publish. I
 
 ## Applying plans and rolling deploys
 
-In development, a non-destructive plan applies automatically on startup and hot reload. A plan with a destructive step is held as a whole (including its non-destructive steps) in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
+In development, a non-destructive plan applies automatically on startup and hot reload.
+
+:::callout{tone=warning title="A destructive step holds the whole plan in schemaPending"}
+A plan with a destructive step is held as a whole, including its non-destructive steps, in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
+:::
 
 In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step is held until approved:
 

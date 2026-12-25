@@ -14,7 +14,11 @@ public sealed partial class MainSite : ISite;
 public sealed partial class HelpSite : ISite;
 ```
 
-Choose the site ID carefully because it cannot be changed later. Grants, plans, configuration, and the APIs all refer to the site by this ID. To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
+:::callout{tone=warning title="Choose the site ID carefully"}
+Choose the site ID carefully because it cannot be changed later. Grants, plans, configuration, and the APIs all refer to the site by this ID.
+:::
+
+To translate the label, add the key `site:help` to your `Labels.{language}.resx` files.
 
 Every content type is available in every site by default. Add `[AllowedIn<…>]` to types that belong to only one site so the admin hides them from other sites and the host rejects them there:
 
@@ -193,7 +197,9 @@ Reading a singleton whose type is excluded from the current site by `[AllowedIn]
 
 Responses for request-selected sites include `Vary: Host`, and the page cache stores separate entries per site. Prerendered pages have no incoming request, so they fall back to the middleware's `site` option or the client's `site` option; only prerender pages in an app pinned to a single site. To serve one site from this app, pass `site` to `aroniaMiddleware`.
 
-In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy. Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
+In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy.
+
+Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
 
 Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the middleware uses the `Host` header to pick the site, key the page cache, and resolve previews, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware details.
 :::
