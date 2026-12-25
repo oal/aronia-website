@@ -104,7 +104,7 @@ These environment variables change that:
 | `ARONIA_TEST_POSTGRES_IMAGE` | Another image for the container (default `docker.io/library/postgres:18`). |
 | `ARONIA_TEST_PGVECTOR` | A connection string to a server with pgvector you run, for vector search tests. |
 | `ARONIA_TEST_PGVECTOR_IMAGE` | The pgvector image (default `docker.io/pgvector/pgvector:pg18`). |
-| `ARONIA_TEST_HOST_NETWORK` | `1` or `true` (anything else is false): whether the container runs on the host's network (see below). |
+| `ARONIA_TEST_HOST_NETWORK` | `1` or `true` enables host-network mode; any other non-empty value disables it. Unset or empty falls back to Podman-socket detection on Linux. |
 | `ARONIA_TEST_LOG` | A file the hosts append their warnings and errors to, to find the cause of a test's `500`. |
 
 The pgvector server is a second shared server, started only when a test requests `server: await AroniaPostgres.GetVectorAsync()`. The default shared server remains plain PostgreSQL.
@@ -138,7 +138,7 @@ Assert.True(result.Published);
 Assert.Equal(plan.IdOf("about"), result.Steps[1].Entry);
 ```
 
-Each step's entry ID is derived from the plan's namespace and the step's key (`plan.IdOf("about")`), so applying the same plan again changes nothing. Pass a namespace (`host.Plan(title, ns)`) to fix the IDs yourself. Without `Publish()`, the plan's changeset is left open for the test to review, schedule, or publish. `ApplyAsync` also takes a plan document (`PlanDocument`), and `dryRun: true` applies nothing.
+Each step's entry ID is derived from the plan's namespace and the step's key (`plan.IdOf("about")`), so applying the same plan again changes nothing. Pass a namespace (`host.Plan(title, ns)`) to choose the namespace yourself. Without one, the namespace is derived from the title, so IDs are still stable as long as the title is unchanged. Without `Publish()`, the plan's changeset is left open for the test to review, schedule, or publish. `ApplyAsync` also takes a plan document (`PlanDocument`), and `dryRun: true` applies nothing.
 
 Any other operation runs through `ExecuteAsync`, with the operation types from `Aronia.Operations.*`, or over HTTP through `host.Authoring`.
 
@@ -227,8 +227,8 @@ The search index is updated on the worker too. Run `host.Services.GetRequiredSer
 - `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database.
 - `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host alongside the CMS. Dispose the replica before the first host.
 
-:::callout{tone=note title="Dispose the new host, not the old"}
-The new host owns the database, so dispose the new host instead of the old one.
+:::callout{tone=note title="Dispose the new host after RestartAsync()"}
+After `RestartAsync()`, the new host owns the database, so dispose the new host, not the old one. A replica from `StartReplicaAsync()` does not own the database, so dispose the replica before the first host, as above.
 :::
 
 ## Test sign-in
