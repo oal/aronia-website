@@ -59,6 +59,8 @@ A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it
 
 `Entry` is the page's entry, typed as your model's record. `T` can also be an interface: `PageTemplate<IPage>` renders every page type without its own template.
 
+A type renders with its own template when one exists, else with the template for the nearest interface or base type it has. Two templates for one type, or two templates for equally near types, stop the host at startup. Add a template for the type itself to settle the second case.
+
 A component view renders one component type wherever `<ComponentList>`, `<ComponentItem>`, or `<RichTextView>` finds one, by inheriting `ComponentView<T>`:
 
 ```razor
@@ -101,8 +103,8 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 |---|---|
 | `Query<T>()` | A list of entries of a type, or of every type with an interface, with the [Query API](aronia:$query-api)'s filters, sorts, and limits. |
 | `EntryAsync<T>(id, include)` | One entry by ID, or null. A live entry the visitor can't access throws a `ProblemException` with the reason `restricted`. |
-| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Up to 500 IDs. |
-| `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. |
+| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Read in chunks of 100; more than 500 IDs is refused with a `usage` problem. |
+| `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. A type that is not a singleton throws `InvalidOperationException`. |
 | `Search<T>(text)` | A [full-text search](aronia:$search) in the page's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
 | `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedGone` (a manual redirect with status `410`), `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
@@ -151,7 +153,7 @@ Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field 
 
 `Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
 
-`.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted.
+`.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted. Pass a `limit` (1 to 500, default 50) to cap how many values come back. The filters hold; the sort, `Take`, `After`, and `Include` do not count.
 
 ### Reading several things at once
 
@@ -218,7 +220,7 @@ When a selector reads a subset of fields, the host parses only the selected fiel
 
 A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
-Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to let the last word match by prefix, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits:
+Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to let the last word match by prefix, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits. Search takes the same filters as a listing: `.Where(...)`, `.WhereIn(...)`, `.WhereContains(...)`, `.WhereExists(...)`, and `.Include(...)`. The filter runs before ranking, so excluded entries do not crowd out matches.
 
 ```csharp
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();
@@ -255,7 +257,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<PageHead Title Description Canonical NoIndex XDefault Image>` | Sets the page's title, description, canonical URL, `hreflang` alternates, [share image](#share-images) (`Image`), and `noindex` (automatic for previews, non-production environments, and 404s). The last `<PageHead>` rendered counts. |
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark; a link mark has `Href`, `Title`, and `NewTab`. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
-| `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
+| `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. Extra attributes pass through to the element. |
 | `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
 | `<SearchStatistics Term Locale Results>` | Wraps search results, with `data-aronia-entry` on each item. Records the search term, result count, and clicked result. |
 
@@ -275,6 +277,23 @@ On `<PageHead>`, `Canonical` replaces the page's own URL: `?after=…` for an ol
             @node.Default
         }
     </Node>
+</RichTextView>
+```
+
+`<Mark>` renders a kind of mark another way. A link mark has `Type`, `Href`, `Title`, `NewTab`, `Content`, and `Default`. `Href` is null when the link's target has no page or its URL isn't safe, which renders as text:
+
+```razor
+<RichTextView Value="Entry.Body" Field="@nameof(DocPage.Body)">
+    <Mark Context="mark">
+        @if (mark.Type == "link" && mark.Href is { } href)
+        {
+            <a href="@href" title="@mark.Title" target="@(mark.NewTab ? "_blank" : null)" rel="@(mark.NewTab ? "noopener" : null)">@mark.Content</a>
+        }
+        else
+        {
+            @mark.Default
+        }
+    </Mark>
 </RichTextView>
 ```
 
