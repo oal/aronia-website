@@ -25,7 +25,9 @@ Rich text stops at an embedded component: its text is searched only through the 
 
 Upgrading to a version with this rule rebuilds the search index, and rich text inside an embedded component now needs `[Searchable]` on the component's field. On PostgreSQL, a word split by a mark (`Half**word**`) is now indexed as `Halfword` rather than `Half` and `word`, even in models without components (matching SQLite). Stop old hosts before starting new ones in a rolling deploy, because old hosts disagree on the index fingerprint.
 
-Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed. Personal data is indexed too, so an entry can be found by a searchable personal field; only a snippet read as an actor that withholds personal data is cut from the other searchable fields.
+Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed.
+
+Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic and hybrid ranking therefore do not use personal data. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
 
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
@@ -101,6 +103,8 @@ Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
 Each chunk stores its entry's visibility, so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
 
 Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The REST Query API response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`; GraphQL instead adds a `searchFallback` warning to `extensions.warnings`. If the embedding provider fails or returns the wrong vector size, the REST Query API returns `503` (`unavailable` / `embeddingsUnavailable`); GraphQL returns the same problem in `errors` with HTTP 200. See [Add semantic search](aronia:$semantic-search).
+
+A non-production host whose database was restored from another environment behaves the same way until it is adopted with `dotnet aronia env adopt`: the vector indexer makes no provider calls, and uncached query embeddings are skipped. A production host keeps calling providers on a restored database. Full-text indexing runs either way.
 
 In a preview session, `hybrid` ranks drafted entries by full text while published entries keep their vector scores. In `semantic` mode, drafted entries are not returned: only published documents have embeddings.
 
