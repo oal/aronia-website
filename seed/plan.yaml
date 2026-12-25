@@ -696,7 +696,7 @@ steps:
           The EF Core bridge is a read-only bridge for application screens, reports, and internal APIs running inside the Aronia host. It supports PostgreSQL and SQLite and leaves Aronia tables out of your EF Core migrations.
 
           - [Add Aronia to your DbContext](#add-aronia-to-your-dbcontext) with `UseNpgsql(…, x => x.UseAronia(sp))` on Aronia's database, or [on SQLite](#on-sqlite-storage) with `UseSqlite` on a separate file.
-          - Store entry links as `Ref<T>` (`uuid` columns with no foreign key) and [filter and sort on fields](#filter-and-sort-on-fields) with `d.Field(...)`, or select `d.Entry` for full typed records.
+          - Store entry links as `Ref<T>` (`uuid` columns on PostgreSQL, lowercase uuid `TEXT` columns on SQLite, with no foreign key) and [filter and sort on fields](#filter-and-sort-on-fields) with `d.Field(...)`, or select `d.Entry` for full typed records.
           - Pass a `Reader` to control [visibility](#visibility-what-the-bridge-reads); it defaults to `Reader.Anonymous` and filters entries only, not `[Visibility]`-restricted fields.
           - Keep front-end pages on the Query API or Razor `SiteReader`, because of [what the bridge leaves out](#what-the-bridge-leaves-out) such as previews, routes, and cache tags.
       body: { $markdown: "@docs/how-to/ef-core.md" }
