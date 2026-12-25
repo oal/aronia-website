@@ -10,7 +10,7 @@ Statistics are designed for editors and content teams. They answer questions lik
 | Entrance | The first view after a page load arriving from an external site or with no referrer. Reloads and back-button navigations count as views, not entrances. |
 | Search | A settled query in the site's search box, along with its result count. Each search records at most one result click. |
 | Missing page | A URL where the site rendered its 404 page. A path gone for good (`410`) is not counted as missing. |
-| Fetch | A server request for a page from a client identifying as a known bot. |
+| Fetch | A server request for a page from a client identifying as a bot. Named bots from the list count by name, and unrecognized bot-like clients count as `other`. |
 
 For each entrance, Aronia records only the referring hostname (such as `google.com`), stripping the path, query string, port, and a leading `www.`. A landing URL's `utm_source` naming a known AI assistant can supply the host instead of the referrer. Hosts are grouped into search engines, AI assistants, social media, other sites, and direct traffic. Many AI assistant apps omit referrers, so AI assistant entrance counts are a lower bound.
 
@@ -88,7 +88,7 @@ Fully static sites have no server to hold a collection token or validate browser
 
 ## What is stored
 
-The CMS stores only daily aggregates: views per page, entrances per referring host, search term frequency, missing URLs, and bot fetch counts, plus when each bot last fetched each page and dismissed findings with who dismissed them. It stores no per-visit events, IP addresses, visitor IDs, or human user-agent strings. The site components set no cookies and use no browser storage.
+The CMS stores only daily aggregates: views per page, entrances per referring host, search term frequency and which entries searches led to, missing URLs, and bot fetch counts, plus when each bot last fetched each page and dismissed findings with who dismissed them. It stores no per-visit events, IP addresses, visitor IDs, or human user-agent strings. The site components set no cookies and use no browser storage.
 
 | Daily aggregate | Retention |
 |---|---|
@@ -101,7 +101,7 @@ The CMS stores only daily aggregates: views per page, entrances per referring ho
 
 Aronia also records when each bot last fetched each page, kept for 25 months after that fetch. Dismissed findings are retained for up to 90 days along with who dismissed them. The nightly `statistics.prune` job deletes expired records. You can adjust retention periods in [configuration](aronia:$configuration).
 
-Unpublishing or soft-deleting an entry preserves its historical counts. Once the entry is permanently purged, the prune job removes its counts too. Statistics are not copied by [environment sync](aronia:$sync), and a database restored from another environment pauses collection until it is adopted.
+Unpublishing or soft-deleting an entry preserves its historical counts. Once the entry is permanently purged, the prune job removes its counts too. Statistics are not copied by [environment sync](aronia:$sync), and a database restored from another environment pauses collection on a non-production host until it is adopted. A production host keeps counting.
 
 ### What is dropped
 
