@@ -1284,7 +1284,7 @@ steps:
         $markdown: |
           The admin UI (`cms.AddAdmin()`) runs on the same Authoring API as the CLI and MCP, except previews, which read through the Query API under a preview token, so every action enforces the same permissions, validation, and approval rules.
 
-          - When [finding your way around](#finding-your-way-around), you only see sections your role allows, choose the shared draft, a changeset, or a new changeset in the working-in bar, and jump to entries with `Ctrl+K` (or `⌘K` on a Mac).
+          - When [finding your way around](#finding-your-way-around), Statistics, People and System appear only when your host and permissions allow them; the other sections always show. Choose the shared draft, a changeset, or a new changeset in the working-in bar, and jump to entries with `Ctrl+K` (or `⌘K` on a Mac).
           - On hosts with [several sites](#several-sites), the site switcher is stored per browser tab; under **All sites**, Content shows a card per site plus shared entries and assets.
           - For [languages and accessibility](#languages-and-accessibility), the UI ships in English and Norwegian Bokmål (`nb`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/topics/admin.md" }
