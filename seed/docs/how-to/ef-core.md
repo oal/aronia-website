@@ -193,6 +193,8 @@ For a complete example with a table, endpoints, and a sorted list, see [Add like
 
 `d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field uses its value index. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
 
+A boolean field works wherever a condition is expected: `d.Field(x => x.Featured)`, `!d.Field(x => x.Featured)`, `f && …`, `f || …`, `f ? … : …`, `Count(f)`, `Any(f)`, `All(f)`, `g.Count(f)`, `p.Value`, `p ?? true`, `p ?? false`, and as either side of a comparison with a computed condition (`f == (d.Field(x => x.ReadingMinutes) == 1)`). PostgreSQL writes the field as `NULLIF(…) = 'true'::jsonb` (never a cast, so the field's index still matches); SQLite writes its stored `1`/`0`. A null or missing value matches neither `== true` nor `== false`, and `!f` as a filter matches the same rows as `f == false`, leaving null and missing out. `p ?? true` and `p ?? false` mean what C# says. A plain projection `Select(f)`, a sort or a grouping reads the stored value; a negated projection `Select(!p)` is null for a null or missing value (materializing a non-nullable `bool` from one throws, as selecting any missing scalar does). `p.GetValueOrDefault()` is not translated by EF Core: use `p ?? false`.
+
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
@@ -292,10 +294,10 @@ SQLite stores dates, decimals, and IDs as text, and EF Core formats some of thes
 
 | Your column type | SQL comparison with content |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported (unless the column has a custom value converter) |
-| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` |
+| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported; a custom value converter on a `bool`, `DateOnly` or `string` column that changes its form is rejected with `NotSupportedException` |
+| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException`, unless a converter on `DateTimeOffset`, `decimal`, `TimeOnly` or `Guid` writes Aronia's own form |
 
-This restriction also applies to joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then pass it as a local variable:
+This restriction also applies to joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. A collection parameter compared with both content and one of your own columns in the same query (`ats.Any(v => v == r.At && v == d.PublishedAt)`) is rejected too: one parameter list has one stored form, so one of the two comparisons would silently miss. Compare each with `ats.Contains(…)` on its own. Arithmetic on your own decimal column with a content field of another kind (`l.Price * d.Field(p => p.ReadingMinutes)`) is allowed and stays in EF Core's decimal form; arithmetic on a stored decimal field is still rejected. Read the content value first, then pass it as a local variable:
 
 ```csharp
 var published = await db.Published<Article>(MainSite.Definition, "en")
