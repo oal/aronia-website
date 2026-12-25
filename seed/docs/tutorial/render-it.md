@@ -145,6 +145,36 @@ Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `D
 `PageHead` writes the page's title and SEO tags into the document's head. Open `http://localhost:5180/hello` to see your post rendered.
 :::
 
+## List related entries
+
+:::variant{for=razor}
+A template reads other entries through `Site`, the reader for the request. List the latest posts at the bottom of each post:
+
+```razor
+<section>
+    <h2>Latest posts</h2>
+    @foreach (var post in _latest)
+    {
+        <p><a href="@UrlOf(post)">@post.Entry.Heading</a></p>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<EntryRead<BlogPost>> _latest = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _latest = await Site.Query<BlogPost>()
+            .OrderByDescending(p => p.PublishedOn)
+            .Take(5)
+            .ToListAsync();
+    }
+}
+```
+
+`Site.Query<BlogPost>()` reads published posts as the visitor sees them, and the page's cache tags include what it read, so publishing a post purges the pages that list it. [Razor sites](aronia:$razor-sites) covers filters, projections, and search on the same reader.
+:::
+
 ## After a publish
 
 :::variant{for=headless}
