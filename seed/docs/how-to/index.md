@@ -31,4 +31,4 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Backfill or reshape content](aronia:$content-migrations) with a content migration
 - [Add a second site](aronia:$add-a-site) or [remove a site](aronia:$remove-a-site)
 - [Restrict content](aronia:$restrict-content) to signed-in visitors or groups
-- [Turn on write mode](aronia:$write-mode) for types that are mostly writing, with placeholders for empty fields
+- [Turn on write mode](aronia:$write-mode) for types that are mostly writing, with placeholders for empty fields in the admin and on the previewed page

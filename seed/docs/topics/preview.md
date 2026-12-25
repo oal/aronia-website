@@ -135,6 +135,27 @@ If you render a component field without a list, `editable.component(entry, field
 
 A shared component's fields belong to its own entry, so clicking one opens that entry's form, not the page's. Its marks contain the shared entry's address, `{id}:{locale}:{path}`, with the path relative to that entry's root and the locale its document was read in. Components in the Query API include that locale as `sys.locale`, alongside `sys.ref`. A view's `edit(...)` and `editable.component(...)` in JavaScript and `Edit(...)` in a Razor component view address a shared component that way automatically, wherever it is placed.
 
+## Placeholders in empty fields
+
+An empty field renders nothing on the page, so an editor writing a new entry sees a hole with no way to tell which field fills it. Fields that declare a `[Display(Placeholder = …)]` can show that placeholder on the page in preview. A template opts in per field with `FieldHint` in React and Astro, or `@Hint` in Razor; see [Show placeholders on the previewed page](aronia:$write-mode#show-placeholders-on-the-previewed-page) for the helpers.
+
+In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}:{locale}:{path}" data-aronia-hint data-kind="{kind}" role="note" aria-label="{label}: {placeholder}">{placeholder}</span>`. The span uses the same field address as click-to-edit, so clicking it in the admin's preview pane opens its field in the editor, Alt-click copies the `aronia get` command for it, and double-clicking a plain-text hint edits that field in place from empty. The hint text is never saved as the field's value. Hints render only when the field is empty, so a published page, or a preview page whose field has a value, has no hint element.
+
+Hints cover these empty fields: a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Whitespace and `[Format]` text are not empty, and other field kinds get no hint. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none.
+
+The preview read asks the host for hints with `Aronia-Hints: 1`. Only a preview read with a preview token can carry `sys.hints`, an object keyed `{entryId}:{path}` (a shared component uses its own entry and a path from its root), and a preview opened in a tab of its own shows hints too. The preview token's language, chosen by `preview.createToken`'s `language`, else the creator's stored language, else the model's own, picks the labels and placeholders with a per-key fallback to the model's `[Display]` text. The admin makes preview tokens in the language it shows, so switching between English and Norwegian updates them. Published reads, read tokens, visitor tokens, and GraphQL ignore the header, and a published page's HTML, ETag, and cache tags never change. The response says `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`.
+
+The overlay styles hints with its injected stylesheet: full-strength italic text with a dashed underline, so a hint does not pass for the site's prose, and `user-select: none`, so copying the page leaves hints out. While a hint is edited in place (`data-aronia-editing`), that style stops applying. Asset and component hints are dashed frames instead. Set these custom properties in the site's CSS to adjust them:
+
+| Property | Default | What it styles |
+|---|---|---|
+| `--aronia-hint-color` | `currentColor` | Hint text |
+| `--aronia-hint-border` | The current text color | Dashed border of an asset or component hint |
+| `--aronia-hint-height` | `8rem` | Minimum height of an asset or component hint |
+| `--aronia-hint-radius` | `6px` | Corner radius of an asset or component hint |
+
+When the form beside the preview saves a value, the overlay hides the hint without waiting for the page to reload, and restores it when the field is cleared. A comparison frame (`compare=1` in the preview link) and a static picture (`static=1`) hide hints with their overlay stylesheet. Hints add no preview protocol message or version.
+
 ## Stega marks
 
 A front end requests marks with the `Aronia-Stega: 1` request header on a preview read. The host marks the text only on a preview read (a stack, a published-only token, or a version overlay), never on a published read without a preview token. A marked response includes `Aronia-Stega: on` and varies by the header.
@@ -168,7 +189,11 @@ A browser keeps at most sixteen slots' cookies. The badge and the overlay set th
 
 The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `-a` or `-b` after it, so the two sides keep their own cookies.
 
-The site's preview overlay outlines every changed entry wherever it appears on the page (the changed parts of each entry in an open changeset, and in a published one the changed parts of the selected entry and the whole of each other changed entry) and keeps the two pages scrolled to the same content. It finds the parts by the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs nothing more. A reference shown only by a title, such as a byline, has no mark and isn't outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS.
+The site's preview overlay outlines the changed parts of the selected entry wherever it appears on the page and keeps both pages scrolled to the same content. Inside formatted text, it outlines each changed block, table row, or paired list separately, highlighting the active change more strongly. A changed embedded component is outlined by its own region.
+
+Each side outlines only the blocks it has, so a block added or removed on one side is marked as current only there. If a block is missing on a side, the overlay falls back to an outline-only border on the field. Outlines follow sticky and fixed elements as the page scrolls.
+
+The overlay locates changed parts using the same stega marks and `data-aronia` attributes as click-to-edit, so a page that supports click-to-edit needs no extra setup. A reference shown only by a title, such as a byline, has no mark and is not outlined. To change the outline colors, set `--aronia-compare-after-color` and `--aronia-compare-before-color` in the site's CSS. Older preview packages still outline the entire field region instead of individual blocks.
 
 This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview` and `Aronia.Razor`. With an older release, the admin shows one side at a time in flip mode, with the selected entry highlighted and a note that the site's Aronia packages should be updated, but doesn't outline changes or scroll the pages together.
 
@@ -185,4 +210,4 @@ The review page also shows small before-and-after previews of each page. These a
 | Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |
 | Cookies | `Secure` unless `RazorSiteOptions.SecurePreviewCookies` is `false` | `Secure` unless the adapter's `secureCookie` is `false` |
 
-The preview cookie uses `Secure`, `SameSite=None`, and `Partitioned`, which the admin's pane needs when it frames the site from another origin. When `Secure` is turned off, the cookie uses `SameSite=Lax`. Browsers treat `http://localhost` as secure, so turn `Secure` off only for a development host running on plain HTTP under another hostname. A site that sends its own `frame-ancestors` header must allow the admin's origin, which a Razor page finds in `Request.Preview.AdminOrigin`.
+The preview cookie uses `Secure`, `SameSite=None`, and `Partitioned`, which the admin's pane needs when it frames the site from another origin. When `Secure` is turned off, the cookie uses `SameSite=Lax`. Browsers treat `http://localhost` as secure, so turn `Secure` off only for a development host running on plain HTTP under another hostname. The adapters and `Aronia.Razor` let the admin's preview pane frame the site, and no other site unless you list it in [`frameAncestors`](aronia:$security#the-site-s-own-headers). A site that sends its own `frame-ancestors` header must allow the admin's origin itself, which a Razor page finds in `Request.Preview.AdminOrigin`.

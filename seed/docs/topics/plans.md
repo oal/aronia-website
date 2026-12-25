@@ -69,7 +69,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 | `date`, `time`, `instant` | `"2027-03-01"`, `"09:30:00"`, `"2027-03-01T09:30:00Z"` |
 | `geo` | `{ "lat": 59.9, "lng": 10.7 }` |
 | `list` | `[ … ]` of the item's value; items can't be `null` |
-| `richText` | `{ "$markdown": "…" }`, `{ "$markdown": "@texts/a.md" }`, or the document itself |
+| `richText` | `{ "$markdown": "…" }`, `{ "$markdown": "@texts/a.md" }`, `{ "$html": "…" }`, `{ "$html": "@texts/page.html" }`, or the document itself |
 | `link` | `{ "kind": "internal", "ref": { "$key": "about" }, "anchor": "team", "query": "a=1" }` or `{ "kind": "external", "href": "https://…" }` |
 | `ref` | `{ "$key": "kari" }`, `{ "id": "…" }`, or the ID as a string (not `{ "$id": … }`) |
 | `refs` | `[ … ]` of `ref` values |
@@ -81,9 +81,10 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 | `components` | `[ … ]` of `component` values |
 | `json` | Any JSON, such as `{ "key": "value" }` or `[ 1, 2 ]` |
 
+- A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit.
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
-- `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` paths are found.
+- `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
 ## Lists of plain objects
@@ -135,7 +136,11 @@ It needs the `content.backdate` permission, which the `admin` role's `*` does no
 
 ## Markdown, directives, and assets
 
-Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives. Internal links can target another plan entry with `aronia:$<key>` or `aronia:$<key>#<anchor>`. Links with a query string, or links to an existing entry without a plan key, use `aronia:<id>?<query>#<anchor>` because plan keys may contain `?` and key links split only on `#`. A query or anchor cannot contain `#`, whitespace, control characters, `(`, `)`, `<`, or `>`; a link that breaks that rule is not converted and stays text, reported as unsupported (`unsafeLink`, or `keyLink` for a key link).
+Rich text fields accept inline Markdown or a relative path to an adjacent Markdown file (`@texts/hello.md`). Embedded rich-text components use Markdown directives.
+
+For content imported from another system, rich text fields also accept inline HTML or a relative path to an adjacent HTML file (`@texts/page.html` or `@texts/page.htm`). To send the literal text `@texts/page.html`, write `&#64;texts/page.html` (HTML decodes it to `@texts/page.html`; a leading backslash is stored literally). The host converts HTML on write and never stores raw HTML: links stay external, `target="_blank"` does not set `newTab`, images are skipped, and scripts, styles, and comments produce no text. Unsupported elements and features outside a field's allow-list are unwrapped or dropped with warnings.
+
+Internal links can target another plan entry with `aronia:$<key>` or `aronia:$<key>#<anchor>`. Links with a query string, or links to an existing entry without a plan key, use `aronia:<id>?<query>#<anchor>` because plan keys may contain `?` and key links split only on `#`. A query or anchor cannot contain `#`, whitespace, control characters, `(`, `)`, `<`, or `>`. A link that breaks that rule is left as plain text and reported as unsupported (`unsafeLink`, or `keyLink` for a key link).
 
 ```text
 :::callout{tone=tip title="Good to know"}
@@ -145,7 +150,7 @@ Read [Pages and routes](aronia:$routes) for route patterns.
 
 Plans can reference local files relative to the plan folder and upload only blobs the host does not already hold. An asset step's blob field names its file with `{ $blob: "@files/hero.jpg" }`, which is the format `export` writes for files in `files/`. A field that takes an asset can instead create one inline with `{ $asset: "@files/hero.jpg", alt: "…" }`.
 
-Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
+Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` and `$html` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
 
 The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error using the first refusal's `reason`. The message names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
 
@@ -166,7 +171,9 @@ dotnet aronia apply seed/plan.yaml --no-publish   # stage as an open changeset f
 
 A plan is read as JSON when its file name ends in `.json`, and as YAML otherwise. A YAML flow collection must stay on one line, so a JSON object written over several lines goes in a `.json` file. JSON plans may include comments and trailing commas. Both `apply` and `seed` take `--files <dir>` and `--skip-refused-files` (see [Markdown, directives, and assets](#markdown-directives-and-assets)).
 
-When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `apply --no-wait` to detach immediately; `seed` has no `--no-wait` and always follows the run to completion. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint.
+When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Aronia applies it asynchronously in transactional chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `apply --no-wait` to detach immediately; `seed` has no `--no-wait` and always follows the run to completion. If a run fails or is canceled midway, re-applying the same plan resumes from its last checkpoint. Each actor can have five unfinished runs at a time (`Aronia:Plans:MaxUnfinishedRuns`); starting another fails with `tooManyRuns`.
+
+Steps can be in any order: a page's step can come before its parent's. If a page depends on a chain of more than 100 parents that all come later in the plan, Aronia refuses the plan with `tooComplex`, so put parents first in very deep trees.
 
 Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports `requiredMissing` and publish-time field validation problems once per field, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
 
@@ -180,7 +187,55 @@ Editing a plan to fix a failed step creates a different plan, so applying it sta
 
 A plan larger than `DryRunStepLimit` cannot be dry-run because its steps are not applied until the run starts, so a dry run fails with `usage`/`notSupported`.
 
-The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). To check a large plan before publishing, apply it with `--no-publish`, run `dotnet aronia cs validate` on its changeset, and then publish it.
+The exception is an agent's dry run of a plan that publishes, which it needs for the confirm token. In that case, nothing is applied, no steps are listed, and the result includes a `notDryRun` warning with the step `count` (printed on stderr by the CLI, or in `meta.warnings` in JSON). The warning and the refusal name `aronia apply --check` and `plans.check` as the way to check a large plan. To check a large plan before publishing, run `dotnet aronia apply plan.yaml --check` (no transaction and no dry-run limit; the check step cap applies), then apply it with `--no-publish`, validate its changeset, and publish it.
+
+## Check a plan before applying it
+
+Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only `plans.check` operation: it writes nothing, takes no locks, emits no events, and has no transaction or dry-run limit.
+
+`plans.check` supports up to `Aronia:Plans:CheckStepLimit` steps (`50,000` by default) and a work budget of `1,000,000` JSON nodes plus 20 times the plan's own nodes for copied and walked values. Scalar `set` steps copy only that field and stay linear on large entries, while component, rich-text, object, list, and JSON `set` steps walk the entry's components and copy the field. Repeated heavy updates on a large entry can exceed the budget and stop with `usage`/`tooComplex`; split the plan or run `dotnet aronia apply --dry-run` instead.
+
+```sh
+dotnet aronia apply seed/plan.yaml --check
+```
+
+The check catches what applying or publishing would refuse, returning the step index and a JSON Pointer to each field:
+
+- **Schema and types:** Unknown content types, fields, or properties on a step's target. The top-level field of a nested path is checked even on stored entries (for example, `nope.deep` reports `unknownField` when `nope` is not a field).
+- **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`.
+- **Rich text, components, and retired fields:** Disallowed component types or rich-text nodes, invalid Markdown, and writes to retired or renamed fields on `create`, `set`, and inside components.
+- **Keys and step order:** `$key` references, duplicate keys, missing parent or neighbor keys, malformed target/`$key`/`$asset` shapes (typed `usage` problems), `mode: update` without a key or ID, and `after`/`before` on a non-tree entry. Writing a part after deleting or unpublishing it, or deleting or unpublishing a part after a `set` or `create` that writes fields to it, fails with `usage`/`badInput`. Unpublishing one locale leaves invariant fields and other locales writable. Deleting twice, or deleting then unpublishing, is accepted.
+- **Existing entries:** The check reads stored entry heads and changeset states in bulk. If an entry already exists in the target layer (or an earlier or later `create` step creates it, so `mode: update` before an `upsert` is accepted), create-only rules are skipped: its type and site come from the stored head, existing pages may omit `site` or a required `parent`, and retired types can be upserted. Conflicts return `conflict`/`entryExists` (wrong type or `mode: create` on an existing entry), `not_found`/`entry` (`mode: update` on a missing entry, or writing fields, `visibility`, `after`, `before`, or `publishedAt` to a deleted entry), or `conflict`/`entryInAnotherChangeset` (entry exists only in another open changeset, which is `not_found`/`entry` on `set` or `delete`). A `create` or `update` with no fields, `visibility`, `after`, `before`, or `publishedAt` writes nothing and skips deleted, taken-down, and locale checks. Entries left in an abandoned or published changeset are treated as new for `upsert`/`create` and missing for `update`.
+- **Named changesets (`changeset.id`):** The check reads the changeset's changes and draft part keys in two bulk queries (without loading draft field values), ignoring entries outside the caller's sites. Deleting or unpublishing an entry created or drafted in the changeset, or writing fields to a part it deletes or unpublishes, fails with `usage`/`badInput`. Taking one locale down leaves invariant fields and other locales writable.
+
+The result includes a `notChecked` list of things `plans.check` does not verify:
+
+- Routes and tree placement (including allowed child types and neighbor sibling positions)
+- Uniqueness against stored entries
+- Plan-wide permissions (`content.write`, `content.publish`, `content.visibility`, `content.backdate`) and entry- or field-level permissions
+- Stored fields the plan leaves untouched, nested patch paths on unread stored values, and whether a write actually changes a stored value
+- Published integrity (required references staying live and visible, live children, invariant locale)
+- `publishedAt` on an existing entry, blob upload status or media types, references outside the caller's grants, and whether a named changeset is still open
+
+References to stored entries are read in bulk to validate their type and site, using only entries the caller can read.
+
+| Step kind | What the check covers |
+|---|---|
+| `create` (`upsert`, `create`, `update`) | For a new entry: the type and site, keys, namespace, duplicate keys, placement rules and locale, `publishedAt`, `visibility`, a keyed singleton's key, and fields, components, rich text, Markdown, assets, and references. For an existing entry: its stored type and site, field updates (untouched required fields are left out), and the conflict/missing rules above; a retired type is accepted when the entry already exists. `mode: create` on an existing entry and `mode: update` on a missing one fail as they do when applying. |
+| `set` | The target, its locale, its fields and references when its type is known from the plan or the stored head, the read-only rule on retired fields, required fields the step clears, and the top-level name of a nested path. A set after the same entry is deleted or unpublished is refused. |
+| `move` | The target entry, that it is a tree page, and that its parent and neighbor targets exist. Tree cycles and routes are not checked. |
+| `delete` | The target entry; whether the plan or named changeset created it or drafts it; whether the plan already deleted it (deleting twice is accepted); and an earlier write in the plan or changeset draft, which refuses the delete. |
+| `unpublish` | The target entry, its locale and variants, whether the plan or named changeset created or drafts it, and an earlier write in the plan or changeset; a later set on it is refused. |
+| `publish` | Not run. Publishing's own validation (routes, uniqueness, published content staying whole, stored fields, approvals, and publish permission) is in `notChecked`. |
+| Content migrations (`migrations.run`) | There is no plan document to check before the migration runs; its generated steps pass the same rules as they apply. Apply a migration with `publish: false`, validate its changeset, and publish it. |
+
+Local `$asset`, `$blob`, and `$markdown` files are resolved before the check. A missing file fails before anything is uploaded. `--check` does not upload files: it hashes local files and sends their SHA-256, so the host checks the plan without needing them uploaded.
+
+`--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. It exits `0` when the plan is valid (even with publishing warnings) and `5` when it finds problems. With `--json`, the result is in the usual `data` envelope: `valid`, `problems` (at most 100, with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines (a key reported as missing is not also listed as unresolved). The CLI text prints each problem, publishing warning, unresolved key, and the `notChecked` list.
+
+Path names longer than 200 characters and messages longer than 2,000 characters are truncated with `…`. An unknown field is reported once without inspecting its contents.
+
+`plans.check` needs only the `content:read` scope because it reads the content model, entry heads, changeset states and the named changeset's changes and draft parts in bulk. It is rate-limited like the rest of the Authoring API. MCP hosts call it through the generic operation call because plans are not curated MCP tools.
 
 ## Exporting back to plans
 

@@ -20,21 +20,23 @@ Add `--starter blog` to either for a finished blog, with cursor paging, search, 
 
 The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, set with `--web-port` when scaffolding), and the host runs on port 5180 (set with `--cms-port` when scaffolding).
 
-The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
+The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
 Both starters create the client in a server-only module, so the host's URL and a read token never reach the browser:
 
 ```ts
 // src/cms.ts (Astro; in TanStack Start, src/server/cms.ts importing "../aronia.gen")
-import { createClient } from "@aronia-cms/client";
+import { aroniaUrl, createClient } from "@aronia-cms/client";
 import { schema, type Schema } from "./aronia.gen";
 
 export const cms = createClient<Schema>({
-  baseUrl: process.env["ARONIA_URL"] ?? "http://localhost:5180",
+  baseUrl: aroniaUrl("http://localhost:5180"), // ARONIA_URL; the address here is for development only
   schema,
   ...(process.env["ARONIA_READ_TOKEN"] ? { token: process.env["ARONIA_READ_TOKEN"] } : {}),
 });
 ```
+
+The starters also send a `Content-Security-Policy`, so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites).
 
 ## Astro
 
@@ -85,7 +87,7 @@ const head = seoHead(page, { ...own, site, noIndex: preview !== null || own.noIn
 </Layout>
 ```
 
-`resolvePage` returns either the resolved page or a response for a redirect, a path with nothing published (`404`, rendered with `src/pages/404.astro`), or a members-only page (`401` or `403`). The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
+`resolvePage` returns either the resolved page or a response for a redirect, a missing path (`404`), a gone path (`410`), or a members-only page (`401` or `403`). Missing and gone paths render `src/pages/404.astro` with status `404` or `410`. For a missing path the middleware carries what the first pass read and its response headers into Astro's second pass, so the 404 page's `Cache-Tag` holds the tags of both passes. A layout that fails on the 404 page is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags. If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact. The layout puts `<SeoHead head={head} />` in `<head>` and `<AroniaPreview session={preview} />` at the end of `<body>`.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
@@ -129,7 +131,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 ### Components
 
-Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `SeoHead`, `AroniaPreview`, `AroniaStatistics`, `SearchStatistics`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
+Components (`ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `SeoHead`, `AroniaPreview`, `AroniaStatistics`, `SearchStatistics`, and `PageTemplate`) are imported individually, for example `@aronia-cms/astro/RichText.astro`.
 
 `RichText` renders a rich-text field to HTML and renders each embedded component using the matching Astro component from `components`. Each component receives `fields`, `componentKey`, `edit`, and `node` (see [Component views](#component-views)).
 
@@ -169,7 +171,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 ## TanStack Start
 
-`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
+`@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
 
 `@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview`, `AroniaStatistics`, and `seoHead`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`, `clientForRequest`, and `pathInput`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
@@ -189,7 +191,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 
 ### The catch-all route and templates
 
-A server function resolves the path with `loadPage`, which sets the response's cache headers and throws a redirect or a missing route as the router's own `redirect` and `notFound`:
+A server function resolves the path with `loadPage`. It sets the response's cache headers and throws redirects as the router's `redirect`, missing routes as `notFound`, and gone paths as `notFound` with status `410`:
 
 ```ts
 // src/server/page.ts
@@ -262,6 +264,69 @@ React's `RichText` requires the `components` prop whenever the field allows comp
 
 For reads beyond the main page (such as a menu or a listing), wrap them in `withRequest(cms, (client, preview) => …)` inside a server function so their cache tags are included on the page.
 
+## Menus around a page
+
+A menu, a footer, or site settings usually need only the site and the locale. The address already gives the locale, so the shell's queries can run beside the page's own `resolve` instead of one round trip after it. Read them in a batch, not as queries added to `resolve`: each page then keeps its own cache tags, and a menu publish purges one shell answer per site and locale rather than one answer per page. The options and types are in the [JavaScript packages reference](aronia:$js-client#page-shell).
+
+In Astro, `defineShell<Schema>()` declares the queries and `resolvePage(Astro, { select, shell })` starts their batch beside `resolve`:
+
+```ts
+// src/shell.ts
+import { defineShell } from "@aronia-cms/astro";
+import type { Schema } from "./aronia.gen";
+
+export const shell = defineShell<Schema>()(({ q, site, locale }) => ({
+  main: q.singleton("menu", { key: "main", locale }),
+}));
+```
+
+The catch-all page passes `shell` to `resolvePage`. The layout calls `readShell(Astro, shell)` to get the answer without a second read:
+
+```astro
+---
+// src/layouts/Layout.astro
+import { readShell } from "@aronia-cms/astro";
+import { isAroniaError, isProblem } from "@aronia-cms/client";
+import { shell } from "../shell";
+
+// In an app serving several sites, catch not_found: a host no site has reaches its 404 page
+// with readShell throwing the request's unknownHost.
+const answer = await readShell(Astro, shell).catch((error: unknown) => {
+  if (isAroniaError(error, "not_found")) return null;
+  throw error;
+});
+const main = answer?.main;
+const items = main === undefined || isProblem(main) ? [] : main.fields.items;
+---
+```
+
+In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout, as before. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
+
+In TanStack Start, the root loader and the page's loader already run together. Put the shell in a server function wrapped in `withRequest`, so its tags reach the response, and call it from the root route's loader:
+
+```ts
+// src/server/shell.ts
+import { createServerFn } from "@tanstack/react-start";
+import { withRequest } from "@aronia-cms/tanstack-start/server";
+import { cms } from "./cms";
+
+export const readShell = createServerFn({ method: "GET" }).handler(() =>
+  withRequest(cms, (client) => client.batch({
+    main: client.q.singleton("menu", { key: "main" }),
+  })),
+);
+```
+
+```tsx
+// src/routes/__root.tsx
+export const Route = createRootRoute({
+  loader: () => readShell(),
+  component: Root,
+});
+```
+
+Pass the locale to the singleton when the site has several. On a site with a host per locale, get it from the request with `localeOfRequest` rather than from the path.
+
 ## Component views
 
 A component field holds components of several types, and each type has a view. `ComponentList` picks the view for each component, and `ComponentItem` does the same for a field that holds only one:
@@ -306,6 +371,8 @@ In Astro, import them from `@aronia-cms/astro/ComponentList.astro` and `@aronia-
 React's `ComponentList` also takes `children(view, item)` to wrap each rendered view, for example in an `<li>`. A component without a view, or mapped to `null`, is omitted and not wrapped. Astro's `ComponentList.astro` and `ComponentItem.astro` take the same `props`. For a loop written in the template, `@aronia-cms/astro` exports `viewOf(components, component, of, field, key, active, extra?)`, which returns the view and its props (`fields`, `componentKey`, `edit`, then `extra`) for one component.
 
 A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+
+In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />` (or `FieldHint.astro` in Astro). See [Show placeholders on the previewed page](aronia:$write-mode#show-placeholders-on-the-previewed-page).
 
 A missing view is a type error. Because content can be newer than the deployed site, a component without a view is omitted at runtime and a warning is logged, rather than failing the page. To omit a type intentionally, pass `null`.
 

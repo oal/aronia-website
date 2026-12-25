@@ -70,6 +70,7 @@ Each endpoint has a method and a path from the catalog. Operation inputs are bou
 | Path | Route parameters (`{entry}`, `{changeset}`) bind to the matching input property. Entries can be identified by ID, `id:locale`, or a page's published path or URL with escaped slashes (`/entries/%2Fabout`). |
 | Query string | Other input properties bind from `name=value`. Arrays accept comma-separated values or repeated parameters, and `null` is the literal `null`. `GET` endpoints read their whole input this way. |
 | Body | JSON object with `Content-Type: application/json` (`{}` for an empty body). Only `POST /uploads` accepts `multipart/form-data`. |
+| Body size | At most 30 MB for `plans.apply` and `sync.push` (configurable), 16 MiB for content writes and `graphql.registerDocuments`, and 1 MiB for every other operation. The catalog gives each operation's own limits on lists and texts too. A larger input fails with `usage`/`tooComplex`. |
 
 If a property appears in both the path and body, its values must match; a query string property cannot duplicate one in the path or body. Mismatches, duplicates, or unknown properties fail with `usage`/`badInput`. Unknown properties are also refused inside nested objects (such as grants, list operations, and plan steps); the error names the unknown property and lists the valid ones. `dryRun` and `confirmToken` in the query string are read by the API itself and are never bound to the operation's input.
 
@@ -123,7 +124,7 @@ A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `p
 
 ### Long-running operations
 
-`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint.
+`plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint. Use `plans.check` to check a plan before applying it without a transaction or run, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values.
 
 Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
 
@@ -131,7 +132,7 @@ Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`
 
 Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way. `tokens.list` and `runs.list` are unpaged: they accept only `limit` (default 50, max 500) and always return `next: null`. Other list endpoints return no `next`.
 
-`limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`.
+`limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
 ## Field patches
 
@@ -153,7 +154,7 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 
 | Property | Behavior |
 |---|---|
-| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document or `{ "$markdown": "…" }`, references accept an entry ID, and lists are replaced in full. |
+| `set` | Sets values by path: a top-level field (`heading`), a plain object's field (`seo.title`), a component or plain-object list item by key (`sections[k:7Hq2]`, `links[k:l1]`), or nested fields inside that item (`sections[k:faq].items[k:q1].answer`). Paths reported by a write result or diff can be sent back. Rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full. |
 | `unset` | Restores the listed paths to their default values. |
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
@@ -173,7 +174,9 @@ Any write accepts an `Idempotency-Key` header of 1 to 255 printable characters, 
 A secret that is shown once (a new token, preview token or its link, service client or webhook) isn't stored: the replayed result has `null` in its place. If you lost the first answer, revoke or delete what it made and create another; for a service client, you can rotate its secret instead.
 :::
 
-The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. A second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key.
+The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
+
+An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. A second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key. The same key never acts again once claimed. A call refused before the claim (authorization, validation, bad input, an invalid or spent confirm token, or a missing required token) claims nothing. After the claim, `409` `conflict`/`approvalStale` and a missing target (such as an unknown webhook or delivery) spend the key too, as does a failure, cancellation, or crash; use a new key.
 
 Include an idempotency key when retrying writes, because a `503` `unavailable`/`databaseUnavailable` response (with `Retry-After`) means the connection may have dropped after the write committed.
 
@@ -186,6 +189,8 @@ When an operation changes published content, is destructive or external, or requ
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
 - It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
+- An operation with effect `external` (such as testing or redelivering a webhook) claims the token and checks the dry run's state before its preparation or handler runs. If it also has an `Idempotency-Key`, both are claimed in that same transaction (both, or neither). If the state changed, it returns `409` `conflict`/`approvalStale` without acting and spends the key too. A preparer sends outside the operation's transaction; a handler that sends holds its transaction while it sends. An external operation whose sending isn't in a preparer is never rerun once its handler is entered: a failure after it may have sent returns a typed problem saying so. One with a preparer may rerun its handler, because the preparer ran once.
+- A call that fails after the claim leaves the token spent, and the same token never acts again. While another call holds the claim without a stored result, this one returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia; check there (for a webhook, at its receiver) before confirming again with a new dry run. When a call fails after it may have sent, its answer says the message was sent or may have been.
 
 A call that requires a confirm token without providing one returns `428` `needs_confirmation`/`confirmTokenRequired`.
 
@@ -199,7 +204,7 @@ Every client needs a confirm token to:
 - return an invitation or recovery link in the response instead of emailing it
 - `system.reset` in a test environment
 
-Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`.
+Agent clients also need one for every change to published content and every destructive operation, such as `entries.delete`, and for every operation that acts outside Aronia, such as `webhooks.test` and `webhooks.redeliver`.
 
 Applying a schema plan with destructive steps requires `allowDestructive: true`. Outside `development`, it also requires a person's approval of that plan (`schema.approve`), with the apply call passing its hash (`plan: "sha256:…"`). Without approval it returns `refused`/`approvalRequired`, and with an approval for another plan it returns `conflict`/`approvalStale`. Confirm tokens prevent accidental actions, while scopes, grants, and approvals enforce authorization boundaries.
 
@@ -291,7 +296,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
 | `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. |
 | `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
-| `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant. |
+| `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
 | `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
@@ -357,15 +362,16 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
+| `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Returns `valid`, up to 100 `problems` with `step`, `path`, `code`, `reason`, `message`, and `publishOnly` (with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines. It writes nothing, takes no locks, emits no events, and has no transaction or low dry-run limit (up to `Aronia:Plans:CheckStepLimit`, 50,000 steps by default, and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes). |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
-| `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run to stop after its current chunk. |
-| `GET /sites` | `sites.list` | `content:read` | List sites served by the host: `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one; `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites). |
+| `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run of your own to stop after its current chunk. |
+| `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out): `id`, `label` (from `[Display]`), `labels` (translations), locales, `defaultLocale`, URL strategy, and environment settings (`origin`, `aliases`, `indexable`, `origins`, `localeAliases`, and `preview` with `{token}`, or `null` without one; `previews` lists every locale that has a preview template, repeating the site's single template on non-`HostPerLocale` sites). |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
 | `GET /redirects` | `redirects.list` | `content:read` | List a site's redirects: those people made, and those that moved pages left. |
 | `GET /redirects/check` | `redirects.check` | `content:read` | Check where an address leads on the published site, one redirect at a time. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). Optional `language` (`en` or `nb`) selects the language of the preview's field hints; without it the creator's stored language applies, else the model's own. |
 
 ### Uploads
 
@@ -483,14 +489,14 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `fieldHidden` | A `where`, `sort`, or count's `by` names a field whose visibility doesn't admit the reader (it is omitted from their documents). | Filter, sort, and count on fields every reader of the query gets, or read with a token (and visitor groups) the field admits. |
 | `notSortable` | A sort names a field that isn't a system field or `[Sortable]`. | Sort on the fields the problem lists, or mark the field `[Sortable]` in the model. |
 | `badSelect` | A select doesn't parse, names an unknown field or preset, or nests deeper than allowed. | Write select like heading,author{name},sections{...hero{headline}}; `errors[]` points at the problem. |
-| `badCursor` | The cursor is malformed, was tampered with, or belongs to another query. | Send back the next value of the previous page unchanged, with the same query. |
+| `badCursor` | The cursor is malformed, was tampered with, belongs to another query, or comes from before a language-sort key version. | Send back the next value of the previous page unchanged, with the same query; reload the first page after a key version change. |
 | `badTransform` | An image transform's parameters don't parse, or ask for something the image can't give (a transform of an SVG, say). | Use w, h, fit, fmt, q, dpr, fp, or preset as documented; see `GET /media/policy`. |
 | `badUpload` | The upload is not `multipart/form-data` with one file part, its detected type is not allowed in that field, or an image cannot be decoded. | Send the file as the `file` part. An image asset requires an image, and a video asset requires a video. `detail` includes the decoder error without temporary staging paths. |
 | `uploadTooLarge` | The upload is larger than the size limit for its kind. | Upload a smaller file, or raise `Aronia:Media:MaxUploadBytes` for that kind. |
 | `imageTooLarge` | The image's dimensions exceed the pixel limit (read from its header, before decoding). | Scale the image down before uploading it (`Aronia:Media:MaxPixels`). |
 | `badDocument` | A GraphQL document doesn't parse, isn't valid against the schema (aronia.graphql), or doesn't say which operation to run. | Check the document against the committed aronia.graphql; `errors[]` includes the locations. |
 | `badVariables` | A GraphQL operation's variables don't coerce to their declared types (a missing required one, an unknown input field, a wrong type). | Send variables that match the operation's declarations; the error names the variable and the path inside it. |
-| `tooComplex` | A request is over a limit: a GraphQL document's length, tokens, fields, aliases, depth, or root fields, or the cost budget of what it asks for with its variables bound; a where with too many terms; a Query API request body that is too large; a response whose expanded references and shared components exceed the size limit. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`, `Aronia:Query:MaxExpandedSize`). |
+| `tooComplex` | A request is over a limit: a GraphQL document's length, tokens, fields, aliases, depth, or root fields, the cost budget of what a read, a batch, or a GraphQL operation asks for; a where with too many terms; a request body that is too large; a response whose expanded references and shared components exceed the size limit; a plan whose steps come before too many of the parents they need. | Ask for less (smaller pages, fewer expansions or conditions), or split it (`Aronia:GraphQL`, `Aronia:Query:CostBudget`, `Aronia:Query:MaxWhereTerms`, `Aronia:Query:MaxRequestBytes`, `Aronia:Query:MaxExpandedSize`). |
 | `unsafeUrl` | A webhook URL isn't an absolute http(s) URL, or points to a private, loopback, or link-local address outside development. | Use a public https URL, or allow private targets in development (`Aronia:Webhooks:AllowPrivateTargets`). |
 | `methodNotAllowed` | The API has the path, but not for the request's method (HTTP 405). | Use a method the Allow header lists. |
 | `badConfirmToken` | The confirm token is unknown, expired, or was issued for another actor, operation, or input. | Run the operation with dryRun=true again and confirm with the token it returns. |
@@ -521,11 +527,13 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `lastRoleManager` | The change (new roles, disabling, or deleting) would take roles.manage from the last who can give roles back: nobody else who has signed in holds it through stored roles, and no configuration grant gives it to someone who isn't disabled. | Give a person who has signed in a role that grants roles.manage first, or grant one in configuration (`Aronia:Access:Grants`). |
 | `approvalRequired` | This environment's policy needs a person's approval first: of the changeset (bound to its content hash) to publish or schedule it, or of the schema plan (bound to its hash) to apply destructive steps. | Request a review (`changesets.requestReview`) and have a person approve it on the approval page; don't look for another way to publish. |
 | `personRequired` | Only a person can do this: approving (and changing passkeys) requires a first-party session on the host's pages rather than an API token (personal, OAuth, service, or agent); an agent cannot change its user's preferences. | Open the approval page in a browser (`aronia cs approve` opens it) and approve there; set preferences directly. |
-| `stepUpRequired` | Approving, changing passkeys, running a destructive job, giving someone access (inviting, recovery links, roles, enabling or deleting a user), or minting a token or a client secret from a session needs a recent step-up in the session: a passkey with user verification, or the identity provider's multi-factor sign-in. | Confirm it's you on the step-up page (the problem's stepUp link), then try again. |
+| `providerSignInRequired` | The permission comes from a role mapped from an identity provider's groups, and the person's last sign-in through the provider is older than `Aronia:Identity:MappedRolesMaxAge`. `provider` names it. | Sign in through the provider again on the host's sign-in page; the same connection or token works again immediately. |
+| `syncPushNotAccepted` | The target environment does not list the sender in `Aronia:Sync:PushFrom`. | Add the sender's name to `Aronia:Sync:PushFrom` on the target and restart it. |
+| `stepUpRequired` | Approving, changing passkeys, inviting, recovering, enabling or deleting a person, changing roles, running a destructive job, or minting a token or client secret from a session requires a recent step-up in the session: a passkey with user verification, or the identity provider's multi-factor sign-in. | Confirm it is you on the step-up page (the problem's `stepUp` link), then try again. |
 | `authorCannotApprove` | Four-eyes is on: whoever wrote to the changeset (themselves or through an agent) can't approve it. | Ask a colleague who didn't write to it to approve. |
 | `adHocDocumentsOff` | Ad-hoc GraphQL documents are accepted in development; elsewhere only with a read or preview token on a site that enables them (trusted documents come with M9-B2). | Send a read token for a site with `Aronia:GraphQL:Sites:{site}:AdHoc` on, or use the REST endpoints. |
 | `introspectionOff` | GraphQL introspection is only enabled in development. | Read the committed `aronia.graphql` next to `aronia.schema.json` (or `GET /api/query/v1/graphql/schema`). |
-| `lastSignInMethod` | Removing the passkey would leave the user with no way to sign in: no other passkey, no password, and no identity provider. | Add another passkey first, or remove it anyway (`allowLastSignInMethod`) and sign in again through a recovery link or a new invitation. |
+| `lastSignInMethod` | Removing the passkey would leave the user with no way to sign in: no other passkey, no password, and no identity provider. | Add another passkey first, or remove it anyway (`allowLastSignInMethod`) and sign in again through a recovery link: by email where the host sends email, from an administrator, or with the host's `recovery-link` command. |
 | `serviceClient` | A service client acting with its own access token can't create tokens or clients: they would outlive its secret's rotation and its deletion. | Sign in as a person, or use a service token, for that. |
 | `userRequired` | Preferences belong to a stored user: a service token or client, Aronia itself, or an identity without a user (the local developer before it signs in on the host's pages) has none. | Set them as a person signed in to the host (the local developer: sign in on the host's pages once). |
 | `draftLeased` | Someone else holds the edit lease on the part (an open form), and this environment makes edit leases blocking (`Aronia:Leases:Blocking`): only the holder writes to it. | Wait until they close it (a lease lapses two minutes after its last renewal), or take it over with `drafts.lease` and takeOver: true. |
@@ -579,7 +587,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `noRoomBetween` | No sort key fits between the two neighbors' keys: they are equal, or adjacent (as 'b' and 'b0'). | Move one of the neighbors (it gets a new key), then try again. |
 | `entryExists` | An entry with the ID exists already. | Update it instead, or use another key. |
 | `entryInAnotherChangeset` | The entry exists only in another changeset that isn't finished, so the plan can't create or update it in its own. | Publish or abandon that changeset (named in 'changeset'; abandoning removes the entries created in it; unschedule a scheduled one first), then apply the plan again; an open one can also take the plan (changeset.id). |
-| `concurrentChange` | A concurrent change got there first (or the same idempotency key is still running). | Retry; read the current state first. |
+| `concurrentChange` | A concurrent change got there first, the same idempotency key or confirm token is still claimed, or an external operation failed after it may have acted outside Aronia. | Retry; read the current state first. If an external operation may already have acted outside Aronia, check there (for a webhook, at its receiver) before confirming again with a new dry run or retrying with a new key. |
 | `variantExists` | The entry already has a variant in the locale. | Update that variant instead. |
 | `changesetNotOpen` | The changeset is scheduled, published, failed, or abandoned, so it takes no writes. | Unschedule it, or write into another changeset. |
 | `contentChanged` | The changeset's content changed since the content hash sent. | Review the changeset again (`changesets.diff`) and send its new contentHash. |
@@ -593,6 +601,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `handlerNotBlocked` | The event handler isn't waiting on a failing event, so there is nothing to skip. | See `handlers.list` for where it is; parked events are replayed with `handlers.replay`. |
 | `changesetNotPublished` | The changeset isn't published, so it has no versions for a version overlay. | Preview an open changeset with `changesets` (and `shared`), or name a published one. |
 | `previewOutdated` | The preview token reads a version overlay built for a model that is no longer applied. | Create a new preview token with the same `versions` to rebuild the overlay for the applied model. |
+| `tooManyRuns` | You have as many unfinished runs as one actor can have at once (`Aronia:Plans:MaxUnfinishedRuns`). | Wait until one ends (`runs.list`) or cancel one (`runs.cancel`), then start this one. |
 | `userExists` | The address is a user who has signed in already, or a disabled user. | Change their roles with `users.setRoles`, or enable them with `users.enable`; a user who lost their passkey recovers it by email. |
 | `turnRunning` | The admin assistant is already answering the person, in this tab or another: one turn runs at a time. | Wait until it ends or stop it, then send again. A turn whose host died stops counting after half a minute. |
 
@@ -619,6 +628,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `treeCycle` | The move would make a page its own ancestor, either directly or when a changeset's moves combine with the published tree. `pages` lists the pages in the loop. | Move the page under one outside its subtree. For a changeset that can't publish, move one of the pages out of the loop in the changeset. |
 | `redirectLoop` | The redirect would lead back to itself. | Point it at a page, not a redirect chain back to it. |
 | `addressReserved` | The address belongs to the CMS, which shares its hostname with the site (/admin, /api, and the rest), or to the site's front end (`/__aronia`). | Choose another address, or give the CMS its own hostname. |
+| `pathTooLong` | The change would put the page, or one below it, at a path longer than 2,048 bytes. A draft of such a page has no URL. | Give the page, or one above it, a shorter slug, or move it up. |
+| `treeTooDeep` | The change would put the page, or one below it, more than 64 levels below its site's root page. | Put the page further up. |
 | `singleton` | Singletons can't be deleted. | Change its fields instead. |
 
 A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each item has `entry`, `type`, and `title`, ordered so each page is a child of the next and the last is a child of the first. `acrossLayers` is `true` when the loop comes from combining a changeset's moves with the published tree. `title` is `null` if you cannot read the page's site, and stored problems on a failed changeset or run omit titles.
@@ -639,12 +650,14 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 | `schemaPending` | The content model's schema hasn't been applied to this database yet. | Run `schema.apply`, or restart the host so it applies the plan. |
 | `schemaAhead` | The database runs a newer schema this host can't safely run against. | Deploy the newer model. |
 | `queryTimeout` | A Query API read ran longer than the statement timeout (`Aronia:Query:StatementTimeout`). | Narrow the query: a smaller limit, a more selective where, fewer expansions. |
+| `confirmationTimeout` | A person did not answer an MCP confirmation question within the confirm token's 10-minute lifetime. | Ask again, or show the user the dry run and repeat the call with its confirm token; a new dry run issues a new token. |
 | `emailUnavailable` | Email can't go out here: no sender (`Aronia:Email`), no sign-in pages to link to (AddIdentity), or the send failed. | Configure `Aronia:Email` and `Aronia:Identity:Issuer`, then try again. |
 | `embeddingsUnavailable` | The embedding provider vector search uses didn't respond. | Try again, or search with mode=fts; check the provider (`Aronia:Search:Vector`). |
 | `syncSourceUnavailable` | The sync source didn't respond, refused the token, or returned something other than its change feed. | Check `Aronia:Sync:Sources:{name}:Url` and Token (a token of the source with content:read), and that the source runs the same Aronia version. |
 | `databaseUnavailable` | The database didn't respond: it is restarting, or the connection to it was lost. Nothing was written. | Retry in a moment (Retry-After); the host reconnects automatically. |
 | `blobStoreUnavailable` | The blob store didn't accept the file (a folder that isn't writable, a bucket or container out of reach). Nothing was uploaded. | Upload it again later; the host's log says why. |
 | `restoredDatabase` | The database belongs to another environment (a restored copy): jobs, webhooks, email, and other outbound work are off here. | Check that nothing in it points at the other environment, then run aronia env adopt (`environment.adopt`) to make it this environment's. |
+| `runInterrupted` | A run was picked up several times without finishing its next steps, because its worker stopped or lost the database each time. Finished steps are kept in its changeset, unpublished. | Check the host's log, then apply the plan again to resume the run. |
 | `lockTableFull` | The database had no room for another lock, so the operation was rolled back. | Try again when less is running; if it happens again, raise `max_locks_per_transaction` on the Postgres server and restart it. |
 | `entriesBusy` | Another operation was writing very many entries at once and held every entry's lock for longer than a write waits. Nothing was changed. | Try again when it is done (`Retry-After`); raising `max_locks_per_transaction` on the Postgres server lets larger operations run beside other writes. |
 | `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
@@ -653,7 +666,9 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 
 | Reason | Meaning | What to do |
 |---|---|---|
+| `tooManySessions` | The person has as many MCP sessions as allowed (`Aronia:Mcp:MaxSessionsPerPerson`), each with a request running. | Close an assistant that isn't used, then connect again. |
 | `tooManyStreams` | Too many preview streams are open for the token or on the replica. | Close another preview stream, or wait for one to end. |
 | `tooManyEmails` | Too many emails went to the address in the last hour. | Wait an hour, or check the address. |
+| `tooManyBytes` | The caller's requests in flight hold more bytes of JSON than `Aronia:RateLimits:BodyBytesPerActor`. | Wait for the other requests to finish (`Retry-After`), and send large ones one after another. |
 | `tooManyRequests` | Too many requests from the actor, the client, or the network in the rate limit's window. | Wait for Retry-After (RateLimit says what is left), then send fewer requests. |
 | `budgetSpent` | The person has spent their admin assistant budget for the day (`Aronia:Assistant:DailyBudget`, in weighted tokens; a day in UTC). | Wait for the next day (UTC), or ask an administrator to raise the budget. |

@@ -47,7 +47,7 @@ A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it
 
 <PageHead Title="@Entry.Heading" Description="@Entry.Summary" />
 <article>
-    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading@Hint(p => p.Heading)</h1>
     @if (Entry.Author?.Entry is { } author)
     {
         <p>By @author.Name</p>
@@ -65,7 +65,7 @@ A component view renders one component type wherever `<ComponentList>`, `<Compon
 @inherits ComponentView<Quote>
 
 <blockquote id="@Key">
-    <p @attributes="Edit(q => q.Text)">@Value.Text</p>
+    <p @attributes="Edit(q => q.Text)">@Value.Text@Hint(q => q.Text)</p>
     <cite>@Value.Source</cite>
 </blockquote>
 ```
@@ -81,6 +81,7 @@ Templates, component views, and any component with `@inherits SiteComponent` get
 | `Request` | The `SiteRequest`: its `Locale`, `Culture`, `Preview` session, `Address`, `HttpContext`, `CanonicalUrl`, `Alternates()`, `EndpointUrl(name)`, and `AbsoluteUrl(url)`. |
 | `UrlOf(…)` | Where a `Ref<T>`, a `Link`, an `EntryRead<T>`, or a breadcrumb goes; null for one without a page. |
 | `Edit(…)` | The attributes that make an element open a field in the admin's preview pane; null outside preview. See [Live preview](aronia:$preview). |
+| `Hint(…)` | A placeholder hint for an empty field in preview: `@Hint(a => a.Heading)` on a page, `@Hint(b => b.Text)` in a component view, or `@Hint(entry, a => a.Heading)` for an entry read in a listing. Null outside preview or when the read has no hint for the field. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields). |
 
 A layout (a `LayoutComponentBase`) isn't a `SiteComponent`; it reads with `@inject SiteRequest Request` and `Request.Site`.
 
@@ -104,7 +105,7 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 | `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. |
 | `Search<T>(text)` | A [full-text search](aronia:$search) in the page's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
-| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
+| `ResolveAsync(path)` | What is at a path: a `ResolvedPage`, `ResolvedRedirect`, `ResolvedGone` (a manual redirect with status `410`), `ResolvedNothing`, or `ResolvedRestricted`. The site resolves the request's own path automatically; this is for other paths. |
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `RequestedLocale`, `Title`, `Url`, `UrlLocale`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and `Document`.
 
@@ -146,7 +147,7 @@ Filters require every condition to hold. `.Where(p => p.Field, value)` checks eq
 
 System fields are named by key: `.Where("parent", id)` finds a page's children, `.Where("ancestor", id)` finds every page below it at any depth, and `.Where("publishedAt", Is.AtLeast, from)` compares a date. `.WhereIn("id", ids)` and `.WhereIn("parent", ids)` filter on IDs, while `.WhereIn("type", …)` and `.WhereIn("locale", …)` filter on names.
 
-Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Up to four calls break ties. Without a sort, the newest published entries come first.
+Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Titles and `[Sortable]` text fields follow the language's alphabet, as in the Query API. Up to four calls break ties. Without a sort, the newest published entries come first.
 
 `Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
 
@@ -207,10 +208,10 @@ The query throws an `ArgumentException` naming the member, method, or path if a 
 - passes an entry, reference, component, or collection or container of them to a helper; or
 - coalesces or switches on one.
 
-A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. The generator refuses `[Visibility]` on a computed property (`ARN0036`).
+A computed property returns its stored published value, which is the same value REST and GraphQL return. Under a pending schema plan that has not stored a new computed property yet, its getter is evaluated from the fields the reader can see. A computed value can have [a `[Visibility]` of its own](aronia:$visibility); a visitor it doesn't admit gets `null` or an empty list, including on an entry read whole.
 
-:::callout{tone=warning title="Computed values are public even when derived from restricted fields"}
-Computed values are public stored fields, so they are not restricted by the visibility of the fields they derive from. Derive computed values only from fields the intended readers may see, or narrow the entry's visibility.
+:::callout{tone=warning title="Computed values do not inherit source visibility"}
+Computed values are public stored fields unless you give them a `[Visibility]` of their own, so they are not restricted by the visibility of the fields they derive from. Give a computed value its own `[Visibility]` if it derives from restricted fields, or narrow the entry's visibility.
 :::
 
 When a selector reads a subset of fields, the host parses only the selected fields and the type's computed values, and the returned `Document` is cut to the selection. A field the reader isn't admitted to is never read or included in the model or `Document`.
@@ -252,7 +253,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<SiteHead />` | Goes in `App.razor`'s `<head>`. Writes what `<PageHead>` says, Blazor's `PageTitle` and `HeadContent`, and the structured data. |
 | `<PageView DefaultLayout="…" />` | Goes in `App.razor`'s `<body>`. Renders the page's template (or the 404, error, or app page) in its layout, and in preview the overlay. |
 | `<PageHead Title Description Canonical NoIndex XDefault Image>` | The page's title, description, canonical URL, `hreflang` alternates, and `noindex` where search engines shouldn't have it (a preview, any environment but production, a 404). `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. `Image` is the page's [share image](#share-images). Its child content adds more tags (the rest of Open Graph, a feed link). The last one rendered counts. |
-| `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark. |
+| `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark; a link mark has `Href`, `Title`, and `NewTab`. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. |
 | `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
@@ -337,7 +338,7 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 
 ## Page cache
 
-The host can keep finished pages in memory, for a site with no CDN in front of it: set `Aronia:PageCache:Megabytes` to the memory they may take. `0`, the default, keeps none. A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now. A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes; a host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path at most eight variants. Previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, and pages whose `Cache-Control` is `private` or `no-store` or that set a cookie are rendered each time, as are redirects, 404s, page endpoints, and the app's own pages.
+The host can keep finished pages in memory, for a site with no CDN in front of it: set `Aronia:PageCache:Megabytes` to the memory they may take. `0`, the default, keeps none. A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now. A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes; a host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path at most eight variants. Previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, and pages whose `Cache-Control` is `private` or `no-store` or that set a cookie are rendered each time, as are redirects, 404 and 410 responses, page endpoints, and the app's own pages.
 
 Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of the SHA-256 of the HTML), and a request whose `If-None-Match` matches it gets a `304` without the page. It is skipped for previews, `no-store`, responses that set a cookie, an `ETag` the app set itself, and page endpoints; kept pages replay the stored `ETag`.
 
@@ -351,12 +352,14 @@ Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of th
 | `Site` | none | The site to render, by ID, for a host that serves several. Without it the request's hostname picks one (its origin or an alias), a preview shows the site its token is for, and pages are sent with `Vary: Host` when the host serves several sites. `SiteRequest.Site.Scope.Site.Id` tells a template which site it renders. See [Sites](aronia:$sites). |
 | `VisitorGroups` | none | `HttpContext → groups`: the visibility groups a visitor signed in with the app's own ASP.NET Core sign-in can read. Null for an anonymous visitor, or an empty list for one in no group. What they get is never stored by a shared cache. See [visitor visibility](aronia:$security). |
 | `VisitorScheme` | none | The authentication scheme visitors sign in with. A members-only page a visitor can't access responds with its challenge (not signed in) or forbid (not in an allowed group). Without it, a plain `401` or `403`. |
-| `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store`. |
+| `OnRestricted` | none | Handles restricted pages directly instead, for a custom "sign in to read this" page, given the `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store` unless you set a `private` header of your own; it is never public. |
 | `HiddenFromSearch` | none | `(SiteReader, CancellationToken) → entry IDs`: the pages an editor hid from search engines, omitted from `sitemap.xml`. Asked once per locale. Give those pages `<PageHead NoIndex>` too. |
 | `SiteName` | none | The site's name in the pages' structured data. |
 | `Organization` | none | Who publishes the site, as a schema.org `Organization` `JsonObject`, in the structured data. |
 | `StructuredData` | `true` | Whether pages have a JSON-LD graph. `false` for a site that writes its own. |
-| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects and 404s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public. |
+| `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` of pages anyone can see, and of their redirects, 404s, and 410s. A CDN keeps them until a publish purges them by tag; shorten `s-maxage` where nothing purges the CDN. Preview and visitors' pages are never public, even if your own page or endpoint sets a public header. |
+| `ContentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`: `new() { Scripts = ["https://plausible.io"] }`, or `new()` for nothing more. Also `Styles`, `Images`, `Media`, `Fonts`, `Connect`, `Frames`, and `Forms`. The starter sets it. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
+| `FrameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |
 | `Culture` | The culture named as the locale (`CultureOf`) | `SiteRequest → CultureInfo?`: the culture a page renders in. Returning null leaves the culture as it is; setting the option to null leaves it for every page. |
 

@@ -32,7 +32,9 @@ Groups are declared in the model assembly, once each:
 [assembly: VisibilityGroup("staff", Label = "Staff")]
 ```
 
-A group name starts with a lowercase letter and holds letters, digits, and hyphens; `public`, `signedIn`, and `nobody` are reserved. The schema manifest records the groups, and read tokens, the visitor header, and Razor's visitor groups are checked against them.
+Declared group names must be 1 to 64 ASCII characters, starting with a lowercase letter followed by ASCII letters, digits, or hyphens. `public`, `signedIn`, and `nobody` are reserved.
+
+Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups, and once the model declares any, read tokens, the visitor header, and Razor's visitor groups are checked against them.
 
 To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups:
 
@@ -66,11 +68,22 @@ public sealed partial record Article : IPage<Article>
 }
 ```
 
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is not indexed for search (full text or vector), whatever `[Searchable]` says, so a search can't find a public entry by a hidden value.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. A restricted field is never indexed for full-text or vector search, regardless of `[Searchable]`, and neither are any components or plain objects nested below it. That prevents search from matching a public entry on a hidden value. When a field gains or loses a visibility and any searchable field at or below it (in the old or new schema, including one inside a component or plain object it holds, or a component's or plain object's own field) is affected, applying the schema plan drops the search documents and vector chunks of every entry type that can hold it, before the indexers rebuild them.
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable.
 
-Computed values are ordinary public stored fields. `[Visibility]` is refused on a `[Computed]` property (`ARN0036`). Derive a computed value only from fields the intended readers may see, or narrow the entry's visibility.
+A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it the same `[Visibility]`; the build warns when you don't (`ARN0041`). Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
+
+```csharp
+[Visibility("members")]
+public string? MemberNote { get; init; }
+
+[Computed, Visibility("members")]
+public partial string? MemberNoteLine { get; }
+private string? ComputeMemberNoteLine() => MemberNote?.ToUpperInvariant();
+```
+
+Changing a computed value's visibility is a [schema plan](aronia:$schema-migrations) step, as it is for a stored field.
 
 Field visibility is set in code only, not by editors.
 
@@ -92,7 +105,7 @@ In the front-end libraries:
 - `@aronia-cms/client` throws a `RestrictedError` (test with `isRestrictedError`). Its `signedIn` is `false` for a `401` and `true` for a `403`, and `visibility` holds the requirements.
 - Astro's `resolvePage` returns `{ kind: "restricted", error, response }`, where `response` is the bare `401` or `403`; render your own "sign in to read this" page with it.
 - In .NET typed reads, resolving a path gives a `ResolvedRestricted`, with `SignedIn` and `Visibility`, and reading an entry throws the problem.
-- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` before it runs.
+- In Razor, a restricted page responds with the `VisitorScheme`'s challenge (not signed in) or forbid (signed in), or a plain `401` or `403` without one. Set `RazorSiteOptions.OnRestricted` to render a custom page instead. The response is `private, no-store` unless you set a `private` header of your own; it is never public.
 
 ## Restricted files
 
@@ -108,9 +121,9 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 | Surface | Behavior |
 |---|---|
-| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility are not indexed. |
-| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with `withVisitor(null)` on a client that has a read token. |
-| Caching | Successful Query API content responses read with a token are `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep it. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
+| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed; changing a field's visibility drops the affected entry types' search documents and vector chunks, including a component's or plain object's field, so nothing is found through it before the indexers rebuild. |
+| Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
+| Caching | Successful Query API content responses read with a token are `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep them. Responses read without a token hold public content only. A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event that names an entry includes its effective `visibility` (null when the entry's row is gone), and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 

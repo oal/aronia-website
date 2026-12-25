@@ -159,14 +159,14 @@ export const siteChrome = createServerFn({ method: "GET" })
 
 Reading a singleton whose type is excluded from the current site by `[AllowedIn]` fails with `unknownType`. Only read the main site's settings when `client.siteId === "main"`.
 
-For server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, get a site-bound client with `clientForRequest`:
+For server routes outside a page's server function, such as `/sitemap.xml` and `/robots.txt`, get a site-bound client with `clientForRequest`. It reads as a signed-out visitor:
 
 ```ts
 import { clientForRequest } from "@aronia-cms/tanstack-start/server";
 
 export async function robotsResponse(request: Request): Promise<Response> {
   const site = await (await clientForRequest(cms, request)).site();
-  return new Response(robots(site, { sitemap: "/sitemap.xml" }), { headers: { "Content-Type": "text/plain" } });
+  return new Response(robots(site, { sitemap: "/sitemap.xml" }), { headers: { "Content-Type": "text/plain", "Vary": "Host" } });
 }
 ```
 
@@ -199,9 +199,7 @@ Responses for request-selected sites include `Vary: Host`, and the page cache st
 
 In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames of both sites (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which validates `Astro.url`, same-origin checks on preview form posts, and `clientAddress` behind a proxy.
 
-:::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
 Do not set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another site's page.
-:::
 
 Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname. When Astro's own request URL is a probe host such as `localhost`, the middleware uses the `Host` header to pick the site, key the page cache, and resolve previews, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for the middleware details.
 :::

@@ -16,6 +16,8 @@ Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAu
 | `Aronia:Worker:SearchIndexInterval` | `00:00:02` | Polling interval for the full-text search indexer. |
 | `Aronia:Plans:DryRunStepLimit` | `500` | Maximum steps applied in a single transaction and eligible for dry run; larger [plans](aronia:$plans) run in chunks. |
 | `Aronia:Plans:ChunkSize` | `100` | Steps per transaction during a chunked plan run. |
+| `Aronia:Plans:MaxUnfinishedRuns` | `5` | Maximum queued and running plan runs per actor. |
+| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply` and `sync.push`. |
 | `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names lagging consumers. Advisory consumers calling external services (such as a vector indexer) report `degraded` instead and keep `/health/ready` ready. |
 
 ### PostgreSQL storage options
@@ -102,6 +104,7 @@ Outside development, a host serving multiple sites logs a single startup warning
 | `Aronia:Identity:RecoveryLifetime` | `01:00:00` | Lifetime of emailed recovery links. |
 | `Aronia:Identity:HandedLinkLifetime` | `1.00:00:00` | Lifetime of links printed via `--link` or the server `recovery-link` command. |
 | `Aronia:Identity:Recovery:AllowLinkedUsers` | `false` | Allows users linked to an OIDC provider to register a passkey via email recovery. |
+| `Aronia:Identity:MappedRolesMaxAge` | `7.00:00:00` | How long roles mapped from a provider's groups count after a person's last sign-in through that provider (at most 365 days; `0` for no limit). See [Single sign-on](aronia:$sso). |
 | `Aronia:Identity:Registration:Enabled` | `true` | Serves `POST /oauth/register` for dynamic MCP client registration. |
 | `Aronia:Identity:Registration:RedirectHosts` | `[]` | Extra HTTPS hosts (`claude.ai`, `*.example.com`) or app schemes allowed for dynamically registered clients beyond loopback. |
 | `Aronia:Identity:Registration:PerIpPerHour` | `10` | Maximum dynamic registrations accepted per IP address per hour. |
@@ -143,7 +146,7 @@ All configured limits on a grant apply together, and limited grants confer only 
 |---|---|---|
 | `Aronia:Approvals:Required` | `false` | Require human approval for every changeset publish and schedule. |
 | `Aronia:Approvals:FourEyes` | `false` | Prevent anyone who authored edits in a changeset (directly or via an agent) from approving it. |
-| `Aronia:Approvals:StepUpWindow` | `00:10:00` | How recent a passkey or MFA step-up must be to approve changesets, destructive schema plans, or browser-minted tokens. |
+| `Aronia:Approvals:StepUpWindow` | `00:10:00` | How recent a passkey or MFA step-up must be to approve changesets or destructive schema plans, create tokens from the browser, run destructive jobs, change passkeys, or give a person access. |
 | `Aronia:Approvals:AgentChangesets` | `false` | Require approval on any changeset an agent wrote to, even when a human editor publishes it. |
 | `Aronia:Approvals:Clients` | `["agent"]` in `production`, `[]` elsewhere | Client kinds (`agent`, `service`, `person`) that require approval to publish. |
 | `Aronia:Approvals:Sites`, `Types` | `[]` | Require approval whenever a changeset touches entries in these sites or content types. |
@@ -159,6 +162,7 @@ All configured limits on a grant apply together, and limited grants confer only 
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests with unapplied forwarding headers are never exempt). |
 | `Aronia:RateLimits:ExemptNetworks` | `[]` | CIDR ranges whose requests are exempt from rate limits (such as internal SSR front-end servers). |
 | `Aronia:RateLimits:{Policy}` | Built-in defaults | Override `PerActor`, `PerClient`, `PerNetwork`, `PerPrefix`, or `PerHost` for a named policy below. `PerPrefix` defaults to `PrefixFactor` times `PerNetwork`. |
+| `Aronia:RateLimits:BodyBytesPerActor` | `67108864` | Bytes of JSON request bodies one person can have in flight over the Authoring API, the assistant, and MCP together (`0` for no limit). |
 | `Aronia:RateLimits:MaxKeys` | `100000` | Maximum keys counted exactly by a policy before new keys share `OverflowBuckets` counters by hash. |
 | `Aronia:RateLimits:OverflowBuckets` | `4096` | Shared counters for keys past `MaxKeys` (hash collisions only make limits stricter). |
 | `Aronia:RateLimits:PrefixFactor` | `16` | Default multiplier applied to `PerNetwork` to compute a network prefix's limit (IPv4 `/24`, IPv6 `/48`). |
@@ -201,7 +205,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Email:From` | `null` | Sender address (`Aronia <no-reply@example.com>`). Required when using SMTP. |
-| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp`, `development`, or `none`). `development` writes the links to the log, so a host outside `development` refuses to start with it. |
+| `Aronia:Email:Sender` | `smtp` if `Smtp:Host` is set, else `development` in `development`, else none | Explicit sender override (`smtp`, `development`, or `none`). `development` only logs or writes emails, so a host outside `development` refuses to start with it. |
 | `Aronia:Email:Directory` | `null` | Directory where the development sender writes `.eml` files. |
 | `Aronia:Email:Smtp:Host`, `Port`, `Security`, `UserName`, `Password`, `Timeout` | `null`, `587`, `"auto"`, `null`, `null`, `00:00:30` | SMTP relay settings (`Security`: `auto`, `starttls`, `tls`, or `none`). |
 
@@ -211,7 +215,9 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 |---|---|---|
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`; SQLite enforces it as a read time limit. |
+| `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest the exact ranking of a semantic or hybrid search may run, or what is left of `StatementTimeout` if that is less. When it runs out, the search returns the hits its vector index scan found, uncached and with a `searchApproximate` warning. `0` never ranks exactly, so every search with a short scan is answered that way. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |
+| `Aronia:Query:CostBudget` | `20000` | Maximum estimated work of one request: a REST read, a whole batch, or a whole GraphQL operation (see [what a request costs](aronia:$query-api#cost-budget)). |
 | `Aronia:Query:MaxExpandedSize` | `16000000` | Maximum JSON characters that expanded references and shared components can add to one response. Larger responses fail with `tooComplex`. |
 | `Aronia:Query:CursorKey` | `null` | Used as the HMAC-SHA256 key that signs pagination cursors (any string). When unset, a random key is generated once and stored in the database (`system_keys`) so all replicas share it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Query:PrivateSites` | `[]` | Site IDs that require a read token (`arr_…`) on the [Query API](aronia:$query-api). |
@@ -226,7 +232,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 
 ### GraphQL limits (`Aronia:GraphQL`)
 
-Document size is checked before parsing, query shape before validation, and query cost after variable binding:
+Document size is checked before parsing, query shape before validation, and query cost after variable binding. The cost limit is `Aronia:Query:CostBudget`, shared with REST:
 
 | Key | Default | Purpose |
 |---|---|---|
@@ -238,9 +244,8 @@ Document size is checked before parsing, query shape before validation, and quer
 | `Aronia:GraphQL:MaxAliases` | `64` | Aliases a document can define. |
 | `Aronia:GraphQL:MaxDepth` | `16` | Deepest selection set, counted from the root fields. |
 | `Aronia:GraphQL:MaxRootFields` | `10` | Root fields one operation runs. |
-| `Aronia:GraphQL:CostBudget` | `10000` | Maximum work one operation can request, summed over its root fields: the entries each can return times what each entry expands. |
 
-Introspection and unauthenticated ad-hoc documents are enabled only in `development` and cannot be enabled from configuration.
+Introspection and unauthenticated ad-hoc documents are enabled only in `development`. `Aronia:GraphQL:AdHoc=false` and `Aronia:GraphQL:Introspection=false` turn them off there too; no setting turns them on elsewhere.
 
 ## Razor page cache (`Aronia:PageCache`)
 
@@ -258,7 +263,7 @@ These responses are always rendered fresh and never cached:
 - Pages for signed-in users or visitors with visibility groups
 - Responses that set a cookie, use a `nonce`, or vary on any header other than `Host`, `Origin`, or `Accept-Encoding`
 - Pages where a template caught a failed read and rendered fallback content (also sent with `Cache-Control: no-store` so a CDN does not cache them)
-- Redirects, 404 responses, page endpoints, and your application's own pages
+- Redirects, 404 and 410 responses, page endpoints, and your application's own pages
 
 On every host, publishing purges the pages that read changed content, typically within milliseconds and within about 2 seconds at most. If a host cannot read the event log for 1 minute, it stops serving from its cache.
 
@@ -275,13 +280,13 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:Media:MaxPixels`, `MaxDimension`, `MaxDecodedBytes` | `64000000`, `8192`, `536870912` | Decode and output dimension safeguards (checked from headers before decoding). |
 | `Aronia:Media:MaxFrames`, `MaxTotalPixels`, `MaxInputSide` | `256`, `1000000000`, `32768` | Additional header checks before decoding: maximum frames or pages in an animated or multi-page image, total pixels across all frames, and longest declared side. |
 | `Aronia:Media:Widths`, `DefaultQuality` | `[64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2560, 3840]`, `80` | Allowed unsigned width buckets and default encoding quality. |
-| `Aronia:Media:SigningKey` | `null` | Base64 key (at least 32 random bytes) used to sign transform URLs. When unset, a random key is generated once and stored in the database (`system_keys`) so every replica shares it. When set explicitly, configure the same value on every replica. |
+| `Aronia:Media:SigningKey` | `null` | Base64 key (at least 32 random bytes; a shorter one stops the host at startup) used to sign transform URLs. When unset, a random key is generated once and stored in the database (`system_keys`) so every replica shares it. When set explicitly, configure the same value on every replica. |
 | `Aronia:Media:MaxConcurrentTransforms`, `LibvipsThreads` | CPU count, CPU count ÷ `MaxConcurrentTransforms` (at least `1`) | Image transform parallelism (see [Run Aronia on a small server](aronia:$small-server)). |
 | `Aronia:Media:MaxConcurrentAvifEncodes` | CPU count ÷ 4 (at least `1`) | Concurrent AVIF encodes per process. When full, an AVIF request returns WebP (not cached by shared caches) and queues AVIF generation in the background. |
 | `Aronia:Media:AvifEffort` | `4` | AVIF encoder effort, `0` (fastest) to `9` (smallest files). |
 | `Aronia:Media:MaxQueuedTransforms` | `10000` | Maximum queued background AVIF renders; beyond this limit, fallbacks do not queue background generation. |
 | `Aronia:Media:PresetSweepImages` | `2000` | Published images checked per run of the `transforms.avif` job for missing AVIF preset renders, continuing from where the previous run stopped. |
-| `Aronia:Media:StagingDirectory` | `aronia-uploads` in system temp folder | Folder where uploads are staged while streaming in. |
+| `Aronia:Media:StagingDirectory` | `aronia-uploads` in system temp folder | Folder where uploads are staged while streaming in. The default folder is readable only by the host's user. |
 | `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | Retention period for unreferenced blobs after upload, and for cached transforms after last use. |
 | `Aronia:Blobs:S3:*` | — | `Aronia.Blobs.S3`: `Bucket` (required), `Prefix`, `Region` (defaults to `us-east-1` with a `ServiceUrl`), `ServiceUrl`, `ForcePathStyle` (defaults to `true` with a `ServiceUrl`, else `false`), `AccessKey`, `SecretKey`, `CreateBucket` (defaults to `false`), `PartSize` (16 MiB). |
 | `Aronia:Blobs:Azure:*` | — | `Aronia.Blobs.Azure`: `Container` (required), `ConnectionString` or `ServiceUri` (`DefaultAzureCredential`), `Prefix`, `CreateContainer` (defaults to `false`), `BlockSize` (8 MiB). |
@@ -291,13 +296,13 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | Section | Key settings & defaults |
 |---|---|
 | `Aronia:Admin` | `Origin` sets the origin where people open the admin (defaults to the origin of `Identity:Issuer`, or the request origin when unset). Previews use each site's `Aronia:Sites:{site}:PreviewUrl`; setting the removed `Aronia:Admin:PreviewUrl` stops the host at startup. |
-| `Aronia:Mcp` | `Instructions` appends extra guidance to MCP server instructions. Preview links come from each site's preview address; setting the removed `Aronia:Mcp:PreviewUrl` stops the host at startup. |
+| `Aronia:Mcp` | `Instructions` appends extra guidance to MCP server instructions. `SessionIdleTimeout` (`00:30:00`) ends idle sessions, and `MaxSessionsPerPerson` (`50`) limits each person's sessions per replica (see [Sessions](aronia:$mcp-tools#sessions)). Preview links come from each site's preview address; setting the removed `Aronia:Mcp:PreviewUrl` stops the host at startup. |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
-| `Aronia:Sync` | `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
-| `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`). |
+| `Aronia:Sync` | `PushFrom` lists the environments that can push to this one, by name or database ID (required outside `development` to accept pushes). `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
+| `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as applied plans). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
@@ -318,7 +323,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | Key | Default | Purpose |
 |---|---|---|
 | `Url` | *(required)* | Target URL. Private addresses follow `AllowPrivateTargets`. |
-| `AllowPrivateTargets` | `false` | Set to `true` to let this webhook reach a private address, whatever `Aronia:Webhooks:AllowPrivateTargets` says. |
+| `AllowPrivateTargets` | `false` | Set to `true` to let this webhook use `http` and reach private addresses, regardless of `Aronia:Webhooks:AllowPrivateTargets`. |
 | `Secret` | *(required)* | Signing secret, `whsec_` followed by base64 of at least 24 bytes. |
 | `Kind` | `"events"` | `events` (each matching event) or `revalidate` (cache tags for each publish). |
 | `Events` | `[]` (all) | Event types for an `events` webhook; `entry.*` and `*` match by prefix. Ignored for `revalidate`. |
@@ -368,6 +373,7 @@ Read by `Aronia.Assistant` (`AddAssistant()`); see [Add the admin assistant](aro
 | `Aronia:Assistant:SendPersonalData` | `false` | Whether to include `[PersonalData]` field values in prompts sent to the model. |
 | `Aronia:Assistant:RequestTimeout` | `00:05:00` | Timeout waiting for the provider's response to begin. |
 | `Aronia:Assistant:StreamIdleTimeout` | `00:01:30` | Maximum idle time on a response stream before failing the turn. |
+| `Aronia:Assistant:StreamTimeout` | `01:00:00` | Maximum time for one model answer, from when it starts. |
 
 Each model sits under a key name of 1 to 40 letters, digits, dashes, or underscores. The model named `default` is used by default; if none is named `default`, the first model by name is used.
 

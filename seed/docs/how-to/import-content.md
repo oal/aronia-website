@@ -37,7 +37,7 @@ steps:
       body: { $markdown: "@texts/launch-notes.md" }
 ```
 
-A `$key` reference points to an entry the same plan creates, forward or backward. `@texts/launch-notes.md` reads Markdown relative to the plan's folder; `@files/hero.jpg` reads an asset file relative to the plan's folder, or to the folder you give with `--files`. The `publish: false` line keeps the changeset open for review.
+A `$key` reference points to an entry the same plan creates, forward or backward. `@texts/launch-notes.md` reads Markdown relative to the plan's folder; use `{ $html: "@texts/launch-notes.html" }` instead when your source exports HTML (links stay external, images are skipped, and unsupported markup unwraps with warnings). `@files/hero.jpg` reads an asset file relative to the plan's folder, or to the folder you give with `--files`. The `publish: false` line keeps the changeset open for review.
 
 ### Start from an export
 
@@ -77,7 +77,7 @@ dotnet aronia apply import/plan.yaml --files original-site/images --no-publish
 
 With `--files`, `$asset` and `$blob` paths are looked up in that folder instead of the plan's folder:
 
-- `$markdown` files (`@texts/...`) stay relative to the plan's folder.
+- `$markdown` and `$html` files (`@texts/...`) stay relative to the plan's folder.
 - The plan file cannot set the files folder; pass `--files` on the command line.
 
 :::callout{tone=warning title="Paths must stay inside the files folder"}
@@ -87,6 +87,14 @@ Paths must be relative and stay inside the folder: no leading `/`, no drive lett
 A missing or non-directory `--files` folder fails with `fileNotFound` before anything is applied.
 
 ## Apply, validate, and publish
+
+Check the plan before applying or uploading anything. `--check` validates types, fields, values, components, rich text, Markdown, keys, and references without writing, taking locks, or starting a transaction:
+
+```sh
+dotnet aronia apply import/plan.yaml --check
+```
+
+It exits `0` when the plan is valid and `5` when it finds problems, and lists what it did not check (routes, uniqueness, plan-wide and entry/field permissions, stored fields left alone, uploaded blobs, and named changeset state). Publishing-only findings (such as a missing required field) are warnings when the plan has `publish: false`, so the plan stays valid and exits 0 while still listing them. A missing local file fails before any request. `--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. To check a plan in another tool or script, call the `plans.check` operation with the same plan input.
 
 Apply the plan with `--no-publish`, or put `publish: false` in the plan. Either keeps the plan's changeset open instead of publishing it. `--no-publish` overrides `publish: true` in the plan file.
 
@@ -112,7 +120,7 @@ Apply it with `--no-publish` (or `publish: false`), then request a review of its
 
 A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`, except an agent's dry run of a publishing plan (see below). Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint, as long as its changeset is still open; a published or abandoned changeset starts a new one.
 
-To check a large import before publishing, apply it with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
+To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default), and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values; over the step limit or budget it stops with `usage`/`tooComplex`, so split the plan or run `dotnet aronia apply --dry-run`. Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
 
 ## Handle refused files
 

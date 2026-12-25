@@ -29,7 +29,7 @@ A project made with `dotnet new aronia` sets the version in three places. Update
 In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.20</AroniaVersion>
+<AroniaVersion>0.1.0-preview.21</AroniaVersion>
 ```
 
 ### The CLI
@@ -37,7 +37,7 @@ In `Directory.Packages.props`, every Aronia package takes its version from one p
 The CLI is a local tool pinned in `.config/dotnet-tools.json`. Update it with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.20
+dotnet tool update --local aronia.cli --version 0.1.0-preview.21
 ```
 
 ### npm packages
@@ -45,7 +45,7 @@ dotnet tool update --local aronia.cli --version 0.1.0-preview.20
 If you have a JavaScript front end, install every `@aronia-cms/*` package listed in `package.json` at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.20 @aronia-cms/preview@0.1.0-preview.20 @aronia-cms/react@0.1.0-preview.20 @aronia-cms/richtext@0.1.0-preview.20 @aronia-cms/tanstack-start@0.1.0-preview.20
+npm install --save-exact @aronia-cms/client@0.1.0-preview.21 @aronia-cms/preview@0.1.0-preview.21 @aronia-cms/react@0.1.0-preview.21 @aronia-cms/richtext@0.1.0-preview.21 @aronia-cms/tanstack-start@0.1.0-preview.21
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
@@ -83,6 +83,8 @@ When the host starts on the new version, it runs the system migrations before it
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
+
+Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field: on the first start on the new version the host rebuilds every document's keys before it is ready, and cursors issued before the upgrade are refused (the Query API returns `badCursor`; `entries.find` returns `badInput`). Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
 
 Deploy the host before updating front ends or tools that rely on new fields or formats. For example, an older host rejects rich-text internal links with `anchor` or `query`, and does not include the resolved `url` beside `ref`.
 

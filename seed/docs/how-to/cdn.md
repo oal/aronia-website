@@ -13,7 +13,7 @@ Every response built from published content includes headers specifying cache li
 | Response | `Cache-Control` |
 |---|---|
 | A page, a redirect, a `404` or `410` that read content | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` |
-| A page in preview | `private, no-store` |
+| A page, `/sitemap.xml`, or `/robots.txt` in preview | `private, no-store` |
 | A page read for a signed-in visitor (with or without visibility groups), from a private site, or whose reads hit restricted content | `private, max-age=0` |
 | A members-only page the visitor isn't allowed to see | `private, no-store` |
 | An error, a response that read no content, or a request to a hostname that isn't the site's | `no-store` |
@@ -21,7 +21,7 @@ Every response built from published content includes headers specifying cache li
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60` |
 | `/robots.txt` | `public, max-age=0, s-maxage=3600` |
 
-The `/sitemap.xml` and `/robots.txt` values above apply on the site's origin, with a configured origin for the locale. A private site's sitemap is `private, max-age=0`; off-origin or no-origin requests are `no-store`, and a preview is `private, no-store`.
+The `/sitemap.xml` and `/robots.txt` values above apply on the site's origin, with a configured origin for the locale. A private site's sitemap is `private, max-age=0`; off-origin or no-origin requests are `no-store`, because their URLs then come from the request, and a preview is `private, no-store`. When a site is served per host name or its paths don't name the locale, they also send `Vary: Host`, because each hostname has its own.
 
 Any `private` or `no-store` header set by your own code or template is preserved.
 

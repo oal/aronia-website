@@ -14,7 +14,9 @@ By default (`Aronia:Identity:BuiltInUsers: true`), Aronia maintains a minimal bu
 
 Administrators invite users via `/admin` → People or `dotnet aronia users invite <email> --role editor`. With SMTP configured, Aronia emails a single-use passkey registration link (valid 7 days). Pass `--link` to print a single-use 24-hour link instead of emailing it, or `--open` to open it in your browser to register your own passkey; both work whether or not SMTP is configured.
 
-Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
+Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour, or until they next sign in), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
+
+Removing a passkey signs out the browser sessions that were started, or last stepped up, with it. Connected apps and tokens are not affected.
 
 Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
 
@@ -27,6 +29,8 @@ Just-in-time provisioning is enabled by default (`Provisioning: true`). Set `Pro
 Role mapping reads `RoleClaim` (`roles` or `groups`) and applies `RoleMappings` on every sign-in. Removing someone from an identity-provider group revokes their CMS role on their next sign-in.
 
 By default, account linking matches a user by verified email only when that user has no existing sign-in method yet. Enable `LinkByEmail: true` only for your organization's own workforce directory, and enable `TrustEmailWithoutVerification: true` only for single-tenant directories (such as Entra ID) that omit `email_verified`.
+
+Roles mapped from a provider's groups count for seven days after a person's last sign-in through that provider (`Aronia:Identity:MappedRolesMaxAge`), so someone who loses access there loses it in Aronia too. See [Single sign-on](aronia:$sso).
 
 Set `Aronia:Identity:BuiltInUsers: false` for OIDC-only mode without local passkeys. With one provider configured, sign-in goes straight to it; with several, the sign-in page lists them.
 
@@ -129,19 +133,21 @@ Sensitive actions require a fresh step-up verification in a browser session (a p
 - Approving [changesets](aronia:$changesets) (`dotnet aronia cs approve`)
 - Approving destructive [schema plans](aronia:$schema-migrations) outside development (`dotnet aronia schema approve`)
 - Creating personal tokens or service clients, or rotating secrets from a browser session
-- Inviting someone, making a recovery link, changing roles, and enabling or deleting a user from a browser session. Disabling a user and revoking an invitation need none.
+- Giving someone access from a browser session: inviting them, creating a recovery link, changing their roles, or enabling or deleting an account
 - Running destructive background jobs from the admin UI
+
+Actions that only remove access, such as disabling an account, revoking an invitation, or revoking a token, do not require step-up. Tokens used outside a browser session, such as CLI tokens, do not require step-up either.
 
 Configure when changeset publishing requires approval under `Aronia:Approvals`:
 
 | Setting | Behavior |
 |---|---|
 | Default (no overrides) | Only `agent` clients require human approval, and only in `production`. |
-| `AgentChangesets: true` | Any changeset an agent wrote to requires approval, even when a human editor publishes it. |
+| `AgentChangesets: true` | Any changeset an agent wrote to requires approval, even when a human editor publishes it. It covers changesets, not an agent's edits to the shared draft, which a person can publish directly. |
 | `FourEyes: true` | Anyone who authored edits in a changeset (directly or via an agent) cannot approve it; a second reviewer must sign off. |
 | `Required: true`, `Sites`, `Types`, `Clients` | Enforce approval globally or for specific sites, content types, or client kinds. |
 
-Every approval binds cryptographically to the changeset's `contentHash` (or schema plan's `planHash`); any subsequent edit invalidates the approval automatically.
+Every approval binds cryptographically to the changeset's `contentHash` (or schema plan's `planHash`); any subsequent edit invalidates the approval automatically. An approval also counts only while the approver may still publish everything the changeset holds (and delete what it deletes), so one from a person whose role was removed no longer lets the changeset through.
 
 ## Giving the CMS its own hostname
 
@@ -174,10 +180,42 @@ Give the CMS its own hostname alongside the site's origin:
 - Any other hostname, such as the IP address a load balancer probes, gets the site's pages and `/health`.
 - The app's own endpoints and static files respond on every hostname, except that a page your app renders as the site from an endpoint (such as a search page) returns `404` on the CMS hostname.
 
-Two hostnames under one domain (`www.example.com` and `cms.example.com`) are enough because browsers treat them as two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's hostname as a note (`sharedHostName`), not as a warning. If you keep a single hostname, avoid loading third-party scripts on the site's pages and send a strict Content Security Policy there.
+Two hostnames under one domain (`www.example.com` and `cms.example.com`) are enough because browsers treat them as two origins. The host goes by the `Host` header, so a proxy in front must pass it on. `dotnet aronia doctor` reports a site that shares the CMS's hostname as a note (`sharedHostName`), not as a warning, and outside development the host logs a warning at startup for each site it renders at the CMS's own address. If you keep a single hostname, avoid loading third-party scripts on the site's pages and send a strict Content Security Policy there.
+
+## The site's own headers
+
+`Aronia.Razor` and the Astro and TanStack Start adapters send these headers with the site's pages, unless your app sets them itself:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Content-Security-Policy: frame-ancestors 'self'`, so no other site can show your pages in a frame. In the admin's preview pane, the admin's origin is added automatically.
+
+To let another site frame your pages, list it in `frameAncestors` (`FrameAncestors` in Razor).
+
+With `contentSecurity` (`ContentSecurity` in Razor), pages get a full policy. The starters set it; an existing site gets it when you add the option. It allows the site's own files, inline styles, and images and media over `https`, and blocks other sites' scripts, styles, fonts, frames, and form targets until you [list them](aronia:$deploy#allow-scripts-from-other-sites). Inline scripts are blocked too, except the ones the framework writes, which are allowed by hash.
+
+If your app sets a `Content-Security-Policy` on a response, that policy replaces the one from `contentSecurity`. It only gets a `frame-ancestors` added when it has none.
+
+The exception is a page in Astro with `contentSecurity`: Astro writes its own policy over one set with `Astro.response.headers`. To forbid framing for one page, add this to the page's frontmatter:
+
+```ts
+Astro.csp?.insertDirective("frame-ancestors 'none'");
+```
+
+The rest of the policy stays, and `frameAncestors` isn't added. It has no effect under Astro's development server, which sends no policy. To send a whole policy of your own, set it on an endpoint's `Response`, or in a middleware that runs after `aroniaMiddleware` in a `sequence`.
+
+A page nobody may frame can't be shown in the admin's preview pane either.
+
+The headers don't cover:
+
+- Files the front end's static server sends itself, such as stylesheets and `public/`.
+- Pages Astro prerenders. Their policy is a `<meta>` element, which can't say who may frame them. Add the headers in the web server in front.
+- `Strict-Transport-Security`, which belongs to your proxy.
+
+If your images are served over plain `http` from another address, list that address in `images`.
 
 ## Audit trail and visitor visibility
 
-Successful writes, publishes, approvals, role changes, and token creations append their events to the event log inside the same database transaction as the change. Refused operations are recorded as `operation.refused` in their own transaction. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
+Successful writes, publishes, approvals, role changes, and token creations append their events to the event log inside the same database transaction as the change. Refused operations are recorded as `operation.refused` in their own transaction, but not every repeat: the same actor, operation, reason, entry, and changeset at most once a minute, and at most 30 a minute for one actor. An event names the user, the client, and whether the admin assistant acted; it holds no IP address or session. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 
 By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a Query API token for that site on every Query API call to that site: a read token (`arr_…`) or a preview token (`arp_…`). To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).

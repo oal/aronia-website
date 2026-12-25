@@ -131,7 +131,7 @@ If `environments.local.url` is not a loopback address, `AddAronia` ignores it an
 
 The front end uses `dev.webPort` (`5181` by default) via `aronia.WebPort`. Pass this value to the front end's HTTP endpoint, as the template does, so the site's origin and preview URL match.
 
-To change the host port, update it in `aronia.json`, the host's launch profile (used by plain `dotnet run`), `.mcp.json`, and the front end's fallback `ARONIA_URL`. To change `dev.webPort`, update only `aronia.json` (plus any site origins you configured manually). The Aspire dashboard port is configured in the AppHost's launch profile. PostgreSQL uses a dynamic port chosen by Aspire; copy its connection string from the `cms-db` resource in the dashboard.
+To change the host port, update it in `aronia.json`, the host's launch profile (used by plain `dotnet run`), `.mcp.json`, and the front end's development fallback for `ARONIA_URL`. To change `dev.webPort`, update only `aronia.json` (plus any site origins you configured manually). The Aspire dashboard port is configured in the AppHost's launch profile. PostgreSQL uses a dynamic port chosen by Aspire; copy its connection string from the `cms-db` resource in the dashboard.
 
 ## Wire a front end
 

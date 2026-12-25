@@ -183,7 +183,7 @@ public sealed partial record Callout : IDocEmbed
     [MaxLength(80), Display("Title")]
     public string? Title { get; init; }
 
-    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text")]
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Searchable(SearchWeight.C), Display("Text")]
     public RichText Text { get; init; } = RichText.Empty;
 }
 
@@ -198,7 +198,7 @@ public sealed partial record Variant : IDocEmbed
     [Display("For", Description = "The front ends this text is for.")]
     public FrontEnd For { get; init; } = FrontEnd.Tanstack;
 
-    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists | RichTextFeatures.CodeBlock), Display("Text")]
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists | RichTextFeatures.CodeBlock), Searchable(SearchWeight.C), Display("Text")]
     public RichText Text { get; init; } = RichText.Empty;
 }
 
@@ -216,7 +216,7 @@ public sealed partial record AdminShot : IDocEmbed
     [MaxLength(200), Pattern(@"^[A-Za-z]+( [A-Za-z]+)*$"), Display("Pins", Description = "The pins to number, in order, by their names in the package, separated by spaces.")]
     public string? Pins { get; init; }
 
-    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Display("Text", Description = "Under the picture: a numbered list, item n for pin n.")]
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Searchable(SearchWeight.C), Display("Text", Description = "Under the picture: a numbered list, item n for pin n.")]
     public RichText Text { get; init; } = RichText.Empty;
 }
 

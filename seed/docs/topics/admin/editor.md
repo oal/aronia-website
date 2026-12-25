@@ -10,9 +10,11 @@ Opening an entry opens the **entry editor**: a form generated from your content 
 
 ## Forms from your content model
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor and preserves any existing query string.
+Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor, preserves any existing query string, and can open the link in a new tab.
 
-A field's `[Display(Placeholder = "…")]` is the hint it shows while empty.
+A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A site can also render that hint on the previewed page for an empty field; clicking one opens its field in the editor, and a plain-text hint edits in place from empty. The hint text is never saved as the field's value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).
+
+A page's slug follows its title until you edit it. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
 
 ## Check for problems
 
@@ -41,7 +43,7 @@ In a list of components or items, a new one can go anywhere: use **Add above** o
 
 ## Live preview and click-to-edit
 
-Open the live site next to the editor to preview the shared draft or the working changeset. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`.
+Open the live site next to the editor to preview the shared draft or the working changeset. Clicking any text or marked element in the preview jumps straight to its field in the editor (`Aronia-Stega: 1`), and saving reloads the preview automatically via `/preview/stream`. Empty fields that declare a placeholder can show their hint on the page; the hint disappears when you type a value and comes back when the field is empty again.
 
 To view the full site, open the [full-screen preview](aronia:$admin-preview). There you can also edit images, formatted text, links, and lists directly on the page without returning to the form.
 

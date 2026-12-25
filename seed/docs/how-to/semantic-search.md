@@ -50,7 +50,14 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and its `[Searchable]` fields without a visibility. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and its `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+
+### What the provider receives
+
+- The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
+- What visitors search for in `semantic` and `hybrid` mode.
+
+Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
 
 ## Choose a model
 
@@ -153,6 +160,12 @@ Long text is split into chunks of `ChunkCharacters` characters (`1500` by defaul
 On a host with the CMS, changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
 :::
 
+When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule:
+
+```sql
+UPDATE aronia.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
+```
+
 Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
 
 If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags and `/health/ready` reports degraded status while the host stays ready.
@@ -166,7 +179,7 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), so pagination stops there.
+Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read. A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. The approximate index scan reads up to `Candidates * 4` chunks (`800` by default) and groups them into documents; if that leaves fewer than `Candidates` documents while more matching chunks exist, the host ranks every matching document by its nearest chunk instead.
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
@@ -218,6 +231,12 @@ A search that exceeds its budgets or the caller's `Search` rate limit falls back
 - `Cache-Control: no-store`, so caches do not store the full-text response under the semantic URL.
 
 The next page of a search that fell back continues in full text. A front end can show the results as they are or tell the visitor that results are ranked by words for now.
+
+## Exact ranking and its deadline
+
+When a semantic or hybrid search's vector index scan returns fewer chunks than its chunk limit, or its chunks group into fewer documents than `Candidates` while more matching chunks exist, Postgres ranks every matching document by its nearest matching chunk instead, taking at most `Candidates` documents. That happens when the scan stops at `hnsw.max_scan_tuples`, when the site has fewer matching chunks than the limit, or when long documents have many near chunks and fill the approximate scan's chunk limit. The ranking has its own deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less).
+
+If the deadline runs out, the search returns the hits its vector index scan found instead of failing. A hybrid search keeps its full-text hits too. The response has `Cache-Control: no-store` and a `searchApproximate` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL), beside `searchFallback`.
 
 ## Restored databases
 
