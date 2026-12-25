@@ -1244,7 +1244,7 @@ steps:
           Every write from the admin UI, Authoring API, CLI, MCP, or event handlers goes through the same operation executor. Effective access is always the intersection of the user's grants, the token's scopes, and environment policy.
 
           - [Built-in users use passkeys](#built-in-users-and-passkeys) by default (passwords are off until enabled), or you can sign in through [OIDC providers](#oidc-providers-and-sso); local developer accounts are refused outside `development`.
-          - Built-in roles (`admin`, `editor`, `author`, `viewer`) can be [limited to a site, subtree, type, locale, or only their own entries](#giving-an-editor-one-section-or-language), and no actor can grant permissions they do not hold themselves.
+          - Built-in roles (`admin`, `editor`, `author`, `viewer`) can be [limited to a site, subtree, type, locale, or only their own entries](#giving-an-editor-one-section-or-language). No actor can grant a permission they do not hold themselves, except `assistant.use` and `statistics.read` when granting a role. When issuing a service token or client, the exception is only `statistics.read`.
           - In `production`, publishes by agent clients require human approval by default, and [sensitive browser actions require step-up verification](#approvals-and-passkey-step-up) within 10 minutes by default.
           - [Give the CMS its own hostname](#giving-the-cms-its-own-hostname) (`Aronia:Admin:Origin` and `Aronia:Identity:Issuer`) so third-party or injected scripts on public pages cannot share the admin's browser origin.
       body: { $markdown: "@docs/topics/security.md" }
