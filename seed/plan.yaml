@@ -642,7 +642,7 @@ steps:
     fields:
       slug: write-mode
       heading: Turn on write mode
-      summary: "Mark a content type with [WriteMode] so its entries open as one document in the admin, arrange its fields with groups, and give empty fields placeholders."
+      summary: "Mark a content type with [WriteMode] so its entries open as one document in the admin, arrange its fields with groups, give empty fields placeholders, and show them on the previewed page."
       group: "Develop"
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
@@ -809,7 +809,7 @@ steps:
     fields:
       slug: preview
       heading: Live preview and click-to-edit
-      summary: "Preview links and tokens, changeset stacks, stega marks, and editable attributes in Razor and JavaScript."
+      summary: "Preview links and tokens, changeset stacks, stega marks, placeholder hints, and editable attributes in Razor and JavaScript."
       group: "Rendering"
       body: { $markdown: "@docs/topics/preview.md" }
 

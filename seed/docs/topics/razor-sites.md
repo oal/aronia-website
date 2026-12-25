@@ -47,7 +47,7 @@ A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it
 
 <PageHead Title="@Entry.Heading" Description="@Entry.Summary" />
 <article>
-    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading@Hint(p => p.Heading)</h1>
     @if (Entry.Author?.Entry is { } author)
     {
         <p>By @author.Name</p>
@@ -65,7 +65,7 @@ A component view renders one component type wherever `<ComponentList>`, `<Compon
 @inherits ComponentView<Quote>
 
 <blockquote id="@Key">
-    <p @attributes="Edit(q => q.Text)">@Value.Text</p>
+    <p @attributes="Edit(q => q.Text)">@Value.Text@Hint(q => q.Text)</p>
     <cite>@Value.Source</cite>
 </blockquote>
 ```
@@ -81,6 +81,7 @@ Templates, component views, and any component with `@inherits SiteComponent` get
 | `Request` | The `SiteRequest`: its `Locale`, `Culture`, `Preview` session, `Address`, `HttpContext`, `CanonicalUrl`, `Alternates()`, `EndpointUrl(name)`, and `AbsoluteUrl(url)`. |
 | `UrlOf(…)` | Where a `Ref<T>`, a `Link`, an `EntryRead<T>`, or a breadcrumb goes; null for one without a page. |
 | `Edit(…)` | The attributes that make an element open a field in the admin's preview pane; null outside preview. See [Live preview](aronia:$preview). |
+| `Hint(…)` | A placeholder hint for an empty field in preview: `@Hint(a => a.Heading)` on a page, `@Hint(b => b.Text)` in a component view, or `@Hint(entry, a => a.Heading)` for an entry read in a listing. Null outside preview or when the read has no hint for the field. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields). |
 
 A layout (a `LayoutComponentBase`) isn't a `SiteComponent`; it reads with `@inject SiteRequest Request` and `Request.Site`.
 

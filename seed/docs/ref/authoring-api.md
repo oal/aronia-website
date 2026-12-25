@@ -356,7 +356,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
 | `GET /redirects` | `redirects.list` | `content:read` | List a site's redirects: those people made, and those that moved pages left. |
 | `GET /redirects/check` | `redirects.check` | `content:read` | Check where an address leads on the published site, one redirect at a time. |
-| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). |
+| `POST /preview-tokens` | `preview.createToken` | `content:read` | Create a preview token (`arp_`) for the Query API, returning `url` (the site's preview address with the token, omitted if the site has no preview address). Pass `changesets` (optionally with `shared`), or one of two mutually exclusive forms (`usage`/`badInput` if combined): `published: true` previews currently published content, and `versions: { changeset, side }` reads a published changeset's version overlay (`side`: `before` or `after`). Optional `language` (`en` or `nb`) selects the language of the preview's field hints; without it the creator's stored language applies, else the model's own. |
 
 ### Uploads
 

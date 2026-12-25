@@ -37,6 +37,8 @@ Collapse the bar to a small handle when it is in the way. Follow links on the si
 
 Double-click a heading or another plain text field (or select it and press Enter) to edit it in place, as in the preview next to the editor. Your change is saved as a draft in the changeset or shared draft shown in the bar, and the bar names the field you are editing.
 
+An empty field that declares a placeholder shows its hint on the page when the site renders hints. Double-click a plain-text hint to edit that field from empty; the hint text is never saved as the value. In the editor's preview pane, clicking a hint opens its field in the form. The hint returns when the field is cleared. [Comparison frames](aronia:$preview#comparing-a-changeset) and the small static pictures on the review page hide hints.
+
 Images, formatted text, links, and lists open over the page, with the same editor as in the form:
 
 - **On a computer**, double-click one, or select it and press Enter. Its field opens next to it. Click another region to switch to that field, or anywhere else on the page to close it.
