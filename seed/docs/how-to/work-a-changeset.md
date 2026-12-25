@@ -88,7 +88,7 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 `changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. With other `parts`, only those parts are discarded.
 
 :::callout{tone=warning title="Removing a new entry deletes it"}
-If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. Removal is refused if other drafts in the changeset reference it (`referenced`) or if pages in the changeset sit under it, drafted or moved there, including pages not created in the changeset (`draftedChildren`, which lists those pages).
+If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. Removal is refused if other drafts in the changeset reference it (`referenced`) or if pages created in the changeset sit under it (`draftedChildren`, which lists those pages). Only pages created in the changeset can sit under it: moving an existing page under a page created there is refused (`notAllowedChild`). Publish the parent first, or create the page under it in this changeset instead.
 :::
 
 Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
