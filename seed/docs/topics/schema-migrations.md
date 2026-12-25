@@ -6,8 +6,8 @@ Building your model project runs Aronia's source generator and writes `aronia.sc
 
 When the host starts, it diffs the compiled manifest against the latest revision in `schema_revisions` to produce a **schema plan**. Each step in the plan is classified in two ways:
 
-- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps include `prune` steps that delete stored field values or types, `alterType` or `alterField` steps that widen visibility, and steps that copy values into a field more people can read. Pruning a group is non-destructive.
-- **Consumer compatibility:** A step is either `consumerSafe` or `consumerBreaking`, depending on whether front ends built against the previous manifest keep working.
+- **Data safety:** A step is either non-destructive (safe to apply automatically) or destructive. Destructive steps are `prune` steps that delete stored field values or types, `removeSite` steps, and `alterType`/`alterField` steps that widen visibility. A `prune` or `removeSite` with nothing stored is not destructive. Pruning a group is non-destructive.
+- **Consumer compatibility:** A step carries `consumerSafe`: `true` when front ends built against the previous manifest keep working, `false` (consumer-breaking) when they do not.
 
 Inspect the current status and pending plan at any time:
 
@@ -23,8 +23,8 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Model change | Plan step | Behavior |
 |---|---|---|
 | Add a type or optional field | `addType`, `addField` | Non-destructive, consumer-safe. Adds expression indexes for `[Filterable]` and `[Sortable]` fields. |
-| Add or remove `[Filterable]` or `[Sortable]` | `index` | Adds or drops the field's expression index and refreshes stored language keys for `[Sortable]` text fields. See [Indexing and sorting](#indexing-and-sorting). |
-| Add a required field | `addField` | Applies, but entries published before the change need a value before they can be published again; the plan step warns about this. Give the field a default, or backfill it with a `ContentMigration<T>`. |
+| Add or remove `[Filterable]` or `[Sortable]` | `index` | Adds or drops the field's expression index; adding or removing `[Sortable]` on a text field also refreshes that type's stored sort keys. See [Indexing and sorting](#indexing-and-sorting). |
+| Add a required field | `addField` | Applies. Without a default, entries published before the change need a value before they can be published again, and the plan step warns about this; give the field a default, or backfill it with a `ContentMigration<T>`. |
 | Make an optional field required | `require` | Consumer-breaking. Applies and lists published entries missing a value or pointing to unavailable targets; they must be fixed before republishing. See [Making fields required](#making-fields-required). |
 | Rename a field, type, or enum member | `rename` | Add `[RenamedFrom("oldKey")]`. Fields keep a `@deprecated` alias while the attribute stays; enum members have no alias and are consumer-breaking. See [Renaming fields, types, and enum members](#renaming-fields-types-and-enum-members). |
 | Add or remove an enum member | `alterField` | Consumer-breaking, because a front end may handle each member, and an older replica cannot start beside it. Published values with a removed member stay until they are published again. The step lists the affected entries, including those that hold the value in a plain object. |
@@ -36,7 +36,7 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. Refused if a live page would collide (`routeTaken`) or land at a reserved address (`addressReserved`). Also refused with `breaksScheduled` if a scheduled changeset's page would collide, land at a reserved address, or lack a value the new pattern needs. |
 | Change a site's URL strategy or default locale | `alterSite` | Recomputes every route of the site (including drafts' routes) and records automatic redirects from the old URLs in one transaction. Breaking for front ends that build URLs themselves. |
 | Add a site | `addSite` | Non-destructive, consumer-safe. Records the site; routes are created as pages are published. If the new site brings a locale no other site had, shared entries of types without variants get their documents there immediately. See [Add a second site](aronia:$add-a-site). |
-| Remove a site | `removeSite` | Refused while entries are live, scheduled, or referenced from another site. Otherwise **destructive** when data is stored for the site. See [Removing a site](#removing-a-site). |
+| Remove a site | `removeSite` | Refused while entries are live, scheduled, referenced from another site, or a shared entry has a variant in a locale only that site had. Otherwise **destructive** when data is stored for the site. See [Removing a site](#removing-a-site). |
 | Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
 Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and reused keys) when reading historical versions.
@@ -45,8 +45,8 @@ Immutable published versions are not rewritten in place. Each version stores the
 
 A `[Sortable]` text field is indexed by its stored language key (`aronia_s_{type}_{field}`), and adding, removing, or renaming `[Sortable]` on a text field also refreshes that type's stored keys in batches.
 
-- **2,048-byte limit:** a step that adds a value index is refused while published entries hold longer text (see [Sorting text](aronia:$field-types#sorting-text)). The step lists those entries; shorten and publish them on the running host before deploying, or leave the attribute off.
-- **Retired and former computed keys:** do not add `[Filterable]` or `[Sortable]` to a field that is already retired. If the key previously belonged to a computed value with longer text, add the attributes in the next deploy.
+- **2,048-byte limit:** a step that adds a value index is refused while published entries hold longer text (see [Sorting text](aronia:$field-types#sorting-text)). The step lists up to 20 of those entries (`affected`, with the full total in `affectedCount`; its description names the first 5); shorten and publish them on the running host before deploying, or leave the attribute off.
+- **Retired and former computed keys:** do not add `[Filterable]` to a retired text or slug field, or `[Sortable]` to a retired slug field. If the key previously belonged to a computed value with longer text, add the attributes in the next deploy.
 - **PostgreSQL locks:** creating the index waits for reads and backups of the same database, and for writing transactions in any database on the server, that began before the text was shortened.
 
 ### Making fields required
@@ -63,7 +63,7 @@ For a reference, asset, or link field, the step also lists entries whose target 
 
 ### Retiring and pruning
 
-- **Retiring (`[Retired]`):** a value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. The one exception is text over 2,048 bytes in an indexed field that differs from the published value (such as in an old draft; discard that draft). Entries it references can be unpublished, except shared components. Types cannot be retired while live entries exist. The plan step warns when [new content still needs the field or type](#retired-fields-that-are-still-needed).
+- **Retiring (`[Retired]`):** a value in a retired field never stops its entry from being published, even if it breaks a constraint or a required value inside it is missing. The one exception is a top-level retired field with a value index (`[Filterable]`, or `[Sortable]` on a slug) holding text over 2,048 bytes that differs from the published value (such as in an old draft; discard that draft). Entries it references can be unpublished, except shared components. Types cannot be retired while live entries exist. The plan step warns when [new content still needs the field or type](#retired-fields-that-are-still-needed).
 - **Un-retiring:** removing `[Retired]` re-enables all rules and lists entries that break them, including entries with a required reference whose target is not live or not readable by everyone who can read the entry.
 - **Pruning:** renaming a property without `[RenamedFrom]` produces an `addField` for the new key and a `prune` for the old one. The plan holds it as destructive when stored values exist, and names the `[RenamedFrom]` hint only when exactly one added field matches the removed field's definition and no other removed field shares it. Embedded components of a removed component type stay in their entries (see [Renaming a removed component type](#renaming-a-removed-component-type)).
 
@@ -73,7 +73,7 @@ Tightening `[Range]`, `[MaxLength]`, or `[Unique]`, or allowing fewer enum membe
 
 ### Removing a site
 
-Removing a site is refused while any of its entries is live, a scheduled changeset holds one, or an entry outside the site refers to one. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored): it deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries is live, a scheduled changeset holds one, an entry outside the site refers to one, or a shared entry has a variant in a locale only that site had. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored): it deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site).
 
 ### Reusing a renamed field's key
 
@@ -207,7 +207,7 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 
 | Check | Codes | What it catches |
 |---|---|---|
-| Field and type rules | `ARN0001`, `ARN0002`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), mismatched constraints (`ARN0013`), `[Title]` on non-stored or computed fields (`ARN0014`), reserved keys like `slug` or `id` (`ARN0015`), GraphQL name collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`). |
+| Field and type rules | `ARN0001`, `ARN0002`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), mismatched constraints (`ARN0013`), `[Title]` on a non-text field, on more than one field of a type, or on a computed or other non-field property (`ARN0014`), reserved keys like `slug` or `id` (`ARN0015`), GraphQL name collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`). |
 | Tree and route rules | `ARN0005`, `ARN0009`, `ARN0010` | Invalid page tree rules and broken route patterns. |
 | Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
 | Query checks | `ARN0038` | Invalid typed reads (`Site.Query<T>()`): filtering without `[Filterable]`, sorting without `[Sortable]` or on a decimal, counting by an uncountable field, or using an operator the field's kind does not accept (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by constant strings, such as `OrderByDescending("publishedAt")`. |
