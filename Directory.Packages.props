@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Every Aronia package (NuGet and npm) and the CLI share one version: move them together (this property, the CLI in .config/dotnet-tools.json, and the lock files). -->
-    <AroniaVersion>0.1.0-preview.20</AroniaVersion>
+    <AroniaVersion>0.1.0-preview.21</AroniaVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Aronia" Version="$(AroniaVersion)" />
