@@ -187,7 +187,7 @@ A browser keeps at most sixteen slots' cookies. The badge and the overlay set th
 
 The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `-a` or `-b` after it, so the two sides keep their own cookies.
 
-The site's preview overlay outlines every changed entry wherever it appears on the page (the changed parts of each entry in an open changeset, and in a published one the changed parts of the selected entry and the whole of each other changed entry) and keeps both pages scrolled to the same content. Inside formatted text, it outlines each changed block, table row, or paired list separately, highlighting the active change more strongly. A changed embedded component is outlined by its own region.
+The site's preview overlay outlines the changed parts of the selected entry wherever it appears on the page and keeps both pages scrolled to the same content. Inside formatted text, it outlines each changed block, table row, or paired list separately, highlighting the active change more strongly. A changed embedded component is outlined by its own region.
 
 Each side outlines only the blocks it has, so a block added or removed on one side is marked as current only there. If a block is missing on a side, the overlay falls back to an outline-only border on the field. Outlines follow sticky and fixed elements as the page scrolls.
 

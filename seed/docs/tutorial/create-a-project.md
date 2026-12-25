@@ -10,7 +10,7 @@ The project starts with one page type and two pages. Pass `--starter blog` for a
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.20
+dotnet new install Aronia.Templates@0.1.0-preview.21
 dotnet new aronia -n Example --skill
 cd Example
 dotnet tool restore
@@ -19,7 +19,7 @@ dotnet tool restore
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.20
+dotnet new install Aronia.Templates@0.1.0-preview.21
 dotnet new aronia -n Example --frontend astro --skill
 cd Example
 dotnet tool restore
@@ -28,7 +28,7 @@ dotnet tool restore
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.20
+dotnet new install Aronia.Templates@0.1.0-preview.21
 dotnet new aronia -n Example --frontend razor --skill
 cd Example
 dotnet tool restore
@@ -143,7 +143,7 @@ Pass custom ports when creating the project: `--cms-port 5190` for the host, plu
 
 `dotnet aronia dev` names each project's Postgres container after its folder. For a second project, set a different `dev.pgPort` in `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
 
-The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, and the front end's default `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
+The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, and the front end's development default for `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
 ### The host won't start after changing the starter's model
 

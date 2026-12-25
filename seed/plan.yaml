@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.20
+            templateVersion: 0.1.0-preview.21
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.20, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.21, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1743,6 +1743,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-21
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-21
+      version: 0.1.0-preview.21
+      releasedOn: 2026-12-25
+      headline: Sorting by language, and search inside components
+      summary: "Lists sort by the alphabet of the content's language, and search finds text inside a page's components. Rich text takes HTML, redirects can say a page is gone, and front ends send protective headers. Stop older hosts before you upgrade, and check how people get their roles."
+      highlights:
+        - key: language-sorting
+          fields:
+            area: Localization
+            title: Lists in the right alphabet
+            text:
+              $markdown: |
+                Titles and sortable text follow the alphabet of the content's language, so a Norwegian list ends with `Æ`, `Ø`, and `Å`. PostgreSQL and SQLite give the same order.
+            link: { kind: internal, ref: { $key: localization } }
+            linkLabel: Localization
+        - key: component-search
+          fields:
+            area: Search
+            title: Search inside components
+            text:
+              $markdown: |
+                Mark a component's text with `[Searchable]`, and a page is found by the words in its quotes, hero, and fact boxes.
+            link: { kind: internal, ref: { $key: search } }
+            linkLabel: Search
+        - key: html-input
+          fields:
+            area: Import
+            title: Bring content as HTML
+            text:
+              $markdown: |
+                Rich text takes HTML as input. Check a large import with `aronia apply --check` first, and mark old addresses as gone with a `410`.
+            link: { kind: internal, ref: { $key: import-content } }
+            linkLabel: Import content
+      body: { $markdown: "@changelog/0.1.0-preview.21.md" }
 
   - create: release
     key: release-0-1-0-preview-20

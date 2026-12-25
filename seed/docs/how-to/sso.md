@@ -180,7 +180,7 @@ Aronia__Identity__BuiltInUsers=false
 - `Aronia:Identity:Passwords: true` together with `BuiltInUsers: false` stops the host at startup.
 - Passkeys are no longer offered for step-up, so every approver needs a provider that can step up (see above).
 
-Offboarding then happens in the provider. A user you remove there can't sign in again. Removing someone from a group clears their mapped roles at their next sign-in, and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. Removing the account means no next sign-in will occur to clear them, so disable the user in Aronia (`dotnet aronia users disable <user>`) to end their existing sessions and tokens at once.
+Offboarding then happens in the provider. Removing someone from a group clears their mapped roles at their next sign-in through it. A user you remove there can't sign in again, and their mapped roles stop counting seven days after their last sign-in through the provider (`Aronia:Identity:MappedRolesMaxAge`), including for connections, personal tokens, scheduled publishes, and approvals. To end their sessions and tokens at once, disable the user in Aronia (`dotnet aronia users disable <user>`).
 
 ## Test sign-in locally
 
