@@ -47,7 +47,7 @@ Push changes made locally or in staging to another environment as a changeset fo
 dotnet aronia sync push --env staging --to production
 ```
 
-Outside `development`, the target accepts pushes only from the environments it lists, by `Aronia:EnvironmentName`. Set this on the target:
+A target with a non-empty `Aronia:Sync:PushFrom` accepts pushes only from the environments it lists, by `Aronia:EnvironmentName` or by database id. With none listed, only a `development` target takes pushes, and it takes them from anyone. Set this on the target:
 
 ```json
 {
@@ -57,9 +57,9 @@ Outside `development`, the target accepts pushes only from the environments it l
 }
 ```
 
-As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push from any other environment is refused with `syncPushNotAccepted`. The name is what the sender says about itself; the token still decides whether the push is allowed.
+As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push from any other environment is refused with `syncPushNotAccepted`. The name and id are what the sender says about itself; the token still decides whether the push is allowed.
 
-Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
+Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on any other target (staging, production, test), it lands as a changeset awaiting human approval.
 
 ## Scrubbing personal data (`[PersonalData]`)
 
@@ -77,11 +77,11 @@ public sealed partial record Person : IEntry
 }
 ```
 
-When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. Optional fields become `null` (or empty lists), or their declared default when they can't be `null`, and required text fields become `scrubbed-{8 hex}` or your `Placeholder`, where `{hash}` expands deterministically per entry and field so `[Unique]` constraints still pass.
+When syncing with `--scrub`, the **source** replaces `[PersonalData]` values before they leave the host. A declared `Placeholder` is used first, for required and optional fields alike. Otherwise, required text or slug fields become `scrubbed-{8 hex}`. Optional fields become `null` (or empty lists), or their declared default when they can't be `null`. The `{hash}` in a placeholder expands deterministically per entry and field so `[Unique]` constraints still pass.
 
 A computed value that reads personal data needs `[PersonalData]` too, or it is sent as it is; the build warns when it is missing (`ARN0041`).
 
-At build time, the model analyzer (`ARN0029`) checks that a `[PersonalData]` field's scrubbed value still satisfies its `[Pattern]`, `[MinLength]`/`[MaxLength]`, and slug shape, and that a `[Unique]` field's placeholder carries `{hash}`; it also refuses required non-text fields without a value to scrub to.
+At build time, the model analyzer (`ARN0029`) checks a declared placeholder with `{hash}` samples against `[Pattern]`, `[MinLength]`/`[MaxLength]`, and slug shape. It also checks that a `[Unique]` field's placeholder carries `{hash}`, and refuses required non-text fields without a value to scrub to. Without a placeholder, a required text or slug field with `[Pattern]` is refused. Without a placeholder, `scrubbed-{8 hex}` is only length-checked.
 
 :::callout{tone=warning title="Scrubbing is forced outside development"}
 Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It scrubs `sync.changes` anyway, reporting `scrubbed`, unless `RequireScrub` is explicitly off and the reader holds the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
@@ -91,9 +91,9 @@ Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It scrubs 
 
 On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**.
 
-Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. It holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, and sync's blob fall-through (including `sync files`). `sync pull` is refused. Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
+Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. On a host other than `production`, it holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, the admin assistant, and statistics counting, and sync's blob fall-through (including `sync files`). `sync pull` is refused. Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
 
-A host configured as `production` never enters restored mode: a restore there is a recovery, and its outbound work keeps running.
+A `production` host does enter restored mode (`restoredOutboundOn`). It logs a warning about the mismatched stamp. Its policy keeps outbound work on, so webhooks, jobs, email, and the embedding and vector work continue.
 
 Check status with `dotnet aronia env status`. Once ready to activate the copy under its new identity, run:
 
@@ -101,7 +101,7 @@ Check status with `dotnet aronia env status`. Once ready to activate the copy un
 dotnet aronia env adopt --env staging
 ```
 
-Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials except the token running `adopt` (pass `--keep-credentials` to keep them).
+Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials. It also clears stored job-run and finished plan-run inputs and their stored plans, service client secrets, and unused invitation and recovery links. The caller's token, its ancestry, connection, session, and client are kept. Pass `--keep-credentials` to keep copied credentials.
 
 ## Resetting test environments
 
