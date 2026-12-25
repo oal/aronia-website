@@ -809,7 +809,8 @@ steps:
 
           - Skip writing a migration if you are only renaming a field; use `[RenamedFrom]` to [rename instead](#rename-instead).
           - Keep `Migrate` synchronous and I/O-free when you [write a migration](#write-a-migration): it reads published entries leniently (ignoring open drafts) and runs once per published locale for localized types.
-          - Register the class in `Program.cs` and preview it with `--dry-run` when you [run it](#run-it); migrations over the default 500-step limit cannot be dry-run and execute asynchronously in chunks on the worker.
+          - Register the class in `Program.cs` and preview it with `--dry-run` when you [run it](#run-it). For ordinary callers, migrations over the default 500-step limit cannot be dry-run.
+          - An agent's `publish: true` dry run over the limit applies nothing and returns only a confirm token with a `notDryRun` warning. Over-limit migrations execute asynchronously in chunks on the worker.
           - Once the migration changeset is published, later runs return `alreadyApplied: true`, and you can safely delete the migration class during an [expand, migrate, contract](#change-a-field-s-shape-expand-migrate-contract) cleanup.
       body: { $markdown: "@docs/how-to/content-migrations.md" }
 
