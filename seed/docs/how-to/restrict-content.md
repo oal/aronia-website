@@ -98,7 +98,19 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-A signed-in visitor's requests skip the page cache and return `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build. In TanStack Start, pass `{ visitor }` to `loadPage`.
+A signed-in visitor's requests skip the page cache and return `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
+
+In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache, and a signed-in visitor's request neither reads from nor fills the shared page cache. The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
+
+```ts
+// src/server.ts
+const aronia = aroniaHandler({
+  visitor: (request) => {
+    const member = memberOf(request.headers.get("cookie"));
+    return member ? { groups: member.groups } : null;
+  },
+});
+```
 
 ### Razor
 

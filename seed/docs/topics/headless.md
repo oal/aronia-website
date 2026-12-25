@@ -97,6 +97,8 @@ Missing and gone paths render `src/pages/404.astro` with status `404` or `410`:
 - If the layout fails on the 404 page, the failure is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags.
 - If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact.
 
+A page that fails renders `src/pages/500.astro` with status `500`, `Cache-Control: no-store` and the security headers. Keep that page (and its layout) free of CMS reads: reading from the CMS may be what failed, and with the page view's limit a read made there gets only what is left, never a new wait. Keep it rendered on demand, not prerendered. The starter has one.
+
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
 ```ts
@@ -185,7 +187,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 ### The handler
 
-`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, then the page cache for everything else.
+`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, then the page cache for everything else. Its `visitor` hook, like Astro's middleware's, names a signed-in visitor from the app's own sign-in; their request neither reads from nor fills the shared page cache.
 
 ```ts
 // src/server.ts
@@ -399,6 +401,14 @@ Host-based selection requires `Aronia:Sites:{site}:Origin` for every site, and `
 The Astro middleware and TanStack Start's `withRequest` and `loadPage` bind the request's client to that site with `forSite`. A page's menus, singletons, and listings then read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
 Server routes outside a page, such as `/sitemap.xml`, get their client from `clientForRequest` (TanStack Start) or `Astro.locals.aronia.client`. To pin an app to one specific site, pass the adapter's `site` option. See [Add a second site](aronia:$add-a-site) for a walkthrough.
+
+## Time limits
+
+Each page view in Astro, TanStack Start, and Razor has one time limit, 10 seconds by default: the site's read, the resolve, the page's own reads, and the error page rendered for it all share it, with every attempt and retry. It is `deadlineMs` on `aroniaMiddleware` and `aroniaHandler` (also `deadlineMs` on `loadPage`/`withRequest`, and `{ deadlineMs }` or `withDeadline(at)` on a client of its own) and `RazorSiteOptions.PageTimeout` in Razor. `0` turns it off.
+
+When the limit runs out, the read throws a `DeadlineError` (`unavailable`/`deadline`, status `0`) instead of waiting longer, and a read that starts after it fails at once instead of starting: the error page never starts a new wait. The answer is the site's error page with a status of 500 or 503 as before, `Cache-Control: no-store`, never kept by a page cache, and the security headers. A page that is slow but working is cut at the limit even if the CMS would answer a moment later; the next request starts a fresh page view with a fresh limit.
+
+`timeoutMs` (10 seconds by default) and `retries` (1 by default) still apply to each attempt inside that limit, and a timeout is never retried: a refused or dropped connection, a `502`, `503`, or `504` is. A shared read in flight is not aborted by one visitor's deadline; that visitor stops waiting, and the others still get the answer. Static builds (Astro's prerendering and the content layer loader), codegen, preview routes and streams, statistics, and change feeds are not page views and get no limit. The client options are in the [JavaScript packages reference](aronia:$js-client#createclient-options).
 
 ## Caching and revalidation
 

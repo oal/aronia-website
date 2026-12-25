@@ -367,6 +367,7 @@ Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of th
 | `ContentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`: `new() { Scripts = ["https://plausible.io"] }`, or `new()` for nothing more. Also `Styles`, `Images`, `Media`, `Fonts`, `Connect`, `Frames`, and `Forms`. The starter sets it. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `FrameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. |
 | `SecurePreviewCookies` | `true` | Whether preview's cookies are `Secure`, which the admin's preview pane on another origin needs. Browsers treat `http://localhost` as secure; `false` only for a development host on plain HTTP under another name. |
+| `PageTimeout` | 10 seconds | The most a page view may take: every read the page makes shares it, and when it runs out the visitor gets the error page with status `503`, `Retry-After: 1`, `Cache-Control: no-store` and the protective headers, with a `PageTimeoutException` logged. `TimeSpan.Zero` turns it off. Preview routes and stream, `sitemap.xml`, `robots.txt` and statistics are not limited. `SiteRequest.CancellationToken` is the page view's token, for the app's own reads. |
 | `Culture` | The culture named as the locale (`CultureOf`) | `SiteRequest → CultureInfo?`: the culture a page renders in. Returning null leaves the culture as it is; setting the option to null leaves it for every page. |
 
 ## Site-only hosts

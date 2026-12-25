@@ -79,8 +79,9 @@ Entry, route, and breadcrumb locales are typed from the schema's sites. Call `fo
 | `visitor` | none | Visitor context for reads: `{ groups: [...] }` for a signed-in visitor, or `null` for a signed-out visitor. Sent as `Aronia-Visitor-Groups` only when `token` is set; omitted, the token reads with all its groups. Invalid group names (`public`, `signedIn`, or containing a comma or space) throw a `TypeError`. |
 | `schema` | none | The generated `schema` constant. A typed `select` needs it; without it, a `select` throws a `TypeError`. |
 | `fetch` | The global `fetch` | A `fetch` implementation. |
-| `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. |
-| `retries` | `1` | How often a GET is retried after a network failure or a `502`, `503`, or `504`, waiting 100 ms, then 200 ms, and so on. A POST is never retried. |
+| `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. A timeout is not retried. |
+| `retries` | `1` | How often a GET is retried after a network failure (a refused or dropped connection, not a timeout) or a `502`, `503`, or `504`, waiting 100 ms, then 200 ms, and so on, within `deadlineMs`. A POST is never retried. |
+| `deadlineMs` | none | The most a read may take in all, in milliseconds, from when it is sent to its answer: every attempt and every retry, and a slow body too. When it runs out the read throws a `DeadlineError` (`unavailable`, reason `deadline`, status `0`) and late reads fail at once instead of starting. The framework adapters set one deadline for each page view (10 000 ms by default). `feed()` is not limited by it. |
 | `headers` | `{}` | Extra request headers. |
 | `cacheTagHeader` | `Cache-Tag` | The response header the host sends cache tags in (`Aronia:Cache:TagHeader`: `Cache-Tag`, or `Surrogate-Key` for Fastly). Tags are also read from the body's `meta.cacheTags`. |
 | `batchGetLimit` | `4000` | The longest URL sent as a GET. A longer query is sent as a `POST` batch of one, which returns the same response but isn't cached by shared caches or retried. |
@@ -91,7 +92,7 @@ Identical GETs in flight at the same time share one request, unless a caller pas
 
 ### Reading
 
-Every method accepts the query's options alongside the request options: `signal`, `token` (for this request only, such as a preview token), and `visitor`. Omitted options use the Query API's defaults.
+Every method accepts the query's options alongside the request options: `signal`, `token` (for this request only, such as a preview token), `visitor`, and `deadlineMs` (the most this read may take, in milliseconds from now). Omitted options use the Query API's defaults.
 
 | Method | Returns | Notes |
 |---|---|---|
@@ -171,6 +172,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
 | `withHints(on)` | Asks for field hints (`Aronia-Hints: 1`) when `on`: a preview read's entry documents carry `sys.hints` for empty fields that declare a placeholder. Only a preview read gets them, and the header goes only with a token. The adapters turn it on in preview. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
+| `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`, or `null` to remove it) between every read through this client and every client made from it. Reads past it fail at once with `DeadlineError` (`unavailable`/`deadline`) without starting; a read already waiting stops waiting at it, while a shared in-flight GET goes on for the others. Keeps the token, visitor, stega and tag collector. The framework adapters set a page view's deadline this way. |
 | `forSite(site)` | Reads `site` in every query that names none, passes it to a GraphQL document's `$site`, and narrows the client's entry, route, and breadcrumb locale types to `site`'s locales. Keeps the token, visitor, stega, and tag collector. Throws a `TypeError` if `site` is not in the schema. The adapters bind each request's client this way. |
 
 `siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
@@ -189,17 +191,18 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 | `extensions` | Members beyond the documented ones (`stepUp`, `approvalPath`, `contentHash`). |
 | `cacheTags` | The failed response's cache tags. A `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. |
 
-- A network failure has code `unavailable` and reason `unreachable`. A timeout has code `unavailable` and reason `timeout`.
+- A network failure has code `unavailable` and reason `unreachable`. A timeout of one attempt has code `unavailable` and reason `timeout`, and is not retried; a timeout while reading the body is reported the same way.
+- A read that runs out of its total deadline (`deadlineMs` or `withDeadline`) throws a `DeadlineError` subclass with code `unavailable`, reason `deadline` and status `0`.
 - A successful (2xx) response whose body isn't JSON has code `internal` and reason `badResponse`. An error status whose body isn't JSON (such as a proxy's error page) gets the code for its status, such as `unavailable` for a 502, 503, or 504, with no reason.
 - A read of live content the reader isn't admitted to throws a `RestrictedError` subclass. It adds `visibility` (what admits a reader) and `signedIn`: `false` means ask the visitor to sign in (`401`), and `true` means they are not allowed to read it (`403`).
 - Calls the client can refuse before sending (no site, a `select` without the schema, a field that isn't in the type, a batch of more than 10) throw a `TypeError`.
 
-`isAroniaError(error, code?)` and `isRestrictedError(error)` test for them.
+`isAroniaError(error, code?)`, `isRestrictedError(error)` and `isDeadlineError(error)` test for them.
 
 Additional exports from the main entry:
 
-- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `isProbeHost`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `ENTRY_HEADER`, `ORIGIN_HEADER`, and `SITE_HEADER`.
-- Client, GraphQL, SEO, media, webhook, and cache types: `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLError`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, and `TagCacheOptions`.
+- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `isProbeHost`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `DEFAULT_DEADLINE_MS`, `DeadlineError`, `isDeadlineError`, `ENTRY_HEADER`, `ORIGIN_HEADER`, and `SITE_HEADER`.
+- Client, GraphQL, SEO, media, webhook, and cache types: `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLError`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, `TagCacheHandleOptions`, and `TagCacheOptions`.
 - Re-exported from `query.js`: `TypeKeyOf`, `FieldsOf`, `FiltersOf`, `SortsOf`, `PresetOf`, `SingletonsOf`, `LocaleOf`, `OrderedFilter`, `TextFilter`, `EqualityFilter`, `ListFilter`, `FieldFilter`, `SystemWhere`, `FiltersOfEvery`, `Where`, `CountableOf`, `CountedValue`, `SystemSortField`, `SortKey`, `FieldsSelect`, `EntrySelect`, `ComponentSelect`, `FieldSelect`, `TypeFragments`, `Select`, `SelectedFields`, `SelectedEntry`, `SelectedValue`, `Selected`, and `SelectInput`.
 - Re-exported from `types.js` (entry, route, site, feed, search, tree, and draft types): `IsoDate`, `IsoTime`, `IsoInstant`, `GeoPoint`, `FocalPoint`, `Entry`, `EntryStub`, `AssetStub`, `InternalLink`, `ExternalLink`, `Link`, `Component`, `ResolvedRoute`, `ResolvedEntry`, `ResolvedRedirect`, `SchemaShape`, `PageEntry`, `EntryOf`, `SiteOf`, `SiteLocaleOf`, `LocaleOf`, `ResolveResult`, `Site`, `RouteItem`, `RouteList`, `FeedItem`, `Feed`, `EntryList`, `ValueCounts`, `SearchList`, `SearchHit`, `TreeItem`, `TreePage`, `TreeNode`, and `Tree`.
 
@@ -276,6 +279,8 @@ const cache = createTagCache();
 const response = await cache.handle(request, (request) => render(request));
 cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` drops collapsed pages
 ```
+
+`handle(request, render, { deadline })` also takes a page view's deadline (epoch milliseconds): a request waiting for another request's render stops waiting at it, renders the page itself, and, if its own page limit has run out, fails at once. A failed or uncacheable render is never handed to those waiting, is never kept, and the next request tries again.
 
 `budgetTags(tags, sites, max = 200)` applies the tag budget to a tag list: unchanged up to `max`, otherwise `s:{site}` and `x:{site}` for each site named by the `r:`, `l:`, `s:`, and `x:` tags or given in `sites`. If no site is known it keeps the first `max` tags rather than collapsing a non-empty list to nothing; a `max` below 1 is treated as 1.
 
@@ -637,6 +642,7 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `stega` | `true` | Asks for stega marks in the admin's preview pane. `false` for a front end that can't take marked strings. |
 | `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
+| `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: the site read, the resolve, the page's own reads, and the error page Astro renders for it all share it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting, and an error page's reads start nothing new. The answer is a `500` with `500.astro`, `Cache-Control: no-store`, never kept by the page cache, with the security headers. `0` turns it off. Prerendered pages, preview routes and stream, statistics and change feeds are not limited. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check and stream. |
 
 Development means a dev server: Vite's `import.meta.env.DEV`, else `NODE_ENV=development`. Vitest sets `import.meta.env.DEV`, so tests get no default page cache. Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
@@ -683,6 +689,8 @@ It returns `{ kind: "page", page, preview, site, client }`, or a non-page result
 Astro renders `404` with `src/pages/404.astro` in a second pass. The middleware carries the first pass's cache tags, its `resolvePage` response headers, and any `private` or `no-store` `Cache-Control` into that pass, so the 404 page's `Cache-Tag` holds the tags of everything read to make it, in both passes. A `404.astro` that fails is logged and answered with a short plain `404` and `Cache-Control: no-store`, without cache tags.
 
 When `src/pages/404.astro` is prerendered, Astro serves it itself, without cache tags, and with a `Cache-Control` only in preview, for a signed-in visitor, or for a host that belongs to no site. The middleware rewrites `410` to that same page with status `410`. If `src/pages/404.astro` is prerendered, Astro does not allow rewriting an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact and no error logged.
+
+A page that fails renders `src/pages/500.astro` with status `500`, `Cache-Control: no-store` and the security headers. Keep that page and its layout free of CMS reads (reading from the CMS may be what failed) and on demand, not prerendered: the Astro starter includes one. With the page view's `deadlineMs`, the error page's reads get only what is left of the limit, never a new wait.
 
 #### Template and head helpers
 
@@ -808,6 +816,8 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the resolved site. Applies with or without the page cache. The handler caps the union of the page's server functions' tags on the way out. |
 | `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `site` | none | The site an over-budget page belongs to when its tags name none and its server functions didn't use `withRequest`, which passes the request's resolved site in the internal `Aronia-Site` header. |
+| `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: every `loadPage` and `withRequest` of that request shares it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting. The error answer is `no-store`, never kept by the page cache. `0` turns it off. Preview routes and stream, the revalidate endpoint, statistics and change feeds are not limited. |
+| `visitor` | none | `(request) => Visitor \| null \| undefined \| Promise<…>`: the signed-in visitor's groups, from the app's own sign-in, asked once per request before the cache. A signed-in visitor's request neither reads from nor fills the shared page cache, and its page is `private`. Its answer reaches `loadPage` and `withRequest` of that request unless they name a visitor themselves. Without it, every request reads as a signed-out visitor. |
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
@@ -860,7 +870,8 @@ Both take these options:
 | `tagHeader` | `Cache-Tag` | The response header the cache tags go in. |
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages. A failed read gets `no-store`, preview `private, no-store`, a signed-in visitor `private, max-age=0`. A `private` or `no-store` set earlier wins. |
 | `stega` | `true` | Asks for stega marks in the admin's preview pane. |
-| `visitor` | none | The signed-in visitor's groups, or `null`. When omitted, the page is read as a signed-out visitor and cached publicly. |
+| `visitor` | none | The signed-in visitor's groups, or `null`. When omitted, the visitor `aroniaHandler`'s `visitor` hook named for the request, else a signed-out visitor (cached publicly). |
+| `deadlineMs` | none | The most the reads of this call may take, in milliseconds from now; the earliest of this and the page view's deadline applies. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check. |
 
 TanStack Start streams the page (unless you set `contentSecurity`), and either way stega marks are not automatically stripped from attributes or `<head>`. Clean values written there with `stegaClean`.
