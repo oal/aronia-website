@@ -16,7 +16,7 @@ You need an embedding model. Each published document is embedded when published 
 
 You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made, and reports `notSupported` until that host has started.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made. While it is still waiting for the database, it picks the index up when it appears. Once it has come up, restart the site-only host if the CMS host creates or rebuilds the index for a new `Model` or `Dimensions`. It reports `notSupported` until the CMS host has made an index for this model and dimensions.
 
 ## Install and register it
 
@@ -154,7 +154,7 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
 
 The first time the host starts with vector search enabled, it creates the index and the worker embeds every published document. After that, the indexer embeds changed entries a few seconds after each publish and removes unpublished entries from the index. Until a document is embedded, semantic search will not find it, so vector search trails publishing just as full-text search does.
 
-Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. Short paragraphs are packed together into a chunk, and when a paragraph longer than `ChunkCharacters` is cut, the next chunk repeats `ChunkOverlap` characters (`200` by default) from the end of the previous one. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
+Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. Short paragraphs are packed together into a chunk, and when a paragraph longer than `ChunkCharacters` is cut, the next chunk repeats up to `ChunkOverlap` characters (`200` by default) from the end of the previous one, starting at the next space when one falls in that overlap. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
 
 :::callout{tone=warning title="Changing Model or Dimensions drops the index"}
 On a host with the CMS, changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
@@ -162,13 +162,15 @@ On a host with the CMS, changing `Model` or `Dimensions` drops the index at the 
 
 When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule:
 
+Use Aronia's schema in the statement. It is `aronia` by default, or the value set on `PostgresStorageOptions.Schema` through `UsePostgres`:
+
 ```sql
-UPDATE aronia.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
+UPDATE <schema>.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
 ```
 
 Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
 
-If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags and `/health/ready` reports degraded status while the host stays ready.
+If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags. Once the oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default), the advisory `search.vector` consumer makes `/health/ready` report degraded status while the host stays ready.
 
 ## Query it
 
