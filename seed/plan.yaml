@@ -145,7 +145,7 @@ steps:
                   title: For running
                   features:
                     - { key: storage, fields: { name: PostgreSQL or SQLite, text: "A database server for most sites, or one file for a small one", target: { kind: internal, ref: { $key: sqlite } } } }
-                    - { key: small, fields: { name: Small servers, text: "Tuned down, a read-only copy of this site and its database ran in 120 MB", target: { kind: internal, ref: { $key: small-server } } } }
+                    - { key: small, fields: { name: Small servers, text: "Tuned down, a read-only copy of this site and its database runs in a few hundred megabytes", target: { kind: internal, ref: { $key: small-server } } } }
                     - { key: signin, fields: { name: Sign-in, text: "Passkeys, single sign-on, and roles down to one section or language", target: { kind: internal, ref: { $key: security } } } }
                     - { key: events, fields: { name: Events and jobs, text: "Event handlers in C#, scheduled jobs, and signed webhooks", target: { kind: internal, ref: { $key: event-handlers } } } }
                     - { key: sync, fields: { name: Environments, text: "Copy content between environments, and scrub personal data on the way", target: { kind: internal, ref: { $key: sync } } } }
@@ -3155,7 +3155,7 @@ steps:
     fields:
       slug: 0-1-0-preview-2
       version: 0.1.0-preview.2
-      releasedOn: 2026-12-11
+      releasedOn: 2026-12-10
       headline: Click text in the preview to edit it, and new projects that build again
       summary: "Restores new projects after a December 10 security advisory broke 0.1.0-preview.1. Adds click-to-edit in the admin preview pane, EF Core joins against published content, and fixes for rough edges found while running the tutorial from scratch."
       highlights:
