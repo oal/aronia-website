@@ -890,7 +890,8 @@ steps:
 
           - Add `[WriteMode]` to the record when you [mark the type](#mark-the-type), and keep at least one ungrouped text, rich-text, or component-list field that is not hidden or retired or the build fails with `ARN0039`.
           - Control what flows down the document and what sits in chips under the title using `Group` (built-in, computed and retired fields are chips even without one) when you [arrange the fields](#arrange-the-fields).
-          - Set `Placeholder` on `[Display]` to [add placeholders](#add-placeholders) for any non-computed field (with or without write mode), and translate them with `{type}.{field}:placeholder`.
+          - Set `Placeholder` on `[Display]` to [add placeholders](#add-placeholders) for any non-computed field (with or without write mode). The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors and in the empty first paragraph of rich text; write-mode places use the same editors. Other editors show no hint in the admin, but an empty asset, component or component-list field can still surface its hint on the previewed page.
+          - Translate a type's field with `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first.
           - Editors can switch between **Write** and **Canvas** in the header when you [check that it worked](#check-that-it-worked); the choice is saved per person and type in their browser.
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
