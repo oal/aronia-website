@@ -7,7 +7,7 @@
 4. **Status:** whether the asset is published, has unpublished changes, or is a draft.
 :::
 
-The list view keeps a small thumbnail beside each file's details:
+The list view keeps a small thumbnail beside each file's details for raster images. Other files show an icon with the file's extension instead:
 
 :::adminShot{shot=media-list pins="list"}
 1. **List:** each file's dimensions and size when the file has them (a dash otherwise), status, and last edit.
@@ -24,4 +24,4 @@ Opening an asset opens it in the editor like any other entry. You can edit the f
 
 ## Where used
 
-"Where used" lives in the asset editor's Details tab, showing the current layer: published and shared-draft references, plus those in the changeset you're working in. Use it as guidance before replacing or deleting an asset. It is not a gate on either.
+"Where used" lives in the asset editor's Details tab, showing the current layer: published and shared-draft references, plus those in the changeset you're working in. Use it as guidance before replacing or deleting an asset. The list itself does not block either, but deleting an asset is refused while published content requires it.
