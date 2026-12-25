@@ -138,7 +138,7 @@ steps:
                     - { key: frontends, fields: { name: Front ends, text: "Razor in the same process, or headless with Astro, TanStack Start, or your own", target: { kind: internal, ref: { $key: front-ends } } } }
                     - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
                     - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply at startup. Changes that delete data wait for approval", target: { kind: internal, ref: { $key: schema-migrations } } } }
-                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries, on PostgreSQL", target: { kind: internal, ref: { $key: ef-core } } } }
+                    - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries", target: { kind: internal, ref: { $key: ef-core } } } }
                     - { key: tests, fields: { name: Tests, text: "Test your site against a real host and database", target: { kind: internal, ref: { $key: testing } } } }
               - key: running
                 fields:
@@ -555,7 +555,7 @@ steps:
         $markdown: |
           SQLite storage removes the database server, needs Aronia `0.1.0-preview.9` or later, and runs the whole host in a single process. Check its limits before choosing it, because moving to PostgreSQL later leaves drafts, version history, users, and API-created webhooks behind.
 
-          - You give up multiple replicas, zero-downtime deploys, site-only hosts, concurrent writes, semantic search, and the EF Core bridge ([Check that it fits your site](#check-that-it-fits-your-site)).
+          - You give up multiple replicas, zero-downtime deploys, site-only hosts, concurrent writes, and semantic search ([Check that it fits your site](#check-that-it-fits-your-site)).
           - Store the database in a mounted folder on a local disk (never NFS or SMB) and [deploy](#deploy-it) with stop-first updates (`replicas: 1`), since rolling deploys time out waiting on the file lock.
           - Never copy `aronia.db` while the host is running; rely on the nightly `storage.backup` job and remove `-wal`, `-shm`, and `-journal` files before a [restore](#back-it-up).
           - When [moving to PostgreSQL](#move-to-postgresql-or-back) via environment sync, run both `sync pull` and `sync files` before stopping the old host so uploads are copied.
@@ -693,9 +693,9 @@ steps:
       group: "Develop"
       atAGlance:
         $markdown: |
-          `Aronia.EntityFrameworkCore` is a read-only PostgreSQL bridge for application screens, reports, and internal APIs running inside the Aronia host. It refuses to run on SQLite and leaves Aronia tables out of your EF Core migrations.
+          The EF Core bridge is read-only, for application screens, reports, and internal APIs running inside the Aronia host. It works on PostgreSQL and SQLite and leaves Aronia tables out of your EF Core migrations.
 
-          - Call `UseAronia(sp)` after `UseNpgsql` when you [add Aronia to your DbContext](#add-aronia-to-your-dbcontext), using the same PostgreSQL database as Aronia and read access to `aronia.published_documents`.
+          - [Add Aronia to your DbContext](#add-aronia-to-your-dbcontext) with `UseNpgsql(…, x => x.UseAronia(sp))` on Aronia's own database, or [on SQLite](#on-sqlite-storage) with `UseSqlite` on a file of your own.
           - Store entry links as `Ref<T>` (`uuid` columns with no foreign key) and [filter and sort on fields](#filter-and-sort-on-fields) with `d.Field(...)`, or select `d.Entry` for full typed records.
           - Pass a `Reader` to control [visibility](#visibility-what-the-bridge-reads); it defaults to `Reader.Anonymous` and filters entries only, not `[Visibility]`-restricted fields.
           - Keep front-end pages on the Query API or Razor `SiteReader`, because of [what the bridge leaves out](#what-the-bridge-leaves-out) such as previews, routes, and cache tags.
