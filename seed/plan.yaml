@@ -1083,7 +1083,7 @@ steps:
 
           - Pages always belong to one site, while non-page entries can be [shared across sites](#site-entries-and-shared-entries) unless restricted with `[AllowedIn<TSite>]`; cross-site references between two different sites are refused (`crossSite`), and site-limited grants cannot edit shared entries.
           - Razor, Astro, and TanStack Start front ends [identify the site by hostname](#how-a-request-finds-its-site) (or the preview token's site in preview) when it is picked per request, and then add `Vary: Host` so caches keep one copy per site.
-          - Adding a site applies automatically in the schema plan, while [removing a site](#adding-and-removing-sites) is refused until none of its entries are live, scheduled, or referenced from outside, or a shared entry has a variant in a locale only it has, then deletes all of its entries and history as a destructive step when something is stored for it.
+          - Adding a site applies automatically in the schema plan, while [removing a site](#adding-and-removing-sites) is refused until none of its entries are live, scheduled, or referenced from outside, or a shared entry has a variant in a locale only it has. Then it deletes all of its entries and history as a destructive step when something is stored for it. Applying it also deletes shared entries' documents in a locale only it has and that locale, even when the step is not destructive.
           - Use [separate installs](#when-to-use-separate-installs-instead) for unrelated customers or teams that need independent content models, because upgrades, `Aronia:Media:BaseUrl`, and approval rules apply across the install.
       body: { $markdown: "@docs/topics/sites.md" }
 
