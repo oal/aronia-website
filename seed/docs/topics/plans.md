@@ -187,7 +187,7 @@ Steps can be in any order: a page's step can come before its parent's. If a page
 
 ### Incomplete-field warnings
 
-Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports `requiredMissing` and publish-time field validation problems once per field, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
+Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports every `requiredMissing` and publish-time field validation problem in the final state, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
 
 Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
 
@@ -197,7 +197,7 @@ Applying a plan into an existing open changeset (using `changeset.id`) returns a
 
 The warning includes `count` (the total) and `entries` (the first 10 IDs), and its message lists each entry by type and ID only. Run `dotnet aronia cs show <id>` to inspect the changeset with titles you have access to, and `dotnet aronia op changesets.removeEntry changeset=<id> entry=<entry>` to remove an entry. A dry run returns the same warning, and a chunked run reports it once at the end.
 
-Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
+Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset>, title: <title> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
 
 ### Dry runs on large plans
 
@@ -211,7 +211,7 @@ Both the warning and the refusal name `aronia apply --check` and `plans.check` a
 
 Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only `plans.check` operation: it writes nothing, takes no locks, emits no events, and has no transaction or dry-run limit.
 
-`plans.check` supports up to `Aronia:Plans:CheckStepLimit` steps (`50,000` by default) and a work budget of `1,000,000` JSON nodes plus 20 times the plan's own nodes for copied and walked values. Scalar `set` steps copy only that field and stay linear on large entries, while component, rich-text, object, list, and JSON `set` steps walk the entry's components and copy the field. Repeated heavy updates on a large entry can exceed the budget and stop with `usage`/`tooComplex`; split the plan or run `dotnet aronia apply --dry-run` instead.
+`plans.check` supports up to `Aronia:Plans:CheckStepLimit` steps (`50,000` by default) and a work budget of `1,000,000` JSON nodes plus 20 times the plan's own nodes for copied and walked values. Simple-field `set` steps (text, slug, enum, number, boolean, decimal, date, time, instant, geo, link, ref, refs, asset, blob) copy only that field and stay linear on large entries, while structural fields (component, components, object, objects, richText, list, json) walk the entry's components and copy the field. Repeated heavy updates on a large entry can exceed the budget and stop with `usage`/`tooComplex`; split the plan or run `dotnet aronia apply --dry-run` instead.
 
 ```sh
 dotnet aronia apply seed/plan.yaml --check
@@ -244,9 +244,12 @@ The result includes a `notChecked` list of things `plans.check` does not verify:
 - Routes and tree placement (including allowed child types and neighbor sibling positions)
 - Uniqueness against stored entries
 - Plan-wide permissions (`content.write`, `content.publish`, `content.visibility`, `content.backdate`) and entry- or field-level permissions
-- Stored fields the plan leaves untouched, nested patch paths on unread stored values, and whether a write actually changes a stored value
+- Stored fields the plan leaves untouched and whether a write actually changes a stored value
 - Published integrity (required references staying live and visible, live children, invariant locale)
 - `publishedAt` on an existing entry, blob upload status or media types, references outside the caller's grants, and whether a named changeset is still open
+- Unfinished runs: whether the actor already has as many unfinished runs as `Aronia:Plans:MaxUnfinishedRuns` allows, for a plan large enough to apply as one
+
+Nested patch paths on stored entries whose values aren't read appear in `notChecked` only when a step uses one.
 
 References to stored entries are read in bulk to validate their type and site, using only entries the caller can read.
 
@@ -262,7 +265,7 @@ References to stored entries are read in bulk to validate their type and site, u
 
 Local `$asset`, `$blob`, and `$markdown` files are resolved before the check. A missing file fails before anything is uploaded. `--check` does not upload files: it hashes local files and sends their SHA-256, so the host checks the plan without needing them uploaded.
 
-`--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. It exits `0` when the plan is valid (even with publishing warnings) and `5` when it finds problems. With `--json`, the result is in the usual `data` envelope: `valid`, `problems` (at most 100, with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` for keys no step defines (a key reported as missing is not also listed as unresolved). The CLI text prints each problem, publishing warning, unresolved key, and the `notChecked` list.
+`--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. It exits `0` when the plan is valid (even with publishing warnings) and `5` when it finds problems. With `--json`, the result is in the usual `data` envelope: `valid`, `problems` (at most 100, with `problemCount` the total), `warnings` and `warningCount` for publishing-only findings when `publish: false`, `notChecked`, and `unresolvedKeys` (at most 100, with `unresolvedKeyCount` the total) for keys no step defines (a key reported as missing is not also listed as unresolved). The CLI text prints each problem, publishing warning, unresolved key, and the `notChecked` list.
 
 Path names longer than 200 characters and messages longer than 2,000 characters are truncated with `…`. An unknown field is reported once without inspecting its contents.
 
