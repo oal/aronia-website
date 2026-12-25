@@ -29,7 +29,7 @@
         @if (!Value.Text.IsEmpty)
         {
             <figcaption>
-                <RichTextView Value="Value.Text" Class="admin-shot-list" />
+                <RichTextView Value="Value.Text" Mark="InlineMarks.View" Class="admin-shot-list" />
             </figcaption>
         }
     </figure>
@@ -37,7 +37,7 @@
 else
 {
     <div class="admin-shot-text">
-        <RichTextView Value="Value.Text" />
+        <RichTextView Value="Value.Text" Mark="InlineMarks.View" />
     </div>
 }
 

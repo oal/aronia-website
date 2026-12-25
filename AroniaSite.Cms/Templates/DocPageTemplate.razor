@@ -17,7 +17,7 @@
     @* By its words: an editor who deletes the text leaves an empty paragraph or bullet, which IsEmpty counts as content. *@
     @if (Entry.AtAGlance.WordCount() > 0)
     {
-        <AtAGlanceView><div @attributes="Edit(d => d.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(DocPage.AtAGlance)" Class="prose" /></div></AtAGlanceView>
+        <AtAGlanceView><div @attributes="Edit(d => d.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(DocPage.AtAGlance)" Class="prose" Mark="InlineMarks.View" /></div></AtAGlanceView>
     }
     <div @attributes="Edit(d => d.Body)"><Prose Value="Entry.Body" Field="@nameof(DocPage.Body)" Headings="_headings" /></div>
     @if (_children.Count > 0)

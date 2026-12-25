@@ -70,6 +70,11 @@ Copying blobs first can leave the database pointing to a file missing from the b
 - At most one per section, and never two in a row: when everything is highlighted, nothing is.
 - Move the text out of the paragraph, don't repeat it. A step the reader must do stays in the steps.
 
+## Keyboard shortcuts
+
+Write a shortcut as inline code with a plus between the keys, `` `Ctrl+K` ``, and a Mac's with its symbols, `` `⌘K` ``. The site
+shows it as keys instead of code. That needs a modifier first; a key on its own is plain text: press Enter.
+
 ## Pictures
 
 - **A ```` ```mermaid ```` fence** for how things relate or follow each other: states, the order of messages, what runs where.
