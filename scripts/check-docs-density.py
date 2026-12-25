@@ -138,7 +138,10 @@ def check_file(
                 in_fence = True
                 fence_marker = marker[0] * len(marker)
                 continue
-            elif stripped.startswith(fence_marker):
+            elif re.fullmatch(
+                re.escape(fence_marker[0]) + r"{" + str(len(fence_marker)) + r",}",
+                stripped,
+            ):
                 in_fence = False
                 fence_marker = ""
                 continue
@@ -156,7 +159,7 @@ def check_file(
             continue
 
         # Headings break both blocks and prose walls
-        if stripped.startswith("#"):
+        if re.match(r"^#{1,6}\s", stripped):
             flush_block()
             flush_wall()
             continue
@@ -226,15 +229,17 @@ def check_file(
     return findings
 
 
-def collect_files(args_paths: list[str]) -> list[pathlib.Path]:
+def collect_files(args_paths: list[str]) -> tuple[list[pathlib.Path], bool]:
     if not args_paths:
         root = pathlib.Path("seed/docs")
         if not root.exists():
-            return []
+            print("error: seed/docs not found (run from repo root or pass paths)", file=sys.stderr)
+            return [], True
         return sorted(
             p for p in root.rglob("*.md") if p.name not in SKIP_NAMES
-        )
+        ), False
     files: list[pathlib.Path] = []
+    missing = False
     for raw in args_paths:
         p = pathlib.Path(raw)
         if p.is_dir():
@@ -244,8 +249,9 @@ def collect_files(args_paths: list[str]) -> list[pathlib.Path]:
         elif p.is_file():
             files.append(p)
         else:
-            print(f"warning: path not found: {raw}", file=sys.stderr)
-    return files
+            print(f"error: path not found: {raw}", file=sys.stderr)
+            missing = True
+    return files, missing
 
 
 def main() -> int:
@@ -282,7 +288,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    files = collect_files(args.paths)
+    files, missing = collect_files(args.paths)
+    if missing:
+        return 2
     all_findings: list[Finding] = []
     for path in files:
         all_findings.extend(
