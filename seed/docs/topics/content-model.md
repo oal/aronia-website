@@ -23,6 +23,57 @@ public sealed partial record Person : IEntry
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
+### Starting content
+
+A content type can declare **starting content**: one set of initial field values for new entries of that type. Declare it once per type as a static `StartingContent<T>` property (similar to `Route`), which the generator records in the manifest as `types[].startingContent`. Each type has at most one starting set rather than a menu of templates.
+
+```csharp
+[Page("article"), Localized]
+public sealed partial record Article : IPage<Article>
+{
+    public static StartingContent<Article> StartingContent { get; } = StartingContent.For<Article>()
+        .Set(a => a.Summary, "What this story is about, in a sentence or two.")
+        .Markdown(a => a.Body, """
+            ## Overview
+            Start with what the reader will learn.
+            """)
+        .Set(a => a.Sections, [new Hero { Headline = "A banner" }]);
+
+    [Title] public required string Heading { get; init; }
+    public string? Summary { get; init; }
+    public RichText Body { get; init; } = RichText.Empty;
+    public Components<ISection> Sections { get; init; } = [];
+}
+```
+
+`StartingContent<T>` lives in `Aronia.Abstractions`. Because `.Set(field, value)` and `.Markdown(field, markdown)` are typed, unknown fields and incompatible value types fail C# compilation. The source generator reads the builder chain from syntax through the semantic model, so no model code runs at build time. A partial type can declare its fields and `StartingContent` in separate files.
+
+`.Set` accepts constants, collection expressions without spread elements, and nested `new T { … }` (or `new() { … }`) initializers for components and plain objects. Each selector must name a direct property on the lambda parameter (`a => a.Summary`), and each value must convert implicitly to the field's type. Use `.Markdown(…)` for rich text at the type level and `StartingMarkdown.From("…")` inside a component or plain object initializer (for both `RichText` and `RichText<T>`).
+
+#### When it applies
+
+`entries.create` applies starting content across every surface, filling only top-level fields omitted from its `fields` input. Passing `null`, `""`, `[]`, or an empty rich-text document counts as providing a value, so that field stays as sent. The normal write path validates and normalizes the result, meaning `entry.fields`, `draft.changedFields`, `changes`, and dry runs all reflect the filled values. Starting content can satisfy a `required` field, while `required` fields without starting content still need values before publishing.
+
+Starting content is not a field default. A property initializer (`fields[].default` in the manifest) defines what an empty value is everywhere: old versions, replaced parts, new locales, and added fields in schema plans. Starting content runs only at creation time, and if a top-level field is present in the create input, that value replaces the starting value completely without merging inside components or plain objects.
+
+#### Permissions, locales, and keys
+
+Starting content fills only fields the caller is permitted to write, checking permissions only for the fields and nested fields the starting value actually uses. An unused component type with a restricted field does not block the rest of the starting value. If the caller lacks permission for a field, starting content skips it rather than granting a value or failing creation (though passing that field explicitly in the input is still refused). Fields renamed by the applied model on an older host are skipped the same way.
+
+Localized starting values go into the variant for the entry's creation locale, and invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content, because a new locale starts as a translation; per-locale starting content is not supported.
+
+Any component keys written inside a starting component list, plain-object list, or rich-text component node (including Markdown directives) are stripped. Each new entry receives freshly generated keys so keys are never shared across entries.
+
+#### What never applies it
+
+Existing entries never change when you add or edit starting content. Plan creates and upserts, environment sync, restores, duplicates, component extraction, and schema plans never apply starting content either. A seed or import that omits a field leaves it empty, keeping repeated plan runs idempotent and exported entries identical across environments. Updating starting content changes the manifest hash without creating a schema plan step.
+
+#### Validation
+
+Markdown is stored as `{ "$markdown": "…" }` in the manifest and converted by the core on create. The build (`ARN0042`) rejects non-constant expressions, nested or static selectors, spread elements, values that do not convert implicitly, references, `[Unique]` fields, page `slug`, singleton `Key`, invalid kinds or constraint violations, integer overflows, disallowed component types, nesting beyond 16 levels, and Markdown over 200,000 characters.
+
+At startup, the host runs the core's validation once over its own compiled model's starting content (checking Markdown nodes, marks, internal links, and the configured rich-text node limit) and refuses to start if it fails. It never runs this check against stored or applied manifests, so older hosts continue running even if the database holds starting content they do not support. See [Starting content](aronia:$field-types#starting-content) in the field types reference for the full rule list.
+
 ### Singletons, taxonomies, and plain objects
 
 A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field of at most 2,048 bytes. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry.
@@ -175,6 +226,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
 | `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
 | `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
+| `StartingContent<T>` (static property) | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
 | `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
 
