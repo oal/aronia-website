@@ -42,7 +42,7 @@ public sealed partial record Article : IPage<Article>
 Write mode derives the document layout directly from your model attributes:
 
 - Shown fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order), except built-in, computed, and retired fields, which become chips even without a `Group`. If the first such place is a format-free text field, it renders as the title; a format-free text field immediately after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots.
-- Fields with a `Group` become chips under the title, arranged as one row per group, in the order the groups first appear. Selecting a chip opens that field's editor in a popover.
+- Fields with a `Group` become chips under the title, arranged as one row per group, in the order the groups first appear. Ungrouped built-in, computed and retired fields form a chip row of their own, before the grouped rows. Selecting a chip opens that field's editor in a popover.
 
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
@@ -52,7 +52,9 @@ The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing 
 
 ## Add placeholders
 
-`Placeholder` on `[Display]` sets the hint shown when a field is empty, including inputs, number inputs, text areas, the empty first paragraph of rich text, and write mode slots. It works on any field except a computed property, with or without write mode. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
+`Placeholder` on `[Display]` sets the hint shown when a field is empty. You can declare it on any field except a computed property, with or without write mode. The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors (including their text areas) and in the empty first paragraph of rich text. Write-mode places use the same editors.
+
+Other editors show no hint in the admin. An empty asset, component or component-list field can still surface its hint on the previewed page through `sys.hints`. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
 
 ```xml
 <data name="article.heading:placeholder" xml:space="preserve">
@@ -71,8 +73,10 @@ In preview, an empty field renders nothing, so an editor writing a new entry see
 In React and TanStack Start, import `FieldHint` and pass the entry or a component view's `edit` with the field's name:
 
 ```tsx
-import { FieldHint, usePreview } from "@aronia-cms/tanstack-start";
+import { FieldHint, useEditable, usePreview } from "@aronia-cms/tanstack-start";
 
+const { heading, summary } = entry.fields;
+const editable = useEditable();
 const preview = usePreview() !== null;
 
 <h1 {...editable(entry, "heading")}>
