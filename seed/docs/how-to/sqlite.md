@@ -16,10 +16,11 @@ The content model, both APIs, GraphQL, the admin and its assistant, sign-in, rem
 | Deploys without a pause | The old host must stop before the new one starts. |
 | Simultaneous writes | Writes queue, so publishing hundreds of pages makes other editors wait. Reads of published content do not wait. |
 | [Semantic search](aronia:$semantic-search) | Needs pgvector. Full-text [search](aronia:$search) works. |
-| [The EF Core bridge](aronia:$ef-core) | Written for PostgreSQL. Keep your app's own tables in a separate database. |
 | Fast filters on list fields | A filter on a list of references or values reads every document of the type. |
 
 Choose PostgreSQL if you need any of these, or if many people edit at once.
+
+Store your app's own tables in a separate SQLite file, never in Aronia's database file. Use the [EF Core bridge](aronia:$ef-core#on-sqlite-storage) to join them in a single query.
 
 ## Create a project with it
 
