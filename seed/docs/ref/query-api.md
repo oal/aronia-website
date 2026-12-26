@@ -2,6 +2,23 @@ The Query API serves published content under `/api/query/v1`. Published reads re
 
 The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/openapi.json`.
 
+## The same reads in .NET code
+
+Code in the host reads through `SiteReader` instead of HTTP, with the same filters, sorts, and limits. Razor templates use it as `Site`; other .NET code opens it with `SiteReaders.OpenAsync`. See [Read content from .NET code](aronia:$read-content-in-dotnet).
+
+| HTTP | `SiteReader` |
+|---|---|
+| `GET /entries` with `type`, `where`, `sort`, `limit`, `cursor`, `count=exact` | `Query<T>()` with `.Where(...)`, `.OrderBy(...)`, `.Take(n)`, `.After(cursor)`, `.WithTotal()` |
+| `select=heading,authors{name}` | `.Select(...)` and `.Include("Author")` |
+| `GET /entries/{id}` | `EntryAsync<T>(id)` |
+| `GET /sites/{site}/singletons/{type}` | `SingletonAsync<T>(key)` |
+| `GET /sites/{site}/tree` | `TreeAsync(root, depth, limit, after)` |
+| `GET /sites/{site}/resolve` | `ResolveAsync(path)` |
+| `GET /search` with `where`, `prefix`, `snippet` | `Search<T>(q)` with the same filters, `.AsYouType()`, `.WithSnippets()` |
+| `GET /entries/counts` | `.CountByAsync(p => p.Field)` |
+
+`GET /batch` has no single call; start the reads and await them together with `Task.WhenAll`. The change feed, routes, and asset endpoints stay HTTP. To join published content with your own tables in one SQL statement, use the [EF Core bridge](aronia:$ef-core) instead of `SiteReader`.
+
 ## Endpoints
 
 | Endpoint | Purpose |
