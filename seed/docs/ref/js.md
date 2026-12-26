@@ -286,6 +286,8 @@ cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` 
 
 If a page's tag or site is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
 
+A page is kept for `ttlMs`. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) is kept for the shortest of `ttlMs`, the limit and the shared lifetime its `Cache-Control` states, and a hit of it has an `Age` header.
+
 It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don't include `Vary: *`; `HEAD` requests are served from a cached `GET`. Responses include `X-Aronia-Cache: hit` or `miss`.
 
 The cache derives a page's site from its `r:`, `l:`, `s:`, and `x:` tags. The `site` option names the site used when applying the tag budget to tags that name none: Astro passes a function of the request; TanStack Start passes its `site` option and receives the resolved request site through `Aronia-Site`.
@@ -602,6 +604,8 @@ function aroniaMiddleware<S extends SchemaShape>(cms: AroniaClient<S>, options?:
 
 The middleware handles the preview routes and the revalidate endpoint. For every other on-demand request, it puts the client (bound to the request's preview token and a tag collector) in `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control` from what the page read. A prerendered page gets the client only, and it reads as a signed-out visitor.
 
+`Astro.locals.aronia.cacheAtMost(seconds, by?)` [shortens how long the page is cached](aronia:$cdn#shorten-one-page-s-lifetime). `by` names the caller in the development header; without it, the calling file is named.
+
 #### Public URL and Host resolution
 
 The middleware resolves the request's public URL once per request (the revalidate endpoint runs before this lookup). When `security.allowedDomains` matches `Host`, the middleware keeps Astro's validated URL.
@@ -844,6 +848,7 @@ The handler lists the router's scripts by hash and removes the nonce from the HT
 
 - `loadPage(cms, path, options)` resolves a path for the catch-all route: `{ page, preview, site }`. A redirect is thrown as the router's `redirect`, a missing route as its `notFound`, a path gone for good (`410`) as `notFound` with the response status set to `410`, and a restricted page as the `RestrictedError` with the status set to `401` or `403`.
 - `withRequest(cms, (client, preview) => …, options)` runs other reads for the current request: the client is bound to the request's preview token and a tag collector, and the response gets `Cache-Tag` (the full set until `aroniaHandler` caps it) and `Cache-Control`. Several server functions in one page load share the request's tags. It passes the request's resolved site in the internal `Aronia-Site` header, which the handler removes before the response leaves.
+- `cacheAtMost(seconds, by?)` [shortens how long the page is cached](aronia:$cdn#shorten-one-page-s-lifetime). Call it in a server function. The shortest limit of the request wins over every call's `cacheControl`.
 - `pathInput(path)` validates a path sent to a server function.
 - `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.

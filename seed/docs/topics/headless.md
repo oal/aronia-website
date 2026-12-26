@@ -449,7 +449,7 @@ dotnet aronia webhooks create revalidate --kind revalidate --url https://www.exa
 
 Pass the printed signing secret (`whsec_…`) to the front end as `ARONIA_REVALIDATE_SECRET`. [Deploy](aronia:$deploy) covers the remaining production setup: preview origins, rate limits, and GraphQL registration.
 
-Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option). Preview responses are sent with `private, no-store`, and responses for signed-in visitors are sent with `private, max-age=0`.
+Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option). Preview responses are sent with `private, no-store`, and responses for signed-in visitors are sent with `private, max-age=0`. A page that shows something no publish purges can [shorten its own lifetime](aronia:$cdn#shorten-one-page-s-lifetime).
 
 ## Other frameworks
 
