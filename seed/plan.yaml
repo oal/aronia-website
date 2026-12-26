@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.22
+            templateVersion: 0.1.0-preview.23
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.22, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.23, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1777,6 +1777,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-23
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-23
+      version: 0.1.0-preview.23
+      releasedOn: 2026-12-26
+      headline: Cache limits, page time limits, and computed values in the admin
+      summary: "A page can shorten how long caches keep it, every page view has one time limit, and computed values show in the admin with labels and groups. Jobs and event handlers can confirm operations, and the EF Core bridge reads more on SQLite. Stop older hosts before you upgrade."
+      highlights:
+        - key: page-lifetime
+          fields:
+            area: Caching
+            title: Shorten one page's lifetime
+            text:
+              $markdown: |
+                Call `CacheAtMost` or `cacheAtMost` on a page that shows a poll or stock, and caches keep it for minutes instead of hours. Publishing still purges it, and a limit under one second means `no-store`.
+            link: { kind: internal, ref: { $key: cdn }, anchor: shorten-one-page-s-lifetime }
+            linkLabel: Put a CDN in front
+        - key: page-timeout
+          fields:
+            area: Front ends
+            title: One limit for each page view
+            text:
+              $markdown: |
+                Every page view in Razor, Astro, and TanStack Start shares one 10-second limit across its reads and error page. A slow page answers with the site's error page instead of waiting longer.
+            link: { kind: internal, ref: { $key: headless }, anchor: time-limits }
+            linkLabel: Time limits
+        - key: computed-admin
+          fields:
+            area: Admin
+            title: Computed values in the admin
+            text:
+              $markdown: |
+                A computed property takes `[Display]` with a label, description, group, and order, and `[Hidden]` to leave it out of the admin while the API still returns it.
+            link: { kind: internal, ref: { $key: admin-editor } }
+            linkLabel: The entry editor
+      body: { $markdown: "@changelog/0.1.0-preview.23.md" }
 
   - create: release
     key: release-0-1-0-preview-22
