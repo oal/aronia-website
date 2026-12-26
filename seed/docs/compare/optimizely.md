@@ -4,7 +4,7 @@ Both are proprietary and priced on quote. Aronia is in preview.
 
 ## How Optimizely works
 
-The self-hosted line runs on ASP.NET Core on .NET. It uses SQL Server only, with Azure SQL as an option. You can run it yourself or on Optimizely DXP.
+The self-hosted line runs on ASP.NET Core on .NET. It uses SQL Server only. You can run it yourself or on Optimizely DXP.
 
 CMS (SaaS) is vendor-hosted and versionless. Optimizely manages its updates. Aronia also runs on ASP.NET Core on .NET. Aronia uses PostgreSQL or a SQLite file, and it has no managed hosting.
 

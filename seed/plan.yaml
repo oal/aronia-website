@@ -3363,7 +3363,7 @@ steps:
                 **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
-                **SQL Server only** for the self-hosted line, with Azure SQL as an option. CMS (SaaS) is vendor-hosted.
+                **SQL Server only** for the self-hosted line. CMS (SaaS) is vendor-hosted.
         - key: content-model
           fields:
             label: Content model
@@ -3448,7 +3448,7 @@ steps:
                 **PostgreSQL** or a SQLite file. You control the database, backups and data location.
             other:
               $markdown: |
-                **SQL Server only** for the self-hosted line, with Azure SQL as an option. CMS (SaaS) is vendor-hosted.
+                **SQL Server only** for the self-hosted line. CMS (SaaS) is vendor-hosted.
             matters:
               $markdown: |
                 Matters if PostgreSQL or a SQLite file is required, or if SQL Server is already in use.
