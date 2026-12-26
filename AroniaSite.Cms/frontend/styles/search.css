@@ -86,6 +86,21 @@ html:has(.search-box[open]) { overflow: hidden; }
 .search-form input:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
 .search-form .pill { border: 0; cursor: pointer; }
 .search-count { margin: 0 0 8px; color: var(--ink-3); font-size: 15px; }
+/* Facets: kinds as pressed pills, the counts beside them. A checked pill is filled, as the project's pressed tiles are. */
+.search-facets { margin: 0 0 18px; }
+.search-facets fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; padding: 0; border: 0; }
+.search-facets-list { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.search-facet { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+.search-facet:hover { background: rgb(195 201 242 / .08); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); }
+.search-facet:focus-within { outline: 2px solid var(--peri); outline-offset: 2px; }
+.search-facet input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.search-facet:has(input:checked) { background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--night); }
+.search-facet:has(input:checked) .search-facet-count { color: rgb(11 9 32 / .65); }
+.search-facet-count { color: var(--ink-3); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.search-facets-apply { padding: 7px 14px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule); background: none; color: var(--ink); font: 600 14.5px var(--text); cursor: pointer; }
+.search-facets-apply:hover { background: rgb(195 201 242 / .08); }
+.search-facets-apply:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
+.search-facets-clear { color: var(--peri); font-size: 14.5px; font-weight: 600; }
 .search-results { list-style: none; margin: 0; padding: 0; }
 .search-results li { border-bottom: 1px solid var(--line); }
 .search-results a { padding: 18px 0; }

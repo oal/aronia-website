@@ -438,4 +438,12 @@
       open();
     }
   });
+
+  // The results page's facets: with scripts a change submits at once, so the Apply button is not needed.
+  const facets = document.querySelector('[data-search-facets]');
+  if (facets) {
+    const apply = facets.querySelector('.search-facets-apply');
+    if (apply) apply.hidden = true;
+    facets.addEventListener('change', () => facets.submit());
+  }
 })();
