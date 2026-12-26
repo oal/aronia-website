@@ -353,9 +353,9 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
-| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (use `aronia-assistant` for the [admin assistant](aronia:$admin-assistant)), or `site` (changesets with a draft, structural change, or entry version in that site). Each item lists affected site IDs in `sites`, or `[]` when holding only shared entries. |
-| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, entries, and the `sites` they belong to. |
-| `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. |
+| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (use `aronia-assistant` for the [admin assistant](aronia:$admin-assistant)), or `site` (changesets with a draft, structural change, or entry version in that site). Each item lists affected site IDs in `sites`, or `[]` when holding only shared entries. With a site-limited grant, changesets whose entries are all in sites it doesn't read are left out before paging. |
+| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, `mayRename` (true or false for a limited grant while the changeset takes writes, null otherwise), entries, and the `sites` they belong to. A changeset whose entries are all in sites the caller doesn't read returns `not_found`/`changeset`. |
+| `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. Needs the changeset's owner or `content:write` in one of its sites. A visible changeset the caller may not change returns `refused`/`missingPermission`. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
 | `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind`, parts, `changedAgain`, `beforeMissing`, and page path; published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
 | `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
@@ -385,7 +385,7 @@ Within an entry, all field problems are returned together, and route problems ar
 | `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
-| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. |
+| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. A named `changeset.id` the caller doesn't see returns `not_found`/`changeset`. |
 | `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, and `unresolvedKeys`. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
@@ -584,7 +584,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `site` | No site has the ID. | Use a site ID from the schema. |
 | `operation` | No operation has the name. | See `GET /operations` for the catalog. |
 | `endpoint` | The Authoring or Query API has no endpoint at the path. | Check the path against the API's OpenAPI document (GET openapi.json under its base path). |
-| `changeset` | No changeset has the ID. | List changesets with `changesets.list`. |
+| `changeset` | No changeset has the ID, or the caller's grant doesn't read any of its sites. | List changesets with `changesets.list`. |
 | `gone` | The path was published once; what was there isn't live anymore. | Remove links to it, or publish the entry again. |
 | `singleton` | The site has no singleton of the type (and key) yet. | Create it with `entries.create`. |
 | `run` | No run has the ID, or it belongs to another actor. | Use the run ID the long-running operation returned. |
@@ -651,7 +651,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `liveChildren` | A page with live children can't stop being live in their locale. | Unpublish or move the children first. |
 | `draftedChildren` | Pages created in the changeset are drafted under the page being removed from it. | Remove those pages from the changeset first, or move them elsewhere. |
 | `notUnique` | Another live entry of the type has the value (`[Unique]`). | Choose another value. |
-| `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. |
+| `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. A scheduled changeset whose sites the caller doesn't read is named only by its due time and the kind of failure. |
 | `entryDeleted` | The entry is deleted, so its drafts can't be published. | Restore it first. |
 | `referenceRestricted` | A required reference points to an entry fewer readers can read than the referrer, so some would get null where the type promises a value. | Make the referenced entry at least as visible as the referrer, narrow the referrer, or make the reference optional. |
 | `crossSite` | A reference crosses sites in a way the model doesn't allow. | Create the entry in the referenced entry's site (set `site`), or reference an entry of the same site or a shared entry. |
