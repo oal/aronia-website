@@ -6,7 +6,7 @@ Payload is a headless CMS that runs inside a Next.js app. This page compares Pay
 
 Payload uses MIT, with no enterprise carve-out in the licence checked.
 
-Payload is self-hosted in a Next.js app. Payload Cloud is paused for new projects; existing projects continue. Payload joined Figma and remains open source and self-hostable. Enterprise is quote only, and a public Enterprise price list was not found in the documentation checked.
+Payload is self-hosted in a Next.js app. Payload Cloud is paused for new projects. Existing Cloud projects continue. Payload joined Figma and remains open source and self-hostable. Enterprise is quote only. A public Enterprise price list was not found in the documentation checked.
 
 ### Runtime and database
 
@@ -20,7 +20,7 @@ Payload has a Local API, REST and GraphQL. The three surfaces share the same que
 
 ### Editor, media and localization
 
-The editor is a React admin with Lexical rich text, Blocks fields and live preview. Localization is opt-in in config.
+The editor is a React admin with Lexical rich text, Blocks fields and live preview. Payload recommends Lexical for new projects and still supports Slate. Localization is opt-in in config.
 
 Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. Auth-enabled collections use cookies, JWT and API keys. SSO is Enterprise only. Passkeys were not found in the documentation checked.
 
@@ -34,9 +34,9 @@ Aronia has no managed hosting, marketplace or multi-tenant isolation. GraphQL in
 
 ## Editing, drafts and review
 
-Payload supports drafts with autosave and scheduled publish or unpublish jobs.
+Payload supports drafts with autosave. Scheduled publish and unpublish need a jobs runner set up.
 
-Publishing Workflows and SSO are Enterprise items on marketing pages, not core, with no price or full primary specification verified.
+Publishing Workflows and SSO are Enterprise features on marketing pages. No price for either was found in the documentation checked.
 
 An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts.
 
@@ -44,9 +44,9 @@ Aronia has a shared draft and isolated changesets that publish atomically with f
 
 ## Agents, CLI and MCP
 
-Payload has a CLI for scaffolding, type generation, migrations and jobs.
+create-payload-app scaffolds a new Payload app. The Payload CLI generates types, runs migrations and runs jobs.
 
-Payload has a first-party MCP plugin using Streamable HTTP and API-key bearer auth, with permissions per collection and per global.
+Payload has a first-party MCP plugin at `/api/mcp`. Requests use API-key bearer auth, with permissions per collection and per global.
 
 A human review and approval step before MCP writes was not found in the documentation checked.
 
@@ -58,7 +58,7 @@ Both are code-first, type-generating, open source and self-hostable. Both ship R
 
 ## If you use Payload today
 
-Moving from Payload to Aronia means mapping TypeScript collection config to C# records, rebuilding Lexical rich text JSON, database migrations, and hooks, and replacing Next.js front-end code. Moving back means mapping C# records to TypeScript collection config and Razor templates to a separate Next.js front end. Changesets have no equivalent in Payload's version and draft system.
+Moving from Payload to Aronia means mapping TypeScript collection config to C# records and rebuilding Lexical rich text JSON. It also means database migrations, hooks, and replacing Next.js front-end code. Moving back means mapping C# records to TypeScript collection config and Razor templates to a separate Next.js front end. Changesets have no equivalent in Payload's version and draft system.
 
 ## Checked
 
@@ -76,9 +76,13 @@ Primary sources for the main claims:
 - [Versions and drafts](https://payloadcms.com/docs/versions/drafts)
 - [Localization](https://payloadcms.com/docs/configuration/localization)
 - [Upload overview](https://payloadcms.com/docs/upload/overview)
+- [Storage adapters](https://payloadcms.com/docs/upload/storage-adapters)
 - [Authentication overview](https://payloadcms.com/docs/authentication/overview)
 - [MCP plugin](https://payloadcms.com/docs/plugins/mcp)
 - [Payload joins Figma](https://payloadcms.com/posts/blog/payload-is-joining-figma)
+- [Payload Cloud update](https://payloadcms.com/payload-has-joined-figma)
+- [Publishing Workflows](https://payloadcms.com/enterprise/publishing-workflows)
+- [Single Sign-On](https://payloadcms.com/enterprise/single-sign-on-sso)
 
 Absence findings, not proof that a feature does not exist:
 

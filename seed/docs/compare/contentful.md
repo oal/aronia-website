@@ -2,29 +2,31 @@ Contentful is a proprietary, hosted headless CMS. Checked against pricing, devel
 
 ## How Contentful works
 
-Contentful runs a proprietary platform, and no self-hosted server was found in the documentation checked.
+Contentful runs a proprietary platform. No self-hosted server was found in the documentation checked.
 
-Contentful is SaaS only, with spaces and environments separating content. EU data residency is listed for Enterprise.
+Contentful is SaaS only. Spaces and environments separate content. EU data residency is an add-on for Premium plans.
 
-The backend language and database were not found in the documentation checked. The local MCP server runs on Node.js. Contentful has no database choice.
+The backend language and database were not found in the documentation checked. The local MCP server runs on Node.js. No database choice was found in the documentation checked.
 
-Contentful uses a UI-first model, and teams build content types and fields in the web app, which has validation and a visual modeler.
+Contentful uses a UI-first model. Teams build content types and fields in the web app, which has validation and a visual modeler.
 
-Contentful has a Content Management API, a Delivery API for published content, a Preview API for unpublished content, a Sync API, a generated GraphQL Content API, an Image API, and webhooks. Updates use optimistic locking. The Management API does not merge partial updates, so clients fetch, change, and resubmit the full resource.
+Contentful has a Content Management API, a Delivery API for published content, a Preview API for unpublished content, a Sync API, a generated GraphQL Content API, an Images API, and webhooks.
+
+Updates use optimistic locking. A full update does not merge changes, so clients fetch the current resource, change it, and resubmit the full resource with the current version. Entries also have a JSON Patch endpoint for partial changes.
 
 Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
 
-Locales are space settings, and every field can localize. Locale counts vary by plan.
+Locales are environment-level entities. Localization is enabled per field, so only fields set to localized carry translations. Locale counts vary by plan.
 
 ## Editing, drafts and review
 
 The editor has rich text and Markdown editors, live preview, comments, and tasks. Contentful Studio adds visual page assembly on Enterprise-compatible plans.
 
-Entries have drafts, published snapshots, and version history. Scheduled publishing starts on Lite.
+Entries have drafts, published snapshots, and version history. You can compare a snapshot with the current version and restore an earlier published version. Versioning is available on the master environment only. Scheduled publishing is included in Lite.
 
-Workflows are limited by space type. Localized workflows and locale-based publishing are Enterprise only.
+Workflows are limited by space type. Starter Spaces have no workflows. Localized workflows and locale-based publishing are listed for Premium and Enterprise plans.
 
-Roles, environments, workflows, scheduled publishing, and audit tools sit on higher tiers.
+Free includes two roles and a Starter Space with two environments. Audit logs are listed under Premium features.
 
 Aronia has a shared draft and changesets with field-level patches, and a publish applies only the fields a writer changed. Changesets preview together and publish atomically. Approval can be required, by default only for agent publishing in production. See [Changesets](aronia:$changesets) and [Work a changeset](aronia:$work-a-changeset).
 
@@ -32,7 +34,7 @@ Aronia has a shared draft and changesets with field-level patches, and a publish
 
 Contentful ships a first-party CLI and a remote MCP server. The remote server uses OAuth, and tool gating works per space and per environment.
 
-Contentful also ships a local MCP server. Its tools cover entries, content types, assets, and releases, plus AI Actions, which are configurable LLM instructions.
+Contentful also ships a local MCP server. Its tools cover entries, content types, assets, and releases, plus AI Actions. The local server has an opt-in `PROTECTED_ENVIRONMENTS` setting that blocks write and delete calls for listed environments.
 
 A separate approval step for agent writes and a draft-only rule for the local server were not found in the documentation checked.
 
@@ -59,10 +61,16 @@ Primary sources:
 - [Contentful pricing](https://www.contentful.com/pricing/)
 - [Usage limits](https://www.contentful.com/help/usage-limits-august-2026/)
 - [Content Management API](https://www.contentful.com/developers/docs/references/content-management-api/overview/)
+- [Entries](https://www.contentful.com/developers/docs/references/content-management-api/entries/)
+- [API basics](https://www.contentful.com/developers/docs/references/api-basics/)
+- [EU data residency](https://www.contentful.com/developers/docs/platform/eu-data-residency/)
 - [Developer docs](https://www.contentful.com/developers/docs/)
 - [CLI](https://www.contentful.com/developers/docs/tools/cli/)
 - [MCP server](https://www.contentful.com/developers/docs/tools/mcp-server/)
 - [Local MCP server](https://github.com/contentful/contentful-mcp-server)
+- [Versions](https://www.contentful.com/help/content-and-entries/versions/)
+- [Locales](https://www.contentful.com/developers/docs/tutorials/general/setting-locales/)
+- [Service order feature descriptions](https://www.contentful.com/help/service-order-descriptions-slas-and-usage-limits/)
 - [Assets](https://www.contentful.com/developers/docs/references/content-management-api/assets/)
 - [AI Actions](https://www.contentful.com/developers/docs/references/content-management-api/ai-actions/)
 

@@ -1775,7 +1775,7 @@ steps:
                   state: "part"
                   text:
                     $markdown: |
-                      CMS 13 only
+                      Self-hosted only
               - fields:
                   state: "no"
         - key: visual
@@ -1849,7 +1849,10 @@ steps:
                   state: "part"
                   text:
                     $markdown: |
-                      Paid
+                      Free version limited
+                  note:
+                    $markdown: |
+                      Workflow is a separate add-on; the free version has limits, including a maximum of five approval groups.
               - fields:
                   state: "part"
                   text:
@@ -1897,13 +1900,7 @@ steps:
               - fields:
                   state: "yes"
               - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      Beta
-                  note:
-                    $markdown: |
-                      First-party, in beta.
+                  state: "yes"
               - fields:
                   state: "yes"
               - fields:
@@ -1918,6 +1915,10 @@ steps:
                   note:
                     $markdown: |
                       A contributed module in beta, with no stable release found.
+              - fields:
+                  state: "yes"
+              - fields:
+                  state: "yes"
               - fields:
                   state: "yes"
               - fields:
@@ -2135,7 +2136,7 @@ steps:
 
           - Umbraco 17 LTS runs on .NET 10 with SQLite or SQL Server, in the checked requirements. Umbraco 19 targets .NET 11. [How Umbraco works](#how-umbraco-works)
           - Document Types are created in the backoffice. Aronia defines content types as C# records. [How Umbraco works](#how-umbraco-works)
-          - Multi-stage approval is the paid Workflow product, not core. [Editing, drafts and review](#editing-drafts-and-review)
+          - Multi-stage approval uses Workflow, a separate add-on: the free version has limits, including a maximum of five approval groups. [Editing, drafts and review](#editing-drafts-and-review)
           - First-party MCP servers can publish directly, in the docs checked. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Aronia has no managed hosting or marketplace, and its GraphQL is read-only. [The differences that decide](#differences-that-decide)
       otherCms: "Umbraco"
@@ -2218,7 +2219,7 @@ steps:
                 Changesets use field-level patches and record an immutable version on every publish. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                Core has drafts, version history, rollback and scheduled publishing. Multi-stage approval is the paid Workflow product at 2,800 euro per year, per installation, and Alternate Versions also requires a licence.
+                Core has drafts, version history, rollback and scheduled publishing. Multi-stage approval uses Workflow, a separate add-on with a free version limited to five approval groups; the licensed version is 2,800 euro per year, per installation. Alternate Versions also requires a licence.
             matters:
               $markdown: |
                 Matters if multi-stage approval must gate a publish, or if two editors must change different fields on the same page without overwriting each other.
@@ -2230,7 +2231,7 @@ steps:
                 Agent writes land in an isolated changeset by default and do not touch the shared draft or live content. Agent edits run through the same operation catalog as the admin and Authoring API.
             other:
               $markdown: |
-                First-party MCP servers run as standalone Node.js applications and use an API user. Editor tools include publish, save and publish, rollback and schedule publish. An isolated agent changeset with a mandatory human approval gate before publish was not found in the documentation checked.
+                The Developer MCP server runs locally as a standalone Node.js application, not a plugin. The Editor MCP server runs hosted or locally via stdio: hosted uses backoffice OAuth, local uses an API user. Editor tools include publish, save and publish, rollback and schedule publish. An isolated agent changeset with a mandatory human approval gate before publish was not found in the documentation checked.
             matters:
               $markdown: |
                 Matters if agent edits must be reviewed before they reach live content.
@@ -2357,7 +2358,7 @@ steps:
                 Content types are **C# records**. Codegen emits TypeScript from the same model, so a front end that uses a missing template gets a TypeScript error.
             other:
               $markdown: |
-                Custom post types are registered in code with `register_post_type()`, and blocks come from core and from plugins. Custom fields are not a typed core schema. ACF is a plugin that stores field values in `wp_postmeta`.
+                Custom post types are registered in code with `register_post_type()`, and blocks come from core and from plugins. Custom fields are not a typed core schema. ACF is a plugin that stores field values in `wp_postmeta` for posts, pages, and custom post types; fields on Gutenberg blocks are stored in post content.
             matters:
               $markdown: |
                 Matters if the schema is versioned with code or the front end consumes types generated from the same model.
@@ -2369,7 +2370,7 @@ steps:
                 Changesets use field-level patches and record an immutable version on every publish. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                Core has revisions and Future status scheduling. Secondary sources describe role-based pending status, with editors or administrators publishing. Multi-stage approval is plugin based, with examples in PublishPress Revisions and Editorial Workflow.
+                Core has revisions and Future status scheduling. Core has a pending review status: a Contributor submits a post for review, and an Editor or Administrator publishes it. Multi-stage approval is plugin based, with examples in PublishPress Revisions (an approve or reject revision queue) and the SapphireIT Editorial Workflow plugin (multi-stage approval in Pro only).
             matters:
               $markdown: |
                 Matters if multi-stage approval must gate a publish, or if two editors must change different fields on the same page without overwriting each other.
@@ -2393,7 +2394,7 @@ steps:
                 **PostgreSQL** or a SQLite file. The SQLite option matches a small single-process install.
             other:
               $markdown: |
-                **MariaDB 10.11 or greater** or **MySQL 8.4 or greater**, recommended. Legacy PHP 7.4 and MySQL 5.5.5 also work, and those versions are end of life.
+                **MariaDB 10.11 or greater** or **MySQL 8.4 or greater**, recommended. PHP 7.4+ and MySQL 5.5.5+ also work, and those versions are end of life.
             matters:
               $markdown: |
                 Matters if PostgreSQL is required, or if MariaDB or MySQL is the database already in use.
@@ -2405,7 +2406,7 @@ steps:
                 Aronia is at 0.1.0-preview.23, with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation, and the site lists no customers or testimonials.
             other:
               $markdown: |
-                Gutenberg has been the core editor since WordPress 5.0, with a Site Editor for site-wide layout. WordPress has the largest plugin and theme ecosystem found in the fact pack, and self-hosted sites run on shared hosting, dedicated servers and enterprise hosts, with WordPress.com as managed hosting.
+                Gutenberg has been the core editor since WordPress 5.0, with a Site Editor for site-wide layout. WordPress has a large plugin and theme ecosystem, and self-hosted sites run on shared hosting, dedicated servers and enterprise hosts, with WordPress.com as managed hosting.
             matters:
               $markdown: |
                 Matters if a block editor with years of use, a third-party plugin or theme, or managed hosting with CDN and SSL is required.
@@ -2480,7 +2481,7 @@ steps:
                 **C# records.** Types generate into TypeScript from the C# model.
             other:
               $markdown: |
-                **Visual builder or CLI writes `schema.json`.** The model covers collection types, single types and components.
+                **Visual builder or CLI.** The Content-type Builder and the CLI create content types and write `schema.json` for collection and single types; components are created in the Builder or manually. The model covers collection types, single types and components.
         - key: delivery
           fields:
             label: Delivery
@@ -2498,7 +2499,7 @@ steps:
                 **One operation catalog** backs the admin, the Authoring API, the CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **First-party MCP server from v5.47.0** at `/mcp`, listed on all plans including Community. The server is in beta, and admin token permissions gate access.
+                **First-party MCP server** at `/mcp`, shipped as beta in v5.47.0 and at general availability in v5.49.0, free on all plans including Community. Admin token permissions gate access.
       differences:
         - key: managed-hosting
           fields:
@@ -2520,7 +2521,7 @@ steps:
                 **C# records.** An unknown or incompatible field type fails C# compilation.
             other:
               $markdown: |
-                **Visual builder or CLI writes `schema.json`.** Editors and developers can change the model in the admin panel.
+                **Visual builder or CLI.** The Content-type Builder and the CLI create content types and write `schema.json` for collection and single types; components are created in the Builder or manually. Editors and developers can change the model in the admin panel.
             matters:
               $markdown: |
                 Matters if the content model changes without a code change and a build.
@@ -2613,7 +2614,7 @@ steps:
                 **ASP.NET Core on .NET 10.** Aronia runs on a .NET 10 host.
             other:
               $markdown: |
-                **TypeScript-first inside Next.js.** The installation page lists Next.js 15.2.9 to 15.4.x for the version checked.
+                **TypeScript-first inside Next.js.** The installation page lists Next.js `15.2.9`–`15.2.x`, `15.3.9`–`15.3.x`, `15.4.11`–`15.4.x`, and `16.4.5`+ below `17.0.0` for the version checked.
         - key: database
           fields:
             label: Database
@@ -2740,7 +2741,7 @@ steps:
           - Sanity Studio is MIT. The Content Lake is closed and hosted only by Sanity. [How Sanity works](#how-sanity-works)
           - The Content Lake is a hosted JSON document store. Sanity offers no Postgres or SQLite option. [How Sanity works](#how-sanity-works)
           - A document has one draft. Content Releases group versions. Workflows are early access. [Editing, drafts and review](#editing-drafts-and-review)
-          - Hosted MCP patches go to drafts, or to published content when `liveEdit` is enabled. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Hosted MCP patches go to drafts or release versions, or, outside a release, to published content when `liveEdit` is enabled. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Sanity has real-time multiplayer editing and a plugin marketplace. Aronia uses edit leases, advisory by default, and has no marketplace. [The differences that decide](#differences-that-decide)
       otherCms: "Sanity"
       otherVersion: "v7.1.0"
@@ -2822,7 +2823,7 @@ steps:
                 **Edit leases.** Aronia uses edit leases for the shared draft, advisory by default.
             other:
               $markdown: |
-                **Real-time multiplayer editing.** Sanity Studio shows Presence and keeps comments and tasks in the editor.
+                **Real-time multiplayer editing.** Sanity Studio shows Presence and keeps comments and tasks in the editor. Presence is included on Free; comments and tasks require Growth or Enterprise.
             matters:
               $markdown: |
                 Matters if two editors work on the same document at the same time, or if comments and tasks must stay in the editor.
@@ -2834,7 +2835,7 @@ steps:
                 **Isolated changesets.** Agent edits land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                **Hosted MCP patches.** Patches go to drafts or release versions, or to published content when `liveEdit` is enabled.
+                **Hosted MCP patches.** Patches go to drafts or release versions, or, outside a release, to published content when `liveEdit` is enabled.
             matters:
               $markdown: |
                 Matters if agent writes must stay out of published content until a review, or if an agent patch must reach published content directly.
@@ -2922,7 +2923,7 @@ steps:
                 **PostgreSQL or a SQLite file.** You run and own the database.
             other:
               $markdown: |
-                **Hosted and proprietary.** Contentful offers no database choice.
+                **Hosted and proprietary.** No database choice was found in the documentation checked.
         - key: content-model
           fields:
             label: Content model
@@ -2940,7 +2941,7 @@ steps:
                 **Query API and read-only GraphQL.** Aronia can also render pages in process with Razor or serve headless front ends.
             other:
               $markdown: |
-                **Content Delivery, Preview, and Sync APIs.** Generated GraphQL and an Image API complete delivery.
+                **Content Delivery, Preview, and Sync APIs.** Generated GraphQL and an Images API complete delivery.
         - key: agents-and-mcp
           fields:
             label: Agents and MCP
@@ -2949,7 +2950,7 @@ steps:
                 **One operation catalog** backs the admin, the Authoring API, the CLI, and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **Remote and local MCP servers.** Remote MCP uses OAuth with per-space and per-environment gating, and the local MCP server uses a personal access token.
+                **Remote and local MCP servers.** Remote MCP uses OAuth with per-space and per-environment gating, and the local MCP server uses a personal access token, with an opt-in `PROTECTED_ENVIRONMENTS` guard that blocks write and delete calls for listed environments.
       differences:
         - key: platform
           fields:
@@ -2995,7 +2996,7 @@ steps:
                 **Field-level patches.** A publish applies only the fields a writer changed.
             other:
               $markdown: |
-                **Full resource submission.** Contentful updates use optimistic locking with `X-Contentful-Version` and do not merge partial updates.
+                **Full resource submission.** Contentful full updates use optimistic locking with `X-Contentful-Version` and do not merge partial updates; entries also have a JSON Patch endpoint for partial changes.
             matters:
               $markdown: |
                 Matters if two writers change different fields of the same entry, or if a client must fetch and submit the full resource.
@@ -3044,7 +3045,7 @@ steps:
           - MCP comes from a contributed module in beta, with no stable release found. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Drupal supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports PostgreSQL or a SQLite file. [The differences that decide](#differences-that-decide)
       otherCms: "Drupal"
-      otherVersion: "11.4.15"
+      otherVersion: "12.0.1"
       otherStatus: "Stable"
       checkedOn: "2026-12-26"
       facts:
@@ -3065,7 +3066,7 @@ steps:
                 **ASP.NET Core** on .NET 10.
             other:
               $markdown: |
-                **PHP**.
+                **PHP 8.5**.
         - key: database
           fields:
             label: Database
@@ -3101,7 +3102,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **Drush**. MCP comes from a contributed module in beta, with no stable release found in the documentation checked.
+                Drupal 12 includes a `dr` command line tool in core; Drush 15 builds on it. MCP comes from the contributed MCP Server module, latest checked 2.0.0-beta10, with no stable release found in the documentation checked.
       differences:
         - key: moderation
           fields:
@@ -3235,7 +3236,7 @@ steps:
                 **C# records** for content types. Codegen emits TypeScript from the same model.
             other:
               $markdown: |
-                **Database first**. The Studio Data Model manages collections, fields, and relationships over an existing SQL database. Schema snapshots sync as JSON.
+                **Database first**. In the Data Studio, the Data Model manages collections, fields, and relationships over an existing SQL database, introspecting existing tables and adding its own metadata. Schema snapshots can be taken as JSON or YAML, and Environment Sync writes schema and configuration to JSON files.
         - key: delivery
           fields:
             label: Delivery
@@ -3253,7 +3254,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **Native MCP** gated by a dedicated user and existing permissions. CLI and schema sync. The AI Assistant acts directly on live data.
+                **Native MCP**, disabled by default. It runs as the connecting user and uses that user's permissions; the docs recommend a dedicated user. CLI and schema sync. The AI Assistant works on the live instance under the current user's permissions, and its tools require approval by default.
       differences:
         - key: db-choice
           fields:
@@ -3275,7 +3276,7 @@ steps:
                 **C# records**. Codegen emits TypeScript from the same model, and an unknown or incompatible field type fails the C# build.
             other:
               $markdown: |
-                The Studio Data Model manages collections, fields, and relationships over an existing SQL database, and schema snapshots sync as JSON.
+                In the Data Studio, the Data Model manages collections, fields, and relationships over an existing SQL database, introspecting existing tables and adding its own metadata. Schema snapshots can be taken as JSON or YAML, and Environment Sync writes schema and configuration to JSON files.
             matters:
               $markdown: |
                 Matters if an existing SQL schema should drive the content model.
@@ -3287,7 +3288,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                **Native MCP** gated by a dedicated user and existing permissions. The AI Assistant acts directly on live data.
+                **Native MCP**, disabled by default, runs as the connecting user and uses that user's permissions; the docs recommend a dedicated user. The AI Assistant works on the live instance under the current user's permissions, and its tools require approval by default.
             matters:
               $markdown: |
                 Matters if agent writes must stay isolated from live content until a person reviews them.
@@ -3299,7 +3300,7 @@ steps:
                 **MPL-2.0** for the whole system, with no seat or collection caps in the terms checked.
             other:
               $markdown: |
-                **MSCL-1.0-GPL**, source available, becoming GPL-3.0 on each version's fourth anniversary. Paid tiers cap seats and collections.
+                **MSCL-1.0-GPL**, source available, becoming GPL-3.0 on each version's fourth anniversary. Tiers cap seats and collections: Core allows 3 seats and 25 collections, Team allows 10 seats and 50 collections.
             matters:
               $markdown: |
                 Matters if licence terms, seat limits, or collection limits decide the choice.
@@ -3343,7 +3344,7 @@ steps:
           Optimizely CMS is two product lines, not one product. Aronia is in preview at 0.1.0-preview.23.
 
           - CMS 13 runs on .NET 10 with SQL Server only. CMS (SaaS) is vendor-hosted and versionless. [How Optimizely works](#how-optimizely-works)
-          - CMS 13 content types are usually C# classes. CMS (SaaS) types are defined in the UI or through the REST API. Aronia uses C# records. [How Optimizely works](#how-optimizely-works)
+          - Self-hosted Optimizely content types are usually C# classes, including CMS 11, CMS 12 and CMS 13. CMS (SaaS) types are defined in the UI or through the REST API. Aronia uses C# records. [How Optimizely works](#how-optimizely-works)
           - Editing creates a draft automatically, with multi-step multi-reviewer approval sequences, scheduling and expiration. [Editing, drafts and review](#editing-drafts-and-review)
           - First-party MCP runs on both product lines. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Optimizely adds the Visual Builder, DAM and Commerce. Aronia has no managed hosting or marketplace. [The differences that decide](#differences-that-decide)
@@ -3385,7 +3386,7 @@ steps:
                 **C# records** for content types. Codegen emits TypeScript from the same model.
             other:
               $markdown: |
-                **C# classes** for content types on CMS 13. CMS (SaaS) types are defined in the UI or through the REST API.
+                **C# classes** for content types on the self-hosted line, including CMS 11, CMS 12 and CMS 13. CMS (SaaS) types are defined in the UI or through the REST API.
         - key: delivery
           fields:
             label: Delivery
@@ -3403,7 +3404,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **First-party MCP** on both product lines. CMS (SaaS) needs a Mark instance, and CMS 13 needs package registration and auth setup. The first-party CLI covers database work.
+                **First-party MCP** on both product lines. CMS (SaaS) needs a Mark instance, and CMS 13 needs package registration and auth setup. The self-hosted line has a first-party CLI for creating and updating CMS databases.
       differences:
         - key: two-lines
           fields:
@@ -3473,7 +3474,7 @@ steps:
                 **Preview at 0.1.0-preview.23**, self-hosted only, with no managed hosting, marketplace, customers or testimonials in the sources checked.
             other:
               $markdown: |
-                **Long lineage from the Episerver CMS of 1997**, with CMS 13 on PaaS or DXP and CMS (SaaS) vendor-hosted.
+                **Long lineage from the first version of Episerver CMS in 1997**, with CMS 13 on PaaS or DXP and CMS (SaaS) vendor-hosted.
             matters:
               $markdown: |
                 Matters if years of operational history or a hosted service that takes over the host work are required.
@@ -3494,9 +3495,9 @@ steps:
 
           - Prismic is SaaS only with a hosted, proprietary store. The backend language and database were not disclosed. [How Prismic works](#how-prismic-works)
           - Page types hold reusable slices assembled in a visual Page Builder. Aronia uses C# records. [How Prismic works](#how-prismic-works)
-          - Releases bundle up to 200 page changes, preview as a whole, and publish on demand or on a schedule. [Editing, drafts and review](#editing-drafts-and-review)
-          - Hosted MCP sends agent writes to a release. Publishing needs a Publisher or Manager role. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Prismic is stronger on visual slice building and media optimization at low tiers. Aronia is stronger on self hosting and open source terms. [The differences that decide](#differences-that-decide)
+          - Releases bundle up to 200 pages, preview as a whole when the website is configured for previews, and publish on demand or on a schedule. [Editing, drafts and review](#editing-drafts-and-review)
+          - Hosted MCP sends document edits to a release. Only Publishers, Administrators, and Repository Owners can publish. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Prismic is stronger on visual slice building and image processing and optimization on every plan, including Free. Aronia is stronger on self hosting and open source terms. [The differences that decide](#differences-that-decide)
       otherCms: "Prismic"
       checkedOn: "2026-12-26"
       facts:
@@ -3544,7 +3545,7 @@ steps:
                 **Query API** and read-only GraphQL. In-process Razor rendering is also available.
             other:
               $markdown: |
-                **REST Content API** and read-only GraphQL.
+                **REST Content API** and read-only GraphQL, which is deprecated and not recommended for new projects.
         - key: agents-and-mcp
           fields:
             label: Agents and MCP
@@ -3553,7 +3554,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                **First-party CLI and hosted MCP.** Agent writes go to a release, and publishing needs a Publisher or Manager role.
+                **First-party CLI and hosted MCP.** Document edits go to a release; other MCP writes such as asset uploads apply right away. Only Publishers, Administrators, and Repository Owners can publish.
       differences:
         - key: slices
           fields:
@@ -3587,7 +3588,7 @@ steps:
                 **Changesets** preview together and publish atomically, with field-level patches. Scheduling and human review are supported.
             other:
               $markdown: |
-                **Revision history on all tiers.** Releases bundle up to 200 page changes, preview as a whole, and publish on demand or on a schedule.
+                **Revision history on all tiers.** Releases bundle up to 200 pages, preview as a whole when the website is configured for previews, and publish on demand or on a schedule.
             matters:
               $markdown: |
                 Matters if revision history must be available on every tier, or if a batch of up to 200 changes must publish as one unit.
@@ -3599,7 +3600,7 @@ steps:
                 Agent writes land in an **isolated changeset** by default. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                Agent writes go to a **release** for review. Publishing needs a **Publisher or Manager** role, and a scheduled release needs a Publisher or higher role.
+                Agent writes go to a **release** for review. Only **Publishers, Administrators, and Repository Owners** can publish, and only those three can add pages to a release that already has a scheduled date.
             matters:
               $markdown: |
                 Matters if agent writes must wait for a role-gated publish instead of reaching live content directly.

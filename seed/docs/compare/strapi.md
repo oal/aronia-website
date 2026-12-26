@@ -1,26 +1,26 @@
-Strapi is a headless CMS that runs as a standalone Node.js service. This page compares Strapi v5.68.0 with Aronia. Aronia is in preview at 0.1.0-preview.23, and Strapi v5.68.0 is a stable release.
+Strapi is a headless CMS that runs as a standalone Node.js service. This page compares Strapi v5.68.0 with Aronia. Strapi v5.68.0 is a stable release. Aronia is in preview at 0.1.0-preview.23.
 
 ## How Strapi works
 
 ### Licence and hosting
 
-Code outside the enterprise edition is MIT, with no registered Strapi Cloud account required. Enterprise code sits under a separate agreement.
+Code outside `ee/` directories is MIT when you have no registered Strapi Cloud account. Enterprise code sits under a separate agreement.
 
-Strapi Cloud is a separate plan, and self-hosting works on any Node.js host. Community is free, Growth costs $45 per month, and Enterprise is quote only.
+Strapi Cloud is a separate hosting plan. The CMS plan and the hosting plan are separate choices. You can self-host Strapi on a Node.js host. Community is free. Growth costs $45 per month. Enterprise is quote only.
 
 ### Runtime and database
 
-Strapi runs on Node.js and supports TypeScript and PostgreSQL, MySQL, MariaDB and SQLite. A MongoDB or NoSQL option was not found in the documentation checked.
+Strapi runs on Node.js v22, v24 or v26. It supports TypeScript. Supported databases are PostgreSQL 14 or later, MySQL 8.0 or later, MariaDB 10.3 or later and SQLite 3. A MongoDB or NoSQL option was not found in the documentation checked.
 
 ### Content model and delivery
 
-The Content-type Builder and the CLI both write the content model, covering collection types, single types and components.
+The Content-type Builder and the CLI create content types. Both write `schema.json` for collection types and single types. Components are created in the Content-type Builder or manually.
 
-REST is the default API. GraphQL comes from a built-in plugin.
+REST is the default API. GraphQL comes from the built-in plugin, installed as `@strapi/plugin-graphql`. GraphQL queries use `status` and `publicationFilter` to select draft or published content.
 
 ### Editor, media and localization
 
-Internationalization is core per content type and per field. The Media Library is core. Upload providers include S3 and Cloudinary.
+Internationalization is core. Enable it per content type and per field. The Media Library is core. Upload providers include S3 and Cloudinary.
 
 Admin roles and API tokens work in Community. SSO is a Growth add-on or part of Enterprise. Passkeys were not found in the documentation checked.
 
@@ -34,15 +34,15 @@ Aronia has no managed hosting, marketplace or multi-tenant isolation. GraphQL in
 
 ## Editing, drafts and review
 
-Draft and Publish is core on all plans, enabled per content type.
+Draft and Publish is core on all plans. Enable it per content type.
 
-Content History is paid, not in Community. Releases on Growth and Enterprise publish or unpublish a batch with scheduling. Review Workflows work on Enterprise only, and a required stage gates publishing.
+Content History is paid, not in Community. Releases on Growth and Enterprise publish or unpublish a batch with scheduling. Review Workflows work on Enterprise only. A required stage gates publishing.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Strapi has a CLI and a built-in MCP server in beta on all plans.
+Strapi has a CLI and a built-in MCP server at `/mcp`. The MCP server shipped in v5.47.0 and reached general availability in v5.49.0. It is free on all plans, including Community.
 
 Admin token permissions gate access. MCP tools create, read, update, delete, publish and unpublish content.
 
@@ -79,6 +79,9 @@ Primary sources for the main claims:
 - [Media Library](https://docs.strapi.io/cms/features/media-library)
 - [CMS pricing](https://strapi.io/pricing-cms)
 - [Hosting pricing](https://strapi.io/pricing)
+- [GraphQL plugin](https://docs.strapi.io/cms/plugins/graphql)
+- [Models](https://docs.strapi.io/cms/backend-customization/models)
+- [Strapi MCP server general availability](https://strapi.io/blog/the-strapi-mcp-server-is-now-ga)
 
 Absence findings, not proof that a feature does not exist:
 

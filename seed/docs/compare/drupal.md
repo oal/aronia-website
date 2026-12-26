@@ -1,4 +1,4 @@
-Drupal is an open source PHP CMS built on entities and bundles. This page compares Drupal 11.4.15 with Aronia. Aronia is in preview at 0.1.0-preview.23, and Drupal 11.4.15 is a released version.
+Drupal is an open source PHP CMS built on entities and bundles. This page compares Drupal 12.0.1 with Aronia. Aronia is in preview at 0.1.0-preview.23. Drupal 12.0.1 is a released version.
 
 ## How Drupal works
 
@@ -8,11 +8,11 @@ Drupal is GPL-2.0 or later. You can self host it or use Acquia Cloud Platform on
 
 ### Runtime and database
 
-Drupal runs on PHP. It supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports fewer database types, so Drupal fits a shop that already runs MySQL or MariaDB.
+Drupal 12 runs on PHP 8.5. It supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports fewer database types, so Drupal fits a shop that already runs MySQL or MariaDB.
 
 ### Content model and delivery
 
-Content types are bundles on entity types, with fields added in the admin. Configuration is stored as YAML. Schema work spans code, YAML, and Field UI.
+Content types are bundles on entity types. Fields are added in the admin through Field UI. Configuration is stored as YAML. Schema work spans code, YAML, and Field UI.
 
 JSON:API is in core. GraphQL comes from a contributed module, not from core.
 
@@ -28,13 +28,13 @@ Aronia is in preview, so its API, admin, or content model can change before a st
 
 Drupal has revisions and Content Moderation in core. Content Moderation attaches a workflow to a bundle and enforces a new revision on save. Drupal is stronger than Aronia here, because the moderation workflow ships in core.
 
-Scheduled publishing was found only in secondary sources for the checks on this page. The checks did not verify scheduled publishing in core.
+Scheduled publishing comes from contributed modules, such as Scheduler. Scheduled publishing in core was not found in the documentation checked.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Drupal lists Drush. MCP support comes from a contributed module in beta, with no stable release found in the documentation checked. A first-party MCP server was not found in the documentation checked.
+Drupal 12 includes a `dr` command line tool in core. Drush 15 builds on `dr`. MCP support comes from the contributed MCP Server module, in beta. The latest release checked is 2.0.0-beta10. No stable release was found in the documentation checked. A first-party MCP server was not found in the documentation checked.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content.
 
@@ -54,7 +54,7 @@ Moving from Aronia to Drupal means turning C# records into entities and bundles 
 
 ## Checked
 
-Version checked: Drupal 11.4.15. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
+Version checked: Drupal 12.0.1. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
 
 Absence findings, not proof that a feature does not exist:
 
