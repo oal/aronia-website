@@ -7,7 +7,7 @@ dotnet MySite.Cms.dll schema check
 dotnet MySite.Cms.dll schema check --json
 ```
 
-Configuration comes from the host's own sources. Pass settings as `--Section:Key=value` options after the command, or use environment variables or `appsettings.json`. Put `--json` last.
+Configuration comes from the host's own sources. Pass settings as `--Section:Key=value` options after the command, or use environment variables or `appsettings.json`. Use the same configuration the deployed host uses, particularly `Aronia:Access` grants: an approval counts only while its approver still has the permission to apply schema plans. Put `--json` last.
 
 ## Run it in CI
 
