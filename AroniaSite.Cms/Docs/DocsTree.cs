@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Aronia;
 using Aronia.Content;
 using Aronia.Reading;
@@ -10,8 +11,8 @@ using AroniaSite.Model;
 
 namespace AroniaSite.Cms.Docs;
 
-/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, and the pages under it.</summary>
-public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null)
+/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, opening excerpt, and the pages under it.</summary>
+public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null, string? Excerpt = null)
 {
     /// <summary>Every page under this one in reading order (depth first): what "previous" and "next" step through.</summary>
     public IEnumerable<DocsNode> ReadingOrder()
@@ -79,7 +80,7 @@ public static class DocsReading
                 // Not EntriesAsync: it reads a list, so it adds the list's tag.
                 if (await site.EntryAsync<DocPage>(item.Id, cancellationToken: cancellationToken) is { } page)
                 {
-                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group);
+                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group, OpeningExcerpt(page.Entry.Body));
                 }
             }
         }
@@ -134,8 +135,8 @@ public static class DocsReading
         };
     }
 
-    /// <summary>The summary and optional navigation subgroup of a docs page.</summary>
-    internal sealed record DocMeta(string? Summary, string? Group);
+    /// <summary>The summary, optional navigation subgroup and opening excerpt of a docs page.</summary>
+    internal sealed record DocMeta(string? Summary, string? Group, string? Excerpt = null);
 
     // The metadata, read once per reader (one per request), however many trees and lists the page draws.
     private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, DocMeta>>> Summaries = new();
@@ -180,9 +181,51 @@ public static class DocsReading
         return summaries;
     }
 
-    private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
-        (await site.Query<DocPage>().Select(page => new DocMeta(page.Summary, page.Group)).Take(500).ToListAsync(cancellationToken))
-            .ToDictionary(page => page.Id, page => page.Value);
+    private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken)
+    {
+        var pages = await site.Query<DocPage>().Select(page => new { page.Summary, page.Group, page.Body }).Take(500).ToListAsync(cancellationToken);
+        return pages.ToDictionary(page => page.Id, page => new DocMeta(page.Value.Summary, page.Value.Group, OpeningExcerpt(page.Value.Body)));
+    }
+
+    /// <summary>The first paragraph of a docs page's text as plain words, at most 360 characters; null when there is none.</summary>
+    public static string? OpeningExcerpt(RichText? body, int maxLength = 360)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, 1);
+        if (body is null || body.IsEmpty)
+        {
+            return null;
+        }
+        string? text = null;
+        foreach (var block in (body.ToJson()["content"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if ((string?)block["type"] != "paragraph")
+            {
+                continue;
+            }
+            var paragraph = string.Concat((block["content"] as JsonArray ?? []).OfType<JsonObject>().Select(inline =>
+                (string?)inline["type"] == "hardBreak" ? " " : (string?)inline["text"] ?? ""));
+            paragraph = Stega.Clean(paragraph);
+            if (!string.IsNullOrWhiteSpace(paragraph))
+            {
+                text = Regex.Replace(paragraph, @"\s+", " ").Trim();
+                break;
+            }
+        }
+        if (text is null)
+        {
+            return null;
+        }
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+        var cut = text.LastIndexOf(' ', maxLength - 1);
+        if (cut < maxLength * 3 / 5)
+        {
+            cut = maxLength - 1;
+        }
+        return text[..cut].TrimEnd(' ', ',', ';', ':', '.') + "…";
+    }
 
     private static async Task<List<TreeItem>> ItemsAsync(SiteReader site, Guid root, int depth, CancellationToken cancellationToken)
     {
@@ -198,13 +241,13 @@ public static class DocsReading
         return items;
     }
 
-    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null) =>
+    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null, string? excerpt = null) =>
         new(id, type, title, url, summary, [.. items.Where(item => item.ParentId == id)
             .Select(item =>
             {
                 var meta = summaries.GetValueOrDefault(item.Id);
-                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group);
-            })], group);
+                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group, meta?.Excerpt);
+            })], group, excerpt);
 
     /// <summary>
     /// The anchors of a text's top-level headings, in order (its own id if it has one, else one made from its text, kept unique

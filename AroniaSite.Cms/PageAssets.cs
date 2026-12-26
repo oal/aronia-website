@@ -85,6 +85,7 @@ public static class PageAssets
         {
             scripts.Add("scripts/tables.js");
             scripts.Add("scripts/diagrams.js");
+            scripts.Add("scripts/peeks.js");
         }
         scripts.Add("scripts/search.js");
         return scripts;

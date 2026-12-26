@@ -40,8 +40,9 @@ public static class DocsSearchEndpoints
     }
 
     /// <summary>
-    /// A compact index of every docs page's title, address, kind, subgroup, and summary for instant client-side quick-jump
-    /// filtering in the search dialog before escalating to full-text search on <c>/search.json</c>.
+    /// A compact index of every docs page's title, address, kind, subgroup, summary and opening excerpt for instant
+    /// client-side quick-jump filtering in the search dialog and previews of links, before escalating to full-text search
+    /// on <c>/search.json</c>.
     /// </summary>
     private static async Task IndexAsync(HttpContext context, SiteReaders readers, QueryOptions query)
     {
@@ -61,6 +62,7 @@ public static class DocsSearchEndpoints
                         ["kind"] = kind ?? node.Title,
                         ["group"] = group,
                         ["summary"] = node.Summary,
+                        ["excerpt"] = node.Excerpt,
                     });
                 }
                 foreach (var child in node.Children)

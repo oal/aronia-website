@@ -26,8 +26,9 @@ public sealed class PageAssetsTests
     public void Docs_pages_load_only_the_shared_and_docs_assets()
     {
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/search.css"], PageAssets.Stylesheets("docPage", []));
-        Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/search.js"], PageAssets.Scripts("docPage", []));
+        Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/peeks.js", "scripts/search.js"], PageAssets.Scripts("docPage", []));
         Assert.Contains("scripts/tables.js", PageAssets.Scripts("docsIndex", []));
+        Assert.Contains("scripts/peeks.js", PageAssets.Scripts("docsIndex", []));
     }
 
     [Fact]
@@ -69,6 +70,7 @@ public sealed class PageAssetsTests
     {
         Assert.Contains("scripts/tables.js", PageAssets.Scripts("release", []));
         Assert.Contains("scripts/diagrams.js", PageAssets.Scripts("release", []));
+        Assert.Contains("scripts/peeks.js", PageAssets.Scripts("release", []));
         Assert.Equal(["styles/site.css", "styles/search.css"], PageAssets.Stylesheets(null, []));
         Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts(null, []));
     }
@@ -79,6 +81,6 @@ public sealed class PageAssetsTests
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/blog.css", "styles/search.css"], PageAssets.Stylesheets("blogIndex", []));
         Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts("blogIndex", []));
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/blog.css", "styles/search.css"], PageAssets.Stylesheets("blogPost", []));
-        Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/search.js"], PageAssets.Scripts("blogPost", []));
+        Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/peeks.js", "scripts/search.js"], PageAssets.Scripts("blogPost", []));
     }
 }

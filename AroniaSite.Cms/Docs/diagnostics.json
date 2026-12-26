@@ -1,0 +1,278 @@
+{
+  "ARN0001": {
+    "severity": "Error",
+    "title": "Unsupported field type",
+    "meaning": "Unsupported property type, nullable list, list with nullable items, or a required or nullable list of plain objects.",
+    "message": "The property '{0}' has type '{1}', which isn't a supported field type{2}"
+  },
+  "ARN0002": {
+    "severity": "Error",
+    "title": "Two types share a key",
+    "meaning": "Two content types or two sites share a key.",
+    "message": "The key '{0}' is used by more than one {1}"
+  },
+  "ARN0005": {
+    "severity": "Error",
+    "title": "Tree rule names a type that isn't a tree page",
+    "meaning": "A tree rule ([ChildTypes<…>], [ParentTypes<…>], [LeafPage]) is on a non-page type or names a non-tree page.",
+    "message": "The tree rule on '{0}' doesn't apply: {1}"
+  },
+  "ARN0006": {
+    "severity": "Error",
+    "title": "Component union has no component types",
+    "meaning": "A component field allows no component types: no component type implements its interface, or [AllowComponents<…>] names a type that is not a component assignable to the field's type.",
+    "message": "The component field '{0}' allows no component types: {1}"
+  },
+  "ARN0007": {
+    "severity": "Error",
+    "title": "Field kind can't be indexed",
+    "meaning": "[Filterable] or [Sortable] is on a field whose kind has no index (or inside a component or plain object), or [Searchable] is on a field that can't hold text. Only text, slug, and rich-text fields can be searched.",
+    "message": "'{0}' can't be [{1}]: {2}"
+  },
+  "ARN0008": {
+    "severity": "Error",
+    "title": "Invalid key",
+    "meaning": "Invalid key (type, field, enum member, or Plural): must start with a lowercase letter and contain only letters and digits.",
+    "message": "The key '{0}' isn't valid: keys start with a lowercase letter and contain only letters and digits"
+  },
+  "ARN0009": {
+    "severity": "Error",
+    "title": "Unsupported route pattern",
+    "meaning": "Unsupported page route pattern. See Pages and routes.",
+    "message": "The route pattern of '{0}' isn't supported: {1}"
+  },
+  "ARN0010": {
+    "severity": "Error",
+    "title": "A leaf page declares children",
+    "meaning": "[LeafPage] also declares [ChildTypes<…>], or a non-tree page declares tree rules.",
+    "message": "'{0}' is a [LeafPage] and also declares [ChildTypes<…>]"
+  },
+  "ARN0011": {
+    "severity": "Error",
+    "title": "Content type has the wrong interface",
+    "meaning": "Type does not implement its attribute's interface, has more than one of [Page], [Entry], [Component], and [Asset], implements ITerm<T> without [Entry], or declares AssetBlob incorrectly.",
+    "message": "'{0}' is declared with [{1}] and must implement {2}"
+  },
+  "ARN0012": {
+    "severity": "Error",
+    "title": "Field has no representable default",
+    "meaning": "Optional field has no recordable default: mark it required, make it nullable, or add a constant initializer.",
+    "message": "The property '{0}' is optional but has no default the manifest can record: mark it 'required', make it nullable, or give it a constant initializer"
+  },
+  "ARN0013": {
+    "severity": "Error",
+    "title": "Constraint doesn't apply to the field's kind",
+    "meaning": "Constraint does not apply to the field's kind, [Unique] is inside a component or plain object, or [Pattern] has an invalid regular expression.",
+    "message": "[{0}] doesn't apply to '{1}', a {2} field"
+  },
+  "ARN0014": {
+    "severity": "Error",
+    "title": "Invalid title field",
+    "meaning": "[Title] is on a non-text field, on more than one field, or on a property that is not a field (computed or get-only).",
+    "message": "{0}"
+  },
+  "ARN0015": {
+    "severity": "Error",
+    "title": "Reserved field key",
+    "meaning": "Field uses a reserved key: slug on a page, id on an entry type or standalone component, or parent on a term type.",
+    "message": "The field key '{0}' on '{1}' is reserved: {2}"
+  },
+  "ARN0016": {
+    "severity": "Error",
+    "title": "Content type can't be constructed",
+    "meaning": "Content type lacks an accessible parameterless constructor, or is abstract, static, or generic.",
+    "message": "'{0}' needs an accessible parameterless constructor and init or set accessors on its fields"
+  },
+  "ARN0017": {
+    "severity": "Error",
+    "title": "Invalid site declaration",
+    "meaning": "Invalid site declaration (ID, locales, URL strategy, or fallbacks), or the class is not a top-level partial ISite.",
+    "message": "The site '{0}' is invalid: {1}"
+  },
+  "ARN0018": {
+    "severity": "Warning",
+    "title": "No content model declared",
+    "meaning": "The assembly declares content types without a content model class, so no manifest is written.",
+    "message": "This assembly declares content types but no content model, so no manifest is written. Add 'public sealed partial class SiteModel : Aronia.IContentModel;'."
+  },
+  "ARN0019": {
+    "severity": "Error",
+    "title": "More than one content model",
+    "meaning": "The assembly declares more than one content model class.",
+    "message": "An assembly declares at most one content model; found '{0}' and '{1}'"
+  },
+  "ARN0020": {
+    "severity": "Error",
+    "title": "Invalid reference target",
+    "meaning": "Reference target is a component type, or no type in the model matches or implements it.",
+    "message": "The reference field '{0}' has no valid target: {1}"
+  },
+  "ARN0021": {
+    "severity": "Error",
+    "title": "Localization attribute doesn't apply",
+    "meaning": "Invalid [Localized] or [Invariant]: placed on an embedded component type or its fields, on a plain object's fields, or both on one field.",
+    "message": "[Localized]/[Invariant] on '{0}' doesn't apply: {1}"
+  },
+  "ARN0022": {
+    "severity": "Error",
+    "title": "Invalid plain object type",
+    "meaning": "Plain object type contains itself, cannot be constructed, or shares its name with another plain object.",
+    "message": "The plain object type '{0}' can't be used as a field: {1}"
+  },
+  "ARN0023": {
+    "severity": "Warning",
+    "title": "JsonElement field",
+    "meaning": "A field uses JsonElement.",
+    "message": "The field '{0}' is a JsonElement: an escape hatch with no schema, validation or typed front-end shape. Prefer a plain record."
+  },
+  "ARN0024": {
+    "severity": "Error",
+    "title": "Invalid enum type",
+    "meaning": "Enum cannot be used as a field: uses [Flags], has no members, assigns two members the same value, or shares its name with another enum in the model.",
+    "message": "The enum type '{0}' can't be used as a field: {1}"
+  },
+  "ARN0025": {
+    "severity": "Error",
+    "title": "Invalid computed property",
+    "meaning": "[Computed] property is not public and get-only, has [Visibility] without being partial with a Compute… method, is not on an entry type, is not a primitive or primitive list, collides with a field key, or carries a disallowed attribute (see Computed properties); put rules on the source fields.",
+    "message": "The computed property '{0}' can't be used: {1}"
+  },
+  "ARN0026": {
+    "severity": "Error",
+    "title": "Invalid singleton",
+    "meaning": "[Singleton] is on a non-entry/non-page type, or its Key does not name a required, invariant text field.",
+    "message": "'{0}' can't be a [Singleton]: {1}"
+  },
+  "ARN0027": {
+    "severity": "Error",
+    "title": "Generated name collision",
+    "meaning": "Generated name collision: two interfaces share a C# name, a derived GraphQL name collides with another type or field, or an enum member is stored as true, false or null, or a page, entry or asset type is keyed one of them, which GraphQL takes for no enum value. See GraphQL.",
+    "message": "The name '{0}' can't be used: {1}"
+  },
+  "ARN0028": {
+    "severity": "Error",
+    "title": "Personal data inside a component or object",
+    "meaning": "[PersonalData] is on a field inside a component or plain object.",
+    "message": "'{0}' can't be [PersonalData]: mark the entry type's own field that holds it (sync scrubs an entry's own fields)"
+  },
+  "ARN0029": {
+    "severity": "Error",
+    "title": "Personal data sync can't scrub",
+    "meaning": "Scrubbing cannot assign a [PersonalData] field a publishable value.",
+    "message": "'{0}' can't be [PersonalData] as it is: {1}"
+  },
+  "ARN0030": {
+    "severity": "Error",
+    "title": "Editor attribute doesn't apply",
+    "meaning": "An editor attribute ([Display], [MultiLine], [Format], [Hidden], [ReadOnly]) does not apply in its location, or a [Display] text is empty. On a site class, [Display] accepts only Name; on a computed property, only [Display] without Placeholder and [Hidden] apply.",
+    "message": "[{0}] doesn't apply to '{1}': {2}"
+  },
+  "ARN0031": {
+    "severity": "Error",
+    "title": "Invalid label translation",
+    "meaning": "Invalid Labels.{language}.resx file: unknown key, duplicate key, empty text, entry without a name or string value, two files for one language, non-language-code filename, or invalid .resx XML.",
+    "message": "{0}: {1}"
+  },
+  "ARN0032": {
+    "severity": "Warning",
+    "title": "Label translation missing",
+    "meaning": "A labels file does not translate every [Display] text of your own types; the default text is used instead. Aronia's built-in types are left out.",
+    "message": "{0} has no translation of {1} (the default text shows instead): {2}"
+  },
+  "ARN0033": {
+    "severity": "Error",
+    "title": "Stega doesn't apply",
+    "meaning": "[Stega] is placed on a field that is never marked.",
+    "message": "[Stega] doesn't apply to '{0}': {1}"
+  },
+  "ARN0034": {
+    "severity": "Warning",
+    "title": "Nothing renders a type of the model",
+    "meaning": "No PageTemplate<T> renders a page type, or no ComponentView<T> renders a component type. [assembly: WithoutView(typeof(T))] suppresses this warning.",
+    "message": "No {0} renders '{1}': {2}. Add a Razor component with '@inherits {3}<{1}>', or name the type in [assembly: WithoutView(typeof({1}))]."
+  },
+  "ARN0035": {
+    "severity": "Error",
+    "title": "An include names no reference",
+    "meaning": "A path in [Include] on a template or component view names an unknown reference or goes deeper than three references.",
+    "message": "[Include({0})] on '{1}' doesn't work: {2}"
+  },
+  "ARN0036": {
+    "severity": "Error",
+    "title": "Invalid visibility",
+    "meaning": "Invalid [Visibility] or [assembly: VisibilityGroup]: undeclared group, public, combining signedIn or nobody with other names, placement on a component, nested field, non-nullable field, title, or route field, duplicate group declaration, or renaming from a group that is still declared.",
+    "message": "{0}: {1}"
+  },
+  "ARN0037": {
+    "severity": "Info",
+    "title": "Type has no title field",
+    "meaning": "A page, entry, or standalone component type has no [Title] field. Singletons and assets are not reported.",
+    "message": "{0}"
+  },
+  "ARN0038": {
+    "severity": "Error",
+    "title": "A query filters, sorts or counts on a field the engine refuses",
+    "meaning": "Site.Query<T>() invalid field or operator: filtering a non-[Filterable] field; sorting a decimal or non-[Sortable] field; CountByAsync on a non-[Filterable] field or kind other than ref, refs, a list except a GeoPoint list, enum, or boolean (asset is not countable); or an unsupported operator. System names like OrderBy(\"publishedAt\") and calls after Select are checked too.",
+    "message": "{0} on '{1}' fails whenever the query is read: {2}"
+  },
+  "ARN0039": {
+    "severity": "Error",
+    "title": "Write mode doesn't apply",
+    "meaning": "[WriteMode] cannot be placed on a component, asset, or plain object type, or on a type whose text, rich-text, and component-list fields are all grouped, hidden, or retired.",
+    "message": "[WriteMode] doesn't apply to '{0}': {1}"
+  },
+  "ARN0040": {
+    "severity": "Warning",
+    "title": "A retired field or type is still needed",
+    "meaning": "New content depends on a [Retired] field nobody can set (route pattern field on the page or referenced entry, collection mount reference, or singleton Key) or retired type nobody can create (mount settings type, or every target type of a mount or route-segment reference). See Retired fields that are still needed.",
+    "message": "'{0}' is [Retired], so nobody can {1}, but {2}"
+  },
+  "ARN0041": {
+    "severity": "Warning",
+    "title": "A computed value has no rule where a field it reads has one",
+    "meaning": "A [Computed] property reads a field with [Visibility] or [PersonalData] and doesn't have that attribute itself. Only direct reads in the getter are checked. If the value is meant for everyone, suppress it with #pragma warning disable ARN0041.",
+    "message": "'{0}' is computed from '{1}', which has [{2}], but has no [{2}] itself: its value goes where the field's doesn't. Give it the attribute, or silence this warning if what it shows is meant for everyone."
+  },
+  "ARN0042": {
+    "severity": "Error",
+    "title": "Invalid starting content",
+    "meaning": "Invalid StartingContent<T> declaration: unsupported expression or selector, disallowed or duplicate field, constraint violation, disallowed component type, nesting over 16 levels, Markdown over 200,000 characters, or placement on a non-standalone component or plain object. See Starting content.",
+    "message": "The starting content of '{0}' is invalid: {1}"
+  },
+  "ARN0101": {
+    "severity": "Error",
+    "title": "Operation has no handler",
+    "meaning": "An [Operation] has no IOperationHandler implementation.",
+    "message": "The operation '{0}' ({1}) has no IOperationHandler implementation"
+  },
+  "ARN0102": {
+    "severity": "Error",
+    "title": "Operation has more than one handler",
+    "meaning": "An operation type has more than one IOperationHandler implementation.",
+    "message": "The operation type '{0}' has more than one handler"
+  },
+  "ARN0103": {
+    "severity": "Error",
+    "title": "Two operations share a name",
+    "meaning": "Two operations declare the same name.",
+    "message": "The operation name '{0}' is used more than once"
+  },
+  "ARN0104": {
+    "severity": "Error",
+    "title": "Operation doesn't implement IOperation<TResult>",
+    "meaning": "A type has [Operation] but doesn't implement IOperation<TResult>.",
+    "message": "'{0}' has [Operation] but doesn't implement IOperation<TResult>"
+  },
+  "ARN0105": {
+    "severity": "Error",
+    "title": "Operation doesn't name its effect and scope",
+    "meaning": "The operation doesn't name its Effect and Scope on [Operation]. Use Scope = Scopes.None when whoever is signed in may run it.",
+    "message": "The operation '{0}' doesn't name its {1}: set {2} on [Operation] (Scope = Scopes.None where whoever is signed in may run it)"
+  },
+  "ARN0106": {
+    "severity": "Warning",
+    "title": "An operation that writes asks for no permission",
+    "meaning": "The operation writes but names no permission, and its scope implies none. Add Permissions or implement IRequiresPermissions if it is meant for everyone.",
+    "message": "The operation '{0}' writes but asks its caller for no permission, and its scope '{1}' implies none: everyone who can sign in may run it, whatever their role. Add Permissions to [Operation] (or implement IRequiresPermissions), or silence this warning if it is meant for everyone."
+  }
+}
