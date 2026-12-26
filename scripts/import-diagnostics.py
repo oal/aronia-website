@@ -16,17 +16,14 @@ repo = Path(sys.argv[1] if len(sys.argv) > 1 else "../aronia")
 root = Path(__file__).resolve().parent.parent
 target = root / "AroniaSite.Cms/Docs/diagnostics.json"
 docs = root / "seed/docs/ref/field-types.md"
-sources = [
-    repo / "src/Aronia.Generators/Diagnostics.cs",
-    repo / "src/Aronia.Generators/QueryFieldAnalyzer.cs",
-    repo / "src/Aronia.Generators/ComputedRuleAnalyzer.cs",
-    repo / "src/Aronia.Generators/OperationPermissionAnalyzer.cs",
-    repo / "src/Aronia.Razor.Analyzers/SiteAnalyzer.cs",
-]
-if not all(path.is_file() for path in sources):
+if not (repo / "src").is_dir():
     sys.exit(f"No Aronia sources at {repo / 'src'}")
 if not docs.is_file():
     sys.exit(f"No diagnostics table at {docs}")
+sources = [
+    path for path in (repo / "src").rglob("*.cs")
+    if path.is_file() and not any(part in ("obj", "bin") for part in path.parts)
+]
 
 DESCRIPTOR = re.compile(
     r'DiagnosticDescriptor\s+\w+\s*=\s*new\s*\(\s*'
@@ -36,16 +33,14 @@ DESCRIPTOR = re.compile(
 
 
 def unescape_csharp(text: str) -> str:
-    return (
-        text.replace(r'\"', '"')
-        .replace(r'\\', '\\')
-        .replace(r'\n', '\n')
-    )
+    escapes = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "'": "'", "\\": "\\"}
+    return re.sub(r"\\(.)", lambda match: escapes.get(match.group(1), match.group(0)), text)
 
 
 def plain_markdown(text: str) -> str:
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
-    text = text.replace("`", "")
+    text = text.replace("`", "").replace("\\|", "|")
+    text = re.sub(r"\*\*|__", "", text).replace("*", "")
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -67,16 +62,19 @@ for path in sources:
                 descriptors[code]["severity"] = match.group("severity")
 
 meanings = {}
+table_severities = {}
 for line in docs.read_text().splitlines():
     if not line.startswith("| `ARN"):
         continue
-    cells = [cell.strip() for cell in line.strip("|").split("|")]
+    cells = [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
     if len(cells) < 3:
         continue
     code = re.search(r"ARN\d{4}", cells[0])
     if not code:
         continue
     meanings[code.group(0)] = plain_markdown(cells[-1])
+    if cells[1] in ("Error", "Warning", "Info"):
+        table_severities[code.group(0)] = cells[1]
 
 # The operation catalog's checks are in the field-types page as a sentence, not a table row.
 fallbacks = {
@@ -93,7 +91,9 @@ for code in sorted(descriptors):
     entry = descriptors[code]
     meaning = meanings.get(code, fallbacks.get(code))
     if meaning is None:
-        sys.exit(f"ARN{code}: no meaning in {docs} or the fallbacks; add one to the script")
+        sys.exit(f"{code}: no meaning in {docs} or the fallbacks; add one to the script")
+    if code in table_severities and table_severities[code] != entry["severity"]:
+        sys.exit(f"{code}: the descriptor is {entry['severity']} but {docs} says {table_severities[code]}")
     result[code] = {
         "severity": entry["severity"],
         "title": entry["title"],

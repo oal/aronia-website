@@ -1,25 +1,30 @@
-// The docs' name peeks (Components/Docs/InlineMarks.cs): inline diagnostic codes keep their code and get an info button,
-// and links to other docs pages get the same mark. Pointing at or focusing either opens a card with the diagnostic's build
-// message and meaning, or the linked page's opening excerpt; the card's action opens the reference or the page. The
-// diagnostic's words come from the embedded Docs/diagnostics.json, and its action goes to the diagnostics table. A page's
-// words come from /docs-index.json (Docs/DocsSearchEndpoints.cs), fetched once when this script sees such a link. On touch,
-// tapping a link opens its card first, and tapping the card's "Open page" opens it. Without scripts the marks are hidden
-// by docs.css, and the links still work.
+// The docs' name peeks (Components/Docs/InlineMarkView.razor): inline diagnostic codes keep their code and get an info
+// button, and links to other docs pages get the same mark. Pointing at or focusing either opens a card with the
+// diagnostic's build message and meaning, or the linked page's opening excerpt; the card's action opens the reference or
+// the page. The diagnostic's words come from the embedded Docs/diagnostics.json, and its action goes to the diagnostics
+// table. A page's words come from /docs-index.json (Docs/DocsSearchEndpoints.cs), fetched on first use and shared with the
+// search box when it has loaded it. On touch, tapping a link opens its card first, and tapping the card's "Open page"
+// opens it; if the page isn't in the index, the tap goes on to the link. Without this script the marks stay hidden by
+// docs.css, and the links still work.
 (function () {
-  // Preview marks editable text with invisible stega characters; there the page's text belongs to the admin, so leave
-  // the marks out rather than leave inert buttons among the text the editor measures.
-  if (document.body.textContent.includes('\u2064')) {
-    document.querySelectorAll('.diag-peek .info-mark, .doc-peek .info-mark').forEach((mark) => mark.remove());
-    return;
-  }
-
   const diagnostics = [...document.querySelectorAll('.diag-peek')];
   const links = [...document.querySelectorAll('a.doc-peek')];
   if (!diagnostics.length && !links.length) return;
 
+  // A link label with inline code or several marks is a run of adjacent anchors to the same page; keep one info mark, at
+  // the end of the run, so the label doesn't show one mark per text node.
+  links.forEach((link) => {
+    const next = link.nextElementSibling;
+    const href = link.getAttribute('href');
+    if (next && next.matches?.('a.doc-peek') && next.getAttribute('href') === href) {
+      link.querySelector('.info-mark')?.remove();
+    }
+  });
+
   const hoverNone = window.matchMedia('(hover: none)');
   let pageIndex = null;
   let indexPromise = null;
+  let fallbackIndexPromise = null;
 
   const normalize = (url) => {
     try {
@@ -30,24 +35,40 @@
     }
   };
 
-  function loadIndex() {
-    if (indexPromise) return indexPromise;
-    indexPromise = fetch('/docs-index.json', { headers: { Accept: 'application/json' } })
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json();
-      })
-      .then((data) => {
-        pageIndex = new Map();
-        (Array.isArray(data.pages) ? data.pages : []).forEach((page) => {
-          const path = normalize(page.url || '');
-          if (path) pageIndex.set(path, page);
+  function fetchFallback() {
+    if (!fallbackIndexPromise) {
+      fallbackIndexPromise = fetch('/docs-index.json', { headers: { Accept: 'application/json' } })
+        .then((response) => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.json();
+        })
+        .then((data) => Array.isArray(data.pages) ? data.pages : [])
+        .catch(() => {
+          fallbackIndexPromise = null;
+          return null;
         });
+    }
+    return fallbackIndexPromise;
+  }
+
+  function loadIndex() {
+    if (pageIndex) return Promise.resolve(pageIndex);
+    if (indexPromise) return indexPromise;
+    const shared = window.AroniaDocsIndex;
+    indexPromise = Promise.resolve()
+      .then(() => typeof shared === 'function' ? shared() : fetchFallback())
+      .then((pages) => {
+        if (!pages) {
+          indexPromise = null;
+          return null;
+        }
+        const map = new Map();
+        pages.forEach((page) => {
+          const path = normalize(page.url || '');
+          if (path) map.set(path, page);
+        });
+        pageIndex = map;
         return pageIndex;
-      })
-      .catch(() => {
-        indexPromise = null;
-        return null;
       });
     return indexPromise;
   }
@@ -117,6 +138,7 @@
   let hideTimer = 0;
   let lastPointerType = 'mouse';
   let suppressFocusShow = false;
+  let touchTicket = 0;
 
   function infoFor(trigger) {
     if (trigger.classList.contains('diag-peek')) {
@@ -196,26 +218,32 @@
     }
   }
 
+  function viewportHeight() {
+    return (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  }
+
   function positionPopover() {
     if (popover.hidden || !activeTrigger) return;
     const box = activeTrigger.getBoundingClientRect();
     const card = popover.getBoundingClientRect();
     const margin = 12;
     const gap = 10;
+    const height = viewportHeight();
     const above = box.top - card.height - gap;
     const below = box.bottom + gap;
     let top;
     if (above >= margin) {
       top = above;
-    } else if (below + card.height <= window.innerHeight - margin) {
+    } else if (below + card.height <= height - margin) {
       top = below;
     } else {
       const spaceAbove = box.top - margin;
-      const spaceBelow = window.innerHeight - margin - box.bottom;
+      const spaceBelow = height - margin - box.bottom;
       top = spaceAbove >= spaceBelow
         ? Math.max(margin, above)
-        : Math.min(window.innerHeight - card.height - margin, below);
+        : Math.min(height - card.height - margin, below);
     }
+    top = Math.max(margin, Math.min(top, height - card.height - margin));
     let left = box.left + box.width / 2 - card.width / 2;
     left = Math.max(margin, Math.min(left, window.innerWidth - card.width - margin));
     popover.style.left = `${Math.round(left)}px`;
@@ -286,14 +314,13 @@
     cancelHide();
     const info = infoFor(trigger);
     if (!info) {
+      closePopover(false);
       if (pageIndex) return;
       wanted = trigger;
       pendingPin = !!pin;
       loadIndex().then((index) => {
-        if (index && wanted === trigger) {
-          const shouldPin = pendingPin;
-          showPopover(trigger, shouldPin);
-        }
+        if (!index || wanted !== trigger) return;
+        if (pageFor(trigger)) showPopover(trigger, pendingPin);
       });
       return;
     }
@@ -326,12 +353,17 @@
     }, delay == null ? 140 : delay);
   }
 
+  function isRendered(node) {
+    if (!node.isConnected || node.hidden || node.closest('[hidden]') || node.closest('#docs-peek')) return false;
+    if (typeof node.checkVisibility === 'function' && !node.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true })) return false;
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    const details = node.closest('details');
+    return !(details && !details.open && !node.closest('summary'));
+  }
+
   function nextFocusableAfter(target) {
-    const focusables = [...document.querySelectorAll('a[href], button, input, [tabindex]')].filter((node) => {
-      if (node.tabIndex < 0 || node.disabled || node.hidden || node.closest('[hidden]')) return false;
-      const style = window.getComputedStyle(node);
-      return style.visibility !== 'hidden' && style.display !== 'none';
-    });
+    const focusables = [...document.querySelectorAll('a[href], button, input, [tabindex]')].filter(isRendered);
     const at = focusables.indexOf(target);
     return at >= 0 ? focusables[at + 1] || null : null;
   }
@@ -403,6 +435,7 @@
   links.forEach((link) => {
     link.addEventListener('mouseenter', () => {
       if (hoverNone.matches) return;
+      if (pageIndex === null) loadIndex();
       scheduleShow(link);
     });
     link.addEventListener('mouseleave', () => {
@@ -413,6 +446,7 @@
     link.addEventListener('focusin', () => {
       if (suppressFocusShow) return;
       if (!popover.hidden && activeTrigger === link && pinned) return;
+      if (pageIndex === null) loadIndex();
       wanted = link;
       showPopover(link, false);
     });
@@ -423,13 +457,38 @@
       }
     });
     link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const touch = lastPointerType === 'touch';
-      if (!touch) return;
-      if (pinned && activeTrigger === link) return;
+      if (event.detail === 0 || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (lastPointerType !== 'touch') return;
+      if (pinned && activeTrigger === link) {
+        touchTicket++;
+        return;
+      }
+      const href = link.href;
+      if (pageFor(link)) {
+        event.preventDefault();
+        touchTicket++;
+        wanted = link;
+        showPopover(link, true);
+        return;
+      }
+      // The index is loaded without this page, or no load is in progress: the tap goes straight to the link.
+      if (pageIndex || !indexPromise) {
+        touchTicket++;
+        return;
+      }
+      // The index is still loading: wait for it, then show the card or go on to the page.
       event.preventDefault();
-      wanted = link;
-      showPopover(link, true);
+      const ticket = ++touchTicket;
+      const pending = indexPromise;
+      pending.then((index) => {
+        if (ticket !== touchTicket) return;
+        if (index && pageFor(link)) {
+          wanted = link;
+          showPopover(link, true);
+        } else {
+          location.assign(href);
+        }
+      });
     });
   });
 
@@ -444,10 +503,12 @@
 
   document.addEventListener('pointerdown', (event) => {
     lastPointerType = event.pointerType || 'mouse';
+    if (lastPointerType === 'touch' && pageIndex === null && event.target.closest('a.doc-peek')) loadIndex();
   }, true);
 
   document.addEventListener('click', (event) => {
     if (event.target.closest('#docs-peek, .diag-peek, .doc-peek')) return;
+    touchTicket++;
     closePopover(false);
   });
 
@@ -455,6 +516,7 @@
     if (event.key === 'Tab' && handleTab(event)) return;
     if (event.key !== 'Escape' || popover.hidden) return;
     event.preventDefault();
+    touchTicket++;
     closePopover(true);
   });
 
@@ -464,6 +526,13 @@
   window.addEventListener('scroll', () => {
     if (!popover.hidden) positionPopover();
   }, { passive: true });
+  window.addEventListener('pagehide', () => {
+    touchTicket++;
+    closePopover(false);
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) closePopover(false);
+  });
 
-  if (links.length) loadIndex();
+  document.documentElement.classList.add('peeks-ready');
 })();

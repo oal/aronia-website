@@ -10,7 +10,7 @@ way for their links, without fragments' ids, which Markdown doesn't carry.
 
 Key links (aronia:$key) can't break, because the seed refuses an unknown key, but anchors can: a heading's anchor is
 made from its text, so rewording a heading breaks every link to it. Hand-written paths and a Link field's anchor aren't
-checked anywhere else either. A link that answers through a redirect is reported as a warning: it works, but should
+checked anywhere else either; a peek card's data-peek-href is checked with the page's links. A link that answers through a redirect is reported as a warning: it works, but should
 point at the page itself.
 
 Stdlib only. Exits 1 when a link is broken.
@@ -41,6 +41,7 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids: set[str] = set()
         self.links: list[str] = []
+        self.peek_links: list[str] = []
         self.alternates: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -51,6 +52,8 @@ class Page(HTMLParser):
             self.ids.add(a["name"])  # type: ignore[arg-type]
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])  # type: ignore[arg-type]
+        if a.get("data-peek-href"):
+            self.peek_links.append(a["data-peek-href"])  # type: ignore[arg-type]
         if tag == "link" and a.get("rel") == "alternate" and a.get("type") == "text/markdown" and a.get("href"):
             self.alternates.append(a["href"])  # type: ignore[arg-type]
 
@@ -168,6 +171,8 @@ while queue:
     for href in page.links:
         check(url, href)
         queue.append(urllib.parse.urljoin(finals.get(url, url), href))
+    for href in page.peek_links:
+        check(url, href)
 
 for url in dict.fromkeys(markdown):
     status, _, body, _ = fetch(url)

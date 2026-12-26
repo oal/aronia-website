@@ -47,7 +47,11 @@ public static class DocsSearchEndpoints
     private static async Task IndexAsync(HttpContext context, SiteReaders readers, QueryOptions query)
     {
         var site = await readers.OpenAsync(cancellationToken: context.RequestAborted);
-        var tree = await DocsSearch.TreeAsync(site, context.RequestAborted);
+        var treeTask = DocsSearch.TreeAsync(site, context.RequestAborted);
+        var excerptsTask = DocsReading.ExcerptsAsync(site, context.RequestAborted);
+        await Task.WhenAll(treeTask, excerptsTask);
+        var tree = await treeTask;
+        var excerpts = await excerptsTask;
         var pages = new JsonArray();
         if (tree is not null)
         {
@@ -62,7 +66,7 @@ public static class DocsSearchEndpoints
                         ["kind"] = kind ?? node.Title,
                         ["group"] = group,
                         ["summary"] = node.Summary,
-                        ["excerpt"] = node.Excerpt,
+                        ["excerpt"] = excerpts.GetValueOrDefault(node.Id),
                     });
                 }
                 foreach (var child in node.Children)

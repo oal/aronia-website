@@ -13,6 +13,10 @@
   --pin: #c92c74;
   --paper: #f7f7fc;
   --paper-ink: #1b1838;
+  --code-bg: #120f29;
+  --code-bar: #1a1638;
+  --code-line: #2a2650;
+  --code-ink: #eceefa;
   --display: "Figtree", "Figtree Fallback", system-ui, sans-serif;
   --text: "Figtree", "Figtree Fallback", system-ui, sans-serif;
   --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;

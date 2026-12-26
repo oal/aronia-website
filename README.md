@@ -97,9 +97,10 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `wwwroot/scripts/mermaid/` (where `LICENSE.txt` says how to update it), and only pages with a diagram load it. The
   Markdown views keep the fence.
 - Inline diagnostic codes and links to other docs pages get info marks and a peek card (`Components/Docs/InlineMarks.cs`,
-  `frontend/scripts/peeks.js`): a diagnostic code uses `Docs/Diagnostics.cs` and its embedded `Docs/diagnostics.json`
-  (from `scripts/import-diagnostics.py [Aronia repo]`), while a page link uses its entry in `/docs-index.json`, which
-  carries the opening excerpt from `Docs/DocsTree.cs`. Without scripts the marks hide. See `DESIGN.md`.
+  `InlineMarkView.razor`, `frontend/scripts/peeks.js`): a diagnostic code uses `Docs/Diagnostics.cs` and its embedded
+  `Docs/diagnostics.json` (from `scripts/import-diagnostics.py [Aronia repo]`), while a page link uses its entry in
+  `/docs-index.json`, which carries the opening excerpt from `DocsReading.ExcerptsAsync` in `Docs/DocsTree.cs`. Preview
+  pages render no marks, and without scripts the marks hide. See `DESIGN.md`.
 - Prose tables with four or more columns and a long-text column (the longest column after the first averages 40 or more
   characters across the body rows) are rebuilt as record rows by `frontend/scripts/tables.js` (key in a left rail, the
   long column at the reading measure, other fields as labelled meta); compact tables, tables of three columns or fewer,

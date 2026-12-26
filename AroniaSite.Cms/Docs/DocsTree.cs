@@ -11,8 +11,8 @@ using AroniaSite.Model;
 
 namespace AroniaSite.Cms.Docs;
 
-/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, opening excerpt, and the pages under it.</summary>
-public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null, string? Excerpt = null)
+/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, and the pages under it.</summary>
+public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null)
 {
     /// <summary>Every page under this one in reading order (depth first): what "previous" and "next" step through.</summary>
     public IEnumerable<DocsNode> ReadingOrder()
@@ -80,7 +80,7 @@ public static class DocsReading
                 // Not EntriesAsync: it reads a list, so it adds the list's tag.
                 if (await site.EntryAsync<DocPage>(item.Id, cancellationToken: cancellationToken) is { } page)
                 {
-                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group, OpeningExcerpt(page.Entry.Body));
+                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group);
                 }
             }
         }
@@ -135,8 +135,8 @@ public static class DocsReading
         };
     }
 
-    /// <summary>The summary, optional navigation subgroup and opening excerpt of a docs page.</summary>
-    internal sealed record DocMeta(string? Summary, string? Group, string? Excerpt = null);
+    /// <summary>The summary and optional navigation subgroup of a docs page.</summary>
+    internal sealed record DocMeta(string? Summary, string? Group);
 
     // The metadata, read once per reader (one per request), however many trees and lists the page draws.
     private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, DocMeta>>> Summaries = new();
@@ -181,10 +181,59 @@ public static class DocsReading
         return summaries;
     }
 
-    private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken)
+    private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
+        (await site.Query<DocPage>().Select(page => new DocMeta(page.Summary, page.Group)).Take(500).ToListAsync(cancellationToken))
+            .ToDictionary(page => page.Id, page => page.Value);
+
+    private sealed record PageVersion(Guid Id, DateTimeOffset? UpdatedAt, DateTimeOffset? PublishedAt);
+
+    private sealed record KeptExcerpt(string Fingerprint, Dictionary<Guid, string?> ById);
+
+    // The opening excerpts of what everyone reads, by site and locale, kept against the versions of all docs pages.
+    private static readonly ConcurrentDictionary<(string Site, string? Locale), KeptExcerpt> KeptExcerpts = new();
+
+    /// <summary>
+    /// Each docs page's opening excerpt, read for the docs index that peeks and quick jump use. All docs pages' versions
+    /// are read each time (light rows), and their texts are read again only when one of those versions changed; a preview
+    /// or a visitor with groups reads the texts as it always did. The full body of every docs page is never read for
+    /// the normal page tree or its navigation.
+    /// </summary>
+    public static async Task<Dictionary<Guid, string?>> ExcerptsAsync(SiteReader site, CancellationToken cancellationToken = default)
     {
-        var pages = await site.Query<DocPage>().Select(page => new { page.Summary, page.Group, page.Body }).Take(500).ToListAsync(cancellationToken);
-        return pages.ToDictionary(page => page.Id, page => new DocMeta(page.Value.Summary, page.Value.Group, OpeningExcerpt(page.Value.Body)));
+        ArgumentNullException.ThrowIfNull(site);
+        var versions = new List<PageVersion>();
+        string? after = null;
+        do
+        {
+            var page = await site.Query<DocPage>().Select(_ => true).Take(500).After(after).ToPageAsync(cancellationToken);
+            versions.AddRange(page.Items.Select(item => new PageVersion(item.Id, item.UpdatedAt, item.PublishedAt)));
+            after = page.Next;
+        }
+        while (after is not null);
+        versions.Sort((a, b) => a.Id.CompareTo(b.Id));
+        var fingerprint = string.Join('\n', versions.Select(v => $"{v.Id:N}:{v.UpdatedAt?.UtcTicks ?? long.MinValue}:{v.PublishedAt?.UtcTicks ?? long.MinValue}"));
+        var key = (site.Scope.Site.Id, site.Locale);
+        if (!site.Personal && KeptExcerpts.TryGetValue(key, out var kept) && kept.Fingerprint == fingerprint)
+        {
+            return kept.ById;
+        }
+        var excerpts = new Dictionary<Guid, string?>();
+        after = null;
+        do
+        {
+            var page = await site.Query<DocPage>().Select(page => new { page.Body }).Take(500).After(after).ToPageAsync(cancellationToken);
+            foreach (var item in page.Items)
+            {
+                excerpts[item.Id] = OpeningExcerpt(item.Value.Body);
+            }
+            after = page.Next;
+        }
+        while (after is not null);
+        if (!site.Personal)
+        {
+            KeptExcerpts[key] = new KeptExcerpt(fingerprint, excerpts);
+        }
+        return excerpts;
     }
 
     /// <summary>The first paragraph of a docs page's text as plain words, at most 360 characters; null when there is none.</summary>
@@ -224,6 +273,10 @@ public static class DocsReading
         {
             cut = maxLength - 1;
         }
+        // End at a text element boundary, so a surrogate pair or a combining sequence is never split.
+        var starts = StringInfo.ParseCombiningCharacters(text);
+        var boundary = starts.LastOrDefault(index => index <= cut);
+        cut = boundary == 0 ? (starts.Length > 1 ? Math.Min(starts[1], text.Length) : text.Length) : boundary;
         return text[..cut].TrimEnd(' ', ',', ';', ':', '.') + "…";
     }
 
@@ -241,13 +294,13 @@ public static class DocsReading
         return items;
     }
 
-    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null, string? excerpt = null) =>
+    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null) =>
         new(id, type, title, url, summary, [.. items.Where(item => item.ParentId == id)
             .Select(item =>
             {
                 var meta = summaries.GetValueOrDefault(item.Id);
-                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group, meta?.Excerpt);
-            })], group, excerpt);
+                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group);
+            })], group);
 
     /// <summary>
     /// The anchors of a text's top-level headings, in order (its own id if it has one, else one made from its text, kept unique

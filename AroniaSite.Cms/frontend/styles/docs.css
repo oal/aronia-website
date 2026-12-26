@@ -129,19 +129,21 @@
 .prose th code { color: inherit; }
 .prose a:hover code { color: inherit; }
 
-/* Diagnostic codes and links to other docs pages (Components/Docs/InlineMarks.cs and scripts/peeks.js): the code keeps
-   its selectable text and gets a small info button; the link gets the same mark inside it. Pointing at or focusing either
-   opens a card with the diagnostic's message and meaning or the page's opening excerpt. Without scripts the marks hide. */
+/* Diagnostic codes and links to other docs pages (Components/Docs/InlineMarkView.razor and scripts/peeks.js): the code
+   keeps its selectable text and gets a small info button; the link gets the same mark inside it. Pointing at or focusing
+   either opens a card with the diagnostic's message and meaning or the page's opening excerpt. Without scripts the marks
+   hide. */
 .diag-peek .info-mark,
 .doc-peek .info-mark { display: inline-flex; align-items: center; justify-content: center; margin-left: 3px; vertical-align: -3px; color: var(--peri); }
 .doc-peek .info-mark { width: 16px; height: 16px; opacity: .7; pointer-events: none; transition: opacity .2s var(--ease); }
 .doc-peek:is(:hover, :focus-visible) .info-mark { opacity: 1; }
-.diag-peek .info-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 3px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); vertical-align: -4px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--rule); transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease); }
-.diag-peek .info-mark:hover { color: var(--ink); background: rgb(195 201 242 / .1); box-shadow: inset 0 0 0 1px var(--ink-2); }
+.diag-peek .info-mark { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 3px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); vertical-align: -4px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--rule); transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease); }
+.diag-peek .info-mark::after { content: ""; position: absolute; inset: -11px -12px; }
+.diag-peek .info-mark:is(:hover, :focus-visible) { color: var(--ink); background: rgb(195 201 242 / .1); box-shadow: inset 0 0 0 1px var(--ink-2); }
 .info-mark svg { display: block; }
-html:not(.js) .info-mark { display: none; }
+html:not(.peeks-ready) .info-mark { display: none; }
 
-.peek-card { position: fixed; z-index: 30; width: 392px; max-width: calc(100vw - 24px); padding: 14px 16px 13px; border-radius: 12px; background: var(--night-2); color: var(--ink-2); font: 400 14.5px/1.5 var(--text); box-shadow: inset 0 0 0 1px var(--rule), 0 18px 44px -18px rgb(0 0 0 / .85); animation: docs-peek-in .16s var(--ease); }
+.peek-card { position: fixed; z-index: 30; width: 392px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 13px; border-radius: 12px; background: var(--night-2); color: var(--ink-2); font: 400 14.5px/1.5 var(--text); box-shadow: inset 0 0 0 1px var(--rule), 0 18px 44px -18px rgb(0 0 0 / .85); animation: docs-peek-in .16s var(--ease); }
 .peek-card[hidden] { display: none; }
 @keyframes docs-peek-in { from { opacity: 0; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: none; } }
 .peek-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 7px; color: var(--ink-3); font-size: 12.5px; line-height: 1.3; }
@@ -158,8 +160,8 @@ html:not(.js) .info-mark { display: none; }
 .peek-body { margin: 0; color: var(--ink-2); text-wrap: pretty; }
 .peek-excerpt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: var(--ink-2); text-wrap: pretty; }
 .peek-label { margin: 11px 0 5px; color: var(--ink-3); font-size: 12px; font-weight: 500; }
-.peek-message { display: block; margin: 0; padding: 8px 10px; border-radius: 8px; background: #120f29; color: #eceefa; font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--line); }
-.peek-card .peek-action { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--peri); font: 650 13.5px var(--text); text-decoration: none; }
+.peek-message { display: block; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--code-bg); color: var(--code-ink); font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--line); }
+.peek-card .peek-action { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 12px; padding: 8px 0 6px; border-top: 1px solid var(--line); color: var(--peri); font: 650 13.5px var(--text); text-decoration: none; }
 .peek-card .peek-action:hover { color: var(--ink); }
 .peek-action svg { flex: none; }
 @media (prefers-reduced-motion: reduce) {

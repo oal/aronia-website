@@ -53,7 +53,8 @@
     }
 
     /// <summary>A heading with its anchor, its text a link to itself so the section's address is a click away.
-    /// A heading's text has no links of its own to nest.</summary>
+    /// A heading's text has no links of its own to nest; its inline diagnostic codes are inside this anchor, so they are
+    /// rendered as plain code without an info button.</summary>
     private static RenderFragment Heading(RichTextNode node, string id) => builder =>
     {
         builder.OpenElement(0, $"h{node.Level}");
@@ -61,7 +62,12 @@
         builder.OpenElement(2, "a");
         builder.AddAttribute(3, "class", "anchor");
         builder.AddAttribute(4, "href", $"#{id}");
-        builder.AddContent(5, node.Content);
+        builder.OpenComponent<CascadingValue<bool>>(5);
+        builder.AddComponentParameter(6, "Name", "InAnchor");
+        builder.AddComponentParameter(7, "Value", true);
+        builder.AddComponentParameter(8, "IsFixed", true);
+        builder.AddComponentParameter(9, "ChildContent", node.Content);
+        builder.CloseComponent();
         builder.CloseElement();
         builder.CloseElement();
     };

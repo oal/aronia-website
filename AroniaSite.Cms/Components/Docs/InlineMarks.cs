@@ -29,12 +29,24 @@ public static partial class InlineMarks
             }
             if (DiagnosticOf(text) is { } diagnostic)
             {
-                return Diagnostic(mark, diagnostic.Code, diagnostic.Info);
+                return builder =>
+                {
+                    builder.OpenComponent<InlineMarkView>(0);
+                    builder.AddComponentParameter(1, nameof(InlineMarkView.Mark), mark);
+                    builder.AddComponentParameter(2, nameof(InlineMarkView.Code), diagnostic.Code);
+                    builder.AddComponentParameter(3, nameof(InlineMarkView.Info), diagnostic.Info);
+                    builder.CloseComponent();
+                };
             }
         }
-        if (mark.Type == "link" && mark.Href is { } href && IsDocsPageLink(href))
+        if (mark.Type == "link" && mark.Href is not null)
         {
-            return DocsLink(mark, href);
+            return builder =>
+            {
+                builder.OpenComponent<InlineMarkView>(0);
+                builder.AddComponentParameter(1, nameof(InlineMarkView.Mark), mark);
+                builder.CloseComponent();
+            };
         }
         return mark.Default;
     };
@@ -67,17 +79,49 @@ public static partial class InlineMarks
         return Diagnostics.TryGet(clean, out var info) ? (clean, info) : null;
     }
 
-    /// <summary>Whether a relative link points at a docs page, which gets a peek card; the docs index itself has no excerpt.</summary>
-    internal static bool IsDocsPageLink(string href)
+    /// <summary>Whether a link points at a docs page, which gets a peek card; the docs index itself has no excerpt.</summary>
+    internal static bool IsDocsPageLink(string href) => IsDocsPageLink(href, null);
+
+    /// <summary>
+    /// Whether a link points at a docs page, root-relative or on this site's origin (with a locale prefix when the site has
+    /// one), and not at the docs index itself, which has no opening excerpt.
+    /// </summary>
+    internal static bool IsDocsPageLink(string href, SiteRequest? request)
     {
         ArgumentNullException.ThrowIfNull(href);
-        if (!href.StartsWith("/docs/", StringComparison.Ordinal))
+        string path;
+        if (href.StartsWith('/') && !href.StartsWith("//", StringComparison.Ordinal))
+        {
+            path = href;
+        }
+        else if (Uri.TryCreate(href, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
+        {
+            if (request is null || !IsSiteOrigin(absolute, request))
+            {
+                return false;
+            }
+            path = absolute.AbsolutePath;
+        }
+        else
         {
             return false;
         }
-        var end = href.IndexOfAny(['?', '#']);
-        var path = end >= 0 ? href[..end] : href;
-        return path.Length > "/docs/".Length;
+        var end = path.IndexOfAny(['?', '#']);
+        if (end >= 0)
+        {
+            path = path[..end];
+        }
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var at = Array.IndexOf(segments, "docs");
+        return at is 0 or 1 && at < segments.Length - 1;
+    }
+
+    private static bool IsSiteOrigin(Uri uri, SiteRequest request)
+    {
+        static bool Matches(string? origin, Uri uri) =>
+            !string.IsNullOrEmpty(origin) && Uri.TryCreate(origin, UriKind.Absolute, out var at)
+            && at.Scheme == uri.Scheme && at.Authority == uri.Authority;
+        return Matches(request.Address.Origin, uri) || request.Address.Locales.Values.Any(locale => Matches(locale.Origin, uri));
     }
 
     // The plus between the keys is for screen readers and copied text; the keys' outlines separate them for the eye. A Mac's
@@ -99,77 +143,6 @@ public static partial class InlineMarks
         }
         builder.CloseElement();
     };
-
-    // The code stays as the package renders it, so it can still be selected, read as code and edited in preview; the
-    // button after it carries what peeks.js shows.
-    private static RenderFragment Diagnostic(RichTextMark mark, string code, DiagnosticInfo info) => builder =>
-    {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "class", "diag-peek");
-        builder.AddAttribute(2, "data-peek-code", code);
-        builder.AddAttribute(3, "data-peek-severity", info.Severity);
-        builder.AddAttribute(4, "data-peek-title", info.Title);
-        builder.AddAttribute(5, "data-peek-meaning", info.Meaning);
-        builder.AddAttribute(6, "data-peek-message", info.Message);
-        builder.AddAttribute(7, "data-peek-href", Diagnostics.ReferenceHref);
-        builder.AddAttribute(8, "data-peek-action", Diagnostics.ReferenceLabel);
-        builder.AddContent(9, mark.Default);
-        builder.OpenElement(10, "button");
-        builder.AddAttribute(11, "type", "button");
-        builder.AddAttribute(12, "class", "info-mark");
-        builder.AddAttribute(13, "aria-label", $"Show details for {code}");
-        builder.AddAttribute(14, "aria-haspopup", "dialog");
-        builder.AddAttribute(15, "aria-expanded", "false");
-        InfoIcon(builder);
-        builder.CloseElement();
-        builder.CloseElement();
-    };
-
-    // A link to a docs page keeps its anchor and content and gets the info mark inside it, so the mark travels with the
-    // link's hover and focus and stays decoration for a screen reader.
-    private static RenderFragment DocsLink(RichTextMark mark, string href) => builder =>
-    {
-        builder.OpenElement(0, "a");
-        builder.AddAttribute(1, "href", href);
-        if (mark.NewTab)
-        {
-            builder.AddAttribute(2, "target", "_blank");
-            builder.AddAttribute(3, "rel", "noopener");
-        }
-        builder.AddAttribute(4, "title", string.IsNullOrEmpty(mark.Title) ? null : mark.Title);
-        builder.AddAttribute(5, "class", "doc-peek");
-        builder.AddContent(6, mark.Content);
-        builder.OpenElement(7, "span");
-        builder.AddAttribute(8, "class", "info-mark");
-        builder.AddAttribute(9, "aria-hidden", "true");
-        InfoIcon(builder);
-        builder.CloseElement();
-        builder.CloseElement();
-    };
-
-    private static void InfoIcon(RenderTreeBuilder builder)
-    {
-        builder.OpenElement(0, "svg");
-        builder.AddAttribute(1, "viewBox", "0 0 16 16");
-        builder.AddAttribute(2, "width", "13");
-        builder.AddAttribute(3, "height", "13");
-        builder.AddAttribute(4, "aria-hidden", "true");
-        builder.OpenElement(5, "circle");
-        builder.AddAttribute(6, "cx", "8");
-        builder.AddAttribute(7, "cy", "8");
-        builder.AddAttribute(8, "r", "6.25");
-        builder.AddAttribute(9, "fill", "none");
-        builder.AddAttribute(10, "stroke", "currentColor");
-        builder.AddAttribute(11, "stroke-width", "1.4");
-        builder.CloseElement();
-        builder.OpenElement(12, "path");
-        builder.AddAttribute(13, "d", "M8 7.3v4M8 4.7v.1");
-        builder.AddAttribute(14, "stroke", "currentColor");
-        builder.AddAttribute(15, "stroke-width", "1.6");
-        builder.AddAttribute(16, "stroke-linecap", "round");
-        builder.CloseElement();
-        builder.CloseElement();
-    }
 
     /// <summary>What a mark is on, when that is text alone; null when it holds another mark's element. A mark has no text of its own to read.</summary>
     private static string? TextOf(RenderFragment content)

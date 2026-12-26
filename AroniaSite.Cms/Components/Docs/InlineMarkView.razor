@@ -1,0 +1,70 @@
+@* One inline mark that carries a peek (Components/Docs/InlineMarks.cs): a diagnostic code gets its info button after the
+   code, and a link to another docs page gets the same mark inside it. In an anchor (a heading's own link or another link's
+   text) a diagnostic stays plain code so no button is nested in an anchor; in preview the mark is rendered as it is without
+   the peek wrapper or button. *@
+@inject SiteRequest Request
+
+@if (Mark.Type == "code" && Code is not null && Info is not null)
+{
+    @if (Request.Preview is not null || InAnchor)
+    {
+        @Mark.Default
+    }
+    else
+    {
+        <span class="diag-peek" data-peek-code="@Code" data-peek-severity="@Info.Severity" data-peek-title="@Info.Title" data-peek-meaning="@Info.Meaning" data-peek-message="@Info.Message" data-peek-href="@Diagnostics.ReferenceHref" data-peek-action="@Diagnostics.ReferenceLabel">
+            @Mark.Default
+            <button type="button" class="info-mark" aria-label="@($"Show details for {Code}")" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" />
+                    <path d="M8 7.3v4M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+            </button>
+        </span>
+    }
+}
+else if (Mark.Type == "link" && Mark.Href is not null)
+{
+    @if (Request.Preview is not null)
+    {
+        @Mark.Default
+    }
+    else
+    {
+        <a href="@Mark.Href" target="@(Mark.NewTab ? "_blank" : null)" rel="@(Mark.NewTab ? "noopener" : null)" title="@(string.IsNullOrEmpty(Mark.Title) ? null : Mark.Title)" class="@(InlineMarks.IsDocsPageLink(Mark.Href, Request) ? "doc-peek" : null)">
+            <CascadingValue Name="InAnchor" Value="@true" IsFixed="true">
+                @Mark.Content
+                @if (InlineMarks.IsDocsPageLink(Mark.Href, Request))
+                {
+                    <span class="info-mark" aria-hidden="true">
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                            <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" />
+                            <path d="M8 7.3v4M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        </svg>
+                    </span>
+                }
+            </CascadingValue>
+        </a>
+    }
+}
+else
+{
+    @Mark.Default
+}
+
+@code {
+    /// <summary>The mark this view renders.</summary>
+    [Parameter, EditorRequired]
+    public RichTextMark Mark { get; set; } = null!;
+
+    /// <summary>For a diagnostic code, the code and its words; null for any other mark.</summary>
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public DiagnosticInfo? Info { get; set; }
+
+    /// <summary>Whether this mark is inside an anchor (a heading's self-link or another link's text).</summary>
+    [CascadingParameter(Name = "InAnchor")]
+    public bool InAnchor { get; set; }
+}

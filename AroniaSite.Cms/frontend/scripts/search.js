@@ -56,6 +56,9 @@
     return indexPromise;
   }
 
+  // Peek cards for docs links use the same index and promise instead of fetching it a second time.
+  window.AroniaDocsIndex = loadIndex;
+
   function open(text) {
     if (!dialog.open) dialog.showModal();
     if (typeof text === 'string') input.value = text;
