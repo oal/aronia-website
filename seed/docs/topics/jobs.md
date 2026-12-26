@@ -184,6 +184,8 @@ The events these writes cause name the job as their actor. When an event handler
 
 An attempt fails if it throws an exception or runs past `Timeout`. When attempts remain, the run is queued again with the same ID and input after a 30-second delay that doubles with each attempt (30 s, 60 s, 120 s, and so on). After `MaxAttempts` attempts, the run fails permanently and records the last error.
 
+An [operation](aronia:$authoring-api) that waits too long for another one (`changesetBusy` or `writeBusy`) doesn't fail the attempt. The job waits and runs it again until `Timeout`, and the error then says what it waited for. An operation that may already have acted outside Aronia, such as `webhooks.test`, is not run again.
+
 A lease holds an active run (`Aronia:Jobs:Lease`, 1 minute by default) and is extended by heartbeats. If a worker dies mid-run, its lease expires and another worker picks up the run as its next attempt. A worker that loses its lease cancels its own attempt.
 
 A run waits while another run with the same concurrency key is running. Each worker process runs at most `Aronia:Jobs:MaxConcurrent` runs at once (4 by default), across its worker loop and any direct scheduler calls.

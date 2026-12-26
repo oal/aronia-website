@@ -286,7 +286,7 @@ Reasons any operation can return:
 - `refused`: `missingScope`, `missingPermission`, `environmentPolicy`
 - `conflict`: `idempotencyKeyReused`, `approvalStale`, `concurrentChange`
 - `needs_confirmation`: `confirmTokenRequired`
-- `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`
+- `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`, `changesetBusy`, `writeBusy`
 
 Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
 
@@ -692,6 +692,8 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 | `runInterrupted` | A run was picked up several times without finishing its next steps, because its worker stopped or lost the database each time. Finished steps are kept in its changeset, unpublished. | Check the host's log, then apply the plan again to resume the run. |
 | `lockTableFull` | The database had no room for another lock, so the operation was rolled back. | Try again when less is running; if it happens again, raise `max_locks_per_transaction` on the Postgres server and restart it. |
 | `entriesBusy` | Another operation was writing very many entries at once and held every entry's lock for longer than a write waits. Nothing was changed. | Try again when it is done (`Retry-After`); raising `max_locks_per_transaction` on the Postgres server lets larger operations run beside other writes. |
+| `changesetBusy` | Another operation held the changeset for longer than a write waits (`Aronia:Storage:EntriesWait`). Nothing was changed. | Try again when it is done (`Retry-After`). |
+| `writeBusy` | Another operation held something else the write needs, such as the publish lock, for longer than a write waits. On SQLite, any other write can do this. Nothing was changed. | Try again when it is done (`Retry-After`). |
 | `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
 
 ### `rate_limited`

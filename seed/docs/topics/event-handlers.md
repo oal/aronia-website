@@ -156,6 +156,8 @@ dotnet aronia handlers replay articles.published    # replay parked events
 
 Replayed events are handled before the events at the handler's cursor, so they run out of order. A replay that fails is parked again with its new error.
 
+A handler whose operation waits too long for another one (`changesetBusy` or `writeBusy`) doesn't use an attempt, so a long write by someone else never parks an event. `handlers ls` and the admin show what it waits on, and `handlers skip` moves it on. A replay that waits too long is parked again with the busy error and the same number of attempts, and the replays after it run. Replay it again once the other operation is done.
+
 If a handler must not skip failed events, set `OnFailure = HandlerFailureMode.Block`. It retries until it succeeds or an operator skips it with `dotnet aronia handlers skip`.
 
 Running `dotnet aronia doctor` flags both parked events and orphaned handler cursors left behind after removing or renaming a handler. Use `dotnet aronia handlers forget` to remove orphaned cursors.
