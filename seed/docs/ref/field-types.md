@@ -197,7 +197,9 @@ A field with a visibility rule stays out of the index, as do nested fields insid
 
 ### Computed properties
 
-A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
+A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. The message names the fields whose getters threw. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
+
+A [schema plan](aronia:$schema-migrations) that builds published documents again runs the getters too. If they can't compute some entries, the plan is refused once and nothing is applied. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
 The visibility, personal-data, and permission rules of the source fields do not follow a computed value. Give it its own `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` if it needs one. With `[Visibility]`, declare the property `partial` (see [Members-only content](aronia:$visibility)). The build warns (`ARN0041`) when a computed property reads a field with a visibility or personal-data rule and has none of its own.
 
@@ -241,7 +243,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0024` | Error | Enum cannot be used as a field: uses `[Flags]`, has no members, assigns two members the same value, or shares its name with another enum in the model. |
 | `ARN0025` | Error | `[Computed]` property is not public and get-only, has `[Visibility]` without being `partial` with a `Compute…` method, is not on an entry type, is not a primitive or primitive list, collides with a field key, or carries a disallowed attribute (see [Computed properties](#computed-properties)); put rules on the source fields. |
 | `ARN0026` | Error | `[Singleton]` is on a non-entry/non-page type, or its `Key` does not name a required, invariant text field. |
-| `ARN0027` | Error | Generated name collision: two interfaces share a C# name, or a derived GraphQL name collides with another type or field. See [GraphQL](aronia:$graphql). |
+| `ARN0027` | Error | Generated name collision: two interfaces share a C# name, a derived GraphQL name collides with another type or field, or an enum member is stored as `true`, `false` or `null`, or a page, entry or asset type is keyed one of them, which GraphQL takes for no enum value. See [GraphQL](aronia:$graphql). |
 | `ARN0028` | Error | `[PersonalData]` is on a field inside a component or plain object. |
 | `ARN0029` | Error | Scrubbing cannot assign a `[PersonalData]` field a publishable value. |
 | `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) does not apply in its location, or a `[Display]` text is empty. On a site class, `[Display]` accepts only `Name`; on a computed property, only `[Display]` without `Placeholder` and `[Hidden]` apply. |

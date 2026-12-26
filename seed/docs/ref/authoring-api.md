@@ -182,6 +182,8 @@ A secret that is shown once (a new token, preview token or its link, service cli
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running waits for it and returns its result as a replay; if no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
 
+If the input names an entry by path or URL, the key is compared with the input as you sent it. A retry returns the stored result even when the first call took the path away, or another page has taken it since. Naming the entry by its id in one call and by its path in the next counts as two different requests, and the second returns `idempotencyKeyReused`.
+
 An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. The same key never acts again once claimed.
 
 A second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key.
@@ -198,7 +200,7 @@ When an operation changes published content, is destructive or external, or requ
 
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
-- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
+- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`, and so does a second call with the token made while the first was still running.
 
 ### External operations
 
