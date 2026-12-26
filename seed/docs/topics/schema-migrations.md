@@ -168,7 +168,7 @@ In staging and production, a non-destructive plan applies automatically on start
 
 In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
 
-A plan that builds published documents again is one of these when a `[Computed]` getter throws for an entry. The refusal names the fields, counts the entries and lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
+A plan that builds published documents again is one of these when a `[Computed]` getter throws for an entry. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
 During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 
