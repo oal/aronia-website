@@ -37,7 +37,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Storage:AllowNewerDatabase` | `false` | Starts the host on a database migrated by a newer Aronia version (logging a warning once per host) instead of refusing startup. See [Upgrade Aronia](aronia:$upgrading). |
-| `Aronia:Storage:EntriesWait` | `00:00:30` | How long a write waits for the entries lock before returning `entriesBusy` with `Retry-After: 5`. Added in `0.1.0-preview.10`. |
+| `Aronia:Storage:EntriesWait` | `00:00:30` | How long a write waits for another operation before returning `entriesBusy`, `changesetBusy` or `writeBusy` with `Retry-After: 5`. On PostgreSQL the waits for one changeset, publish or other lock stay below nine tenths of the connection string's `Command Timeout`, so the default is 27 seconds. Added in `0.1.0-preview.10`. |
 
 ### SQLite storage options (`Aronia:Storage:Sqlite`)
 
