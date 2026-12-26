@@ -172,6 +172,8 @@ In any environment, a plan with a step Aronia cannot apply stops the host from s
 
 A plan that builds published documents again is one of these when a `[Computed]` getter throws for an entry. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
+To find a refused plan or a throwing getter before you deploy, run `dotnet MySite.Cms.dll schema check` against the database. It reads the plan and computes every published entry of the types with computed values, without starting the host or writing; see [Check the schema before a deploy](aronia:$check-before-deploy).
+
 During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 
 ## Content migrations

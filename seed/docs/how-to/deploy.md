@@ -2,6 +2,8 @@ A production Aronia deployment requires PostgreSQL 18 or later and a place to st
 
 This guide walks through the configuration needed for any production deployment. For memory-constrained VPS or container hosts, also see [Run Aronia on a small server](aronia:$small-server). Headless hosts can be [published with native AOT](aronia:$native-aot) for faster startup and a smaller image. When upgrading to a new release later, see [Upgrade Aronia](aronia:$upgrading).
 
+Before replacing a running host with a new build, [check the schema before you deploy](aronia:$check-before-deploy). It runs the site's own build against the database, reads the plan and every published entry's computed values, and reports what startup would refuse without serving or writing.
+
 ## Production settings checklist
 
 Use this list before going live. Before mapping any endpoint surface, the host runs its startup options validators together (hosting, identity, admin, assistant, rate limits, forwarded headers, site origins, and modules' own validators): if one or more values are invalid, it prints every failure in one startup report and stops. The [configuration reference](aronia:$configuration) lists every setting and default.
