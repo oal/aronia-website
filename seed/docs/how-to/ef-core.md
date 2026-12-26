@@ -207,7 +207,7 @@ For a type that can hold shared entries, no index gives one order across the sit
 
 On SQLite, a join by entry ID seeks each entry through an index, in one locale and through a fallback chain. A filter on a `[Filterable]` field uses its index in both too. In one locale, a sorted listing, a count or a filter that no field index narrows also skips through the other sites' index entries of the type. Through a fallback chain a listing reads the type's documents in the chain's locales, the site's and the shared ones, and nothing of other types or sites. Without `OrderBy`, the order of its rows isn't defined.
 
-A join from very many rows of your own, such as 100,000, looks each one up through the chain, whether or not it filters on a field. That is slower than reading a type with few entries once.
+A join from very many rows of your own, such as 100,000, looks each one up through the chain, whether or not it filters on a field, unless it asks for one value of an indexed field. That is slower than reading a type with few entries once.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
 
