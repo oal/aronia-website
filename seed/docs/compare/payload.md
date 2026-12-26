@@ -26,7 +26,7 @@ Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. 
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
+Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
 
 The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
 
@@ -38,7 +38,7 @@ Payload supports drafts with autosave and scheduled publish or unpublish jobs.
 
 Publishing Workflows and SSO are Enterprise items on marketing pages, not core, with no price or full primary specification verified.
 
-An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts. Any changeset comparison is inference.
+An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
@@ -48,7 +48,7 @@ Payload has a CLI for scaffolding, type generation, migrations and jobs.
 
 Payload has a first-party MCP plugin using Streamable HTTP and API-key bearer auth, with permissions per collection and per global.
 
-A human review and approval step before MCP writes was not found in the documentation checked. The approval gap is inference, not proof that no gate exists.
+A human review and approval step before MCP writes was not found in the documentation checked.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
 
@@ -58,11 +58,7 @@ Both are code-first, type-generating, open source and self-hostable. Both ship R
 
 ## If you use Payload today
 
-The migration pain below is inference.
-
-Moving from Payload to Aronia is medium pain by inference. TypeScript collection config maps to C# records. Lexical rich text JSON, database migrations and hooks need rebuild or conversion. Next.js-specific front-end code needs replacement.
-
-Moving from Aronia to Payload is pain by inference. C# records become TypeScript collection config, Razor templates become a separate Next.js front end, and the changeset model has no equivalent in the version and draft system.
+Moving from Payload to Aronia means mapping TypeScript collection config to C# records, rebuilding Lexical rich text JSON, database migrations, and hooks, and replacing Next.js front-end code. Moving back means mapping C# records to TypeScript collection config and Razor templates to a separate Next.js front end. Changesets have no equivalent in Payload's version and draft system.
 
 ## Checked
 

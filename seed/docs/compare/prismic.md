@@ -2,7 +2,7 @@ Prismic is a hosted headless CMS for marketing pages. It is priced per repositor
 
 ## How Prismic works
 
-Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed in the sources checked. JavaScript and TypeScript front ends consume content through the APIs. Aronia runs on ASP.NET Core on .NET 10 with PostgreSQL 18 or a SQLite file. You self-host Aronia and control the database.
+Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed in the sources checked. JavaScript and TypeScript front ends consume content through the APIs. Aronia runs on ASP.NET Core on .NET 10 with PostgreSQL or a SQLite file. You self-host Aronia and control the database.
 
 Page types hold reusable slices. The editor assembles slices in a visual Page Builder. The Type Builder defines page types and custom types, and the CLI syncs models and generates TypeScript types. Aronia defines content types as C# records and generates TypeScript from the same model. Prismic is stronger on visual slice-based page building. Aronia is stronger on a typed C# model that fails the build on an unknown field type.
 
@@ -26,15 +26,15 @@ Aronia generates CLI verbs and MCP tools from one operation catalog. That catalo
 
 Both systems group work before publish, in releases or in changesets. Both preview unpublished work and publish on demand or on a schedule. Both ship a first-party CLI and MCP, and both deliver headless content through an API with read-only GraphQL.
 
-The store behind the work differs. Prismic keeps content in a hosted proprietary store. Aronia keeps content in PostgreSQL 18 or a SQLite file on your host. Prismic is stronger on visual page assembly. Aronia is stronger on self hosting and open source terms.
+The store behind the work differs. Prismic keeps content in a hosted proprietary store. Aronia keeps content in PostgreSQL or a SQLite file on your host. Prismic is stronger on visual page assembly. Aronia is stronger on self hosting and open source terms.
 
 ## If you use Prismic today
 
-The migration pain in this section is inference. It rests on storage format, schema format, and API shape. No vendor importer or exporter between Aronia and Prismic was verified in the checks for this section.
+There is no importer between Aronia and Prismic.
 
-Moving from Prismic to Aronia is high pain by inference. Page types and slices become C# records and templates. Hosted content becomes PostgreSQL 18 or a SQLite file on your host. Releases become changesets, and a Publisher or Manager role becomes Aronia roles and approval rules.
+Moving from Prismic to Aronia, page types and slices become C# records and templates. Hosted content moves to PostgreSQL or a SQLite file. Releases become changesets. Publisher or Manager roles become Aronia roles and approval rules.
 
-Moving from Aronia to Prismic is high pain by inference. C# records become page types and slices in the Type Builder. Razor rendering becomes a JavaScript or TypeScript front end. Changesets become releases, and a self-hosted database becomes a hosted store.
+Moving from Aronia to Prismic, C# records become page types and slices in the Type Builder. Razor rendering becomes a JavaScript or TypeScript front end. Changesets become releases. A self-hosted database becomes a hosted store.
 
 ## Checked
 

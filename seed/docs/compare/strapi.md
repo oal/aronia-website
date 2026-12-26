@@ -26,7 +26,7 @@ Admin roles and API tokens work in Community. SSO is a Growth add-on or part of 
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
+Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
 
 The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
 
@@ -46,7 +46,7 @@ Strapi has a CLI and a built-in MCP server in beta on all plans.
 
 Admin token permissions gate access. MCP tools create, read, update, delete, publish and unpublish content.
 
-A human review and approval step before MCP publish was not found in the documentation checked. The approval gap is inference, not proof that no gate exists.
+A human review and approval step before MCP publish was not found in the documentation checked.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
 
@@ -56,11 +56,9 @@ Both are open source and self-hostable, with REST, GraphQL and a CLI. Both suppo
 
 ## If you use Strapi today
 
-The migration pain below is inference. No vendor migration guide between Strapi and Aronia was found.
+Moving from Strapi to Aronia means exporting through REST or GraphQL, mapping attributes to C# records, and re-expressing components and rich text as Aronia types and templates. Draft and Publish, Releases, and Review Workflows need rebuilding. Media can move through S3.
 
-Moving from Strapi to Aronia is medium to high pain by inference. You would export through REST or GraphQL, map attributes to C# records, and re-express components and rich text as Aronia types and templates. Draft and Publish, Releases and Review Workflows need rebuild, and media can move through S3.
-
-Moving from Aronia to Strapi is similar pain by inference. C# records become a visual content model, Razor templates become a separate front end, and changesets have no equivalent in the draft and version systems.
+In the other direction, C# records become a visual content model, Razor templates become a separate front end, and changesets have no equivalent in Strapi's draft and version systems.
 
 ## Checked
 

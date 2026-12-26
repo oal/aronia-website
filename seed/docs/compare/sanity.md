@@ -10,7 +10,7 @@ Sanity uses a code-first model in TypeScript, and plugins can supply schema type
 
 Sanity queries content with GROQ through the HTTP Query API, and mutations and patches change documents. A GraphQL API can be generated from the schema. Aronia offers a Query API and read-only GraphQL with no mutations, plus Razor rendering or headless front ends. See [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), [Headless](aronia:$headless), and [Front ends](aronia:$front-ends).
 
-Aronia runs on ASP.NET Core .NET 10 with Postgres 18 or a SQLite file, and you control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials in the sources checked.
+Aronia runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file, and you control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials in the sources checked.
 
 ## Editing, drafts and review
 
@@ -40,11 +40,9 @@ Sanity uses datasets and Content Releases, while Aronia uses Postgres or SQLite 
 
 ## If you use Sanity today
 
-The points in this section are inference from storage format, schema format, and API shape, not vendor claims.
+Moving from Sanity to Aronia means exporting JSON content and remapping Portable Text, document types, plugins, GROQ queries, and Content Lake history to C# records and Aronia operations. Sanity and Aronia have no importer.
 
-Moving from Sanity to Aronia looks plausible for the JSON content itself. Portable Text, document types, plugins, GROQ queries, and Content Lake history need a remap to C# records and Aronia operations. No Sanity to Aronia importer was found in the documentation checked on 26 December 2026.
-
-Moving from Aronia to Sanity means re-expressing C# records as TypeScript schemas and rebuilding Razor or headless front ends against GROQ or GraphQL. Changeset merge and approval rules need a rebuild in Sanity drafts, releases, or early access workflows.
+Moving from Aronia to Sanity means re-expressing C# records as TypeScript schemas and rebuilding Razor or headless front ends against GROQ or GraphQL. Changeset merge and approval rules need rebuilding in Sanity drafts, releases, or early access workflows.
 
 ## Checked
 

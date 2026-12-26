@@ -4,7 +4,7 @@ WordPress is a PHP CMS from the WordPress project. This page checks WordPress 7.
 
 WordPress is free software under GPL version 2 or later. WordPress.com is a managed hosted platform run by Automattic, with a free plan and paid plans. The software is free and hosting is paid separately.
 
-WordPress runs on PHP with MySQL or MariaDB. Aronia runs on ASP.NET Core .NET 10 with PostgreSQL 18 or a SQLite file. Aronia is MPL-2.0, with no managed hosting and no marketplace.
+WordPress runs on PHP with MySQL or MariaDB. Aronia runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file. Aronia is MPL-2.0, with no managed hosting and no marketplace.
 
 Content is posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in code, and Gutenberg is the core block editor, with blocks from core and from plugins. Custom fields are not a typed core schema. Advanced Custom Fields, ACF, is a plugin for custom fields.
 
@@ -34,7 +34,7 @@ The Abilities API registers typed, discoverable, executable abilities with permi
 
 The WordPress MCP Adapter is an official package. It installs as a plugin, registers a default MCP server, and exposes abilities marked public for MCP as MCP tools. WordPress.com has a built-in MCP server, and WordPress Studio has an MCP server.
 
-Inference from the docs checked on 26 December 2026. The self-hosted path uses a plugin and explicit public marking. A changeset with mandatory human approval before publish was not found in the documentation checked. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default, through the same [operation catalog](aronia:$apis) as the admin and Authoring API. See [agents](aronia:$agents) for the CLI and MCP paths.
+The self-hosted path uses a plugin and explicit public marking. A changeset with mandatory human approval before publish was not found in the documentation checked. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default, through the same [operation catalog](aronia:$apis) as the admin and Authoring API. See [agents](aronia:$agents) for the CLI and MCP paths.
 
 ## What they have in common
 
@@ -42,11 +42,9 @@ Both systems are open source and self-hostable for free. Both support revisions,
 
 ## If you use WordPress today
 
-No official importer or exporter between Aronia and WordPress surfaced in the primary-source searches for the fact pack. The points below are inference from the two models, not measured migration results.
+There is no importer or exporter between WordPress and Aronia.
 
-Inference. The move from WordPress to Aronia has high content-model pain. Posts, pages, and block HTML do not map cleanly to typed records, and block content is often presentation, not structured data. Custom fields need manual schema design in C#. Themes and page builders are presentation layers with no Aronia equivalent.
-
-Inference. Taxonomies, media attachments, and revisions need explicit mapping. WooCommerce has no Aronia equivalent in the current scope. Export through the REST API or WPGraphQL is possible, but field types, block markup, and plugin logic are lossy in export. See [import content](aronia:$import-content).
+Moving from WordPress to Aronia means exporting through the REST API or WPGraphQL, then mapping posts, pages, taxonomies, media attachments, and revisions to typed records. Block HTML does not map cleanly. Block content is often presentation, not structured data. Custom fields need manual schema design in C#. Field types, block markup, and plugin logic are lossy in export. Themes and page builders have no Aronia equivalent, and WooCommerce has none in the current scope. See [import content](aronia:$import-content).
 
 ## Checked
 

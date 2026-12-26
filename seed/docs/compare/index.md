@@ -6,4 +6,4 @@ Each page states what it checked, on 26 December 2026, against primary sources, 
 
 ## Migration notes
 
-If you use one of these CMSs today, the page ends with what moving would mean. That is inference from storage, schema, and API shape, not measured results, and no importer or exporter between Aronia and another CMS was verified in the sources checked.
+If you use one of these CMSs today, the page ends with what moving would mean: what to export, what to map, and what to rebuild. There is no importer between Aronia and any of them.

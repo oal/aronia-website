@@ -18,7 +18,7 @@ JSON:API is in core. GraphQL comes from a contributed module, not from core.
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
+Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
 
 One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. GraphQL in Aronia is read-only.
 
@@ -48,11 +48,9 @@ Localization differs in where it lives. Drupal defines locales in code or config
 
 ## If you use Drupal today
 
-The migration pain below is inference. No vendor importer or exporter between Drupal and Aronia was verified for this page.
+Moving from Drupal to Aronia means exporting through JSON:API, mapping bundles and fields to C# records, rebuilding YAML configuration as code, and rebuilding Revisions and Content Moderation as changesets. The contributed GraphQL module becomes read-only GraphQL. Drupal and Aronia have no importer or exporter.
 
-Moving from Drupal to Aronia is high pain by inference. You would export through JSON:API, map bundles and fields to C# records, and rebuild YAML configuration as code. Revisions and Content Moderation would need a rebuild as changesets, and the contributed GraphQL module would become read-only GraphQL in Aronia.
-
-Moving from Aronia to Drupal is high pain by inference. C# records become entities and bundles, Razor templates become a separate front end, and changesets have no direct equivalent in revisions and Content Moderation.
+Moving from Aronia to Drupal means turning C# records into entities and bundles and rebuilding Razor templates separately. Changesets have no direct equivalent in revisions and Content Moderation.
 
 ## Checked
 

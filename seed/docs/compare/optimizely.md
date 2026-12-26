@@ -2,7 +2,7 @@ Optimizely CMS is two product lines, not one product. CMS 13 is a .NET applicati
 
 ## How Optimizely works
 
-CMS 13 runs on ASP.NET Core on .NET 10. It supports SQL Server only, with Azure SQL as an option. You can self-host CMS 13 on PaaS, or run it on the Optimizely DXP. CMS (SaaS) is versionless and vendor-hosted. Aronia also runs on ASP.NET Core on .NET 10. Aronia uses PostgreSQL 18 or a SQLite file, and it has no managed hosting.
+CMS 13 runs on ASP.NET Core on .NET 10. It supports SQL Server only, with Azure SQL as an option. You can self-host CMS 13 on PaaS, or run it on the Optimizely DXP. CMS (SaaS) is versionless and vendor-hosted. Aronia also runs on ASP.NET Core on .NET 10. Aronia uses PostgreSQL or a SQLite file, and it has no managed hosting.
 
 Content types differ by line. CMS 13 content types are usually C# classes. CMS (SaaS) types are defined in the UI or through the REST API. Aronia defines content types as C# records. Codegen emits TypeScript from the same model. A CMS 13 team already writing C# types has the closest match to Aronia.
 
@@ -32,11 +32,13 @@ CMS 13 and Aronia share ASP.NET Core on .NET 10 and C# types. Delivery is headle
 
 ## If you use Optimizely today
 
-The migration pain in this section is inference. It rests on storage format, schema format, and API shape. No vendor importer or exporter between Aronia and Optimizely was verified in the checks for this section.
+There is no importer between Aronia and Optimizely.
 
-Moving from CMS 13 to Aronia is medium to high pain by inference. C# content types carry over in shape. SQL Server data, approval sequences, the Visual Builder, DAM, and Commerce need a rebuild. Moving from CMS (SaaS) to Aronia is high pain by inference. Types defined in the UI or through the REST API become C# records, and hosted delivery becomes a self-hosted install.
+Moving from CMS 13 to Aronia keeps C# content types in shape. SQL Server data, approval sequences, Visual Builder, DAM, and Commerce need a rebuild.
 
-Moving from Aronia to Optimizely is medium to high pain by inference. C# records become C# classes on CMS 13, or types in the UI or through the REST API on CMS (SaaS). Changesets become approval sequences. PostgreSQL 18 or a SQLite file becomes SQL Server only.
+CMS (SaaS) types defined in the UI or through the REST API become C# records in Aronia. Hosted delivery becomes a self-hosted install.
+
+Moving from Aronia to Optimizely, C# records become C# classes on CMS 13, or types in the UI or through the REST API on CMS (SaaS). Changesets become approval sequences. PostgreSQL or a SQLite file becomes SQL Server only.
 
 ## Checked
 

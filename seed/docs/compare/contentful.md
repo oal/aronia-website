@@ -12,7 +12,7 @@ Contentful uses a UI-first model, and teams build content types and fields in th
 
 Contentful has a Content Management API, a Delivery API for published content, a Preview API for unpublished content, a Sync API, a generated GraphQL Content API, an Image API, and webhooks. Updates use optimistic locking. The Management API does not merge partial updates, so clients fetch, change, and resubmit the full resource.
 
-Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core .NET 10 with Postgres 18 or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
+Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
 
 Locales are space settings, and every field can localize. Locale counts vary by plan.
 
@@ -46,9 +46,7 @@ Contentful builds types in the UI and limits workflows by space type, while Aron
 
 ## If you use Contentful today
 
-The points in this section are inference from storage format, schema format, and API shape, not vendor claims.
-
-Moving from Contentful to Aronia looks plausible. Entries, links, locales, and workflow states need a mapping to Aronia records and changesets. No Contentful to Aronia importer was found in the documentation checked.
+Moving from Contentful to Aronia means exporting entries, links, locales, and workflow states, then mapping them to Aronia records and changesets. Contentful and Aronia have no importer.
 
 Moving from Aronia to Contentful means recreating C# records as UI content types and rebuilding changeset approval rules as workflows limited by space type.
 

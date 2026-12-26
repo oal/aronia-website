@@ -449,7 +449,7 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
    into the full container width, so thirteen columns have room and the sticky first column never fights the nav.
    Cell colour carries the kind: tip green for yes, warning amber for part, pin for crossed, plain for unknown.
    The text always says how, so colour is never the only cue. */
-.matrix-band { max-width: var(--max); margin: 0 auto; padding: 16px var(--gutter) 72px; }
+.matrix-band { margin: 0 auto; padding: 16px var(--gutter) 72px; }
 .matrix-band h2 { font-size: 24px; margin: 8px 0 6px; }
 .matrix-intro { max-width: 46rem; color: var(--ink-2); }
 .matrix-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); margin: 14px 0; }
@@ -457,7 +457,15 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .matrix-legend-yes { color: #9fe0b5; background: rgb(159 224 181 / .12); }
 .matrix-legend-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
 .matrix-legend-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
-.matrix-scroll { overflow-x: clip; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
+.matrix-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
+@media (min-width: 1001px) {
+  /* The fixed layout always fits above 1000px; clip the sticky columns' phantom scroll area. */
+  .matrix-scroll { overflow-x: clip; }
+}
+@media (max-width: 1000px) {
+  /* Below 1000px the columns get too cramped, so scroll instead of squeezing. */
+  .matrix-table { min-width: 1000px; }
+}
 .matrix-table { border-collapse: collapse; font-size: 12px; table-layout: fixed; width: calc(100% - 16px); }
 .matrix-table th, .matrix-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; overflow-wrap: break-word; }
 /* Capability and Aronia stick: the reader compares every other column against Aronia, so both stay visible. */
@@ -477,7 +485,8 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 /* The note fades in when the whole cell is hovered or focused. Cells with a note get a dotted underline. */
 .matrix-table td { position: relative; }
 .matrix-table td:hover .matrix-note, .matrix-table td:focus-within .matrix-note { opacity: 1; visibility: visible; transition: opacity .18s ease; }
-.matrix-table td:hover { cursor: help; }
+.matrix-table tr:hover td, .matrix-table tr:hover th { box-shadow: inset 0 0 0 999px rgb(195 201 242 / .07); }
+.matrix-table tr:hover td { cursor: help; }
 .matrix-table td:has(> .matrix-note) > p { text-decoration: underline dotted; text-underline-offset: 3px; }
 .matrix-yes { color: #9fe0b5; font-weight: 700; background: rgb(159 224 181 / .12); }
 .matrix-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }

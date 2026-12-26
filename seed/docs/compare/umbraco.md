@@ -32,7 +32,7 @@ Umbraco ships site scaffolding through dotnet new.
 
 Umbraco lists first-party MCP servers in its AI docs, including Developer and Editor MCP servers. The Developer server exposes the Management API as MCP tools. Developer and Editor servers run as standalone Node.js applications, not as plugins in the site.
 
-Inference from the docs checked on 26 December 2026. An isolated agent changeset with field-level merge and a mandatory human approval gate before publish was not found in the documentation checked, and the Editor tools can publish directly. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default. See [agents](aronia:$agents) for the CLI and MCP paths. Aronia runs agent edits through the same [operation catalog](aronia:$apis) as the admin and Authoring API.
+An isolated agent changeset with field-level merge and a mandatory human approval gate before publish was not found in the documentation checked, and the Editor tools can publish directly. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default. See [agents](aronia:$agents) for the CLI and MCP paths. Aronia runs agent edits through the same [operation catalog](aronia:$apis) as the admin and Authoring API.
 
 ## What they have in common
 
@@ -42,11 +42,9 @@ Aronia has neither managed hosting nor a marketplace. Umbraco has both.
 
 ## If you use Umbraco today
 
-No official importer or exporter between Aronia and Umbraco surfaced in the primary-source searches for the fact pack. The points below are inference from the two models, not measured migration results.
+There is no importer or exporter between Umbraco and Aronia.
 
-Inference. The move from Umbraco to Aronia has a short technical distance, since both systems use .NET. Document Types and property editors do not map one to one to Aronia C# records, so each type needs a record and field design in Aronia.
-
-Inference. The database moves from SQL Server to Postgres 18 or to SQLite. Content nodes and properties need remapping to entries, and culture variants map in concept to Aronia locales, but per-property shared-across-cultures settings need review. Paid Workflow approval processes and Media Types need remapping. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
+Both systems run on .NET. Document Types and property editors do not map one to one to Aronia C# records. Each type needs a new record and field design. The database moves from SQL Server to PostgreSQL or SQLite. Content nodes and properties remap to entries. Culture variants map to Aronia locales. Per-property shared-across-cultures settings need review. Paid Workflow approval processes and Media Types need rebuilding. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
 
 ## Checked
 

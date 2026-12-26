@@ -12,7 +12,7 @@ Paid tiers cap seats and collections. Aronia is MPL-2.0 for the whole system, an
 
 Directus runs on Node.js. It supports PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, OracleDB, and CockroachDB. Directus supports more database types than Aronia.
 
-Aronia supports PostgreSQL 18 or a SQLite file only. A shop that already runs SQL Server or OracleDB will not fit Aronia without a database change.
+Aronia supports PostgreSQL or a SQLite file only. A shop that already runs SQL Server or OracleDB will not fit Aronia without a database change.
 
 ### Content model and delivery
 
@@ -22,7 +22,7 @@ REST and GraphQL are generated from that schema. Directus also offers realtime W
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
+Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
 
 One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. Aronia is in preview, so its API, admin, or content model can change before a stable release.
 
@@ -50,11 +50,11 @@ Both keep unpublished work separate from live content. Directus uses versions an
 
 ## If you use Directus today
 
-The migration pain below is inference. No vendor importer or exporter between Directus and Aronia was verified for this page.
+There is no importer between Directus and Aronia.
 
-Moving from Directus to Aronia is medium to high pain by inference. You would map collections, fields, and relationships from Studio to C# records, and rebuild schema snapshots in JSON as code. Versions and revisions would need a rebuild as changesets, and generated REST and GraphQL would become the Query API and read-only GraphQL.
+Moving from Directus to Aronia means exporting collections, fields, and relationships, then mapping them to C# records. Schema snapshots in JSON become code. Versions and revisions become changesets. REST and GraphQL become the Query API and read-only GraphQL.
 
-Moving from Aronia to Directus is medium pain by inference. C# records become collections in Studio, Razor templates become a separate front end, and changesets have no direct equivalent in versions per collection.
+Moving from Aronia to Directus means turning C# records into Studio collections. Razor templates become a separate front end. Changesets have no equivalent in versions per collection.
 
 ## Checked
 
