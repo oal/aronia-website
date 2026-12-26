@@ -148,7 +148,11 @@ public static class DocsSearch
         }
         var facets = FacetsAsync(site, cancellationToken);
         var places = PlacesAsync(site, cancellationToken);
-        var hits = await HitsAsync(site, text, FacetScanLimit, cancellationToken);
+        // Only hits that can be shown: a hit without an address is dropped before counting, so facet counts and the
+        // total never name results the page cannot show.
+        var hits = (await HitsAsync(site, text, FacetScanLimit, cancellationToken))
+            .Where(hit => hit.Entry.Url is not null)
+            .ToList();
         var (order, byId) = await facets;
         string[] selected = [.. CleanKinds(kinds).Where(slug => order.Any(def => def.Slug == slug))];
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -160,7 +164,6 @@ public static class DocsSearch
         var shown = hits
             .Where(hit => selected.Length == 0 || selected.Contains(FacetOf(hit.Entry, byId).Slug))
             .Take(Math.Clamp(limit, 1, MaxResults))
-            .Where(hit => hit.Entry.Url is not null)
             .ToList();
         var named = await places;
         var anchors = await AnchorsAsync(site, [.. shown.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
@@ -219,9 +222,10 @@ public static class DocsSearch
                 FacetDef def = node == tree ? docs : isKindHub && node.Title is { Length: > 0 } title
                     ? new FacetDef(DocsReading.Slugify(title), title)
                     : inherited;
-                if (isKindHub && !kinds.Contains(def))
+                if (isKindHub && kinds.All(kind => kind.Slug != def.Slug))
                 {
                     // The kind's own hub: its pages belong to it, and the hub itself is a result of its own kind.
+                    // By slug, not by label: two hubs with the same slug but different casing are one facet.
                     kinds.Add(def);
                 }
                 byId[node.Id] = def;
@@ -238,7 +242,7 @@ public static class DocsSearch
             new("blog", "Blog"),
             docs,
         };
-        return ([.. order.Distinct()], byId);
+        return ([.. order.DistinctBy(def => def.Slug)], byId);
     }
 
     private static FacetDef FacetOf(EntryValue<bool> entry, IReadOnlyDictionary<Guid, FacetDef> byId) =>

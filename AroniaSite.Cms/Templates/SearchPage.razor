@@ -20,7 +20,7 @@
             }
             else if (_results.Count == 0)
             {
-                <text>Nothing in @_selectedLabels matches “@_query”. Clear the filter to see all @_total results.</text>
+                <text>Nothing in @_selectedLabels matches “@_query”. Clear the filter to see all @(_shownTotal == 1 ? "1 result" : $"{_shownTotal} results").</text>
             }
             else if (_selectedLabels.Length > 0)
             {
@@ -58,7 +58,8 @@
             </form>
         }
         @* Counts the search and the result opened, for the admin's Statistics section; it goes by data-aronia-entry. *@
-        <SearchStatistics Term="@_query" Results="_results.Count">
+        @* The search as asked, before filtering: a kind with no matches is not a search with no results. *@
+        <SearchStatistics Term="@_query" Results="_total">
             <ol class="search-results">
                 @foreach (var result in _results)
                 {
@@ -94,6 +95,9 @@
     private int _total;
     private string[] _selected = [];
     private string _selectedLabels = "";
+
+    /// <summary>How many results clearing the filter can show: the page shows at most <see cref="DocsSearch.MaxResults"/>.</summary>
+    private int _shownTotal => Math.Min(_total, DocsSearch.MaxResults);
 
     protected override async Task OnInitializedAsync()
     {

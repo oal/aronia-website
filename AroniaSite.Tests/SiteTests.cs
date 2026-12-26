@@ -460,6 +460,77 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public async Task Search_facets_deduplicate_kinds_by_slug()
+    {
+        // Two hubs whose titles slugify the same way are one facet, not two checkboxes with the same value.
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var first = await host.CreateAsync(new DocPage { Heading = "Release Notes" }, slug: "release-notes-a", parent: docs.Entry.Id, site: "main");
+        var second = await host.CreateAsync(new DocPage { Heading = "Release notes" }, slug: "release-notes-b", parent: docs.Entry.Id, site: "main");
+        var guide = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(second.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject
+            {
+                ["slug"] = "azure", ["heading"] = "Azure notes", ["summary"] = "About Azure.",
+                ["body"] = new JsonObject { ["$markdown"] = "Azure notes follow the page." },
+            },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, first.Entry.Id, second.Entry.Id, guide.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+
+        var page = await DocsSearch.FindPageAsync(site, "azure", 50, ["release-notes"], Ct);
+        Assert.Single(page.Facets, facet => facet.Slug == "release-notes");
+        Assert.Equal(["Azure notes"], page.Results.Select(result => result.Title));
+        Assert.True(page.Facets.Single(facet => facet.Slug == "release-notes").Selected);
+    }
+
+    [Fact]
+    public async Task Search_facets_scan_past_one_search_page()
+    {
+        // More than 50 hits: HitsAsync pages on, so the total and facet count name all of them, while the page shows 50.
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        for (var n = 1; n <= 55; n++)
+        {
+            var created = await host.ExecuteAsync(new CreateEntry
+            {
+                Type = "docPage",
+                Site = "main",
+                Parent = new EntryRef(topics.Entry.Id),
+                Target = "shared",
+                Fields = new JsonObject
+                {
+                    ["slug"] = $"azure-{n}", ["heading"] = $"Azure page {n}", ["summary"] = "About Azure.",
+                    ["body"] = new JsonObject { ["$markdown"] = $"Azure page {n}." },
+                },
+            });
+            await host.PublishAsync(created.Entry.Id);
+        }
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+
+        var page = await DocsSearch.FindPageAsync(site, "azure", 50, null, Ct);
+        Assert.Equal(55, page.Total);
+        Assert.Equal(50, page.Results.Count);
+        Assert.Equal(55, page.Facets.Single(facet => facet.Slug == "topic-guides").Count);
+    }
+
+    [Fact]
     public void A_long_query_is_cut_between_characters_never_inside_one()
     {
         var query = new string('a', DocsSearch.MaxLength - 1) + "😀";
