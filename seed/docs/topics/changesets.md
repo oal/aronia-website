@@ -54,6 +54,12 @@ The API also lists a `publishing` state, but no changeset is ever in it: a publi
 
 Abandoning a changeset and removing an entry from a changeset are procedures in [Work a changeset](aronia:$work-a-changeset).
 
+### Changesets and sites
+
+A changeset takes its sites from the entries it holds. A changeset whose entries are all in sites a limited grant doesn't read is not there for that actor: operations that name it answer `not_found`/`changeset`, and lists leave it out before paging. A changeset with no entries, one with a shared entry, and one the actor owns or wrote to stays visible. A published or abandoned changeset keeps the sites it had when it ended, and its `sites` and the list's `site` filter use them.
+
+The changeset's owner, or a grant with `content.write` in one of its sites, may change its title and description. For a changeset of shared entries alone, a non-owner needs a grant without a site limit; an empty changeset needs only the operation's permission. A reviewer must read every site it touches to approve it, and an approval that doesn't is refused before it is recorded. An entry's history leaves out checkpoints and events of changesets the reader doesn't see, and a checkpoint named directly answers as an unknown version. Sync and migrations leave out a changeset the caller doesn't see. Scheduled publishes, runs, and webhooks keep the rights they were made with. See [Grant limits](aronia:$permissions) and [Identity, access, and security](aronia:$security).
+
 ### Validation
 
 Before publishing, Aronia validates the changeset's projected published state in three phases: entries, routes, and scheduled changesets. Each phase runs only if the previous phase passed, because an invalid entry would otherwise cause cascading errors in its routes and child pages.
