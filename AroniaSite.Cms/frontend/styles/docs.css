@@ -467,11 +467,14 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .matrix-table tr:first-child th:first-child { z-index: 4; }
 .matrix-table th[scope="row"] { color: var(--ink); font-weight: 600; }
 .matrix-table td p { margin: 0; }
-.matrix-note { display: inline; position: relative; }
-.matrix-note summary { cursor: pointer; list-style: none; color: var(--ink-3); font-weight: 700; }
-.matrix-note summary::-webkit-details-marker { display: none; }
+.matrix-note { opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
 .matrix-note-pop { position: absolute; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); width: 240px; padding: 10px 12px; background: var(--night-2); border: 1px solid var(--rule); border-radius: 8px; text-align: left; white-space: normal; font-size: 13px; }
 .matrix-note-pop p { margin: 0; }
+/* The note fades in when the whole cell is hovered or focused. Cells with a note get a dotted underline. */
+.matrix-table td { position: relative; }
+.matrix-table td:hover .matrix-note, .matrix-table td:focus-within .matrix-note { opacity: 1; visibility: visible; transition: opacity .18s ease; }
+.matrix-table td:hover { cursor: help; }
+.matrix-table td:has(> .matrix-note) > p { text-decoration: underline dotted; text-underline-offset: 3px; }
 .matrix-yes { color: #9fe0b5; font-weight: 700; background: rgb(159 224 181 / .12); }
 .matrix-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
 .matrix-part { color: #ffc98a; background: rgb(255 201 138 / .12); }

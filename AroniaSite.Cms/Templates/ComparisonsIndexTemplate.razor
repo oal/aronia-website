@@ -70,7 +70,7 @@
                         @for (var i = 0; i < Math.Min(row.Cells.Count, Entry.Columns.Count); i++)
                         {
                             var cell = row.Cells[i];
-                            <td class="matrix-@cell.State.ToLowerInvariant()">
+                            <td class="matrix-@cell.State.ToLowerInvariant()" @attributes="@( !cell.Note.IsEmpty ? new Dictionary<string, object?> { ["tabindex"] = "0" } : null )">
                                 @if (cell.State.Equals("yes", StringComparison.OrdinalIgnoreCase) || cell.State.Equals("part", StringComparison.OrdinalIgnoreCase))
                                 {
                                     @if (!cell.Text.IsEmpty)
@@ -88,10 +88,8 @@
                                 }
                                 @if (!cell.Note.IsEmpty)
                                 {
-                                    <details class="matrix-note">
-                                        <summary aria-label="More detail">*</summary>
-                                        <div class="matrix-note-pop"><RichTextView Value="cell.Note" Mark="InlineMarks.View" /></div>
-                                    </details>
+                                    @* Hover (or focus) the whole cell to see the note: no asterisk, no marker. *@
+                                    <span class="matrix-note"><span class="matrix-note-pop"><RichTextView Value="cell.Note" Mark="InlineMarks.View" /></span></span>
                                 }
                             </td>
                         }
