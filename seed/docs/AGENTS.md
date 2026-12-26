@@ -28,8 +28,10 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
 - **Topic guide.** How it works and why: the design, the trade-offs, when to choose what, how it relates to the rest. Code
   illustrates an idea; a procedure belongs in a how-to guide.
 - **Comparison.** Facts about both systems, checked against primary sources and dated. State where the other CMS is stronger
-  and where Aronia is weaker. No scores and no overall verdict. Migration pain is inference, labelled as inference. The hub
-  (`compare/index.md`) gives short sections for CMSs without a full page, and lists the full pages below its text.
+  and where Aronia is weaker. No scores and no overall verdict. Migration pain is inference, labelled as inference. Full pages
+  are `comparisonPage`s: structured identity facts and the differences that decide (in `plan.yaml`), with the detail prose in
+  `compare/<slug>.md` as the body. The hub (`compare/index.md`, a `docPage`) gives short sections for CMSs without a full page,
+  and lists the full pages below its text.
 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.

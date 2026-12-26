@@ -420,3 +420,31 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .variant-tabs button:hover { color: var(--ink); }
 .variant-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--peri); }
 .variant-tabs button:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; border-radius: 4px; }
+
+/* Comparison pages (Templates/ComparisonPageTemplate.razor): two identity cards on the raised step, then the
+   differences that decide, each pairing Aronia and the other CMS with what it matters for. Flat, hairline, one accent. */
+.compare-cards { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 36px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.compare-card { background: var(--night-2); padding: 20px 22px 22px; }
+.compare-card + .compare-card { border-left: 1px solid var(--line); }
+.compare-card h3 { margin: 0 0 2px; font: 700 19px/1.25 var(--display); }
+.compare-card-status { margin: 0 0 12px; color: var(--ink-3); font-size: 13.5px; }
+.compare-card ul { margin: 0; padding: 0; list-style: none; }
+.compare-card li { padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 15px; }
+.compare-card li:first-child { border-top: 0; padding-top: 0; }
+.compare-card li strong { color: var(--ink); font-weight: 650; }
+.compare-card li p { display: inline; margin: 0; }
+.compare-diffs { margin: 0 0 36px; }
+.compare-diff { padding: 20px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--line); }
+.compare-diff h3 { margin: 0 0 8px; font-size: 18px; font-weight: 650; }
+.compare-diff-number { color: var(--peri); }
+.compare-diff-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+.compare-diff-side { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+.compare-diff-side strong { color: var(--ink); }
+.compare-diff-side p { display: inline; margin: 0; }
+.compare-matters { margin: 10px 0 0; color: var(--ink-3); font-size: 14.5px; }
+.compare-matters strong { color: var(--peri); font-weight: 650; }
+.compare-matters p { display: inline; margin: 0; }
+@media (max-width: 720px) {
+  .compare-cards, .compare-diff-pair { grid-template-columns: 1fr; }
+  .compare-card + .compare-card { border-left: 0; border-top: 1px solid var(--line); }
+}

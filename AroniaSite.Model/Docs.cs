@@ -61,7 +61,7 @@ public sealed record DocGroup
 /// A page in the docs. The first level under the docs index is the kind of page (the tutorial, topic guides, how-to
 /// guides, reference); the pages under it are the guides, and a guide can have parts under it.
 /// </summary>
-[Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide or reference page.")]
+[Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage, ComparisonPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide, reference page, comparison hub, or comparison page.")]
 public sealed partial record DocPage : IPage<DocPage>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]

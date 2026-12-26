@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:e07662cf23e41891ab70a4757b2d17e046720c3e839b6f8b6cc45be061f35016). The model build writes it; don't edit it by hand.
+# manifest (sha256:eaef7972ffca38c0eca9e59c91425fc442faa140b761e234b48398abb2f92db1). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -356,6 +356,16 @@ type Command {
   text: String
 }
 
+"The plain object ComparisonDifference."
+type ComparisonDifference {
+  "In a list of objects: the item's key."
+  key: String
+  title: String
+  aronia: RichText
+  other: RichText
+  matters: RichText
+}
+
 "The plain object DocGroup."
 type DocGroup {
   "In a list of objects: the item's key."
@@ -403,6 +413,15 @@ type Highlight {
   result: RichText
   link: Link
   linkLabel: String
+}
+
+"The plain object IdentityFact."
+type IdentityFact {
+  "In a list of objects: the item's key."
+  key: String
+  label: String
+  aronia: RichText
+  other: RichText
 }
 
 "The plain object OperationRow."
@@ -679,6 +698,59 @@ enum ChangelogPageSort {
 "A page of 'changelogPage' entries."
 type ChangelogPageConnection {
   nodes: [ChangelogPage!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"ComparisonPage: the page type 'comparisonPage'."
+type ComparisonPage implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  summary: String
+  atAGlance: RichText
+  otherCms: String
+  otherVersion: String
+  otherStatus: String
+  checkedOn: Date
+  facts: [IdentityFact!]!
+  differences: [ComparisonDifference!]!
+  body: RichText
+}
+
+input ComparisonPageWhere {
+  and: [ComparisonPageWhere!]
+  or: [ComparisonPageWhere!]
+  not: ComparisonPageWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum ComparisonPageSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'comparisonPage' entries."
+type ComparisonPageConnection {
+  nodes: [ComparisonPage!]!
   pageInfo: PageInfo!
   "With it selected, the listing counts every match."
   totalCount: Int
@@ -1114,6 +1186,7 @@ enum EntryType {
   blogIndex
   blogPost
   changelogPage
+  comparisonPage
   docPage
   docsIndex
   image
@@ -1228,6 +1301,8 @@ type Query {
   blogPosts(site: String, locale: String, where: BlogPostWhere, sort: [BlogPostSort!], first: Int, after: String): BlogPostConnection
   "A listing of 'changelogPage' entries, filtered, sorted and paged."
   changelogPages(site: String, locale: String, where: ChangelogPageWhere, sort: [ChangelogPageSort!], first: Int, after: String): ChangelogPageConnection
+  "A listing of 'comparisonPage' entries, filtered, sorted and paged."
+  comparisonPages(site: String, locale: String, where: ComparisonPageWhere, sort: [ComparisonPageSort!], first: Int, after: String): ComparisonPageConnection
   "A listing of 'docPage' entries, filtered, sorted and paged."
   docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String): DocPageConnection
   "A listing of 'docsIndex' entries, filtered, sorted and paged."
