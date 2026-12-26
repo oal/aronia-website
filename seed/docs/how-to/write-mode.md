@@ -44,6 +44,8 @@ Write mode derives the document layout directly from your model attributes:
 - Shown fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order), except built-in, computed, and retired fields, which become chips even without a `Group`. If the first such place is a format-free text field, it renders as the title; a format-free text field immediately after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots.
 - Fields with a `Group` become chips under the title, arranged as one row per group, in the order the groups first appear. Selecting a chip opens that field's editor in a popover.
 
+A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `Order`. Its chip shows the translated label, in its group and order. With `[Hidden]` it has no chip.
+
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
 :::callout{tone=warning title="ARN0039 needs an ungrouped writing field"}
