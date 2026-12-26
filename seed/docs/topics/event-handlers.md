@@ -85,6 +85,7 @@ Audit-class events are retained permanently, while draft-class events (such as `
 | `Attempt` | The attempt number for this event, starting at `1`. |
 | `IdempotencyKey` | `{handler name}:{event id}` (with hyphens removed from the ID). Remains the same on every attempt. |
 | `ExecuteAsync(operation, ct, idempotencyKey)` | Runs an operation as the handler (see [Writing content from handlers](#writing-content-from-handlers)). |
+| `ExecuteConfirmedAsync(operation, ct, idempotencyKey)` | Runs an operation that needs confirming: it does the dry run, then the call with the token that gave. |
 
 ## Why separate handlers from jobs?
 
@@ -114,7 +115,7 @@ Keep handlers fast. A handler running longer than 5 seconds logs a warning, and 
 
 ## Writing content from handlers
 
-A handler changes content only through the [operation catalog](aronia:$apis), using `context.ExecuteAsync(…)` and the operation types from `Aronia.Operations.*`. It runs as `system:{name}`, which can only read content until you grant it roles in `Aronia:Access:Grants` (see [Security](aronia:$security)). All core validation rules apply.
+A handler changes content only through the [operation catalog](aronia:$apis), using `context.ExecuteAsync(…)` or `context.ExecuteConfirmedAsync(…)` and the operation types from `Aronia.Operations.*`. It runs as `system:{name}`, which can only read content until you grant it roles in `Aronia:Access:Grants` (see [Security](aronia:$security)). All core validation rules apply.
 
 :::callout{tone=warning title="Handler writes commit independently, so retries can run them again"}
 The operation runs and commits in its own transaction, so a later handler failure does not roll it back and a retry runs it again. Pass `context.IdempotencyKey` so a repeat returns the first result instead of acting twice.
@@ -129,7 +130,17 @@ public async Task HandleAsync(EventHandlerContext context, LoggedEvent e, Cancel
 }
 ```
 
-On [SQLite storage](aronia:$sqlite), which has one writer at a time, an operation that runs after the handler has queued a job (or written in its session) joins the handler's transaction instead. It is then rolled back if the handler fails. Later operations see what it wrote, but the site's reads (`SiteReader` and the Query API) do not until the handler finishes.
+When an operation asks for confirmation, such as `changesets.abandon`, `ExecuteAsync` stops with `needs_confirmation` and the reason `confirmTokenRequired`. Call `ExecuteConfirmedAsync` instead. It runs the operation's dry run and then the call with the token that gave, so your code never sees either. An operation that needs no confirmation works through it too.
+
+```csharp
+await context.ExecuteConfirmedAsync(
+    new AbandonChangeset { Changeset = changesetId },
+    ct, context.IdempotencyKey);
+```
+
+With the idempotency key, a retry returns the first result before the dry run. If the content changes between the dry run and the call, the call fails with `conflict`/`approvalStale` and changes nothing.
+
+On [SQLite storage](aronia:$sqlite), which has one writer at a time, an operation that runs after the handler has queued a job (or written in its session) joins the handler's transaction instead. It is then rolled back if the handler fails. The dry run of a confirmed call leaves the handler's transaction as it was. Later operations see what it wrote, but the site's reads (`SiteReader` and the Query API) do not until the handler finishes.
 
 A handler does not receive events caused by its own writes or by the jobs it queued. Otherwise, a handler that edits entries on `entry.draftSaved` would trigger itself in a loop. Set `IncludeOwnEvents = true` if it needs to receive its own events, and make sure it stops.
 
