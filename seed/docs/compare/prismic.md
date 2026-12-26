@@ -1,4 +1,4 @@
-Prismic is a hosted headless CMS for marketing pages. It is priced per repository, and it runs as a proprietary hosted platform. Aronia is in preview.
+Prismic is a hosted headless CMS for marketing pages. It is priced per repository, and it runs as a proprietary hosted platform.
 
 ## How Prismic works
 
@@ -24,19 +24,15 @@ A formal multi-stage approval was not found. Aronia has a shared draft and isola
 
 Approval can be required, by default only for agent publishing in production. Aronia also supports scheduling and human review.
 
-Releases and changesets group work before publish in both systems.
-
 ## Agents, CLI and MCP
 
-Prismic ships a first-party CLI and a hosted MCP server. Document edits go to a release, not straight to live content. Other MCP writes, such as asset uploads, apply right away. Publishing still needs a Publisher, Administrator, or Repository Owner role. An agent change sits in a release for review before it goes live.
+Prismic ships a first-party CLI and a hosted MCP server. Document edits go to a release, not straight to live content. Other MCP writes, such as asset uploads, apply right away. Publishing still needs a Publisher, Administrator, or Repository Owner role.
 
 Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API. Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production.
 
 ## What they have in common
 
-Both systems group work before publish, in releases or in changesets. Both preview unpublished work and publish on demand or on a schedule. Both ship a first-party CLI and MCP, and both deliver headless content through an API.
-
-Prismic keeps content in a hosted proprietary store. Aronia keeps content in PostgreSQL or a SQLite file on your host. Aronia is open source and self-hosted.
+Aronia is open source and self-hosted.
 
 ## If you use Prismic today
 

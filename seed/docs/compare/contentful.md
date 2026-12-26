@@ -1,4 +1,4 @@
-Contentful is a proprietary, hosted headless CMS. Aronia is in preview.
+Contentful is a proprietary, hosted headless CMS.
 
 ## How Contentful works
 
@@ -42,9 +42,9 @@ Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, 
 
 ## What they have in common
 
-Both systems keep drafts and version history and ship a first-party CLI and MCP server. Both support locales, scheduling, and webhooks.
+Both keep version history. Both support locales, scheduling, and webhooks.
 
-Contentful builds types in the UI and limits workflows by space type, while Aronia defines types as C# records. Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials.
+Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials.
 
 ## If you use Contentful today
 

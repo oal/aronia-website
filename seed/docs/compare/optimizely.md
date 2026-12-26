@@ -1,6 +1,6 @@
 Optimizely CMS is two product lines, not one product. The self-hosted line is a .NET application you run yourself. CMS (SaaS) is a separate vendor-hosted, headless product.
 
-Both are proprietary and priced on quote. Aronia is in preview.
+Both are proprietary and priced on quote.
 
 ## How Optimizely works
 
@@ -28,7 +28,7 @@ Aronia has a shared draft and isolated changesets. Changesets preview together a
 
 Approval can be required, by default only for agent publishing in production. Aronia supports scheduling and human review.
 
-Optimizely sequences approval across reviewers before publish. Aronia isolates a change in a changeset and merges at field level, so two writers can change different fields on the same entry.
+Aronia isolates a change in a changeset and merges at field level, so two writers can change different fields on the same entry.
 
 ## Agents, CLI and MCP
 
@@ -36,13 +36,7 @@ Both product lines have first-party MCP. CMS (SaaS) MCP needs a Mark instance. M
 
 Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API.
 
-Agent writes in Aronia land in an isolated changeset by default. Agent writes do not touch live content. Approval can be required, by default only for agent publishing in production. Aronia shares the same operation catalog across admin, API, CLI, and MCP.
-
-## What they have in common
-
-Both systems save work as a draft and publish it later. Both support scheduling and preview of unpublished work. Both ship first-party MCP. The self-hosted Optimizely line and Aronia both have a CLI.
-
-The self-hosted line and Aronia share ASP.NET Core on .NET and C# types. Delivery is headless in both cases, through GraphQL. The self-hosted line can also render in process, as Aronia can with Razor.
+Agent writes in Aronia land in an isolated changeset by default. Agent writes do not touch live content. Approval can be required, by default only for agent publishing in production.
 
 ## If you use Optimizely today
 
@@ -53,8 +47,6 @@ Moving from the self-hosted line to Aronia keeps C# content types in shape. SQL 
 CMS (SaaS) types defined in the UI or through the REST API become C# records in Aronia. Hosted delivery becomes a self-hosted install.
 
 Moving from Aronia to Optimizely, C# records become C# classes on the self-hosted line, or types in the UI or through the REST API on CMS (SaaS). Changesets become approval sequences.
-
-The self-hosted line requires SQL Server only. CMS (SaaS) is vendor-hosted.
 
 ## Checked
 

@@ -1,4 +1,4 @@
-WordPress is a PHP CMS from the WordPress project. Aronia is in preview.
+WordPress is a PHP CMS from the WordPress project.
 
 ## How WordPress works
 
@@ -46,7 +46,7 @@ Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by defau
 
 ## What they have in common
 
-Both systems are open source and self-hostable for free. Both support revisions, scheduled publication, and first-party MCP. WordPress content translation runs through plugins, while Aronia uses locales on variants.
+Aronia supports scheduled publication. WordPress content translation runs through plugins.
 
 ## If you use WordPress today
 

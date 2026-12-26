@@ -1,4 +1,4 @@
-Directus is a database-first CMS that builds REST and GraphQL from a SQL database. Aronia is in preview.
+Directus is a database-first CMS that builds REST and GraphQL from a SQL database.
 
 ## How Directus works
 
@@ -24,7 +24,7 @@ REST and GraphQL are generated from the connected database. Directus offers real
 
 Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
 
-One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. Aronia is in preview, so its API, admin, or content model can change before a stable release.
+One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace.
 
 ## Editing, drafts and review
 
@@ -43,12 +43,6 @@ The AI Assistant works on the live instance under the current user's permissions
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content.
 
 A rule or permission change in that catalog lands on the admin, the Authoring API, the CLI, and MCP at the same time.
-
-## What they have in common
-
-Both systems ship first-party MCP and a CLI, and both can be self-hosted. Both generate an API from a model, in Directus from a database schema and in Aronia from C# records.
-
-Both keep unpublished work separate from live content. Directus uses versions and revisions per collection. Aronia uses a shared draft and isolated changesets.
 
 ## If you use Directus today
 

@@ -1,4 +1,4 @@
-Payload is a headless CMS that runs inside a Next.js app. Aronia is in preview, and Payload is a stable release.
+Payload is a headless CMS that runs inside a Next.js app. Payload is a stable release.
 
 ## How Payload works
 
@@ -54,11 +54,11 @@ Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents
 
 ## What they have in common
 
-Both are code-first, type-generating, open source and self-hostable. Both ship REST and GraphQL, drafts and scheduled publish, localization and media storage adapters. Both ship a CLI and MCP.
+Both are open source, self-hostable, and ship REST.
 
 ## If you use Payload today
 
-Moving from Payload to Aronia means mapping TypeScript collection config to C# records and rebuilding Lexical rich text JSON. It also means database migrations, hooks, and replacing Next.js front-end code. Moving back means mapping C# records to TypeScript collection config and Razor templates to a separate Next.js front end. Changesets have no equivalent in Payload's version and draft system.
+Moving from Payload to Aronia means mapping TypeScript collection config to C# records and rebuilding Lexical rich text JSON. It also means database migrations, hooks, and replacing Next.js front-end code. Moving back means mapping C# records to TypeScript collection config and Razor templates to a separate Next.js front end.
 
 ## Checked
 

@@ -1,4 +1,4 @@
-Drupal is an open source PHP CMS built on entities and bundles. Aronia is in preview. Drupal is a stable release.
+Drupal is an open source PHP CMS built on entities and bundles. Drupal is a stable release.
 
 ## How Drupal works
 
@@ -22,7 +22,7 @@ Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Conten
 
 One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. GraphQL in Aronia is read-only.
 
-Aronia is in preview, so its API, admin, or content model can change before a stable release. The site lists no customers or testimonials. Drupal has a longer public history and a larger contributed module set.
+The site lists no customers or testimonials. Drupal has a longer public history and a larger contributed module set.
 
 ## Editing, drafts and review
 
@@ -42,7 +42,7 @@ A rule or permission change in that catalog lands on the admin, the Authoring AP
 
 ## What they have in common
 
-Both systems are open source and self-hostable on a database you control. Both separate unpublished work from live content, in revisions and moderation in Drupal and in changesets in Aronia.
+Both systems are open source and self-hostable on a database you control.
 
 Localization differs in where it lives. Drupal defines locales in code or config. Aronia uses locales on variants, per [Localization](aronia:$localization). Both approaches keep one entry addressable in more than one language.
 

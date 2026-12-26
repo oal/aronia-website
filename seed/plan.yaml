@@ -1579,7 +1579,7 @@ steps:
     fields:
       slug: compare
       heading: Comparisons
-      summary: "Aronia compared with ten other CMSs, one page per CMS. Aronia is in preview."
+      summary: "Aronia compared with ten other CMSs, one page per CMS."
       body: { $markdown: "@docs/compare/index.md" }
       columns:
       - key: aronia
@@ -2132,7 +2132,7 @@ steps:
       summary: "Aronia and Umbraco are both .NET CMSs."
       atAGlance:
         $markdown: |
-          Umbraco is a .NET CMS with an admin-defined content model. Aronia is in preview.
+          Umbraco is a .NET CMS with an admin-defined content model.
 
           - Umbraco runs on .NET with SQLite or SQL Server. [How Umbraco works](#how-umbraco-works)
           - Document Types are created in the backoffice. Aronia defines content types as C# records. [How Umbraco works](#how-umbraco-works)
@@ -2147,7 +2147,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **MIT** licence. The self-hosted CMS costs nothing.
@@ -2262,7 +2262,7 @@ steps:
             title: Maturity, editor and documentation
             aronia:
               $markdown: |
-                Aronia is in preview, with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation. The site lists no customers or testimonials, and the admin and documentation cover a smaller surface.
+               , with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation. The site lists no customers or testimonials, and the admin and documentation cover a smaller surface.
             other:
               $markdown: |
                 Umbraco has a longer public history and a mature tree-based backoffice. Block List and Block Grid compose content from predefined types without code, and the backoffice, property editors and headless setup are covered in depth.
@@ -2281,7 +2281,7 @@ steps:
       summary: "Aronia and WordPress differ on stack, content model, and approval."
       atAGlance:
         $markdown: |
-          WordPress is a PHP CMS with a large plugin directory. Aronia is in preview.
+          WordPress is a PHP CMS with a large plugin directory.
 
           - The recommended stack is PHP with MariaDB or MySQL. Aronia uses .NET with PostgreSQL or SQLite. [How WordPress works](#how-wordpress-works)
           - Custom fields are not a typed core schema. Aronia types content types as C# records. [How WordPress works](#how-wordpress-works)
@@ -2296,7 +2296,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **GPL version 2 or later**. The software is free.
@@ -2399,7 +2399,7 @@ steps:
             title: Editor, hosting and ecosystem
             aronia:
               $markdown: |
-                Aronia is in preview, with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation, and the site lists no customers or testimonials.
+               , with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation, and the site lists no customers or testimonials.
             other:
               $markdown: |
                 Gutenberg is the core editor, with a Site Editor for site-wide layout. WordPress has a large plugin and theme ecosystem, and self-hosted sites run on shared hosting, dedicated servers and enterprise hosts, with WordPress.com as managed hosting.
@@ -2430,7 +2430,7 @@ steps:
       summary: "Aronia and Strapi are both self-hostable headless CMSs."
       atAGlance:
         $markdown: |
-          Strapi is a standalone Node.js headless CMS. Aronia is in preview.
+          Strapi is a standalone Node.js headless CMS.
 
           - MIT for the open source code. Enterprise code sits under a separate agreement. [How Strapi works](#how-strapi-works)
           - The visual builder or CLI writes `schema.json`. Aronia uses C# records. [How Strapi works](#how-strapi-works)
@@ -2560,7 +2560,7 @@ steps:
             title: Maturity and ecosystem
             aronia:
               $markdown: |
-                **In preview.** Aronia has a smaller ecosystem and a smaller hiring pool, no customers and no marketplace.
+                Aronia has a smaller ecosystem and a smaller hiring pool, no customers and no marketplace.
             other:
               $markdown: |
                 **Stable release.** Strapi has a larger ecosystem and a larger Node.js and TypeScript hiring pool.
@@ -2579,7 +2579,7 @@ steps:
       summary: "Aronia and Payload are both code-first."
       atAGlance:
         $markdown: |
-          Payload runs inside a Next.js app. Aronia is in preview.
+          Payload runs inside a Next.js app.
 
           - Payload is MIT and self-hosted in Next.js. Payload Cloud deployment of new projects is paused. [How Payload works](#how-payload-works)
           - Collections and Globals are TypeScript config. A visual schema builder was not found. [How Payload works](#how-payload-works)
@@ -2685,7 +2685,7 @@ steps:
             title: Maturity and ecosystem
             aronia:
               $markdown: |
-                **In preview.** Aronia has a smaller ecosystem and a smaller hiring pool, no customers and no marketplace.
+                Aronia has a smaller ecosystem and a smaller hiring pool, no customers and no marketplace.
             other:
               $markdown: |
                 **Stable release.** Payload has a larger TypeScript ecosystem and a larger TypeScript hiring pool.
@@ -2728,7 +2728,7 @@ steps:
       summary: "Aronia and Sanity are both code-first and headless."
       atAGlance:
         $markdown: |
-          Sanity is a headless CMS with a hosted Content Lake. Aronia is in preview.
+          Sanity is a headless CMS with a hosted Content Lake.
 
           - Sanity Studio is MIT. The Content Lake is closed and hosted only by Sanity. [How Sanity works](#how-sanity-works)
           - The Content Lake is a hosted JSON document store. Sanity offers no Postgres or SQLite option. [How Sanity works](#how-sanity-works)
@@ -2743,7 +2743,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **Studio is MIT, Content Lake is closed.** The Content Lake is hosted only by Sanity.
@@ -2858,7 +2858,7 @@ steps:
             title: Release maturity and listed prices
             aronia:
               $markdown: |
-                **In preview.** No customers or testimonials were found.
+                No customers or testimonials were found.
             other:
               $markdown: |
                 **Sanity Studio.** Sanity lists Free, Growth, and Enterprise pricing.
@@ -2877,7 +2877,7 @@ steps:
       summary: "Aronia and Contentful differ on hosting, modelling, and pricing."
       atAGlance:
         $markdown: |
-          Contentful is a proprietary hosted headless CMS. Aronia is in preview.
+          Contentful is a proprietary hosted headless CMS.
 
           - Contentful is SaaS only. No self-hosted server was found. [How Contentful works](#how-contentful-works)
           - Content types are built in the web app. No declarative schema file model was found. [How Contentful works](#how-contentful-works)
@@ -2892,7 +2892,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **Proprietary platform.** The local MCP server is MIT on GitHub. No self-hosted server was found.
@@ -3027,7 +3027,7 @@ steps:
       summary: "Aronia and Drupal differ on content modelling, moderation, and MCP."
       atAGlance:
         $markdown: |
-          Drupal is a PHP CMS built on entities and bundles. Aronia is in preview.
+          Drupal is a PHP CMS built on entities and bundles.
 
           - Drupal is GPL-2.0 or later, self-hosted or on Acquia Cloud Platform. Aronia is MPL-2.0. [How Drupal works](#how-drupal-works)
           - Content types are bundles on entity types, with fields in Field UI and configuration in YAML. Aronia uses C# records. [How Drupal works](#how-drupal-works)
@@ -3042,7 +3042,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **GPL-2.0 or later**. Drupal is open source.
@@ -3157,7 +3157,7 @@ steps:
             title: Maturity and module set
             aronia:
               $markdown: |
-                **In preview.** The site lists no customers or testimonials, and Aronia has no marketplace.
+                The site lists no customers or testimonials, and Aronia has no marketplace.
             other:
               $markdown: |
                 **Longer public history** and a larger contributed module set.
@@ -3177,7 +3177,7 @@ steps:
       summary: "Aronia and Directus differ on licence caps, database choice, and agent writes."
       atAGlance:
         $markdown: |
-          Directus is a database-first CMS on Node.js. Aronia is in preview.
+          Directus is a database-first CMS on Node.js.
 
           - Directus is source available under MSCL-1.0-GPL, with paid tiers that cap seats and collections. Aronia is MPL-2.0, with no seat or collection caps. [How Directus works](#how-directus-works)
           - The database schema is the source of truth, with collections, fields, and relationships in Studio. Aronia uses C# records. [How Directus works](#how-directus-works)
@@ -3192,7 +3192,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview, with no seat or collection caps.
+                **MPL-2.0** for the whole system., with no seat or collection caps.
             other:
               $markdown: |
                 **MSCL-1.0-GPL**, source available. Each version becomes **GPL-3.0** on its fourth anniversary.
@@ -3324,10 +3324,10 @@ steps:
     fields:
       slug: optimizely
       heading: "Aronia and Optimizely"
-      summary: "Aronia and Optimizely share a .NET base, but Optimizely is two product lines and Aronia is in preview."
+      summary: "Aronia and Optimizely share a .NET base, but Optimizely is two product lines and"
       atAGlance:
         $markdown: |
-          Optimizely CMS is two product lines, not one product. Aronia is in preview.
+          Optimizely CMS is two product lines, not one product.
 
           - The self-hosted line runs on .NET with SQL Server only. CMS (SaaS) is vendor-hosted and versionless. [How Optimizely works](#how-optimizely-works)
           - Self-hosted Optimizely content types are usually C# classes, in all versions of the self-hosted line. CMS (SaaS) types are defined in the UI or through the REST API. Aronia uses C# records. [How Optimizely works](#how-optimizely-works)
@@ -3342,7 +3342,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **Proprietary** for both product lines. Pricing is quote only.
@@ -3457,7 +3457,7 @@ steps:
             title: Maturity and hosting work
             aronia:
               $markdown: |
-                **In preview**, self-hosted only, with no managed hosting, marketplace, customers or testimonials.
+                self-hosted only, with no managed hosting, marketplace, customers or testimonials.
             other:
               $markdown: |
                 **Long lineage from Episerver CMS**, with the self-hosted line on PaaS or DXP and CMS (SaaS) vendor-hosted.
@@ -3474,10 +3474,10 @@ steps:
     fields:
       slug: prismic
       heading: "Aronia and Prismic"
-      summary: "Prismic is a hosted headless CMS for marketing pages, and Aronia is a self-hosted .NET CMS in preview."
+      summary: "Prismic is a hosted headless CMS for marketing pages, and Aronia is a self-hosted .NET CMS."
       atAGlance:
         $markdown: |
-          Prismic is a hosted headless CMS priced per repository. Aronia is in preview.
+          Prismic is a hosted headless CMS priced per repository.
 
           - Prismic is SaaS only with a hosted, proprietary store. The backend language and database were not disclosed. [How Prismic works](#how-prismic-works)
           - Page types hold reusable slices assembled in a visual Page Builder. Aronia uses C# records. [How Prismic works](#how-prismic-works)
@@ -3492,7 +3492,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview.
+                **MPL-2.0** for the whole system.
             other:
               $markdown: |
                 **Proprietary hosted platform**, priced per repository.
@@ -3607,7 +3607,7 @@ steps:
             title: Self hosting and licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system, self-hosted only, with no managed hosting or marketplace. Aronia is in preview.
+                **MPL-2.0** for the whole system, self-hosted only, with no managed hosting or marketplace.
             other:
               $markdown: |
                 **Proprietary, SaaS only**, priced per repository, with no self-hosted server.
@@ -3826,7 +3826,7 @@ steps:
     fields:
       slug: release-notes
       heading: Release notes
-      intro: What's new in each version of Aronia and how to upgrade, newest first. Aronia is in preview, so releases can include breaking changes, which are listed in each entry.
+      intro: What's new in each version of Aronia and how to upgrade, newest first., so releases can include breaking changes, which are listed in each entry.
 
   - create: release
     key: release-0-1-0-preview-23

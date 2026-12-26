@@ -1,4 +1,4 @@
-Strapi is a headless CMS that runs as a standalone Node.js service. Strapi is a stable release. Aronia is in preview.
+Strapi is a headless CMS that runs as a standalone Node.js service. Strapi is a stable release.
 
 ## How Strapi works
 
@@ -52,7 +52,7 @@ Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents
 
 ## What they have in common
 
-Both are open source and self-hostable, with REST, GraphQL and a CLI. Both support draft and publish, localization, media storage with S3, webhooks and MCP.
+Aronia is open source and self-hostable. Both support webhooks.
 
 ## If you use Strapi today
 

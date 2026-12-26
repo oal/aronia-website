@@ -1,4 +1,4 @@
-Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake. Aronia is in preview.
+Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake.
 
 ## How Sanity works
 
@@ -34,9 +34,7 @@ Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, 
 
 ## What they have in common
 
-Both systems define the content model in code and deliver headless. Both support preview, scheduling, localization, webhooks, and media handling. Both ship a first-party CLI and an MCP server. Both keep drafts and version history.
-
-Sanity uses datasets and Content Releases, while Aronia uses Postgres or SQLite and changesets with field-level patches.
+Both support scheduling, localization, webhooks, and media handling. Both keep version history.
 
 ## If you use Sanity today
 

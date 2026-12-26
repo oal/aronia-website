@@ -1,4 +1,4 @@
-Umbraco is a .NET CMS from the Umbraco team. Aronia is in preview.
+Umbraco is a .NET CMS from the Umbraco team.
 
 ## How Umbraco works
 
@@ -40,15 +40,13 @@ An isolated agent changeset with field-level merge and a mandatory human approva
 
 ## What they have in common
 
-Both systems run on .NET, support SQLite, and use Razor or headless front ends. Both have scheduled publishing, localization, Azure Blob media, and first-party MCP.
-
-Aronia has neither managed hosting nor a marketplace. Umbraco has both.
+Both use Razor or headless front ends. Aronia runs on .NET, supports SQLite, and supports scheduled publishing.
 
 ## If you use Umbraco today
 
 No importer or exporter between Umbraco and Aronia was found.
 
-Both systems run on .NET. Document Types and property editors do not map one to one to Aronia C# records. Each type needs a new record and field design. The database moves from SQL Server to PostgreSQL or SQLite. Content nodes and properties remap to entries. Culture variants map to Aronia locales. Per-property shared-across-cultures settings need review. Workflow approval processes and Media Types need rebuilding. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
+Document Types and property editors do not map one to one to Aronia C# records. Each type needs a new record and field design. The database moves from SQL Server to PostgreSQL or SQLite. Content nodes and properties remap to entries. Culture variants map to Aronia locales. Per-property shared-across-cultures settings need review. Workflow approval processes and Media Types need rebuilding. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
 
 ## Checked
 
