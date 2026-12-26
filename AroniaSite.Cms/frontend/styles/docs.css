@@ -440,10 +440,9 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .compare-diff-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
 .compare-diff-side { margin: 0; color: var(--ink-2); font-size: 15.5px; }
 .compare-diff-side strong { color: var(--ink); }
-.compare-diff-side p { display: inline; margin: 0; }
+.compare-diff-side > p { display: inline; margin: 0; }
 .compare-matters { margin: 10px 0 0; color: var(--ink-3); font-size: 14.5px; }
-.compare-matters strong { color: var(--peri); font-weight: 650; }
-.compare-matters p { display: inline; margin: 0; }
+.compare-matters > p { display: inline; margin: 0; }
 @media (max-width: 720px) {
   .compare-cards, .compare-diff-pair { grid-template-columns: 1fr; }
   .compare-card + .compare-card { border-left: 0; border-top: 1px solid var(--line); }

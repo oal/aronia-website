@@ -58,12 +58,12 @@
                 <article class="compare-diff">
                     <h3 id="difference-@(i + 1)"><span class="compare-diff-number" aria-hidden="true">@(i + 1).</span> @difference.Title</h3>
                     <div class="compare-diff-pair">
-                        <p class="compare-diff-side"><strong>Aronia.</strong> <RichTextView Value="difference.Aronia" Mark="InlineMarks.View" /></p>
-                        <p class="compare-diff-side"><strong>@Entry.OtherCms.</strong> <RichTextView Value="difference.Other" Mark="InlineMarks.View" /></p>
+                        <div class="compare-diff-side"><strong>Aronia.</strong> <RichTextView Value="difference.Aronia" Mark="InlineMarks.View" /></div>
+                        <div class="compare-diff-side"><strong>@Entry.OtherCms.</strong> <RichTextView Value="difference.Other" Mark="InlineMarks.View" /></div>
                     </div>
                     @if (!difference.Matters.IsEmpty)
                     {
-                        <p class="compare-matters"><RichTextView Value="difference.Matters" Mark="InlineMarks.View" /></p>
+                        <div class="compare-matters"><RichTextView Value="difference.Matters" Mark="InlineMarks.View" /></div>
                     }
                 </article>
             }
