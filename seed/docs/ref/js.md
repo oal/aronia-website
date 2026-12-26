@@ -286,7 +286,7 @@ cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` 
 
 If a page's tag or site is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
 
-A page is kept for `ttlMs`. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) is kept for the shorter of `ttlMs` and what its `Cache-Control` says, and a hit of it has an `Age` header.
+A page is kept for `ttlMs`. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) is kept for the shortest of `ttlMs`, the limit and the shared lifetime its `Cache-Control` states, and a hit of it has an `Age` header.
 
 It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don't include `Vary: *`; `HEAD` requests are served from a cached `GET`. Responses include `X-Aronia-Cache: hit` or `miss`.
 

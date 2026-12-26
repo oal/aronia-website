@@ -140,8 +140,9 @@ export const resolvePage = createServerFn({ method: "GET" })
 - The shortest limit on the page wins, in any order. It never lengthens the site's lifetime.
 - A limit of 300 turns the default header into `public, max-age=0, s-maxage=300, stale-while-revalidate=0`, so a CDN waits for a fresh page after five minutes instead of serving an old one. Publishing still purges at once.
 - `private` and `no-store` win over it, so previews, signed-in visitors, and restricted pages are cached as before.
-- Aronia's page caches keep the page no longer than the limit, and send an `Age` header so the CDN doesn't start counting again.
-- Less than one second is refused. Use `Cache-Control: no-store` for a page that must never be cached.
+- Aronia's page caches keep the page no longer than the limit, and send an `Age` header so the CDN doesn't start counting again. The limit holds behind a CDN that counts `Age` (RFC 9111). A CDN that ignores it can keep a page up to twice as long.
+- A copy made before a page had a limit stays for the lifetime it was sent with, up to a year with the default header. Purge the page when you first give it a limit.
+- Zero, a negative number and less than one second mean don't cache: the page is sent with `no-store`. So a computed limit, such as the time left until an event, needs no check of its own.
 - Set it before the response starts. A later call fails in development and is ignored in production.
 - A prerendered Astro page is a file, which no limit reaches. The build warns: set `export const prerender = false`, or rebuild on a schedule.
 
