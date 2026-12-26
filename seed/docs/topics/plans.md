@@ -57,7 +57,7 @@ A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs
 
 A `create` step looks a parent path up in its `site`, or, without one, in the first served site you can read. A `move` step looks it up in the moved page's own site, so it needs no `site`. A `move` step that names a site other than the page's is refused.
 
-A target is an ID or a mapping, and its `$key`, `id`, `path`, and `locale` are strings. A value of another type is refused with a JSON Pointer to it. A `locale` of `null` counts as left out.
+A target is an ID or a mapping with a `$key` or an `id`. A `parent` can also take `path` and `locale`, and `after` and `before` take a `$key` or an `id` only, not a path. A value of another type is refused with a JSON Pointer to it. A `locale` of `null` counts as left out.
 
 An unknown key on a plan, step, or target is refused before anything is written, and the error lists the valid keys. For example, `unpublish: { $key: home, locale: nb }` is refused because `locale` belongs beside `unpublish`.
 
@@ -298,6 +298,8 @@ Path names longer than 200 characters and messages longer than 2,000 characters 
 dotnet aronia export --type post --with-refs --out export/
 ```
 
+Name entries by id, path or URL, as `dotnet aronia get` takes them. A page named more than once, or in more than one form, is exported once.
+
 Each `create` step carries the entry's own [visibility](aronia:$visibility) where it isn't public, and pages come in the order the tree has them, published or not. The visibility is what the shared drafts say, as for fields. A change that only a changeset holds is not exported. Applying a plan with a `visibility` needs the permission `content.visibility`, and an entry whose step has none keeps the visibility it has.
 
 A plan applies into a changeset that doesn't see the shared drafts. Applying an export back where it came from therefore proposes what is drafted there, and changes nothing else.
@@ -306,6 +308,18 @@ Add `--published-at` to write each published entry's first publish time (the ear
 
 With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead: the plan has no keys or `namespace`, so no `aronia:$key` links are written.
 
+With `--into`, the command compares each field with what the plan says.
+
+- A value that matches stays as written: the plan keeps its text, form and comments, and directives such as `$key`, `$asset`, `$markdown`, `$blob` and `@files` stay as written.
+- Missing values and `null` compare alike, and a `null` list compares as `[]`.
+- Values compare in the form Aronia stores: numbers by value, times and instants in canonical form, decimals without trailing zeros, links without a leading `#` or `?` and with empty parts absent, earlier enum names as their current key, references as canonical GUIDs, blob hashes in lowercase, and text without preview marks, neither trimmed nor case-changed.
+- A JSON field compares exactly and is written in full at every depth.
+- A changed value rewrites only that value and keeps the matching parts of the plan's form. A field at its default is left out unless the plan wrote it, and a set step's fields are its locale's localized fields only.
+- An asset's blob keeps the plan's own `$blob` path while its hash is the same; another file writes the exported `$blob` reference.
+- An exported entry's `set` steps are moved to stand after its `create` step.
+
+With `--into`, changed top-level rich text keeps its form: `$markdown`, inline or in a text file, when it still says the same document, or JSON otherwise, and a JSON document with a `$asset` directive stays JSON. Changed nested rich text becomes JSON. List items are matched by key when they have one, else by equal content, else by type with the most matching fields, else by position; no plan item is used twice. Items matched only by position lend their `$asset` values only to references to the same asset and lend no text file. Text files are written after the plan, and only when their content changed. The command warns when two values name the same text file but say different things. The first keeps the file and the other is written inline. It also warns when a value names a file that a nested value or an unmapped step already names. That file is not changed, and a different value is written inline.
+
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
-Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
+Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps whose entries are in the deleted list are removed. Any other step stays with one warning naming its places and why, including one outside what the reader sees or one only an open changeset holds. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. A parent named by a path stays while the path still leads to the page's parent; otherwise the parent is written by its key or id. A `move` step of an exported entry stays while its parent (by `$key`, id or path) and its `after` and `before` (by `$key` or id only) all hold; otherwise it is removed with a warning naming its step, and the create step says where the page is. A move step of an entry the export doesn't cover stays. Each `$asset` value stays as its step and field wrote it, including its reference form and extra fields such as `alt`. A value moved to another field, or a new reference to the asset, gets the first `$asset` value the plan wrote for that asset. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
 :::

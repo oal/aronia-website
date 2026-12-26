@@ -59,7 +59,7 @@ Outside `development`, the target accepts pushes only from the environments it l
 
 As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push from any other environment is refused with `syncPushNotAccepted`. The name is what the sender says about itself; the token still decides whether the push is allowed.
 
-Missing asset blobs are uploaded first. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
+Missing asset blobs are uploaded first. The source environment reads each file through the Authoring API, so public and restricted files are handled alike and no signed URL appears in the output. A file the token cannot read or that is gone for good stops the push with a message saying why. On a `development` target, the changeset applies directly; on `staging` and `production` targets, it lands as a changeset awaiting human approval.
 
 ## Scrubbing personal data (`[PersonalData]`)
 
