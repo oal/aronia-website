@@ -478,6 +478,9 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .compare-system-name { display: none; }
 .compare-system-cell p { margin: 0; }
 .compare-diffs { margin: 0 0 36px; }
+/* Links in the comparison's own sections use the docs prose link treatment, since they sit outside .prose. */
+.compare-systems a, .compare-diffs a { color: var(--ink); text-decoration-color: var(--peri); text-decoration-thickness: 1.5px; }
+.compare-systems a:hover, .compare-diffs a:hover { color: var(--peri); }
 .compare-diff { padding: 20px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--line); }
 .compare-diff h3 { margin: 0 0 8px; font-size: 18px; font-weight: 650; }
 .compare-diff-number { color: var(--peri); }
