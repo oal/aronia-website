@@ -58,6 +58,19 @@ public sealed record DocsSearchResult(Guid Id, string Title, string Url, string 
     };
 }
 
+/// <summary>A kind a search result can be filtered by, with how many results of the query are in it.</summary>
+/// <param name="Slug">The kind's address form, as the <c>kind</c> of <c>/search</c> takes it ("how-to-guides").</param>
+/// <param name="Label">The kind's name, as the navigation shows it ("How-to guides").</param>
+/// <param name="Count">How many results of the query, before filtering, are in this kind.</param>
+/// <param name="Selected">Whether the search is filtered to this kind.</param>
+public sealed record DocsSearchFacet(string Slug, string Label, int Count, bool Selected);
+
+/// <summary>The results page's answer: the results shown, the kinds to filter by, and how many results the query found.</summary>
+/// <param name="Results">The results shown, best first, after filtering.</param>
+/// <param name="Facets">The kinds with results, in the docs tree's order, then release notes, blog and docs.</param>
+/// <param name="Total">How many results the query found, before filtering, up to the scan limit.</param>
+public sealed record DocsSearchPage(IReadOnlyList<DocsSearchResult> Results, IReadOnlyList<DocsSearchFacet> Facets, int Total);
+
 /// <summary>
 /// The docs search: Aronia's full-text search over the docs and the release notes (<see cref="IDocsText"/>), as you type,
 /// with each result linked to the heading its match is under.
@@ -69,6 +82,12 @@ public static class DocsSearch
 
     /// <summary>The most results a search returns.</summary>
     public const int MaxResults = 50;
+
+    /// <summary>
+    /// How many of a query's results the results page scans to count its kinds and to filter by them. A search returns at
+    /// most one hit per entry, so this covers the whole site; a query that finds more is counted among its best results.
+    /// </summary>
+    public const int FacetScanLimit = 250;
 
     /// <summary>The query as it is searched: trimmed at the start, cut at <see cref="MaxLength"/>, and without control characters.</summary>
     public static string Clean(string? query)
@@ -112,6 +131,127 @@ public static class DocsSearch
         var anchors = await AnchorsAsync(site, [.. hits.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
         return [.. hits.Where(hit => hit.Entry.Url is not null).Select(hit => Result(hit, named, anchors))];
     }
+
+    /// <summary>
+    /// The results page's answer for a query: the best results, filtered to <paramref name="kinds"/> when given, with the
+    /// kinds' counts taken before filtering, so a kind that is not chosen still shows how many results it holds. The
+    /// <c>kind</c> values are slugs (see <see cref="CleanKinds"/>); an unknown one is ignored. The search box uses
+    /// <see cref="FindAsync"/> instead: it shows few results and asks as you type.
+    /// </summary>
+    public static async Task<DocsSearchPage> FindPageAsync(SiteReader site, string? query, int limit, IEnumerable<string?>? kinds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        var text = Clean(query);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return new DocsSearchPage([], [], 0);
+        }
+        var facets = FacetsAsync(site, cancellationToken);
+        var places = PlacesAsync(site, cancellationToken);
+        // Only hits that can be shown: a hit without an address is dropped before counting, so facet counts and the
+        // total never name results the page cannot show.
+        var hits = (await HitsAsync(site, text, FacetScanLimit, cancellationToken))
+            .Where(hit => hit.Entry.Url is not null)
+            .ToList();
+        var (order, byId) = await facets;
+        string[] selected = [.. CleanKinds(kinds).Where(slug => order.Any(def => def.Slug == slug))];
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var hit in hits)
+        {
+            var slug = FacetOf(hit.Entry, byId).Slug;
+            counts[slug] = counts.GetValueOrDefault(slug) + 1;
+        }
+        var shown = hits
+            .Where(hit => selected.Length == 0 || selected.Contains(FacetOf(hit.Entry, byId).Slug))
+            .Take(Math.Clamp(limit, 1, MaxResults))
+            .ToList();
+        var named = await places;
+        var anchors = await AnchorsAsync(site, [.. shown.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
+        IReadOnlyList<DocsSearchFacet> resultFacets = [.. order
+            .Where(def => counts.GetValueOrDefault(def.Slug) > 0 || selected.Contains(def.Slug))
+            .Select(def => new DocsSearchFacet(def.Slug, def.Label, counts.GetValueOrDefault(def.Slug), selected.Contains(def.Slug)))];
+        return new DocsSearchPage([.. shown.Select(hit => Result(hit, named, anchors))], resultFacets, hits.Count);
+    }
+
+    /// <summary>
+    /// The <c>kind</c> values as slugs: repeated values and comma-separated ones alike, trimmed, lower case, without
+    /// duplicates. Unknown slugs are left for <see cref="FindPageAsync"/> to ignore.
+    /// </summary>
+    public static string[] CleanKinds(IEnumerable<string?>? values) => [.. (values ?? [])
+        .SelectMany(value => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        .Select(slug => slug.ToLowerInvariant())
+        .Distinct()];
+
+    // Up to <paramref name="max"/> hits, best first, in pages of 50: a search takes at most 50 at a time. Text Aronia
+    // can't search for (no words at all, say) finds nothing.
+    private static async Task<IReadOnlyList<SearchValue<bool>>> HitsAsync(SiteReader site, string text, int max, CancellationToken cancellationToken)
+    {
+        var hits = new List<SearchValue<bool>>();
+        string? after = null;
+        try
+        {
+            do
+            {
+                // Nothing of the documents: a result shows the title, the address and the excerpt, which every hit has.
+                var page = await site.Search<IDocsText>(text).Select(_ => true).AsYouType().WithSnippets().Take(50).After(after).ToPageAsync(cancellationToken);
+                hits.AddRange(page.Items);
+                after = page.Next;
+            }
+            while (after is not null && hits.Count < max);
+        }
+        catch (ProblemException problem) when (problem.Problem.Code == ProblemCode.Usage)
+        {
+            return [];
+        }
+        return hits.Take(max).ToList();
+    }
+
+    private sealed record FacetDef(string Slug, string Label);
+
+    // Each kind, in the docs tree's order: the kinds are the tree's first level, and every page under one belongs to it;
+    // the docs index itself, releases and blog posts are kinds of their own.
+    private static async Task<(IReadOnlyList<FacetDef> Order, IReadOnlyDictionary<Guid, FacetDef> ById)> FacetsAsync(SiteReader site, CancellationToken cancellationToken)
+    {
+        var kinds = new List<FacetDef>();
+        var byId = new Dictionary<Guid, FacetDef>();
+        var docs = new FacetDef("docs", "Docs");
+        if (await TreeAsync(site, cancellationToken) is { } tree)
+        {
+            void Walk(DocsNode node, bool isKindHub, FacetDef inherited)
+            {
+                FacetDef def = node == tree ? docs : isKindHub && node.Title is { Length: > 0 } title
+                    ? new FacetDef(DocsReading.Slugify(title), title)
+                    : inherited;
+                if (isKindHub && kinds.All(kind => kind.Slug != def.Slug))
+                {
+                    // The kind's own hub: its pages belong to it, and the hub itself is a result of its own kind.
+                    // By slug, not by label: two hubs with the same slug but different casing are one facet.
+                    kinds.Add(def);
+                }
+                byId[node.Id] = def;
+                foreach (var child in node.Children)
+                {
+                    Walk(child, node == tree, def);
+                }
+            }
+            Walk(tree, false, docs);
+        }
+        var order = new List<FacetDef>(kinds)
+        {
+            new("release-notes", "Release notes"),
+            new("blog", "Blog"),
+            docs,
+        };
+        return ([.. order.DistinctBy(def => def.Slug)], byId);
+    }
+
+    private static FacetDef FacetOf(EntryValue<bool> entry, IReadOnlyDictionary<Guid, FacetDef> byId) =>
+        byId.GetValueOrDefault(entry.Id) ?? entry.Type switch
+        {
+            "release" => new FacetDef("release-notes", "Release notes"),
+            "blogPost" => new FacetDef("blog", "Blog"),
+            _ => new FacetDef("docs", "Docs"),
+        };
 
     private static DocsSearchResult Result(SearchValue<bool> hit, IReadOnlyDictionary<Guid, string> places, IReadOnlyDictionary<Guid, IReadOnlyList<string>> anchors)
     {

@@ -30,7 +30,7 @@ public static class DocsSearchEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
         // The Query policy, as the site's pages have: each new query misses the edge cache and runs a full-text search.
-        app.MapMethods("/search", ["GET", "HEAD"], (string? q) => new SitePageResult<SearchPage>(new { Query = q }))
+        app.MapMethods("/search", ["GET", "HEAD"], (string? q, string[]? kind) => new SitePageResult<SearchPage>(new { Query = q, Kinds = kind }))
             .RequireRateLimit(RateLimitPolicies.Query);
         app.MapMethods("/search.json", ["GET", "HEAD"], AnswerAsync)
             .RequireRateLimit(RateLimitPolicies.Query);

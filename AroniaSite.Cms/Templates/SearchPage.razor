@@ -14,17 +14,52 @@
     @if (_query.Length > 0)
     {
         <p class="search-count" role="status">
-            @if (_results.Count == 0)
+            @if (_total == 0)
             {
                 <text>Nothing in the docs matches “@_query”. Try fewer or other words, or browse the guides on the left.</text>
+            }
+            else if (_results.Count == 0)
+            {
+                <text>Nothing in @_selectedLabels matches “@_query”. Clear the filter to see all @(_shownTotal == 1 ? "1 result" : $"{_shownTotal} results").</text>
+            }
+            else if (_selectedLabels.Length > 0)
+            {
+                <text>@(_results.Count == 1 ? "1 result" : $"{_results.Count} results") for “@_query” in @_selectedLabels</text>
             }
             else
             {
                 <text>@(_results.Count == 1 ? "1 result" : $"{_results.Count} results") for “@_query”</text>
             }
         </p>
+        @if (_facets.Count > 0)
+        {
+            @* Kinds, with how many results of the query are in each. Without JavaScript the form submits; with it, search.js
+               submits on change instead. The counts are for the query before filtering. *@
+            <form class="search-facets" action="/search" method="get" data-search-facets>
+                <fieldset>
+                    <legend class="vh">Filter by kind</legend>
+                    <input type="hidden" name="q" value="@_query" />
+                    <div class="search-facets-list">
+                        @foreach (var facet in _facets)
+                        {
+                            <label class="search-facet">
+                                <input type="checkbox" name="kind" value="@facet.Slug" checked="@facet.Selected" />
+                                <span>@facet.Label</span>
+                                <span class="search-facet-count">@facet.Count</span>
+                            </label>
+                        }
+                    </div>
+                    <button class="search-facets-apply" type="submit">Apply filter</button>
+                    @if (_selected.Length > 0)
+                    {
+                        <a class="search-facets-clear" href="/search?q=@Uri.EscapeDataString(_query)">Clear filter</a>
+                    }
+                </fieldset>
+            </form>
+        }
         @* Counts the search and the result opened, for the admin's Statistics section; it goes by data-aronia-entry. *@
-        <SearchStatistics Term="@_query" Results="_results.Count">
+        @* The search as asked, before filtering: a kind with no matches is not a search with no results. *@
+        <SearchStatistics Term="@_query" Results="_total">
             <ol class="search-results">
                 @foreach (var result in _results)
                 {
@@ -49,18 +84,34 @@
     [Parameter]
     public string? Query { get; set; }
 
+    /// <summary>The kinds to filter by: the repeated <c>kind</c> of the address (slugs, see <see cref="DocsSearch.CleanKinds"/>).</summary>
+    [Parameter]
+    public string[]? Kinds { get; set; }
+
     private string _query = "";
     private DocsNode? _tree;
     private IReadOnlyList<DocsSearchResult> _results = [];
+    private IReadOnlyList<DocsSearchFacet> _facets = [];
+    private int _total;
+    private string[] _selected = [];
+    private string _selectedLabels = "";
+
+    /// <summary>How many results clearing the filter can show: the page shows at most <see cref="DocsSearch.MaxResults"/>.</summary>
+    private int _shownTotal => Math.Min(_total, DocsSearch.MaxResults);
 
     protected override async Task OnInitializedAsync()
     {
         _query = DocsSearch.Clean(Query).Trim();
         var tree = DocsSearch.TreeAsync(Request.Site);
-        var results = DocsSearch.FindAsync(Request.Site, _query, DocsSearch.MaxResults);
-        await Task.WhenAll(tree, results);
+        var page = DocsSearch.FindPageAsync(Request.Site, _query, DocsSearch.MaxResults, Kinds);
+        await Task.WhenAll(tree, page);
         _tree = await tree;
-        _results = await results;
+        var found = await page;
+        _results = found.Results;
+        _facets = found.Facets;
+        _total = found.Total;
+        _selected = [.. _facets.Where(facet => facet.Selected).Select(facet => facet.Slug)];
+        _selectedLabels = string.Join(", ", _facets.Where(facet => facet.Selected).Select(facet => facet.Label));
         // Kept a few minutes at the edge, as the box's answers are (DocsSearchEndpoints.CacheControl says why not longer).
         if (Request.Preview is null && !Request.Site.Personal)
         {

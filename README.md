@@ -70,7 +70,9 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 - The docs search is Aronia's full-text search (`SiteReader.Search`, as you type, with each snippet's section): the
   docs index, docs pages and releases (`IDocsText`) are searched by heading, then summary, then text. `Docs/DocsSearch.cs`
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
-  and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. Both are
+  and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. The results
+  page filters by kind with facets (`?kind=how-to-guides`, repeatable), counted before filtering, from the docs tree's
+  first level plus release notes, blog and docs. Both are
   never in the host's page cache. A CDN may keep them, for at most five minutes, because the search index trails a publish
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Page cache: getaronia.com has no CDN in front. In production the host keeps finished pages in 32 MB of its memory
