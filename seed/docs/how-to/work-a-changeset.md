@@ -44,6 +44,14 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia cs publish          # publish every change in one transaction
    ```
 
+Publishing or abandoning the current changeset also clears it as the write target. The next write goes to the shared draft, or, for an agent, to its own changeset.
+
+If someone else published or abandoned it, a write fails with `changesetNotOpen`. Clear the target and run the write again:
+
+```sh
+dotnet aronia cs use none
+```
+
 If publishing requires approval, publishing without human approval is refused with `approvalRequired`. If the changeset was approved and then edited, or the approval was voided or the approver can no longer approve, it is refused with `approvalStale` instead. See [Drafts and changesets](aronia:$changesets) for the approval rules.
 
 ## Validate a changeset
