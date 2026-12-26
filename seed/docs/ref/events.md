@@ -72,7 +72,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `operation.refused` | An operation was refused: a missing permission or scope, or a rule about the content, such as a grant's limit or a missing approval. Repeats are recorded at most once a minute. | Audit | `OperationRefusedPayload` |
 | `graphql.documentsRegistered` | Persisted GraphQL documents were registered. | Audit | `GraphQLDocumentsPayload` |
 | `environment.adopted` | A restored database was adopted (`dotnet aronia env adopt`), when adoption changes its stored name or kind; a same-identity adoption is a no-op and emits nothing. | Audit | `EnvironmentAdoptedPayload` |
-| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, finished a sync changeset, or settled a published one the caller doesn't see (without its changeset ID). | Audit | `SyncAppliedPayload` |
+| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, or finished a sync changeset (without its changeset ID when the caller doesn't see it). | Audit | `SyncAppliedPayload` |
 | `content.reset` | `dotnet aronia reset` deleted all content. It is the first event of the new log. | Audit | `ContentResetPayload` |
 
 ### People, tokens and clients
