@@ -2166,7 +2166,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **SQLite or SQL Server**. SQL Server 2016 is the minimum in the checked 17 requirements, and a Postgres provider was not found in the documentation checked.
@@ -2239,7 +2239,7 @@ steps:
             title: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file. The SQLite option matches a small install.
+                **PostgreSQL** or a SQLite file. The SQLite option matches a small install.
             other:
               $markdown: |
                 **SQLite or SQL Server**, with SQL Server 2016 as the minimum in the checked 17 requirements. A Postgres provider was not found in the documentation checked.
@@ -2317,7 +2317,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **MariaDB 10.11 or greater** or **MySQL 8.4 or greater**, recommended.
@@ -2390,7 +2390,7 @@ steps:
             title: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file. The SQLite option matches a small single-process install.
+                **PostgreSQL** or a SQLite file. The SQLite option matches a small single-process install.
             other:
               $markdown: |
                 **MariaDB 10.11 or greater** or **MySQL 8.4 or greater**, recommended. Legacy PHP 7.4 and MySQL 5.5.5 also work, and those versions are end of life.
@@ -2468,7 +2468,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
             other:
               $markdown: |
                 **PostgreSQL 14 or later, MySQL 8.0 or later, MariaDB 10.3 or later and SQLite 3.** A MongoDB or NoSQL database option was not found in the documentation checked.
@@ -2529,7 +2529,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
             other:
               $markdown: |
                 **PostgreSQL 14 or later, MySQL 8.0 or later, MariaDB 10.3 or later and SQLite 3.** Strapi supports MySQL and MariaDB.
@@ -2619,7 +2619,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
             other:
               $markdown: |
                 **One database adapter at a time.** Adapters include MongoDB with Mongoose, PostgreSQL with Drizzle and SQLite with Drizzle.
@@ -2656,7 +2656,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
             other:
               $markdown: |
                 **One database adapter at a time.** Payload supports MongoDB, PostgreSQL and SQLite through Mongoose and Drizzle.
@@ -2770,7 +2770,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** You run and own the database.
+                **PostgreSQL or a SQLite file.** You run and own the database.
             other:
               $markdown: |
                 **Hosted real-time JSON document store** in datasets. Sanity offers no Postgres or SQLite option.
@@ -2807,7 +2807,7 @@ steps:
             title: Who runs the data layer
             aronia:
               $markdown: |
-                **Self-hosted.** You run the host and PostgreSQL 18 or a SQLite file, and you own the database. Aronia has no managed hosting.
+                **Self-hosted.** You run the host and PostgreSQL or a SQLite file, and you own the database. Aronia has no managed hosting.
             other:
               $markdown: |
                 **Hosted by Sanity.** Studio can run on another single-page app host, but content, APIs, real-time updates, and the asset CDN stay on Sanity infrastructure.
@@ -2919,7 +2919,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file.** You run and own the database.
+                **PostgreSQL or a SQLite file.** You run and own the database.
             other:
               $markdown: |
                 **Hosted and proprietary.** Contentful offers no database choice.
@@ -2956,7 +2956,7 @@ steps:
             title: Who runs the platform
             aronia:
               $markdown: |
-                **Self-hosted.** You run the host and PostgreSQL 18 or a SQLite file, and you own the database. Aronia has no managed hosting.
+                **Self-hosted.** You run the host and PostgreSQL or a SQLite file, and you own the database. Aronia has no managed hosting.
             other:
               $markdown: |
                 **SaaS only.** Spaces and environments separate content. No self-hosted server was found in the documentation checked.
@@ -3042,7 +3042,7 @@ steps:
           - Content types are bundles on entity types, with fields in Field UI and configuration in YAML. Aronia uses C# records. [How Drupal works](#how-drupal-works)
           - Revisions and Content Moderation are in core. Aronia uses shared drafts and isolated changesets. [Editing, drafts and review](#editing-drafts-and-review)
           - MCP comes from a contributed module in beta, with no stable release found. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Drupal supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports PostgreSQL 18 or a SQLite file. [The differences that decide](#differences-that-decide)
+          - Drupal supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports PostgreSQL or a SQLite file. [The differences that decide](#differences-that-decide)
       otherCms: "Drupal"
       otherVersion: "11.4.15"
       otherStatus: "Stable"
@@ -3071,7 +3071,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **MySQL, MariaDB, PostgreSQL, or SQLite**.
@@ -3120,7 +3120,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **MySQL, MariaDB, PostgreSQL, or SQLite**.
@@ -3194,7 +3194,7 @@ steps:
           - The database schema is the source of truth, with collections, fields, and relationships in Studio. Aronia uses C# records. [How Directus works](#how-directus-works)
           - Versions are enabled per collection, with revisions. Multi-stage approval was not found in the documentation checked. [Editing, drafts and review](#editing-drafts-and-review)
           - Directus has a native MCP server and an AI Assistant that acts on live data. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Directus supports seven database types and realtime WebSockets. Aronia supports PostgreSQL 18 or a SQLite file. [The differences that decide](#differences-that-decide)
+          - Directus supports seven database types and realtime WebSockets. Aronia supports PostgreSQL or a SQLite file. [The differences that decide](#differences-that-decide)
       otherCms: "Directus"
       otherVersion: "v12.8.0"
       otherStatus: "Stable"
@@ -3223,7 +3223,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, OracleDB, and CockroachDB**.
@@ -3260,7 +3260,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, OracleDB, and CockroachDB**. Directus supports more database types than Aronia.
@@ -3373,7 +3373,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **SQL Server only** for CMS 13, with Azure SQL as an option. CMS (SaaS) is vendor-hosted.
@@ -3410,7 +3410,7 @@ steps:
             title: Two product lines
             aronia:
               $markdown: |
-                **One self-hosted product** on ASP.NET Core on .NET 10, with PostgreSQL 18 or a SQLite file.
+                **One self-hosted product** on ASP.NET Core on .NET 10, with PostgreSQL or a SQLite file.
             other:
               $markdown: |
                 **CMS 13** is a .NET application you run yourself on PaaS or on the DXP. **CMS (SaaS)** is a separate vendor-hosted, headless product.
@@ -3458,7 +3458,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file. You control the database, backups and data location.
+                **PostgreSQL** or a SQLite file. You control the database, backups and data location.
             other:
               $markdown: |
                 **SQL Server only** for CMS 13, with Azure SQL as an option. CMS (SaaS) is vendor-hosted.
@@ -3523,7 +3523,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL 18** or a SQLite file.
+                **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
                 **Hosted and proprietary store.** No database choice.
@@ -3572,7 +3572,7 @@ steps:
             title: Hosted store, no database choice
             aronia:
               $markdown: |
-                **PostgreSQL 18 or a SQLite file** on your host. You control backups, retention and data location.
+                **PostgreSQL or a SQLite file** on your host. You control backups, retention and data location.
             other:
               $markdown: |
                 **SaaS only**, with a hosted, proprietary store and no database choice. Media optimization at low tiers is stronger in the sources checked.
