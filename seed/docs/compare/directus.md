@@ -1,4 +1,4 @@
-Directus is a database-first CMS that builds REST and GraphQL from a SQL database. This page compares Directus with Aronia, which is in preview.
+Directus is a database-first CMS that builds REST and GraphQL from a SQL database. Aronia is in preview.
 
 ## How Directus works
 
@@ -6,7 +6,7 @@ Directus is a database-first CMS that builds REST and GraphQL from a SQL databas
 
 Directus is source available under MSCL-1.0-GPL. Each version becomes GPL-3.0 on its fourth anniversary. You can self-host it or use Directus Cloud.
 
-Tiers cap seats and collections. Core allows 3 seats and 25 collections, and Team allows 10 seats and 50 collections. Aronia is MPL-2.0 for the whole system. The terms checked show no seat or collection caps for Aronia.
+Tiers cap seats and collections. Core allows 3 seats and 25 collections, and Team allows 10 seats and 50 collections. Aronia is MPL-2.0 for the whole system. Aronia has no seat or collection caps.
 
 ### Runtime and database
 
@@ -28,9 +28,9 @@ One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per 
 
 ## Editing, drafts and review
 
-Versions are enabled per collection in Directus. Revisions allow side-by-side comparison and revert. Directus is stronger than Aronia when the database schema and its history are the record to work from.
+Versions are enabled per collection in Directus. Revisions allow side-by-side comparison and revert.
 
-A built-in multi-stage approval feature was not found in the documentation checked. The docs show how to build stages with a status field and role permissions instead. Field-level merge was not found in the documentation checked.
+A built-in multi-stage approval feature was not found. The docs show how to build stages with a status field and role permissions instead. Field-level merge was not found.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 

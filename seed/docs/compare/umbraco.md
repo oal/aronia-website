@@ -1,4 +1,4 @@
-Umbraco is a .NET CMS from the Umbraco team. This page checks Umbraco against Aronia. Aronia is in preview.
+Umbraco is a .NET CMS from the Umbraco team. Aronia is in preview.
 
 ## How Umbraco works
 
@@ -8,7 +8,7 @@ Umbraco Cloud is managed hosting on Microsoft Azure. Heartcore is a headless Saa
 
 Aronia is MPL-2.0, with no managed hosting and no marketplace. Umbraco has a marketplace with commercial and open source packages.
 
-Umbraco requires .NET and installs with SQLite or SQL Server. A Postgres provider was not found in the documentation checked.
+Umbraco requires .NET and installs with SQLite or SQL Server. A Postgres provider was not found.
 
 Content modelling happens in the backoffice. Document Types define fields on content nodes, created in the backoffice Settings section. Media Types and Member Types follow the same pattern. Properties use Data Types. Compositions share groups of properties across Document Types. Developers write C# for templates and custom property editors. Aronia defines content types as C# records in its [content model](aronia:$content-model).
 
@@ -36,7 +36,7 @@ Umbraco ships site scaffolding through dotnet new.
 
 Umbraco lists first-party MCP servers in its AI docs, including Developer and Editor MCP servers. The Developer server exposes the Management API as MCP tools. It runs locally as a standalone Node.js application, not as a plugin in the site. The Editor server runs hosted or locally via stdio. Hosted Editor access uses the backoffice user's OAuth login. Local Editor access uses an API user.
 
-An isolated agent changeset with field-level merge and a mandatory human approval gate before publish was not found in the documentation checked, and the Editor tools can publish directly. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default. See [agents](aronia:$agents) for the CLI and MCP paths. Aronia runs agent edits through the same [operation catalog](aronia:$apis) as the admin and Authoring API.
+An isolated agent changeset with field-level merge and a mandatory human approval gate before publish was not found, and the Editor tools can publish directly. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default. See [agents](aronia:$agents) for the CLI and MCP paths. Aronia runs agent edits through the same [operation catalog](aronia:$apis) as the admin and Authoring API.
 
 ## What they have in common
 
@@ -46,7 +46,7 @@ Aronia has neither managed hosting nor a marketplace. Umbraco has both.
 
 ## If you use Umbraco today
 
-No importer or exporter between Umbraco and Aronia was found in the documentation checked.
+No importer or exporter between Umbraco and Aronia was found.
 
 Both systems run on .NET. Document Types and property editors do not map one to one to Aronia C# records. Each type needs a new record and field design. The database moves from SQL Server to PostgreSQL or SQLite. Content nodes and properties remap to entries. Culture variants map to Aronia locales. Per-property shared-across-cultures settings need review. Workflow approval processes and Media Types need rebuilding. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
 

@@ -1,4 +1,4 @@
-Strapi is a headless CMS that runs as a standalone Node.js service. This page compares Strapi with Aronia. Strapi is a stable release. Aronia is in preview.
+Strapi is a headless CMS that runs as a standalone Node.js service. Strapi is a stable release. Aronia is in preview.
 
 ## How Strapi works
 
@@ -10,7 +10,7 @@ Strapi Cloud is a separate hosting plan. The CMS plan and the hosting plan are s
 
 ### Runtime and database
 
-Strapi runs on Node.js. It supports TypeScript. Supported databases are PostgreSQL, MySQL, MariaDB and SQLite. A MongoDB or NoSQL option was not found in the documentation checked.
+Strapi runs on Node.js. It supports TypeScript. Supported databases are PostgreSQL, MySQL, MariaDB and SQLite. A MongoDB or NoSQL option was not found.
 
 ### Content model and delivery
 
@@ -22,7 +22,7 @@ REST is the default API. GraphQL comes from the built-in plugin, installed as `@
 
 Internationalization is core. Enable it per content type and per field. The Media Library is core. Upload providers include S3 and Cloudinary.
 
-Admin roles and API tokens work in Community. SSO is a Growth add-on or part of Enterprise. Passkeys were not found in the documentation checked.
+Admin roles and API tokens work in Community. SSO is a Growth add-on or part of Enterprise. Passkeys were not found.
 
 ### Aronia
 
@@ -46,7 +46,7 @@ Strapi has a CLI and a built-in MCP server at `/mcp`. The MCP server is generall
 
 Admin token permissions gate access. MCP tools create, read, update, delete, publish and unpublish content.
 
-A human review and approval step before MCP publish was not found in the documentation checked.
+A human review and approval step before MCP publish was not found.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
 

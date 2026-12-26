@@ -1,10 +1,10 @@
-Drupal is an open source PHP CMS built on entities and bundles. This page compares Drupal with Aronia. Aronia is in preview. Drupal is a stable release.
+Drupal is an open source PHP CMS built on entities and bundles. Aronia is in preview. Drupal is a stable release.
 
 ## How Drupal works
 
 ### Licence and hosting
 
-Drupal is GPL-2.0 or later. You can self host it or use Acquia Cloud Platform on annual tiers. Public prices for those tiers were not found in the documentation checked.
+Drupal is GPL-2.0 or later. You can self host it or use Acquia Cloud Platform on annual tiers. Public prices for those tiers were not found.
 
 ### Runtime and database
 
@@ -26,15 +26,15 @@ Aronia is in preview, so its API, admin, or content model can change before a st
 
 ## Editing, drafts and review
 
-Drupal has revisions and Content Moderation in core. Content Moderation attaches a workflow to a bundle and enforces a new revision on save. Drupal is stronger than Aronia here, because the moderation workflow ships in core.
+Drupal has revisions and Content Moderation in core. Content Moderation attaches a workflow to a bundle and enforces a new revision on save.
 
-Scheduled publishing comes from contributed modules, such as Scheduler. Scheduled publishing in core was not found in the documentation checked.
+Scheduled publishing comes from contributed modules, such as Scheduler. Scheduled publishing in core was not found.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Drupal includes a `dr` command line tool in core. Drush builds on the `dr` command line tool in core. MCP support comes from the contributed MCP Server module, in beta. No stable release was found in the documentation checked. A first-party MCP server was not found in the documentation checked.
+Drupal includes a `dr` command line tool in core. Drush builds on the `dr` command line tool in core. MCP support comes from the contributed MCP Server module, in beta. No stable release was found. A first-party MCP server was not found.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content.
 

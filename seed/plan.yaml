@@ -1875,7 +1875,7 @@ steps:
                       Early access
                   note:
                     $markdown: |
-                      Workflows are in early access in the sources checked.
+                      Workflows are in early access.
               - fields:
                   state: "part"
                   text:
@@ -2129,7 +2129,7 @@ steps:
     fields:
       slug: umbraco
       heading: Aronia and Umbraco
-      summary: "Aronia and Umbraco are both .NET CMSs. This page compares their content models, databases, approval, and MCP support."
+      summary: "Aronia and Umbraco are both .NET CMSs."
       atAGlance:
         $markdown: |
           Umbraco is a .NET CMS with an admin-defined content model. Aronia is in preview.
@@ -2168,7 +2168,7 @@ steps:
                 **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
-                **SQLite or SQL Server**. A Postgres provider was not found in the documentation checked.
+                **SQLite or SQL Server**. A Postgres provider was not found.
         - key: content-model
           fields:
             label: Content model
@@ -2205,7 +2205,7 @@ steps:
                 Content types are **C# records**. Codegen emits TypeScript from the same model, so a front end that uses a missing template gets a TypeScript error.
             other:
               $markdown: |
-                Document Types, Media Types and Member Types are created in the backoffice. Developers write C# for templates, composers, custom property editors and NuGet packages, and the checked docs do not define the schema itself as C# records.
+                Document Types, Media Types and Member Types are created in the backoffice. Developers write C# for templates, composers, custom property editors and NuGet packages, and the schema itself is not defined as C# records.
             matters:
               $markdown: |
                 Matters if the schema is versioned with code or the front end consumes types generated from the same model.
@@ -2229,7 +2229,7 @@ steps:
                 Agent writes land in an isolated changeset by default and do not touch the shared draft or live content. Agent edits run through the same operation catalog as the admin and Authoring API.
             other:
               $markdown: |
-                The Developer MCP server runs locally as a standalone Node.js application, not a plugin. The Editor MCP server runs hosted or locally via stdio: hosted uses backoffice OAuth, local uses an API user. Editor tools include publish, save and publish, rollback and schedule publish. An isolated agent changeset with a mandatory human approval gate before publish was not found in the documentation checked.
+                The Developer MCP server runs locally as a standalone Node.js application, not a plugin. The Editor MCP server runs hosted or locally via stdio: hosted uses backoffice OAuth, local uses an API user. Editor tools include publish, save and publish, rollback and schedule publish. An isolated agent changeset with a mandatory human approval gate before publish was not found.
             matters:
               $markdown: |
                 Matters if agent edits must be reviewed before they reach live content.
@@ -2241,7 +2241,7 @@ steps:
                 **PostgreSQL** or a SQLite file. The SQLite option matches a small install.
             other:
               $markdown: |
-                **SQLite or SQL Server**. A Postgres provider was not found in the documentation checked.
+                **SQLite or SQL Server**. A Postgres provider was not found.
             matters:
               $markdown: |
                 Matters if PostgreSQL is required, or if SQL Server is the database already in use.
@@ -2265,7 +2265,7 @@ steps:
                 Aronia is in preview, with an admin entry editor that has autosave, live preview and a content tree. Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation. The site lists no customers or testimonials, and the admin and documentation cover a smaller surface.
             other:
               $markdown: |
-                Umbraco has a longer public history and a mature tree-based backoffice. Block List and Block Grid compose content from predefined types without code, and the checked docs cover the backoffice, property editors and headless setup in depth.
+                Umbraco has a longer public history and a mature tree-based backoffice. Block List and Block Grid compose content from predefined types without code, and the backoffice, property editors and headless setup are covered in depth.
             matters:
               $markdown: |
                 Matters if years of operational history, a mature block editor, or a large documentation set are required.
@@ -2278,7 +2278,7 @@ steps:
     fields:
       slug: wordpress
       heading: Aronia and WordPress
-      summary: "Aronia and WordPress differ on stack, content model, and approval. This page compares them."
+      summary: "Aronia and WordPress differ on stack, content model, and approval."
       atAGlance:
         $markdown: |
           WordPress is a PHP CMS with a large plugin directory. Aronia is in preview.
@@ -2378,7 +2378,7 @@ steps:
                 Agent writes land in an isolated changeset by default and do not touch the shared draft or live content. Agent edits run through the same operation catalog as the admin and Authoring API.
             other:
               $markdown: |
-                The MCP Adapter installs as a plugin and exposes abilities marked public for MCP, under permission checks. A changeset with mandatory human approval before publish was not found in the documentation checked.
+                The MCP Adapter installs as a plugin and exposes abilities marked public for MCP, under permission checks. A changeset with mandatory human approval before publish was not found.
             matters:
               $markdown: |
                 Matters if agent edits must be reviewed before they reach live content.
@@ -2427,7 +2427,7 @@ steps:
     fields:
       slug: strapi
       heading: "Aronia and Strapi"
-      summary: "Aronia and Strapi are both self-hostable headless CMSs. This page compares licence, modelling, governance, and MCP."
+      summary: "Aronia and Strapi are both self-hostable headless CMSs."
       atAGlance:
         $markdown: |
           Strapi is a standalone Node.js headless CMS. Aronia is in preview.
@@ -2435,7 +2435,7 @@ steps:
           - MIT for the open source code. Enterprise code sits under a separate agreement. [How Strapi works](#how-strapi-works)
           - The visual builder or CLI writes `schema.json`. Aronia uses C# records. [How Strapi works](#how-strapi-works)
           - History, releases, and review workflows are paid tiers. Draft and Publish is core. [Editing, drafts and review](#editing-drafts-and-review)
-          - The built-in MCP server is generally available. No approval step before MCP publish was found in the documentation checked. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - The built-in MCP server is generally available. No approval step before MCP publish was found. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Strapi Cloud is a separate hosting plan. Aronia has no managed hosting. [The differences that decide](#differences-that-decide)
       otherCms: "Strapi"
       checkedOn: "2026-12-26"
@@ -2445,7 +2445,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase as checked.
+                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase.
             other:
               $markdown: |
                 **MIT** for the open source code. Enterprise code sits under a separate agreement, and the MIT condition requires no registered Strapi Cloud account.
@@ -2463,10 +2463,10 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database.
             other:
               $markdown: |
-                **PostgreSQL, MySQL, MariaDB and SQLite.** A MongoDB or NoSQL database option was not found in the documentation checked.
+                **PostgreSQL, MySQL, MariaDB and SQLite.** A MongoDB or NoSQL database option was not found.
         - key: content-model
           fields:
             label: Content model
@@ -2524,7 +2524,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database.
             other:
               $markdown: |
                 **PostgreSQL, MySQL, MariaDB and SQLite.** Strapi supports MySQL and MariaDB.
@@ -2551,7 +2551,7 @@ steps:
                 **One operation catalog** backs the admin, the Authoring API, the CLI and MCP. Agent writes land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                **First-party MCP server** at `/mcp`. Admin token permissions gate access. A human review and approval step before MCP publish was not found in the documentation checked.
+                **First-party MCP server** at `/mcp`. Admin token permissions gate access. A human review and approval step before MCP publish was not found.
             matters:
               $markdown: |
                 Matters if agent writes must stay isolated from live content until a person reviews them.
@@ -2576,15 +2576,15 @@ steps:
     fields:
       slug: payload
       heading: "Aronia and Payload"
-      summary: "Aronia and Payload are both code-first. This page compares their frameworks, databases, drafts, and MCP."
+      summary: "Aronia and Payload are both code-first."
       atAGlance:
         $markdown: |
           Payload runs inside a Next.js app. Aronia is in preview.
 
           - Payload is MIT and self-hosted in Next.js. Payload Cloud deployment of new projects is paused. [How Payload works](#how-payload-works)
-          - Collections and Globals are TypeScript config. A visual schema builder was not found in the documentation checked. [How Payload works](#how-payload-works)
+          - Collections and Globals are TypeScript config. A visual schema builder was not found. [How Payload works](#how-payload-works)
           - Versions and drafts include autosave. Publishing Workflows are Enterprise, price unverified. [Editing, drafts and review](#editing-drafts-and-review)
-          - The first-party MCP plugin checks per-collection permissions. A human approval step before MCP writes was not found in the documentation checked. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - The first-party MCP plugin checks per-collection permissions. A human approval step before MCP writes was not found. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Payload supports MongoDB. Aronia supports PostgreSQL and SQLite only. [The differences that decide](#differences-that-decide)
       otherCms: "Payload"
       checkedOn: "2026-12-26"
@@ -2594,7 +2594,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase as checked.
+                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase.
             other:
               $markdown: |
                 **MIT** for the repository, and no enterprise carve-out was found in the licence checked.
@@ -2612,7 +2612,7 @@ steps:
             label: Database
             aronia:
               $markdown: |
-                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database.
             other:
               $markdown: |
                 **One database adapter at a time.** Adapters include MongoDB with Mongoose, PostgreSQL with Drizzle and SQLite with Drizzle.
@@ -2624,7 +2624,7 @@ steps:
                 **C# records.** Types generate into TypeScript from the C# model.
             other:
               $markdown: |
-                **Code-first TypeScript** in `payload.config.ts`. Collections and Globals are defined there, and TypeScript interfaces are auto-generated from the config. A visual schema builder was not found in the documentation checked.
+                **Code-first TypeScript** in `payload.config.ts`. Collections and Globals are defined there, and TypeScript interfaces are auto-generated from the config. A visual schema builder was not found.
         - key: delivery
           fields:
             label: Delivery
@@ -2649,7 +2649,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL or a SQLite file.** Aronia supports no other database in the sources checked.
+                **PostgreSQL or a SQLite file.** Aronia supports no other database.
             other:
               $markdown: |
                 **One database adapter at a time.** Payload supports MongoDB, PostgreSQL and SQLite through Mongoose and Drizzle.
@@ -2712,7 +2712,7 @@ steps:
                 **One operation catalog** backs the admin, the Authoring API, the CLI and MCP. Agent writes land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                **First-party MCP plugin** `@payloadcms/plugin-mcp` at `/api/mcp`. Permissions work per collection and per global. A human review and approval step before MCP writes was not found in the documentation checked.
+                **First-party MCP plugin** `@payloadcms/plugin-mcp` at `/api/mcp`. Permissions work per collection and per global. A human review and approval step before MCP writes was not found.
             matters:
               $markdown: |
                 Matters if agent writes must stay isolated from live content until a person reviews them.
@@ -2725,7 +2725,7 @@ steps:
     fields:
       slug: sanity
       heading: "Aronia and Sanity"
-      summary: "Aronia and Sanity are both code-first and headless. This page compares hosting, storage, releases, and MCP."
+      summary: "Aronia and Sanity are both code-first and headless."
       atAGlance:
         $markdown: |
           Sanity is a headless CMS with a hosted Content Lake. Aronia is in preview.
@@ -2755,7 +2755,7 @@ steps:
                 **ASP.NET Core on .NET.** Aronia runs on a .NET host you run yourself.
             other:
               $markdown: |
-                **TypeScript and JavaScript** for Studio, schema, plugins, and CLI. The Content Lake server language was not found in the documentation checked.
+                **TypeScript and JavaScript** for Studio, schema, plugins, and CLI. The Content Lake server language was not found.
         - key: database
           fields:
             label: Database
@@ -2858,7 +2858,7 @@ steps:
             title: Release maturity and listed prices
             aronia:
               $markdown: |
-                **In preview.** This page lists no price for Aronia, and the sources checked list no customers or testimonials.
+                **In preview.** No customers or testimonials were found.
             other:
               $markdown: |
                 **Sanity Studio.** Sanity lists Free, Growth, and Enterprise pricing.
@@ -2874,15 +2874,15 @@ steps:
     fields:
       slug: contentful
       heading: "Aronia and Contentful"
-      summary: "Aronia and Contentful differ on hosting, modelling, and pricing. This page compares them."
+      summary: "Aronia and Contentful differ on hosting, modelling, and pricing."
       atAGlance:
         $markdown: |
           Contentful is a proprietary hosted headless CMS. Aronia is in preview.
 
-          - Contentful is SaaS only. No self-hosted server was found in the sources checked. [How Contentful works](#how-contentful-works)
-          - Content types are built in the web app. No declarative schema file model was found in the documentation checked. [How Contentful works](#how-contentful-works)
+          - Contentful is SaaS only. No self-hosted server was found. [How Contentful works](#how-contentful-works)
+          - Content types are built in the web app. No declarative schema file model was found. [How Contentful works](#how-contentful-works)
           - Workflows are limited by space type. Starter Spaces have none. [Editing, drafts and review](#editing-drafts-and-review)
-          - Remote MCP uses OAuth with per-space and per-environment gating. No separate approval step was found in the documentation checked. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Remote MCP uses OAuth with per-space and per-environment gating. No separate approval step was found. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Lite costs $300 a month. Aronia lists no price and has no managed hosting. [The differences that decide](#differences-that-decide)
       otherCms: "Contentful"
       checkedOn: "2026-12-26"
@@ -2895,7 +2895,7 @@ steps:
                 **MPL-2.0** for the whole system. Aronia is in preview.
             other:
               $markdown: |
-                **Proprietary platform.** The local MCP server is MIT on GitHub. No self-hosted server was found in the documentation checked.
+                **Proprietary platform.** The local MCP server is MIT on GitHub. No self-hosted server was found.
         - key: runtime
           fields:
             label: Runtime
@@ -2904,7 +2904,7 @@ steps:
                 **ASP.NET Core on .NET.** Aronia runs on a .NET host you run yourself.
             other:
               $markdown: |
-                **Backend language not found in the documentation checked.** Client libraries exist in multiple languages, and the local MCP server runs on Node.js.
+                **Backend language not found.** Client libraries exist in multiple languages, and the local MCP server runs on Node.js.
         - key: database
           fields:
             label: Database
@@ -2913,7 +2913,7 @@ steps:
                 **PostgreSQL or a SQLite file.** You run and own the database.
             other:
               $markdown: |
-                **Hosted and proprietary.** No database choice was found in the documentation checked.
+                **Hosted and proprietary.** No database choice was found.
         - key: content-model
           fields:
             label: Content model
@@ -2922,7 +2922,7 @@ steps:
                 **C# records.** Code generation turns those records into typed TypeScript.
             other:
               $markdown: |
-                **UI-first in the web app.** The app has validation and a visual modeler. A declarative schema file model was not found in the documentation checked.
+                **UI-first in the web app.** The app has validation and a visual modeler. A declarative schema file model was not found.
         - key: delivery
           fields:
             label: Delivery
@@ -2950,7 +2950,7 @@ steps:
                 **Self-hosted.** You run the host and PostgreSQL or a SQLite file, and you own the database. Aronia has no managed hosting.
             other:
               $markdown: |
-                **SaaS only.** Spaces and environments separate content. No self-hosted server was found in the documentation checked.
+                **SaaS only.** Spaces and environments separate content. No self-hosted server was found.
             matters:
               $markdown: |
                 Matters if the platform and database must run on infrastructure you control, or if the platform must run as a hosted service.
@@ -3007,7 +3007,7 @@ steps:
             title: Marketplace and listed prices
             aronia:
               $markdown: |
-                **No marketplace.** Aronia has a smaller ecosystem, and this page lists no price for Aronia.
+                **No marketplace.** Aronia has a smaller ecosystem.
             other:
               $markdown: |
                 **App Framework and Marketplace.** Contentful lists Free at $0 forever, Lite at $300 per month, a Lite Space add-on at $850 per month, and Enterprise pricing as custom.
@@ -3090,7 +3090,7 @@ steps:
                 **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                Drupal includes a `dr` command line tool in core; Drush builds on it. MCP comes from the contributed MCP Server module, in beta, with no stable release found in the documentation checked.
+                Drupal includes a `dr` command line tool in core; Drush builds on it. MCP comes from the contributed MCP Server module, in beta, with no stable release found.
       differences:
         - key: moderation
           fields:
@@ -3136,7 +3136,7 @@ steps:
                 **One operation catalog** generates CLI verbs and MCP tools. Agent writes land in an isolated changeset by default.
             other:
               $markdown: |
-                Drush, and MCP from a contributed module in beta with no stable release found. A first-party MCP server was not found in the documentation checked.
+                Drush, and MCP from a contributed module in beta with no stable release found. A first-party MCP server was not found.
             matters:
               $markdown: |
                 Matters if agent tools must come from first-party code and stay isolated from live content.
@@ -3148,7 +3148,7 @@ steps:
                 **Self-hosted only**. Aronia has no managed hosting and no marketplace.
             other:
               $markdown: |
-                **Self-hosted or Acquia Cloud Platform** on annual tiers. Public prices were not found in the documentation checked.
+                **Self-hosted or Acquia Cloud Platform** on annual tiers. Public prices were not found.
             matters:
               $markdown: |
                 Matters if a hosted service should run the CMS.
@@ -3160,7 +3160,7 @@ steps:
                 **In preview.** The site lists no customers or testimonials, and Aronia has no marketplace.
             other:
               $markdown: |
-                **Longer public history** and a larger contributed module set. Drupal is stronger on contributed modules.
+                **Longer public history** and a larger contributed module set.
             matters:
               $markdown: |
                 Matters if years of history and a large module set are required.
@@ -3179,9 +3179,9 @@ steps:
         $markdown: |
           Directus is a database-first CMS on Node.js. Aronia is in preview.
 
-          - Directus is source available under MSCL-1.0-GPL, with paid tiers that cap seats and collections. Aronia is MPL-2.0, with no seat or collection caps in the terms checked. [How Directus works](#how-directus-works)
+          - Directus is source available under MSCL-1.0-GPL, with paid tiers that cap seats and collections. Aronia is MPL-2.0, with no seat or collection caps. [How Directus works](#how-directus-works)
           - The database schema is the source of truth, with collections, fields, and relationships in Studio. Aronia uses C# records. [How Directus works](#how-directus-works)
-          - Versions are enabled per collection, with revisions. Multi-stage approval was not found in the documentation checked. [Editing, drafts and review](#editing-drafts-and-review)
+          - Versions are enabled per collection, with revisions. Multi-stage approval was not found. [Editing, drafts and review](#editing-drafts-and-review)
           - Directus has a native MCP server and an AI Assistant that acts on live data. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
           - Directus supports seven database types and realtime WebSockets. Aronia supports PostgreSQL or a SQLite file. [The differences that decide](#differences-that-decide)
       otherCms: "Directus"
@@ -3192,7 +3192,7 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview, with no seat or collection caps in the terms checked.
+                **MPL-2.0** for the whole system. Aronia is in preview, with no seat or collection caps.
             other:
               $markdown: |
                 **MSCL-1.0-GPL**, source available. Each version becomes **GPL-3.0** on its fourth anniversary.
@@ -3283,7 +3283,7 @@ steps:
             title: Licence and caps
             aronia:
               $markdown: |
-                **MPL-2.0** for the whole system, with no seat or collection caps in the terms checked.
+                **MPL-2.0** for the whole system, with no seat or collection caps.
             other:
               $markdown: |
                 **MSCL-1.0-GPL**, source available, becoming GPL-3.0 on each version's fourth anniversary. Tiers cap seats and collections: Core allows 3 seats and 25 collections, Team allows 10 seats and 50 collections.
@@ -3310,7 +3310,7 @@ steps:
                 Shared draft and isolated changesets publish atomically with field-level merge. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                **Versions per collection** with revisions for side-by-side comparison and revert. Multi-stage approval and field-level merge were not found in the documentation checked.
+                **Versions per collection** with revisions for side-by-side comparison and revert. Multi-stage approval and field-level merge were not found.
             matters:
               $markdown: |
                 Matters if approval or field-level merge must gate a publish.
@@ -3421,7 +3421,7 @@ steps:
             title: Multi-step approval
             aronia:
               $markdown: |
-                **Changesets** with field-level patches, preview together and publish atomically. Approval can be required, by default only for agent publishing in production. A field-level merge is not found for Optimizely in the documentation checked.
+                **Changesets** with field-level patches, preview together and publish atomically. Approval can be required, by default only for agent publishing in production. A field-level merge is not found for Optimizely.
             other:
               $markdown: |
                 **Drafts** created automatically, with **multi-step and multi-reviewer approval sequences**, scheduling and expiration.
@@ -3457,7 +3457,7 @@ steps:
             title: Maturity and hosting work
             aronia:
               $markdown: |
-                **In preview**, self-hosted only, with no managed hosting, marketplace, customers or testimonials in the sources checked.
+                **In preview**, self-hosted only, with no managed hosting, marketplace, customers or testimonials.
             other:
               $markdown: |
                 **Long lineage from Episerver CMS**, with the self-hosted line on PaaS or DXP and CMS (SaaS) vendor-hosted.
@@ -3483,7 +3483,7 @@ steps:
           - Page types hold reusable slices assembled in a visual Page Builder. Aronia uses C# records. [How Prismic works](#how-prismic-works)
           - Releases bundle up to 200 pages, preview as a whole when the website is configured for previews, and publish on demand or on a schedule. [Editing, drafts and review](#editing-drafts-and-review)
           - Hosted MCP sends document edits to a release. Only Publishers, Administrators, and Repository Owners can publish. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Prismic is stronger on visual slice building and image processing and optimization on every plan, including Free. Aronia is stronger on self hosting and open source terms. [The differences that decide](#differences-that-decide)
+          - Prismic has visual slice building and image processing and optimization on every plan, including Free. Aronia is self-hosted and open source. [The differences that decide](#differences-that-decide)
       otherCms: "Prismic"
       checkedOn: "2026-12-26"
       facts:
@@ -3562,7 +3562,7 @@ steps:
                 **PostgreSQL or a SQLite file** on your host. You control backups, retention and data location.
             other:
               $markdown: |
-                **SaaS only**, with a hosted, proprietary store and no database choice. Media optimization at low tiers is stronger in the sources checked.
+                **SaaS only**, with a hosted, proprietary store and no database choice.
             matters:
               $markdown: |
                 Matters if you need a database you control, or if hosting work should move to the vendor.
@@ -3598,7 +3598,7 @@ steps:
                 **Changesets** with field-level patches and atomic publish. Approval can be required, by default only for agent publishing in production.
             other:
               $markdown: |
-                A formal multi-stage approval was not found in the documentation checked. Publishing is gated by role, not by an approval sequence.
+                A formal multi-stage approval was not found. Publishing is gated by role, not by an approval sequence.
             matters:
               $markdown: |
                 Matters if a publish must pass a formal multi-stage approval before it goes live.
@@ -3610,7 +3610,7 @@ steps:
                 **MPL-2.0** for the whole system, self-hosted only, with no managed hosting or marketplace. Aronia is in preview.
             other:
               $markdown: |
-                **Proprietary, SaaS only**, priced per repository, with no self-hosted server in the sources checked.
+                **Proprietary, SaaS only**, priced per repository, with no self-hosted server.
             matters:
               $markdown: |
                 Matters if the licence or running the CMS yourself decides the choice, or if a hosted service with no install is preferred.

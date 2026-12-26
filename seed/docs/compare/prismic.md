@@ -2,17 +2,17 @@ Prismic is a hosted headless CMS for marketing pages. It is priced per repositor
 
 ## How Prismic works
 
-Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed in the sources checked. JavaScript and TypeScript front ends consume content through the APIs.
+Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed. JavaScript and TypeScript front ends consume content through the APIs.
 
 Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You self-host Aronia and control the database.
 
 Page types use reusable slices. The editor assembles slices in a visual Page Builder. The Type Builder defines page types, custom types, and slices. The CLI syncs models and generates TypeScript types.
 
-Aronia defines content types as C# records and generates TypeScript from the same model. Prismic is stronger on visual slice-based page building. Aronia is stronger on a typed C# model that fails the build on an unknown field type.
+Aronia defines content types as C# records and generates TypeScript from the same model. Aronia's typed C# model fails the build on an unknown field type.
 
 Delivery uses a REST Content API. GraphQL is read-only, but Prismic marks it deprecated and does not recommend it for new projects. Aronia also offers read-only GraphQL. Aronia adds a Query API for headless front ends and Razor rendering in process.
 
-Prismic includes image processing and optimization on every plan, including Free. Aronia has no managed hosting, and Prismic takes that work off your hands.
+Prismic includes image processing and optimization on every plan, including Free. Aronia has no managed hosting.
 
 ## Editing, drafts and review
 
@@ -20,23 +20,23 @@ Revision history is available on all tiers. Releases bundle page changes, up to 
 
 Only Publishers, Administrators, and Repository Owners can publish a release. The same three roles can add pages to a release that already has a scheduled date. Writers can add pages only to releases without a scheduled date.
 
-A formal multi-stage approval was not found in the documentation checked. Aronia has a shared draft and isolated changesets. Changesets preview together and publish atomically, with a field level merge.
+A formal multi-stage approval was not found. Aronia has a shared draft and isolated changesets. Changesets preview together and publish atomically, with a field level merge.
 
 Approval can be required, by default only for agent publishing in production. Aronia also supports scheduling and human review.
 
-Releases and changesets group work before publish in both systems. Prismic is stronger on revision history on all tiers and on bundling up to 200 pages. Aronia is stronger on field level merge and on approval that can be required.
+Releases and changesets group work before publish in both systems.
 
 ## Agents, CLI and MCP
 
 Prismic ships a first-party CLI and a hosted MCP server. Document edits go to a release, not straight to live content. Other MCP writes, such as asset uploads, apply right away. Publishing still needs a Publisher, Administrator, or Repository Owner role. An agent change sits in a release for review before it goes live.
 
-Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API. Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Prismic document edits in a release are closer to an Aronia changeset than to a direct publish.
+Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API. Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production.
 
 ## What they have in common
 
 Both systems group work before publish, in releases or in changesets. Both preview unpublished work and publish on demand or on a schedule. Both ship a first-party CLI and MCP, and both deliver headless content through an API.
 
-The store behind the work differs. Prismic keeps content in a hosted proprietary store. Aronia keeps content in PostgreSQL or a SQLite file on your host. Prismic is stronger on visual page assembly. Aronia is stronger on self hosting and open source terms.
+Prismic keeps content in a hosted proprietary store. Aronia keeps content in PostgreSQL or a SQLite file on your host. Aronia is open source and self-hosted.
 
 ## If you use Prismic today
 

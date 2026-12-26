@@ -10,7 +10,7 @@ Sanity uses a code-first model in TypeScript. Helpers include `defineType` and `
 
 Sanity queries content with GROQ through the HTTP Query API. Mutations and patches change documents. A GraphQL API can be generated from the schema. The Listen API streams events when matching documents change. Aronia offers a Query API and read-only GraphQL with no mutations, plus Razor rendering or headless front ends. See [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), [Headless](aronia:$headless), and [Front ends](aronia:$front-ends).
 
-Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support and no multi-tenant isolation. No customers or testimonials were found in the sources checked.
+Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support and no multi-tenant isolation. No customers or testimonials were found.
 
 ## Editing, drafts and review
 
@@ -28,7 +28,7 @@ Aronia has a shared draft and changesets with field-level patches. A publish app
 
 Sanity ships a first-party CLI and a hosted MCP server. Agents can run GROQ queries and patch documents. Patches normally go to drafts or release versions. Outside a release, a patch can change published content directly if the document type has `liveEdit` enabled.
 
-Sanity also ships Content Agent, AI Assist, Agent Actions, semantic search, and Sanity Context. Aronia has a smaller plugin ecosystem in the sources checked.
+Sanity also ships Content Agent, AI Assist, Agent Actions, semantic search, and Sanity Context. Aronia has a smaller plugin ecosystem.
 
 Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, and MCP. Agent edits land in an isolated changeset by default, not in the shared draft or live content. See [Agents](aronia:$agents), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools).
 
@@ -40,7 +40,7 @@ Sanity uses datasets and Content Releases, while Aronia uses Postgres or SQLite 
 
 ## If you use Sanity today
 
-Moving from Sanity to Aronia means exporting JSON content and remapping Portable Text, document types, plugins, GROQ queries, and Content Lake history to C# records and Aronia operations. No importer was found in the documentation checked.
+Moving from Sanity to Aronia means exporting JSON content and remapping Portable Text, document types, plugins, GROQ queries, and Content Lake history to C# records and Aronia operations. No importer was found.
 
 Moving from Aronia to Sanity means re-expressing C# records as TypeScript schemas and rebuilding Razor or headless front ends against GROQ or GraphQL. Changeset merge and approval rules need rebuilding in Sanity drafts, releases, or early access workflows.
 

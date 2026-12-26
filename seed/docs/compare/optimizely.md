@@ -10,27 +10,25 @@ CMS (SaaS) is vendor-hosted and versionless. Optimizely manages its updates. Aro
 
 Content types follow the product line. On the self-hosted line, content types are usually C# classes. The self-hosted line, in all its versions, uses the same code model, with classes decorated with ContentTypeAttribute. CMS (SaaS) types are defined in the UI or through the REST API.
 
-Aronia defines content types as C# records. Codegen emits TypeScript from the same model. A self-hosted Optimizely team already writing C# types has the closest match to Aronia.
+Aronia defines content types as C# records. Codegen emits TypeScript from the same model.
 
 Delivery also splits by line. Optimizely Graph serves GraphQL for delivery. The self-hosted line can also render in process with MVC.
 
 Aronia serves a headless front end through the Query API and read-only GraphQL. Aronia can also render in process with Razor.
 
-Optimizely is stronger on maturity and enterprise products. Visual Builder and DAM cover both product lines. Commerce Connect is an add-on to the self-hosted line.
+Visual Builder and DAM cover both product lines. Commerce Connect is an add-on to the self-hosted line.
 
-Aronia has no commerce product and no multi-tenant isolation. Aronia is weaker on the size of its admin and documentation surface.
+Aronia has no commerce product and no multi-tenant isolation.
 
 ## Editing, drafts and review
 
-Editing creates a draft automatically. Approval sequences can have several steps, with reviewers at each step. Scheduling and expiration are supported. A field level merge was not found in the documentation checked.
+Editing creates a draft automatically. Approval sequences can have several steps, with reviewers at each step. Scheduling and expiration are supported. A field level merge was not found.
 
 Aronia has a shared draft and isolated changesets. Changesets preview together and publish atomically, with a field level merge.
 
 Approval can be required, by default only for agent publishing in production. Aronia supports scheduling and human review.
 
-The review models differ in shape. Optimizely sequences approval across reviewers before publish. Aronia isolates a change in a changeset and merges at field level, so two writers can change different fields on the same entry.
-
-Optimizely is stronger on multi-reviewer sequences. Aronia is stronger on field level merge.
+Optimizely sequences approval across reviewers before publish. Aronia isolates a change in a changeset and merges at field level, so two writers can change different fields on the same entry.
 
 ## Agents, CLI and MCP
 
@@ -45,8 +43,6 @@ Agent writes in Aronia land in an isolated changeset by default. Agent writes do
 Both systems save work as a draft and publish it later. Both support scheduling and preview of unpublished work. Both ship first-party MCP. The self-hosted Optimizely line and Aronia both have a CLI.
 
 The self-hosted line and Aronia share ASP.NET Core on .NET and C# types. Delivery is headless in both cases, through GraphQL. The self-hosted line can also render in process, as Aronia can with Razor.
-
-The shared stack is real. The licence, database, and hosting choices are not shared.
 
 ## If you use Optimizely today
 

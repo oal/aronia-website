@@ -1,9 +1,9 @@
-Ten CMSs, one page each. Every page starts with the two systems side by side, then the differences that decide, then the detail.
+Ten CMSs, one page each.
 
 ## How to read these pages
 
-Each page is checked against primary sources. Aronia is in preview.
+Aronia is in preview.
 
 ## Migration notes
 
-If you use one of these CMSs today, the page ends with what moving would mean: what to export, what to map, and what to rebuild. There is no importer between Aronia and any of them.
+Moving from one of these CMSs to Aronia means deciding what to export, what to map, and what to rebuild. There is no importer between Aronia and any of them.

@@ -1,4 +1,4 @@
-Payload is a headless CMS that runs inside a Next.js app. This page compares Payload with Aronia. Aronia is in preview, and Payload is a stable release.
+Payload is a headless CMS that runs inside a Next.js app. Aronia is in preview, and Payload is a stable release.
 
 ## How Payload works
 
@@ -6,7 +6,7 @@ Payload is a headless CMS that runs inside a Next.js app. This page compares Pay
 
 Payload uses MIT, with no enterprise carve-out in the licence checked.
 
-Payload is self-hosted in a Next.js app. Payload Cloud is paused for new projects. Existing Cloud projects continue. Payload joined Figma and remains open source and self-hostable. Enterprise is quote only. A public Enterprise price list was not found in the documentation checked.
+Payload is self-hosted in a Next.js app. Payload Cloud is paused for new projects. Existing Cloud projects continue. Payload joined Figma and remains open source and self-hostable. Enterprise is quote only. A public Enterprise price list was not found.
 
 ### Runtime and database
 
@@ -14,7 +14,7 @@ Payload is TypeScript-first inside Next.js, with one database adapter at a time.
 
 ### Content model and delivery
 
-Content types are code-first only, defined in TypeScript. A visual schema builder was not found in the documentation checked. Interfaces are auto-generated from the config.
+Content types are code-first only, defined in TypeScript. A visual schema builder was not found. Interfaces are auto-generated from the config.
 
 Payload has a Local API, REST and GraphQL. The three surfaces share the same query language.
 
@@ -22,7 +22,7 @@ Payload has a Local API, REST and GraphQL. The three surfaces share the same que
 
 The editor is a React admin with Lexical rich text, Blocks fields and live preview. Payload recommends Lexical for new projects and still supports Slate. Localization is opt-in in config.
 
-Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. Auth-enabled collections use cookies, JWT and API keys. SSO is Enterprise only. Passkeys were not found in the documentation checked.
+Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. Auth-enabled collections use cookies, JWT and API keys. SSO is Enterprise only. Passkeys were not found.
 
 ### Aronia
 
@@ -36,9 +36,9 @@ Aronia has no managed hosting, marketplace or multi-tenant isolation. GraphQL in
 
 Payload supports drafts with autosave. Scheduled publish and unpublish need a jobs runner set up.
 
-Publishing Workflows and SSO are Enterprise features on marketing pages. No price for either was found in the documentation checked.
+Publishing Workflows and SSO are Enterprise features on marketing pages. No price for either was found.
 
-An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts.
+An equivalent to isolated changesets with field-level merge was not found. Payload uses versions and drafts.
 
 Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
@@ -48,7 +48,7 @@ create-payload-app scaffolds a new Payload app. The Payload CLI generates types,
 
 Payload has a first-party MCP plugin at `/api/mcp`. Requests use API-key bearer auth, with permissions per collection and per global.
 
-A human review and approval step before MCP writes was not found in the documentation checked.
+A human review and approval step before MCP writes was not found.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
 

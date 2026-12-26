@@ -1,4 +1,4 @@
-WordPress is a PHP CMS from the WordPress project. This page compares WordPress with Aronia. Aronia is in preview.
+WordPress is a PHP CMS from the WordPress project. Aronia is in preview.
 
 ## How WordPress works
 
@@ -40,7 +40,7 @@ The Abilities API registers typed, discoverable, executable abilities with permi
 
 The WordPress MCP Adapter is an official package. It installs as a plugin, registers a default MCP server, and exposes abilities marked public for MCP as MCP tools. WordPress.com has a built-in MCP server, and WordPress Studio has an MCP server.
 
-The self-hosted path uses a plugin and explicit public marking. A changeset with mandatory human approval before publish was not found in the documentation checked.
+The self-hosted path uses a plugin and explicit public marking. A changeset with mandatory human approval before publish was not found.
 
 Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default, through the same [operation catalog](aronia:$apis) as the admin and Authoring API. See [agents](aronia:$agents) for the CLI and MCP paths.
 

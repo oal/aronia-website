@@ -2,11 +2,11 @@ Contentful is a proprietary, hosted headless CMS. Aronia is in preview.
 
 ## How Contentful works
 
-Contentful runs a proprietary platform. No self-hosted server was found in the documentation checked.
+Contentful runs a proprietary platform. No self-hosted server was found.
 
 Contentful is SaaS only. Spaces and environments separate content. EU data residency is an add-on for Premium plans.
 
-The backend language and database were not found in the documentation checked. The local MCP server runs on Node.js. No database choice was found in the documentation checked.
+The backend language and database were not found. The local MCP server runs on Node.js. No database choice was found.
 
 Contentful uses a UI-first model. Teams build content types and fields in the web app, which has validation and a visual modeler.
 
@@ -36,7 +36,7 @@ Contentful ships a first-party CLI and a remote MCP server. The remote server us
 
 Contentful also ships a local MCP server. Its tools cover entries, content types, assets, and releases, plus AI Actions. The local server has an opt-in `PROTECTED_ENVIRONMENTS` setting that blocks write and delete calls for listed environments.
 
-A separate approval step for agent writes and a draft-only rule for the local server were not found in the documentation checked.
+A separate approval step for agent writes and a draft-only rule for the local server were not found.
 
 Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, and MCP. Agent edits land in an isolated changeset by default, not in the shared draft or live content. See [Agents](aronia:$agents), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools).
 
@@ -44,7 +44,7 @@ Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, 
 
 Both systems keep drafts and version history and ship a first-party CLI and MCP server. Both support locales, scheduling, and webhooks.
 
-Contentful builds types in the UI and limits workflows by space type, while Aronia defines types as C# records. Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials in the sources checked.
+Contentful builds types in the UI and limits workflows by space type, while Aronia defines types as C# records. Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials.
 
 ## If you use Contentful today
 
