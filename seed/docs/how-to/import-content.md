@@ -47,7 +47,7 @@ To see the exact shapes for your model, export content from a source environment
 dotnet aronia export --type post --with-refs --published-at --out export/
 ```
 
-`--with-refs` adds referenced entries and their parents, but not route mounts. For a mounted collection, also include its mount page and settings by exporting the whole site or naming them explicitly. `--published-at` writes each published entry's first publish time as `publishedAt` on its `create` step. The export sets `publish: false` and writes published asset files under `files/`. Copy the folder, adjust the plan, and apply it in the target environment. See [Plans](aronia:$plans) and the [CLI reference](aronia:$cli) for all export and plan options.
+`--with-refs` adds referenced entries and their parents, but not route mounts. For a mounted collection, also include its mount page and settings by exporting the whole site or naming them explicitly. `--published-at` writes each published entry's first publish time as `publishedAt` on its `create` step. The export sets `publish: false` and writes published asset files under `files/`. It writes each entry's own [visibility](aronia:$visibility), so whoever applies the plan needs `content.visibility` if a step has one. Copy the folder, adjust the plan, and apply it in the target environment. See [Plans](aronia:$plans) and the [CLI reference](aronia:$cli) for all export and plan options.
 
 ### Plans in JSON
 

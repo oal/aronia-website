@@ -275,16 +275,20 @@ Path names longer than 200 characters and messages longer than 2,000 characters 
 
 ## Exporting back to plans
 
-[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`), ready to apply in another environment. The exported plan sets `publish: false`, so applying it opens a changeset for review:
+[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`, restricted ones included), ready to apply in another environment. The exported plan sets `publish: false`, so applying it opens a changeset for review:
 
 ```sh
 dotnet aronia export --type post --with-refs --out export/
 ```
+
+Each `create` step carries the entry's own [visibility](aronia:$visibility) where it isn't public, and pages come in the order the tree has them, published or not. The visibility is what the shared drafts say, as for fields. A change that only a changeset holds is not exported. Applying a plan with a `visibility` needs the permission `content.visibility`, and an entry whose step has none keeps the visibility it has.
+
+A plan applies into a changeset that doesn't see the shared drafts. Applying an export back where it came from therefore proposes what is drafted there, and changes nothing else.
 
 Add `--published-at` to write each published entry's first publish time (the earliest of its locales') into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have a `publishedAt` keep it.
 
 With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead: the plan has no keys or `namespace`, so no `aronia:$key` links are written.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
-Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. It leaves properties it doesn't know as they are.
+Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
 :::
