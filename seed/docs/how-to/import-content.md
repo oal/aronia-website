@@ -140,7 +140,7 @@ Pass `--skip-refused-files` to skip refused files that are the sole value of an 
 
 ## Fix a file and apply again
 
-After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan within the dry-run limit that changes nothing creates no changeset. A large plan leaves an (empty) changeset behind instead.
+After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset; a run whose drafts only repeat the shared drafts keeps its changeset. A large plan's run result carries no per-step outcomes, only done/total progress. A run that leaves no drafts or changes in a changeset it made itself deletes it only when it is still open, at version 1, with no live edit lease, no version saved in it (a discarded draft's, for example) and no other unfinished run naming it, and emits `changeset.abandoned` for it; any other changeset stays.
 
 If an earlier apply left an open changeset and you want the fixed plan to write into it, give that changeset's ID at the top of the fixed plan:
 
@@ -162,5 +162,5 @@ While an import is still an open changeset, remove the old entry with `changeset
 
 - `dotnet aronia cs validate <changeset>` reports `valid`, and `dotnet aronia cs diff <changeset>` lists the imported entries and fields.
 - `dotnet aronia cs preview <changeset>` shows the imported pages with the changeset applied, and by default the shared drafts too; use `--no-shared` for the changeset over published content only. After `dotnet aronia cs publish <changeset>`, they are live with their original publish dates when `publishedAt` was set.
-- Applying the same plan again reports `unchanged` for every step and, within the dry-run limit, creates no changeset; a large plan leaves an (empty) changeset behind.
+- Applying the same plan again reports `unchanged` for every step and creates no changeset, unless it applies as a run whose drafts only repeat the shared drafts, which keeps its changeset. A large plan's run result carries no per-step outcomes, only done/total progress.
 - With `--skip-refused-files`, check the `skippedFile` warnings, fix those files, and apply again to fill the fields.
