@@ -69,6 +69,10 @@
         });
         pageIndex = map;
         return pageIndex;
+      })
+      .catch(() => {
+        indexPromise = null;
+        return null;
       });
     return indexPromise;
   }
@@ -312,6 +316,7 @@
   function showPopover(trigger, pin) {
     cancelShow();
     cancelHide();
+    if (!pin && !popover.hidden && activeTrigger === trigger && popover.contains(document.activeElement)) return;
     const info = infoFor(trigger);
     if (!info) {
       closePopover(false);
@@ -338,7 +343,7 @@
   function scheduleShow(trigger) {
     cancelShow();
     cancelHide();
-    if (!popover.hidden && pinned) return;
+    if (!popover.hidden && (pinned || popover.contains(document.activeElement))) return;
     wanted = trigger;
     showTimer = window.setTimeout(() => {
       if (!pinned) showPopover(trigger, false);
@@ -363,9 +368,15 @@
   }
 
   function nextFocusableAfter(target) {
-    const focusables = [...document.querySelectorAll('a[href], button, input, [tabindex]')].filter(isRendered);
+    const focusables = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter((node) =>
+      isRendered(node) && node.tabIndex >= 0 && !node.disabled);
     const at = focusables.indexOf(target);
     return at >= 0 ? focusables[at + 1] || null : null;
+  }
+
+  function focusInPopover(node) {
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'nearest' });
   }
 
   function handleTab(event) {
@@ -377,22 +388,27 @@
     if (triggerTarget && (current === triggerTarget || activeTrigger.contains(current))) {
       if (event.shiftKey) return false;
       event.preventDefault();
-      focusables[0].focus({ preventScroll: true });
+      focusInPopover(focusables[0]);
       return true;
     }
     if (!popover.contains(current)) return false;
     const at = focusables.indexOf(current);
     if (event.shiftKey) {
       event.preventDefault();
-      (at > 0 ? focusables[at - 1] : triggerTarget).focus({ preventScroll: true });
+      if (at > 0) focusInPopover(focusables[at - 1]);
+      else focusTrigger(activeTrigger);
       return true;
     }
     if (at === focusables.length - 1) {
       event.preventDefault();
       const next = nextFocusableAfter(triggerTarget);
       closePopover(false);
-      if (next) next.focus({ preventScroll: true });
-      else if (triggerTarget) triggerTarget.focus({ preventScroll: true });
+      if (next) next.focus();
+      else if (triggerTarget) {
+        suppressFocusShow = true;
+        try { triggerTarget.focus({ preventScroll: true }); }
+        finally { suppressFocusShow = false; }
+      }
       return true;
     }
     return false;
@@ -424,6 +440,7 @@
     if (!button) return;
     button.addEventListener('click', (event) => {
       event.preventDefault();
+      touchTicket++;
       if (!popover.hidden && activeTrigger === trigger && pinned) closePopover(true);
       else {
         wanted = trigger;
@@ -488,6 +505,8 @@
         } else {
           location.assign(href);
         }
+      }).catch(() => {
+        if (ticket === touchTicket) location.assign(href);
       });
     });
   });

@@ -138,14 +138,14 @@
 .doc-peek .info-mark { width: 16px; height: 16px; opacity: .7; pointer-events: none; transition: opacity .2s var(--ease); }
 .doc-peek:is(:hover, :focus-visible) .info-mark { opacity: 1; }
 .diag-peek .info-mark { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 3px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); vertical-align: -4px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--rule); transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease); }
-.diag-peek .info-mark::after { content: ""; position: absolute; inset: -11px -12px; }
+.diag-peek .info-mark::after { content: ""; position: absolute; inset: -13px -23px -13px -3px; }
 .diag-peek .info-mark:is(:hover, :focus-visible) { color: var(--ink); background: rgb(195 201 242 / .1); box-shadow: inset 0 0 0 1px var(--ink-2); }
 .info-mark svg { display: block; }
 html:not(.peeks-ready) .info-mark { display: none; }
 
 .peek-card { position: fixed; z-index: 30; width: 392px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 13px; border-radius: 12px; background: var(--night-2); color: var(--ink-2); font: 400 14.5px/1.5 var(--text); box-shadow: inset 0 0 0 1px var(--rule), 0 18px 44px -18px rgb(0 0 0 / .85); animation: docs-peek-in .16s var(--ease); }
 .peek-card[hidden] { display: none; }
-@keyframes docs-peek-in { from { opacity: 0; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes docs-peek-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .peek-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 7px; color: var(--ink-3); font-size: 12.5px; line-height: 1.3; }
 .peek-kind { color: var(--peri); font-weight: 650; }
 .peek-path { min-width: 0; overflow: hidden; color: var(--ink-3); font: 11.5px var(--mono); text-overflow: ellipsis; white-space: nowrap; }

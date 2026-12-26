@@ -113,7 +113,11 @@ public static partial class InlineMarks
         }
         var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var at = Array.IndexOf(segments, "docs");
-        return at is 0 or 1 && at < segments.Length - 1;
+        if (at < 0 || at >= segments.Length - 1)
+        {
+            return false;
+        }
+        return at == 0 || (at == 1 && request is not null && string.Equals(segments[0], request.Locale, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsSiteOrigin(Uri uri, SiteRequest request)

@@ -116,6 +116,11 @@
         }
         scroll.replaceChildren(large);
         const notes = list?.cloneNode(true);
+        if (notes) {
+          // The expanded list is a clone, so the peek marks wired on the page don't answer there; leave plain links.
+          notes.querySelectorAll('.info-mark').forEach((mark) => mark.remove());
+          notes.querySelectorAll('a.doc-peek').forEach((link) => link.classList.remove('doc-peek'));
+        }
         side.replaceChildren(...(notes ? [notes] : []));
         side.hidden = !notes;
         dialog.classList.toggle('no-side', !notes);
