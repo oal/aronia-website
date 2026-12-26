@@ -316,7 +316,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
 | `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. |
 | `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
-| `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. |
+| `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
 | `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
@@ -329,10 +329,10 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /entries/{entry}/visibility` | `entries.setVisibility` | `content:write` | Set who can read an entry on the Query API. |
 | `GET /entries/{entry}/references` | `entries.whereUsed` | `content:read` | List references to an entry, or from it. |
 | `GET /entries/{entry}/diff` | `entries.diff` | `content:read` | Compare two states of an entry, field by field. |
-| `GET /entries/{entry}/events` | `entries.events` | `content:read` | An entry's events, newest first. |
-| `GET /entries/{entry}/versions` | `entries.versions` | `content:read` | List an entry's published versions and checkpoints. |
-| `GET /entries/{entry}/versions/{version}` | `entries.getVersion` | `content:read` | Read one version. |
-| `POST /entries/{entry}/versions/{version}/restore` | `entries.restoreVersion` | `content:write` | Restore an earlier version into a draft. |
+| `GET /entries/{entry}/events` | `entries.events` | `content:read` | An entry's events, newest first. Events of changesets the caller doesn't see are left out. |
+| `GET /entries/{entry}/versions` | `entries.versions` | `content:read` | List an entry's published versions and checkpoints. Checkpoints of changesets the caller doesn't see are left out. |
+| `GET /entries/{entry}/versions/{version}` | `entries.getVersion` | `content:read` | Read one version. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
+| `POST /entries/{entry}/versions/{version}/restore` | `entries.restoreVersion` | `content:write` | Restore an earlier version into a draft. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `GET /singletons/{type}` | `entries.singleton` | `content:read` | Read a site's singleton of a type, or of a type and key. |
 
 ### Drafts and components
@@ -354,7 +354,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
 | `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (use `aronia-assistant` for the [admin assistant](aronia:$admin-assistant)), or `site` (changesets with a draft, structural change, or entry version in that site). Each item lists affected site IDs in `sites`, or `[]` when holding only shared entries. With a site-limited grant, changesets whose entries are all in sites it doesn't read are left out before paging. |
-| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, `mayRename` (true or false for a limited grant while the changeset takes writes, null otherwise), entries, and the `sites` they belong to. A changeset whose entries are all in sites the caller doesn't read returns `not_found`/`changeset`. |
+| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset: its state, version, content hash, `mayRename` (true or false for an actor with any limited grant, not only a site limit, while the changeset takes writes; null otherwise), entries, and the `sites` they belong to. A changeset whose entries are all in sites the caller doesn't read returns `not_found`/`changeset`. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Change a changeset's title or description. Needs the changeset's owner or `content:write` in one of its sites. A visible changeset the caller may not change returns `refused`/`missingPermission`. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
 | `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind`, parts, `changedAgain`, `beforeMissing`, and page path; published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
@@ -362,7 +362,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's projected published state in phases (entries, routes, scheduled changesets). Returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`. |
 | `POST /changesets/{changeset}/request-review` | `changesets.requestReview` | `content:write` | Ask for a review. |
-| `POST /changesets/{changeset}/approve` | `changesets.approve` | `content:publish` | Approve the changeset as it is; only a person in a session on the host's pages. |
+| `POST /changesets/{changeset}/approve` | `changesets.approve` | `content:publish` | Approve the changeset as it is; only a person in a session on the host's pages, who reads every site the changeset's entries are in. |
 | `POST /changesets/{changeset}/reject` | `changesets.reject` | `content:publish` | Send a changeset under review back to open, with a comment. |
 | `POST /changesets/{changeset}/publish` | `changesets.publish` | `content:publish` | Publish the changeset atomically. |
 | `POST /changesets/{changeset}/schedule` | `changesets.schedule` | `content:publish` | Schedule the changeset to publish at `publishAt`. |
@@ -382,12 +382,12 @@ Within an entry, all field problems are returned together, and route problems ar
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `GET /schema` | `schema.get` | `content:read` | Read the schema manifest, and whether this database has applied it. |
-| `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. |
+| `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. A site's removal names the scheduled changesets the caller sees, counts the unseen ones without naming them, and leaves unseen changesets out of `removal.changesets`. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. A named `changeset.id` the caller doesn't see returns `not_found`/`changeset`. |
 | `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, and `unresolvedKeys`. |
-| `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. |
+| `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. When it ran before, `alreadyApplied` names its changeset only if the caller sees it. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
 | `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run of your own to stop after its current chunk. |
@@ -471,9 +471,9 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `GET /sync/changes` | `sync.changes` | `content:read` | This environment's change feed, for [sync](aronia:$sync). |
-| `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. |
-| `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. |
-| `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. |
+| `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. A pending changeset the caller doesn't see is left out. |
+| `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. A pending changeset the caller doesn't see answers as up to date with no changeset. |
+| `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. A pending changeset the caller doesn't see answers as up to date with no changeset. |
 | `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and are still used by their asset (`source`, `after`, `limit` 1 to 100, default 20). |
 | `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and, in `redirects`, up to 50 published manual redirects of sites the actor may read whose `from` path contains a query or fragment, with `redirectsTruncated` when there are more. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |

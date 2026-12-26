@@ -56,9 +56,9 @@ Abandoning a changeset and removing an entry from a changeset are procedures in 
 
 ### Changesets and sites
 
-A changeset takes its sites from the entries it holds. A changeset whose entries are all in sites a limited grant doesn't read is not there for that actor: operations that name it answer `not_found`/`changeset`, and lists leave it out before paging. A changeset with no entries, one with a shared entry, and one the actor owns or wrote to stays visible. A published or abandoned changeset keeps the sites it had when it ended.
+A changeset takes its sites from the entries it holds. A changeset whose entries are all in sites a limited grant doesn't read is not there for that actor: operations that name it answer `not_found`/`changeset`, and lists leave it out before paging. A changeset with no entries, one with a shared entry, and one the actor owns or wrote to stays visible. A published or abandoned changeset keeps the sites it had when it ended, and its `sites` and the list's `site` filter use them.
 
-The changeset's owner, or a grant with `content.write` in one of its sites, may change its title and description. For a changeset of shared entries alone, a non-owner needs a grant without a site limit; an empty changeset needs only the operation's permission. A reviewer must read every site it touches to approve it. Scheduled publishes, runs, and webhooks keep the rights they were made with. See [Grant limits](aronia:$permissions) and [Identity, access, and security](aronia:$security).
+The changeset's owner, or a grant with `content.write` in one of its sites, may change its title and description. For a changeset of shared entries alone, a non-owner needs a grant without a site limit; an empty changeset needs only the operation's permission. A reviewer must read every site it touches to approve it, and an approval that doesn't is refused before it is recorded. An entry's history leaves out checkpoints and events of changesets the reader doesn't see, and a checkpoint named directly answers as an unknown version. Sync and migrations leave out a changeset the caller doesn't see. Scheduled publishes, runs, and webhooks keep the rights they were made with. See [Grant limits](aronia:$permissions) and [Identity, access, and security](aronia:$security).
 
 ### Validation
 
