@@ -88,7 +88,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 - A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit.
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
-- A `$asset`'s other properties are the asset's fields. `$key` works there in a field that can hold a reference, such as a `photographer` field on your own asset type: `{ "$asset": "@files/hero.jpg", "type": "photo", "photographer": { "$key": "kari" } }`. A text field such as `alt` refuses it, both when checking and when applying.
+- A `$asset`'s other properties are the asset's fields. `$key` works there in a field that can hold a reference, such as a `photographer` field on your own asset type: `{ "$asset": "@files/hero.jpg", "type": "photo", "photographer": { "$key": "kari" } }`. A text field such as `alt` refuses it, both when checking and when applying. `$markdown` and `$html` work in a rich-text field, and a `$asset` inside another `$asset` is refused.
 - `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
@@ -286,5 +286,5 @@ Add `--published-at` to write each published entry's first publish time (the ear
 With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead: the plan has no keys or `namespace`, so no `aronia:$key` links are written.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
-Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If the file has a value of the wrong kind, such as `steps` that isn't a list, the command answers `badPlan` with the place in the file, and fetches and writes nothing.
+Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. It leaves properties it doesn't know as they are.
 :::
