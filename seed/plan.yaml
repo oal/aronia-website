@@ -284,7 +284,7 @@ steps:
           fields:
             title: Running Aronia
             text: Deploy to production, configure blob storage, cache at the edge, scale out the site, manage backups, upgrade, and tune resource usage.
-            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
+            links: [ { $key: deploy }, { $key: check-before-deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
 
   - create: docPage
     key: tutorial
@@ -420,6 +420,26 @@ steps:
           - Switch to S3 or Azure in [blob storage](#4-choose-blob-storage) for multiple replicas or ephemeral containers, and grant an initial admin role before registering a passkey via [`recovery-link`](#5-bootstrap-the-first-administrator) or SMTP.
           - Check `/health/ready` and run `dotnet aronia doctor --env production` to [verify the deployment](#8-verify-the-deployment).
       body: { $markdown: "@docs/how-to/deploy.md" }
+
+  - create: docPage
+    key: check-before-deploy
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: check-before-deploy
+      heading: Check the schema before a deploy
+      summary: "Run the site's own build against its database to catch a refused schema plan or a throwing computed getter before the new build starts."
+      group: "Deploy and operate"
+      atAGlance:
+        $markdown: |
+          `dotnet MySite.Cms.dll schema check` runs the site's own build against its database and reports what startup would do, without serving or writing.
+
+          - Run it [in CI before deploying](#run-it-in-ci), with a database user that can read: a PostgreSQL user needs `SELECT` only, and on SQLite run the check on a copy or with the old host stopped.
+          - It checks the [schema plan, approvals, and every published entry's computed values](#what-it-checks), including a getter whose body changed and now throws.
+          - The report is on stdout, progress and logs on stderr, and the [exit code](#exit-codes) says what to fix: 3 refused, 4 could not check, 5 getter threw, or 6 approval needed.
+
+      body: { $markdown: "@docs/how-to/check-before-deploy.md" }
 
   - create: docPage
     key: site-only-hosts
