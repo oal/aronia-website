@@ -124,7 +124,7 @@ A patch whose `baseRevision` was written in another view is refused with `confli
 
 When `baseRevision` is refused, the error names the changeset or shared draft to read and includes the matching `entries.get` input in `fix`. If an agent has no open per-client changeset yet, `fix` points to `changesets.create` instead: create one changeset for the task (or reuse one you already created), read the entry there, and pass that `changeset` on every subsequent write.
 
-A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `publish: false`, and repeats only what the shared drafts already have, its steps report `unchanged` and no changeset is left behind. A plan large enough to run as a [run](#long-running-operations) deletes the changeset it made itself only when it is still open, at version 1, with no drafts, changes, live edit leases or other unfinished runs naming it, and emits `changeset.abandoned` for it; any other changeset stays, and the result names it unless it is empty and was published or abandoned meanwhile.
+A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `publish: false`, and repeats only what the shared drafts already have, its steps report `unchanged` and no changeset is left behind. A plan large enough to run as a [run](#long-running-operations) deletes the changeset it made itself only when it is still open, at version 1, with no drafts, changes, live edit leases, versions saved in it (a discarded draft's, for example) or other unfinished runs naming it, and emits `changeset.abandoned` for it; any other changeset stays, and the result names it unless it is empty and was published or abandoned meanwhile.
 
 ### Long-running operations
 
