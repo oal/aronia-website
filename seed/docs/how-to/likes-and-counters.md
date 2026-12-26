@@ -153,7 +153,7 @@ A rate limit still allows someone to like the same article repeatedly over time.
 
 ## 4. Display the count on the page
 
-Fetch counts from the browser instead of rendering them into the HTML. That way, the page stays cached even while the count changes.
+Fetch counts from the browser instead of rendering them into the HTML. That way, the page stays cached even while the count changes. If the number has to be in the HTML, [shorten that page's lifetime](aronia:$cdn#shorten-one-page-s-lifetime).
 
 Put the article's entry ID on the button and leave the count element empty:
 

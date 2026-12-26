@@ -342,6 +342,8 @@ A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs
 
 The host can keep finished pages in memory for a site with no CDN in front of it. Set `Aronia:PageCache:Megabytes` to the memory they may take (`0`, the default, keeps none). A kept page is answered from memory with the headers it was rendered with, and `X-Aronia-Cache` says `hit`, or `miss` for a page that may be kept now.
 
+A page that shows something no publish purges can [shorten its own lifetime](aronia:$cdn#shorten-one-page-s-lifetime) with `CacheAtMost`.
+
 A host follows the event log, so publishing drops the pages that read what changed on every host, usually within milliseconds and at most about two seconds where no signal comes. A host that stops reading the log stops answering from the cache after a minute. A page is kept for as long as its `Cache-Control` says, at most an hour, and a path holds at most eight variants.
 
 Some responses are always rendered fresh and never cached: previews, visitors' and signed-in pages, off-origin hosts, search results, pages with a `nonce`, pages whose `Cache-Control` is `private` or `no-store` or that set a cookie, redirects, 404 and 410 responses, page endpoints, and the app's own pages.
