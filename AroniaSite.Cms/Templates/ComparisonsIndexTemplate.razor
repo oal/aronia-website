@@ -110,6 +110,8 @@
     {
         var page = Page!;
         (_headings, _toc) = DocsReading.Headings(Entry.Body);
+        // The matrix is a template section below the shell, not a body heading.
+        if (Entry.Columns.Count > 0 && Entry.Rows.Count > 0) _toc = [.. _toc, new("all-ten-at-a-glance", "All ten at a glance", 2)];
         if (DocsReading.IndexOf(page) is { } index)
         {
             _tree = await DocsReading.TreeAsync(Site, index.Id, index.Title, index.Url);

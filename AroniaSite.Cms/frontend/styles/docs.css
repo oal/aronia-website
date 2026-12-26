@@ -6,6 +6,7 @@
 .changelog { max-width: 46rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); box-sizing: content-box; }
 .docs-main h1, .docs-index h1, .changelog h1 { font: 700 clamp(36px, 3.6vw, 52px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; max-width: none; text-align: left; }
 .lede { margin: 0 0 32px; font-size: clamp(17px, 1.3vw, 19px); color: var(--ink-2); text-wrap: pretty; }
+.checked-on { margin: -24px 0 32px; font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 
 /* The navigation: collapsible kinds with page counts, subgroup headings inside each kind, guides as links, the current page
    in ink with a periwinkle rule. */

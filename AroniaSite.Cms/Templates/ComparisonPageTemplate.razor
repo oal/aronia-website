@@ -16,6 +16,7 @@
     {
         <p class="lede" @attributes="Edit(p => p.Summary)">@Entry.Summary</p>
     }
+    <p class="checked-on">Checked @DocsReading.FormatDate(Entry.CheckedOn)</p>
     @if (Entry.AtAGlance.WordCount() > 0)
     {
         <AtAGlanceView><div @attributes="Edit(p => p.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(ComparisonPage.AtAGlance)" Class="prose" Mark="InlineMarks.View" /></div></AtAGlanceView>
@@ -79,6 +80,9 @@
     {
         var page = Page!;
         (_headings, _toc) = DocsReading.Headings(Entry.Body);
+        // The facts and differences are template sections, not body headings.
+        if (Entry.Facts.Count > 0) _toc = [new("two-systems", "The two systems", 2), .. _toc];
+        if (Entry.Differences.Count > 0) _toc = [.. _toc, new("differences-that-decide", "The differences that decide", 2)];
         if (DocsReading.IndexOf(page) is { } index)
         {
             _tree = await DocsReading.TreeAsync(Site, index.Id, index.Title, index.Url);
