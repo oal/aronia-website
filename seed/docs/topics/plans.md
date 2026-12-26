@@ -55,6 +55,10 @@ Each entry under `steps` declares one action:
 
 A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs" }` (pointing to an existing published page), with `{ path: "/docs", locale: "nb" }` as the per-locale form of the path parent.
 
+A `create` step looks a parent path up in its `site`, or, without one, in the first served site you can read. A `move` step looks it up in the moved page's own site, so it needs no `site`. A `move` step that names a site other than the page's is refused.
+
+A target is an ID or a mapping, and its `$key`, `id`, `path`, and `locale` are strings. A value of another type is refused with a JSON Pointer to it. A `locale` of `null` counts as left out.
+
 An unknown key on a plan, step, or target is refused before anything is written, and the error lists the valid keys. For example, `unpublish: { $key: home, locale: nb }` is refused because `locale` belongs beside `unpublish`.
 
 ## Values in plans
@@ -84,6 +88,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 - A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit.
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
+- A `$asset`'s other properties are the asset's fields. `$key` works there in a field that can hold a reference, such as a `photographer` field on your own asset type: `{ "$asset": "@files/hero.jpg", "type": "photo", "photographer": { "$key": "kari" } }`. A text field such as `alt` refuses it, both when checking and when applying. `$markdown` and `$html` work in a rich-text field, and a `$asset` inside another `$asset` is refused.
 - `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
@@ -257,7 +262,7 @@ References to stored entries are read in bulk to validate their type and site, u
 |---|---|
 | `create` (`upsert`, `create`, `update`) | New entries: type, site, keys, namespace, duplicate keys, placement rules, locale, `publishedAt`, `visibility`, keyed singleton keys, fields, components, rich text, Markdown, assets, and references. Existing entries: stored type and site, field updates (untouched required fields omitted), retired types, and `create`/`update` existence rules. |
 | `set` | The target, its locale, its fields and references when its type is known from the plan or the stored head, the read-only rule on retired fields, required fields the step clears, and the top-level name of a nested path. A set after the same entry is deleted or unpublished is refused. |
-| `move` | The target entry, that it is a tree page, and that its parent and neighbor targets exist. Tree cycles and routes are not checked. |
+| `move` | The target entry, that it is a tree page, that a `site` it names is the page's, and that its parent and neighbor targets exist. Tree cycles and routes are not checked. |
 | `delete` | The target entry; whether the plan or named changeset created it or drafts it; whether the plan already deleted it (deleting twice is accepted); and an earlier write in the plan or changeset draft, which refuses the delete. |
 | `unpublish` | The target entry, its locale and variants, whether the plan or named changeset created or drafts it, and an earlier write in the plan or changeset; a later set on it is refused. |
 | `publish` | Not run. Publishing's own validation (routes, uniqueness, published content staying whole, stored fields, approvals, and publish permission) is in `notChecked`. |
@@ -273,16 +278,20 @@ Path names longer than 200 characters and messages longer than 2,000 characters 
 
 ## Exporting back to plans
 
-[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`), ready to apply in another environment. The exported plan sets `publish: false`, so applying it opens a changeset for review:
+[`dotnet aronia export`](aronia:$cli) serializes existing content into a plan folder (`plan.yaml` plus published asset files in `files/`, restricted ones included), ready to apply in another environment. The exported plan sets `publish: false`, so applying it opens a changeset for review:
 
 ```sh
 dotnet aronia export --type post --with-refs --out export/
 ```
+
+Each `create` step carries the entry's own [visibility](aronia:$visibility) where it isn't public, and pages come in the order the tree has them, published or not. The visibility is what the shared drafts say, as for fields. A change that only a changeset holds is not exported. Applying a plan with a `visibility` needs the permission `content.visibility`, and an entry whose step has none keeps the visibility it has.
+
+A plan applies into a changeset that doesn't see the shared drafts. Applying an export back where it came from therefore proposes what is drafted there, and changes nothing else.
 
 Add `--published-at` to write each published entry's first publish time (the earliest of its locales') into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have a `publishedAt` keep it.
 
 With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead: the plan has no keys or `namespace`, so no `aronia:$key` links are written.
 
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
-Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op.
+Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
 :::

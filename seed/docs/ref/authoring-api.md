@@ -184,6 +184,8 @@ A secret that is shown once (a new token, preview token or its link, service cli
 
 The same key with another operation or input returns `409` `conflict`/`idempotencyKeyReused`. For operations that aren't external, a second request with the same key while the first is still running runs the operation itself. It does not wait. When one of the two commits first, the other returns that call's result as a replay if a stored result is available. If no stored result is available, it returns `conflict`/`concurrentChange`. Reads and dry runs ignore the key and claim nothing.
 
+If the input names an entry by path or URL, the key is compared with the input as you sent it. A retry returns the stored result even when the first call took the path away, or another page has taken it since. Naming the entry by its id in one call and by its path in the next counts as two different requests, and the second returns `idempotencyKeyReused`.
+
 An external operation (such as `webhooks.test`) claims its key before it acts. If the call also has a confirm token, it claims both in the same transaction, or neither. The same key never acts again once claimed.
 
 For an external operation, a second request with the same key while the first is still running, or one whose first call failed or died after claiming the key, returns `409` `conflict`/`concurrentChange` without acting. The answer says the operation may already have acted outside Aronia: check there (at a webhook's receiver, for example) before retrying with a new key.
@@ -200,7 +202,7 @@ When an operation changes published content, is destructive or external, or requ
 
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
-- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`.
+- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`, and so does a second call with the token made while the first was still running.
 
 ### External operations
 
@@ -288,7 +290,7 @@ Reasons any operation can return:
 - `refused`: `missingScope`, `missingPermission`, `providerSignInRequired`, `environmentPolicy`
 - `conflict`: `idempotencyKeyReused`, `approvalStale`, `concurrentChange`
 - `needs_confirmation`: `confirmTokenRequired`
-- `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`
+- `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`, `changesetBusy`, `writeBusy`
 
 Writes are refused with `schemaPending` while the content model's schema plan waits to be applied. Each operation lists its other reasons in the catalog, and [Reasons](#reasons) below lists them all.
 
@@ -656,7 +658,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. |
 | `entryDeleted` | The entry is deleted, so its drafts can't be published. | Restore it first. |
 | `referenceRestricted` | A required reference points to an entry fewer readers can read than the referrer, so some would get null where the type promises a value. | Make the referenced entry at least as visible as the referrer, narrow the referrer, or make the reference optional. |
-| `crossSite` | A reference crosses sites in a way the model doesn't allow. | Reference an entry of the same site, or a shared entry. |
+| `crossSite` | A reference crosses sites in a way the model doesn't allow. | Create the entry in the referenced entry's site (set `site`), or reference an entry of the same site or a shared entry. |
 | `mountNotLive` | A collection's route needs its mount page, live in the locale. | Publish the settings singleton's page reference first. |
 | `mountInUse` | The mount would disappear while routes below it are live. | Move or unpublish the pages below it first. |
 | `treeCycle` | The move would make a page its own ancestor, either directly or when a changeset's moves combine with the published tree. `pages` lists the pages in the loop. | Move the page under one outside its subtree. For a changeset that can't publish, move one of the pages out of the loop in the changeset. |
@@ -694,6 +696,8 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 | `runInterrupted` | A run was picked up several times without finishing its next steps, because its worker stopped or lost the database each time. Finished steps are kept in its changeset, unpublished. | Check the host's log, then apply the plan again to resume the run. |
 | `lockTableFull` | The database had no room for another lock, so the operation was rolled back. | Try again when less is running; if it happens again, raise `max_locks_per_transaction` on the Postgres server and restart it. |
 | `entriesBusy` | Another operation was writing very many entries at once and held every entry's lock for longer than a write waits. Nothing was changed. | Try again when it is done (`Retry-After`); raising `max_locks_per_transaction` on the Postgres server lets larger operations run beside other writes. |
+| `changesetBusy` | Another operation held the changeset for longer than a write waits (`Aronia:Storage:EntriesWait`). Nothing was changed. | Try again when it is done (`Retry-After`). |
+| `writeBusy` | Another operation held something else the write needs, such as the publish lock, for longer than a write waits. On SQLite, any other write can do this. Nothing was changed. | Try again when it is done (`Retry-After`). |
 | `assistantOff` | The admin assistant is off on this host: no model is configured (`Aronia:Assistant:Models`), the database was restored from another environment on a non-production host, or this is a site-only host. | Configure a model, or adopt the database (`aronia env adopt`); `aronia doctor` says why it is off. |
 
 ### `rate_limited`

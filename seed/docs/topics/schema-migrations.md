@@ -166,7 +166,11 @@ In staging and production, a non-destructive plan applies automatically on start
 3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve`).
 4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
 
+A host that starts while another operation holds what its plan needs, such as a long publish on the older host, waits for it. It doesn't give up after `Aronia:Storage:EntriesWait`, and it logs a warning that names what is held after about 5 seconds and then about every 30. A startup probe or a deploy's health timeout still applies, so allow for your longest publish.
+
 In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
+
+A plan that builds published documents again is one of these when a `[Computed]` getter throws for an entry. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
 During **rolling deploys**, running hosts check the database's applied manifest every 10 seconds and follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
 

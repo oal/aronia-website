@@ -99,6 +99,8 @@ Missing and gone paths render `src/pages/404.astro` with status `404` or `410`:
 - If the layout fails on the 404 page, the failure is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags.
 - If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact.
 
+A page that fails renders `src/pages/500.astro` with status `500`, `Cache-Control: no-store` and the security headers. Keep that page (and its layout) free of CMS reads: reading from the CMS may be what failed, and with the page view's limit a read made there gets only what is left, never a new wait. Keep it rendered on demand, not prerendered. The starter has one.
+
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route:
 
 ```ts
@@ -189,7 +191,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 ### The handler
 
-`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, the statistics collect endpoint (`/__aronia/collect`), then the page cache for everything else.
+`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, the statistics collect endpoint (`/__aronia/collect`), then the page cache for everything else. Its `visitor` hook, like Astro's middleware's, names a signed-in visitor from the app's own sign-in; their request neither reads from nor fills the shared page cache.
 
 ```ts
 // src/server.ts
@@ -404,6 +406,16 @@ The Astro middleware and TanStack Start's `withRequest` and `loadPage` bind the 
 
 Server routes outside a page, such as `/sitemap.xml`, get their client from `clientForRequest` (TanStack Start) or `Astro.locals.aronia.client`. To pin an app to one specific site, pass the adapter's `site` option. See [Add a second site](aronia:$add-a-site) for a walkthrough.
 
+## Time limits
+
+Each page view in Astro, TanStack Start, and Razor has one time limit, 10 seconds by default: the site's read, the resolve, the page's own reads (including the site's own endpoints in Astro, and a template's, layout's or component's reads in Razor), and the error page rendered for it all share it, with every attempt and retry. It is `deadlineMs` on `aroniaMiddleware` and `aroniaHandler` (also `deadlineMs` on `loadPage`/`withRequest`, and `{ deadlineMs }` or `withDeadline(at)` on a client of its own) and `RazorSiteOptions.PageTimeout` in Razor. `0` turns it off; a value too large for a timer is capped.
+
+When the limit runs out, the read throws a `DeadlineError` (`unavailable`/`deadline`, status `0`) in JavaScript, or an `Aronia.Reading.PageTimeoutException` (a `TimeoutException`, which Blazor does not take for a cancelled component) in Razor, instead of waiting longer. A read that starts after it fails at once instead of starting: the error page never starts a new wait. In Razor, once the limit has expired by the time rendering ends, the answer is the 503 error page whoever's read it was, even if a template caught the exception. The answer is the site's error page with a status of 500 or 503 as before, `Cache-Control: no-store`, never kept by a page cache, and the security headers. A page that is slow but working is cut at the limit even if the CMS would answer a moment later; the next request starts a fresh page view with a fresh limit. In development the limit applies too: a cold start's first compile or time paused in a debugger can use it up, so raise it there when needed. When a `site()` or `sites()` refresh runs out at a caller's limit and there is a good answer within its day, the client returns that answer instead of failing, and a late answer fills the entry unless a newer read has answered.
+
+`timeoutMs` (10 seconds by default) and `retries` (1 by default) still apply to each attempt inside that limit, and a timeout is never retried: a refused or dropped connection, a `502`, `503`, or `504` is. That also means a static build and the Astro content loader do not try a timed-out read again; one slow answer can fail a build unless you raise `timeoutMs` or `deadlineMs`. A shared read in flight is not aborted by one visitor's deadline; that visitor stops waiting, and the others still get the answer. When a caller gives up on a shared read or a kept `site()` answer at its deadline, new callers start a fresh read instead of joining it. In Astro, an endpoint that needs longer calls `Astro.locals.aronia.client.withDeadline(null)`; in TanStack Start a server function calls `client.withDeadline(null)`; in Razor, `SiteRequest.CancellationToken` is the page's token to pass to your own reads, though stopping is cooperative and the site's answer is bounded by the limit regardless.
+
+Static builds (Astro's prerendering and the content layer loader), codegen, preview routes and streams, statistics, and change feeds are not page views and get no limit. Astro and TanStack Start always ask the visitor hook, also when a preview cookie is present: a valid preview still reads its token's stack, while the hook's answer is what the page reads as when the token is refused. Razor doesn't ask `VisitorGroups` in a valid preview. In all three, a page for a request carrying a preview cookie is never public: `private, no-store` in a valid preview, at least `private, max-age=0` otherwise. If the visitor hook throws, the answer is a `500` with `no-store` and the security headers, never the public page: the site's own error page in Astro and Razor, and a short built-in page in TanStack Start. The time the hook takes counts toward the limit, but the hook itself isn't cut off. The client options are in the [JavaScript packages reference](aronia:$js-client#createclient-options).
+
 ## Caching and revalidation
 
 By default, the built-in page cache and signed revalidation endpoint (`/__aronia/revalidate`) activate only when a revalidation secret is configured via `ARONIA_REVALIDATE_SECRET` or the middleware's `revalidateSecret` option. Without a secret, the endpoint returns 404 and the front end skips caching (unless you pass `cache` explicitly) so stale pages cannot get stuck. Left to its default without a secret outside development, both adapters log one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret itself is never logged. Pass `cache: null` to render without the cache without that warning, such as when a CDN caches pages instead.
@@ -441,7 +453,7 @@ dotnet aronia webhooks create revalidate --kind revalidate --url https://www.exa
 
 Pass the printed signing secret (`whsec_…`) to the front end as `ARONIA_REVALIDATE_SECRET`. [Deploy](aronia:$deploy) covers the remaining production setup: preview origins, rate limits, and GraphQL registration.
 
-Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option). Preview responses are sent with `private, no-store`, and responses for signed-in visitors are sent with `private, max-age=0`.
+Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` (the `cacheControl` option). Preview responses are sent with `private, no-store`, and responses for signed-in visitors are sent with `private, max-age=0`. A page that shows something no publish purges can [shorten its own lifetime](aronia:$cdn#shorten-one-page-s-lifetime).
 
 ## Other frameworks
 

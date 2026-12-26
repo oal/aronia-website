@@ -24,6 +24,8 @@ dotnet aronia get <id> --select heading,body
 dotnet aronia set <id> body=@draft.md
 ```
 
+`get` reads the agent's own changeset for a post it has changed, so reading again shows the new text. `--shared` shows the shared draft instead.
+
 In JSON output (piped, or with `--json`), check `meta.changeset` in the output to see which changeset holds the edit; on a terminal, the text line ends with `→ changeset <name> (<id>)`. Reload the front end. The live post has not changed, because nothing has been published yet.
 
 If you don't have an agent handy, you can simulate one yourself:

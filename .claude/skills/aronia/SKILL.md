@@ -1,8 +1,8 @@
 ---
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
-aronia-skill-version: 0.1.0-preview.22
-aronia-skill-hash: sha256:8ff64b5f5ef447dd9b37809205ee50de
+aronia-skill-version: 0.1.0-preview.23
+aronia-skill-hash: sha256:63f9da1c7f61220f854fc1d8a9463f93
 ---
 # Aronia
 
@@ -18,13 +18,13 @@ This project's content lives in an Aronia host. Change it only through `aronia` 
 6. Plans never apply a type's starting content: only `entries.create` does. A plan step that leaves a field out leaves it at its default.
 7. Use `select` and `--select` to keep responses small. Ask for full rich text only when it is needed.
 8. You can't approve. Where publishing needs a person's approval (production, by default, for agents), request a review (`request_review`, `aronia cs review`) and give the user the approval page it returns; publish only after a person approved it there, and ask again if an edit dropped the approval.
-9. When writing site code that reacts to events, a handler decides, a job does: an event handler (`IEventHandler`) only decides and queues a job through `context.Jobs` (which commits with its cursor, exactly once); slow or outbound work such as HTTP calls and emails goes in the job (`IJob<TInput>`), and content changes only through operations (`context.ExecuteAsync`).
+9. When writing site code that reacts to events, a handler decides, a job does: an event handler (`IEventHandler`) only decides and queues a job through `context.Jobs` (which commits with its cursor, exactly once); slow or outbound work such as HTTP calls and emails goes in the job (`IJob<TInput>`), and content changes only through operations (`context.ExecuteAsync`, or `context.ExecuteConfirmedAsync` when the operation needs confirming).
 
 ## How to work
 
 - Orient first: `aronia whoami` (actor, scopes, environment kind), `aronia types` and `aronia type <name>`.
 - Find and read: `aronia find <type> --q <text>`, then `aronia get <id> --select heading,summary` (rich text is shortened in JSON unless `--full` or `--select` names it). `aronia redirects check <address>` says where an address leads, and `aronia redirects ls` lists the redirects there are.
-- Write: `aronia set <id> field=value…` (rich text takes Markdown; `field=@file.md` reads a file), `aronia create <type> field=value…`. As an agent your writes go to your per-client changeset; the result's `target` says which. Read what you changed there with `--changeset <id>`: without it, `aronia get` shows the shared draft. A `baseRevision` is the `sys.revision` read in the changeset the write goes to; the shared draft's is another.
+- Write: `aronia set <id> field=value…` (rich text takes Markdown; `field=@file.md` reads a file), `aronia create <type> field=value…`. As an agent your writes go to your per-client changeset; the result's `target` says which. `aronia get` and `aronia history` read it there too (`meta.changeset` names the changeset read, and `--shared` reads the shared draft). A `baseRevision` is the `sys.revision` read in the changeset the write goes to; the shared draft's is another.
 - Review: `aronia cs show <id>`, `aronia cs diff <id>`, `aronia cs preview <id>` (a preview link for the user). `aronia cs review <id>` asks a person to approve it and prints the approval page; `aronia cs approve <id>` only opens that page (a person approves there with their passkey; the CLI can't).
 - Publish only when asked: `aronia cs publish <id>` fails with exit code 6 and `details.dryRun` plus a `fix` command carrying `--confirm <token>`. Show the user the dry run, and run the fix only after they agree.
 - Anything else: `aronia ops` lists every operation, `aronia op <name> --input '{…}'` runs one.
@@ -120,7 +120,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia cs schedule`: Schedule a changeset to publish at a time (changesets.schedule).
 - `aronia cs show`: Show a changeset (changesets.get): its state, entries and structural changes.
 - `aronia cs unschedule`: Take a scheduled changeset off the schedule (changesets.unschedule).
-- `aronia cs use`: Set this project's write target in the environment: a changeset, or shared.
+- `aronia cs use`: Set this project's write target in the environment: a changeset, shared, or none.
 - `aronia cs validate`: Validate a changeset as publishing it would (changesets.validate), without publishing: lists every problem publishing would raise.
 - `aronia delete`: Delete an entry (entries.delete): it leaves the site and can be restored.
 - `aronia dev`: Run the project locally without Aspire: Postgres in a container (persistent volume; none for a project with SQLite storage), the host under dotnet watch, the seed, codegen --watch and the front-end dev server.
@@ -129,16 +129,16 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia duplicate`: Copy an entry into a new draft entry (entries.duplicate): every locale, a page with a fresh slug ({slug}-copy, -copy-2, …), after the original in a changeset.
 - `aronia env adopt`: Make a database restored from another environment this one's (environment.adopt): a new identity and outbound work on; outside production the restored API webhooks are disabled, unsent deliveries dropped, queued job runs failed, recovery requests cleared and the copy's credentials revoked (but the token making the call), confirmed with the token from a dry run.
 - `aronia env status`: The database's environment identity beside the host's, and whether it runs in restored mode (system.status).
-- `aronia export`: Export entries as a plan folder (plan.yaml, and published assets' files in files/): steps that create each entry by id with its fields per locale, ready for aronia apply in any environment.
+- `aronia export`: Export entries as a plan folder (plan.yaml, and published assets' files in files/): steps that create each entry by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there).
 - `aronia find`: Find entries (entries.find): by type, site, title text, status, locale, editor and media type, newest first or sorted, a page at a time (meta.next).
-- `aronia get`: Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or a changeset's view.
+- `aronia get`: Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or the view of a changeset that changes the entry (--changeset, else the current target, else an agent's own changeset).
 - `aronia graphql ls`: List the trusted documents, newest first, each checked against the schema the host serves now (graphql.listDocuments): one a schema change broke shows invalid.
 - `aronia graphql register`: Register trusted documents with the host (graphql.registerDocuments): each is checked against its schema and stored by the SHA-256 of its text; registering one again changes nothing.
 - `aronia handlers failures`: The events handlers failed on: parked (the handler moved on), retrying (it waits) or waiting to be replayed, with the error (handlers.failures).
 - `aronia handlers forget`: Remove the cursor and parked events of an event handler that is no longer declared (handlers.forget).
-- `aronia handlers ls`: List the event handlers: events, cursor and lag, parked events, the failing event one waits on, and handlers no longer declared (handlers.list).
+- `aronia handlers ls`: List the event handlers: events, cursor and lag, parked events, the event one waits on, and handlers no longer declared (handlers.list).
 - `aronia handlers replay`: Replay a handler's parked events (one, or all): the worker handles them again before the events at its cursor (handlers.replay).
-- `aronia handlers skip`: Move a handler past the failing event it waits on (a blocking handler's above all); the event is parked, so it can still be replayed.
+- `aronia handlers skip`: Move a handler past the event it waits on, one it keeps failing on (a blocking handler's above all) or waits for another operation on; the event is parked, so it can still be replayed.
 - `aronia history`: An entry's history (entries.versions), newest first: published versions and draft checkpoints (saves, the autosave history) with who and when.
 - `aronia jobs ls`: List the declared jobs: schedule, whether destructive, the next run and the latest (jobs.list).
 - `aronia jobs run`: Queue a run of a job now and follow it to its end (jobs.run, then jobs.getRun); a worker runs it.

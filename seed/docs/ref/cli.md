@@ -147,7 +147,7 @@ Subcommands: `abandon`, `add`, `approve`, `diff`, `ls`, `new`, `preview`, `publi
 
 ## `aronia cs abandon [changeset]`
 
-Abandon a changeset (changesets.abandon): its drafts are discarded and the entries created in it removed, for good. Confirmed first.
+Abandon a changeset (changesets.abandon): its drafts are discarded and the entries created in it removed, for good. Confirmed first; clears the write target when it was this changeset.
 
 | Option | Description |
 |---|---|
@@ -218,7 +218,7 @@ A preview link for changesets (preview.createToken): a preview token, and the li
 
 ## `aronia cs publish [changeset]`
 
-Publish a changeset (changesets.publish): every change in one transaction. Confirmed first.
+Publish a changeset (changesets.publish): every change in one transaction. Confirmed first; clears the write target when it was this changeset.
 
 | Option | Description |
 |---|---|
@@ -275,7 +275,7 @@ Take a scheduled changeset off the schedule (changesets.unschedule).
 
 ## `aronia cs use <changeset>`
 
-Set this project's write target in the environment: a changeset, or shared. Remembered per project and environment, outside the repository.
+Set this project's write target in the environment: a changeset, shared, or none. Remembered per project and environment, outside the repository.
 
 ## `aronia cs validate [changeset]`
 
@@ -295,7 +295,7 @@ Delete an entry (entries.delete): it leaves the site and can be restored. Confir
 
 ## `aronia dev`
 
-Run the project locally without Aspire: Postgres in a container (persistent volume; none for a project with SQLite storage), the host under dotnet watch, the seed, codegen --watch and the front-end dev server. Ctrl+C stops everything.
+Run the project locally without Aspire: Postgres in a container (persistent volume; none for a project with SQLite storage), the host under dotnet watch, the seed, codegen --watch and the front-end dev server. Ctrl+C stops everything and waits until it has; a second Ctrl+C ends at once.
 
 | Option | Description |
 |---|---|
@@ -358,7 +358,7 @@ The database's environment identity beside the host's, and whether it runs in re
 
 ## `aronia export [ref…]`
 
-Export entries as a plan folder (plan.yaml, and published assets' files in files/): steps that create each entry by id with its fields per locale, ready for aronia apply in any environment. With --into, write them into an existing plan instead.
+Export entries as a plan folder (plan.yaml, and published assets' files in files/): steps that create each entry by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there). With --into, write them into an existing plan instead.
 
 | Option | Description |
 |---|---|
@@ -389,13 +389,14 @@ Find entries (entries.find): by type, site, title text, status, locale, editor a
 
 ## `aronia get <ref>`
 
-Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or a changeset's view.
+Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or the view of a changeset that changes the entry (--changeset, else the current target, else an agent's own changeset). A path or URL finds published pages only.
 
 | Option | Description |
 |---|---|
 | `--locale`, `-l` `<locale>` | The locale to read or write. |
 | `--version` `<id>` | Read a published version (the same as ref@version). |
 | `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
+| `--shared` | Read the shared draft's view, even when the current target is a changeset or an agent runs the CLI. |
 | `--path` `<field>` | Return one field's value only (a field, or a path such as seo.title). |
 | `--select`, `-s` `<fields>` | Only these fields (comma-separated), returned whole, to keep the response small. |
 | `--full` | Return long rich-text fields whole in JSON output (they are shortened to a preview otherwise). |
@@ -452,7 +453,7 @@ Remove the cursor and parked events of an event handler that is no longer declar
 
 ## `aronia handlers ls`
 
-List the event handlers: events, cursor and lag, parked events, the failing event one waits on, and handlers no longer declared (handlers.list).
+List the event handlers: events, cursor and lag, parked events, the event one waits on, and handlers no longer declared (handlers.list).
 
 ## `aronia handlers replay <handler>`
 
@@ -467,7 +468,7 @@ Replay a handler's parked events (one, or all): the worker handles them again be
 
 ## `aronia handlers skip <handler>`
 
-Move a handler past the failing event it waits on (a blocking handler's above all); the event is parked, so it can still be replayed. Confirmed with the token from a dry run (handlers.skip).
+Move a handler past the event it waits on, one it keeps failing on (a blocking handler's above all) or waits for another operation on; the event is parked, so it can still be replayed. Confirmed with the token from a dry run (handlers.skip).
 
 | Option | Description |
 |---|---|
@@ -477,13 +478,14 @@ Move a handler past the failing event it waits on (a blocking handler's above al
 
 ## `aronia history <ref> [version]`
 
-An entry's history (entries.versions), newest first: published versions and draft checkpoints (saves, the autosave history) with who and when. With a version, read that one (entries.getVersion).
+An entry's history (entries.versions), newest first: published versions and draft checkpoints (saves, the autosave history) with who and when. With a version, read that one (entries.getVersion). An entry that exists only in the current target's changeset, or an agent's own, is found there.
 
 | Option | Description |
 |---|---|
 | `--locale`, `-l` `<locale>` | Only one part's versions: invariant, or a locale. |
 | `--kind` `<kind>` | published or checkpoint (both when left out). |
 | `--changeset`, `-c` `<id>` | Only the checkpoints of this changeset's drafts. |
+| `--shared` | Don't look in the current target or an agent's own changeset for an entry that exists only there. |
 | `--limit` `<n>` | How many per page (1 to 100, default 20). |
 | `--cursor` `<cursor>` | The next page: meta.next of the previous one. |
 

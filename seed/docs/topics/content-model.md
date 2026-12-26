@@ -199,6 +199,8 @@ References, links, assets, shared components, and breadcrumbs resolve in the req
 
 A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
+A shared entry is served on every site, so a required reference on it (`Ref<T>`, `Refs<T>` or an internal `Link`) must target a shared entry. Pointing a required reference from a shared entry to a site's entry is refused with `crossSite`. Create the entry in the target's site (set `site`), or make the reference optional. See [Site entries and shared entries](aronia:$sites#site-entries-and-shared-entries).
+
 :::callout{tone=note title="A required reference in a retired field can read as null"}
 A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
 :::
@@ -217,7 +219,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 | In C# | Behavior |
 |---|---|
-| `required` | Required to publish; drafts can remain incomplete. |
+| `required` | Required to publish; drafts can remain incomplete. On a shared entry, a required reference must target a shared entry (see [Sites](aronia:$sites#site-entries-and-shared-entries)). |
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
@@ -230,11 +232,13 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
 | `StartingContent<T>` (static property) | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
-| `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). |
+| `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). A computed property takes `[Display]` (without `Placeholder`) and `[Hidden]` too. |
 
 ### Computed properties
 
 A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. Put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, and `[AllowComponents<…>]` on the fields it is computed from; they are refused on the computed property (`ARN0025`).
+
+A computed property can take `[Display]` with `Name`, `Description`, `Group`, and `Order`, and `[Hidden]`. Translate its label and description in `Labels.{lang}.resx` under `{type}.{computed}` and `{type}.{computed}:description`. `[Hidden]` affects only the admin; the APIs still return the value. `Placeholder`, `[ReadOnly]`, `[MultiLine]`, and `[Format]` are `ARN0030` on it.
 
 [Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
 

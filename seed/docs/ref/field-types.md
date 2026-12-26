@@ -24,7 +24,7 @@ The kind column shows the field's `kind` in `aronia.schema.json`. The JSON colum
 | `RichText` | `richText` | `{ "type": "doc", "attrs": { "schemaVersion": 1 }, "content": [ … ] }` | ProseMirror-shaped document under an Aronia schema, validated on every write. Embeds components only when `[AllowComponents<…>]` specifies them. Links carry optional `newTab` and `title` attributes; internal links also carry `anchor` and `query`, and reads add a resolved `url` beside `ref`. See [Rich-text links](#rich-text-links). |
 | `RichText<T>` | `richText` with `components` | The same | Also embeds components matching `T` (a component type or an interface implemented by multiple components). |
 | `Link` | `link` | `{ "kind": "internal", "ref": { "id": … }, "anchor", "query" }` or `{ "kind": "external", "href": … }` | External `href` values require a safe scheme (`https`, `http`, `mailto`, `tel`), a relative path, or a protocol-relative `//host/…` address. Internal `anchor` and `query` follow [rich-text links](#rich-text-links). Reads add `url` (and `locale` for internal links) and return a reference stub in `ref`. |
-| `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. |
+| `Ref<T>` | `ref` with `targets` | `{ "id": … }` on write (or the ID alone) | `T` is a content type, an interface, or `IEntry` for any entry; component types are refused (`ARN0020`). Reads return a stub (`id`, `type`, `sys` with `title`, `url`, and `locale`), or the expanded entry when requested by `select`. A required reference on a shared entry cannot target a site entry; see [Site entries and shared entries](aronia:$sites#site-entries-and-shared-entries). |
 | `Refs<T>` | `refs` with `targets` | `[ … ]` of references | Ordered list of references. |
 | `Asset<T>` | `asset` with `targets` | A reference | `T` is an asset type (`Aronia.Assets.Image`) or an asset interface (`IImage`). Reads return an asset stub: the reference stub plus `url`, `mediaType`, `width`, `height`, `alt`, `focalPoint`, and `placeholder` (`placeholder` is always `null`, reserved for a future ThumbHash). See [Media and image transforms](aronia:$media). |
 | `Component<T>` | `component` with `components` | `{ "key", "type", "fields": { … } }` (embedded, on write) or `{ "key", "type", "ref": <id> }` (shared, on write) | Reads add `sys` to both: an embedded component gets `sys.ref: null`, and a shared component gets `sys.ref` naming its entry, with the entry's `fields`. `T` is a component type or an interface extending `IComponent`. |
@@ -41,6 +41,8 @@ For `Link` reads, `url` holds the target's current URL with query and anchor for
 ### Required, optional, and defaults
 
 A `required` field must have a value before the entry can be published. Drafts can leave it empty, though draft writes return a validation warning. Empty means `null`, an empty string, an empty rich-text document, or an empty list. A required reference or link must point to a live entry.
+
+A shared entry is served on every site, so a required reference on it must target a shared entry. Otherwise the write is refused with `crossSite`: create the entry in the target's site (set `site`), or make it optional. See [Sites](aronia:$sites#site-entries-and-shared-entries).
 
 Nullable types (`string?`, `int?`, `Ref<T>?`) are optional and default to `null`.
 
@@ -171,9 +173,9 @@ At runtime, `entries.create` applies starting content only to omitted top-level 
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type (except the title and route fields) | Query API reads: omitted for unpermitted readers and excluded from search indexing. `Visibility.Nobody` restricts the field to authoring only. A computed property with a visibility must be `partial`, and nullable or a list (`ARN0025`, `ARN0036`). | `ARN0036` |
 | `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). If a caller lacks the permission and omits a nested protected field from an object, the field keeps its existing value. See [Permissions](aronia:$permissions). | — |
 | `[PersonalData(Placeholder = …)]` | Fields directly on an entry type | `aronia sync pull --scrub` replaces the values; see [Environment sync](aronia:$sync). The values are also never sent to the [embedding provider](aronia:$semantic-search). | `ARN0028`, `ARN0029` |
-| `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field except a computed one | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`). `Placeholder` also supplies preview field hints when a preview read asks for them and the template renders them ([Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields)). | `ARN0030`, `ARN0031`, `ARN0032` |
+| `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field, and a computed property (without `Placeholder`) | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`; a computed value uses `{type}.{computed}` and `{type}.{computed}:description`). `Placeholder` also supplies preview field hints when a preview read asks for them and the template renders them ([Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields)). | `ARN0030`, `ARN0031`, `ARN0032` |
 | `[MultiLine]` | Text | Admin only: renders a textarea | `ARN0030` |
-| `[Hidden]` | Any field | Admin only: hidden from the UI, still read and written via the API | `ARN0030` on a computed property |
+| `[Hidden]` | Any field, and a computed property | Admin only: hidden from the UI, still read and written via the API (every API still returns a computed value) | — |
 | `[ReadOnly]` | Any field | Admin only: shown read-only in the UI, still writable via the API | `ARN0030` on a computed property |
 | `[Stega(false)]` | Text, rich text, and lists of text | Preview only: omits stega markers from values compared or computed by the front end | `ARN0033` |
 
@@ -195,11 +197,15 @@ A field with a visibility rule stays out of the index, as do nested fields insid
 
 ### Computed properties
 
-A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
+A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. The message names the fields whose getters threw. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
+
+A [schema plan](aronia:$schema-migrations) that builds published documents again runs the getters too. If they can't compute some entries, the plan is refused once and nothing is applied. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
 The visibility, personal-data, and permission rules of the source fields do not follow a computed value. Give it its own `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` if it needs one. With `[Visibility]`, declare the property `partial` (see [Members-only content](aronia:$visibility)). The build warns (`ARN0041`) when a computed property reads a field with a visibility or personal-data rule and has none of its own.
 
 Put validation and localization rules on the source fields. `[Searchable]`, `[Filterable]`, `[Sortable]`, `[Retired]`, `[RenamedFrom]`, `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, and `[AllowComponents<…>]` are refused on computed properties (`ARN0025`).
+
+A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `Order`, and `[Hidden]`. Its label and description are translated like a field's, under `{type}.{computed}` and `{type}.{computed}:description`. `[Hidden]` hides the value in the admin only: every API still returns it. `Placeholder`, `[ReadOnly]`, `[MultiLine]`, and `[Format]` are refused with `ARN0030`, because the value is shown in the form as a calculated value and never typed. Changing only this display metadata plans no document reprojection.
 
 ## Sorting text
 
@@ -237,10 +243,10 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0024` | Error | Enum cannot be used as a field: uses `[Flags]`, has no members, assigns two members the same value, or shares its name with another enum in the model. |
 | `ARN0025` | Error | `[Computed]` property is not public and get-only, has `[Visibility]` without being `partial` with a `Compute…` method, is not on an entry type, is not a primitive or primitive list, collides with a field key, or carries a disallowed attribute (see [Computed properties](#computed-properties)); put rules on the source fields. |
 | `ARN0026` | Error | `[Singleton]` is on a non-entry/non-page type, or its `Key` does not name a required, invariant text field. |
-| `ARN0027` | Error | Generated name collision: two interfaces share a C# name, or a derived GraphQL name collides with another type or field. See [GraphQL](aronia:$graphql). |
+| `ARN0027` | Error | Generated name collision: two interfaces share a C# name, a derived GraphQL name collides with another type or field, or an enum member is stored as `true`, `false` or `null`, or a page, entry or asset type is keyed one of them, which GraphQL takes for no enum value. See [GraphQL](aronia:$graphql). |
 | `ARN0028` | Error | `[PersonalData]` is on a field inside a component or plain object. |
 | `ARN0029` | Error | Scrubbing cannot assign a `[PersonalData]` field a publishable value. |
-| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) does not apply in its location, or a `[Display]` text is empty. On a site class, `[Display]` accepts only `Name`. |
+| `ARN0030` | Error | An editor attribute (`[Display]`, `[MultiLine]`, `[Format]`, `[Hidden]`, `[ReadOnly]`) does not apply in its location, or a `[Display]` text is empty. On a site class, `[Display]` accepts only `Name`; on a computed property, only `[Display]` without `Placeholder` and `[Hidden]` apply. |
 | `ARN0031` | Error | Invalid `Labels.{language}.resx` file: unknown key, duplicate key, empty text, entry without a name or string value, two files for one language, non-language-code filename, or invalid `.resx` XML. |
 | `ARN0032` | Warning | A labels file does not translate every `[Display]` text of your own types; the default text is used instead. Aronia's built-in types are left out. |
 | `ARN0033` | Error | `[Stega]` is placed on a field that is never marked. |
