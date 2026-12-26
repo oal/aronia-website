@@ -153,7 +153,7 @@ Each row returns a keyless, untracked `PublishedDocument<T>`:
 | Property | What it is |
 |---|---|
 | `Id` | The entry ID as a `Ref<T>`, for joining with your own `Ref<T>` columns. |
-| `SiteId` | The site ID, or `null` for a shared type (one document per locale serves every site). |
+| `SiteId` | The site ID, or `null` for a shared entry (one document per locale serves every site). |
 | `Locale` | The document's locale: the requested locale, or the first live locale in its fallback chain. |
 | `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a\|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and (for tree pages) ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
@@ -183,8 +183,8 @@ var rows = await db.Reviews
     .ToListAsync();
 ```
 
-:::callout{tone=note title="Shared types have no site"}
-Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them for any served site in a locale that site has (site and locale are still validated, as above).
+:::callout{tone=note title="A type can hold shared entries and site entries"}
+`Published<Author>` returns the named site's own authors and the shared ones, which have no site, so their `SiteId` is `null`. Another site's authors are left out.
 :::
 
 For a complete example with a table, endpoints, and a sorted list, see [Add likes and other counters](aronia:$likes-and-counters).
@@ -202,6 +202,8 @@ A boolean field works wherever a condition is expected:
 - **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
 
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
+
+For a type that can hold shared entries, the bridge reads the site's and the shared documents through indexes, but no index gives one order across the two, so a sort with `Take` reads all of them for the site and sorts.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
 
@@ -254,7 +256,7 @@ Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can re
 ## Visibility: what the bridge reads
 
 - **Published content only.** Drafts, changesets, and previews are never returned, regardless of the `Reader` passed.
-- **Site scoping.** Site-scoped types return that site's documents; shared types return shared documents.
+- **Site scoping.** Pages, singletons, and redirects return that site's documents. Any other type returns that site's documents and the shared ones, as the Query API's listings do.
 - **Locale fallback.** Each entry resolves in the first locale along the requested locale's fallback chain where it is live. For example, if `nb` falls back to `en`, an article published only in English is returned in English, and `d.Locale` reports `"en"`.
 - **Visibility filtering.** The optional third parameter accepts a `Reader` from `Aronia.Query`. By default, `Reader.Anonymous` admits only `public` entries. `Reader.WithGroups(groups)` admits `public`, `signedIn`, and the listed groups (matching a read token with those groups). `Reader.Preview` admits all visibilities while still reading only published documents.
 
