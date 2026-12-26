@@ -1,54 +1,39 @@
-Optimizely CMS is two product lines, not one product. The self-hosted line is a .NET application you run yourself. CMS (SaaS) is a separate vendor-hosted, headless product.
-
-Both are proprietary and priced on quote.
+Optimizely CMS is two separate proprietary products, both priced by quote: a self-hosted .NET CMS and a vendor-hosted headless CMS (SaaS).
 
 ## How Optimizely works
 
-The self-hosted line runs on ASP.NET Core on .NET. It uses SQL Server only. You can run it yourself or on Optimizely DXP.
+The self-hosted line runs on ASP.NET Core on .NET with SQL Server only, deployed on your own infrastructure or on Optimizely DXP. CMS (SaaS) is vendor-hosted and versionless, with updates managed by Optimizely. Aronia also runs on ASP.NET Core, uses PostgreSQL or a SQLite file, is licensed under MPL-2.0, and has no managed hosting.
 
-CMS (SaaS) is vendor-hosted and versionless. Optimizely manages its updates. Aronia also runs on ASP.NET Core on .NET. Aronia uses PostgreSQL or a SQLite file, and it has no managed hosting.
+Content modelling depends on the product line. On the self-hosted line, content types are C# classes decorated with `ContentTypeAttribute` across all versions. On CMS (SaaS), content types are defined in the UI or through the REST API. Aronia defines content types as C# records and generates TypeScript from the same model ([Content model](aronia:$content-model)).
 
-Content types follow the product line. On the self-hosted line, content types are usually C# classes. The self-hosted line, in all its versions, uses the same code model, with classes decorated with ContentTypeAttribute. CMS (SaaS) types are defined in the UI or through the REST API.
+Delivery also splits by product line: Optimizely Graph serves GraphQL for both lines, and the self-hosted line can also render in process with MVC. Aronia serves headless front ends through its [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql), or renders in process with Razor.
 
-Aronia defines content types as C# records. Codegen emits TypeScript from the same model.
-
-Delivery also splits by line. Optimizely Graph serves GraphQL for delivery. The self-hosted line can also render in process with MVC.
-
-Aronia serves a headless front end through the Query API and read-only GraphQL. Aronia can also render in process with Razor.
-
-Visual Builder and DAM cover both product lines. Commerce Connect is an add-on to the self-hosted line.
-
-Aronia has no commerce product and no multi-tenant isolation.
+Optimizely provides Visual Builder and DAM across both product lines, plus Commerce Connect as an add-on to the self-hosted line. Aronia has no visual page builder, DAM, commerce product, or multi-tenant isolation.
 
 ## Editing, drafts and review
 
-Editing creates a draft automatically. Approval sequences can have several steps, with reviewers at each step. Scheduling and expiration are supported. A field level merge was not found.
+In Optimizely, editing creates a draft automatically. Multi-step approval sequences route drafts through designated reviewers at each stage, alongside scheduled publishing and expiration. Field-level merge is not documented.
 
-Aronia has a shared draft and isolated changesets. Changesets preview together and publish atomically, with a field level merge.
-
-Approval can be required, by default only for agent publishing in production. Aronia supports scheduling and human review.
-
-Aronia isolates a change in a changeset and merges at field level, so two writers can change different fields on the same entry.
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets) that preview together and publish atomically with field-level merge, so two writers can edit different fields on the same entry without overwriting each other. Aronia supports scheduling and human review, and approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Both product lines have first-party MCP. CMS (SaaS) MCP needs a Mark instance. MCP for the self-hosted line needs package registration and auth setup. The self-hosted line has a first-party CLI for creating and updating CMS databases.
+Both Optimizely product lines have first-party MCP support: CMS (SaaS) requires a Mark instance, while the self-hosted line requires package registration and auth setup. The self-hosted line also ships a first-party CLI for creating and updating CMS databases.
 
-Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API.
+Aronia generates CLI verbs and MCP tools from the same [operation catalog](aronia:$apis) that backs the admin and Authoring API ([Agents](aronia:$agents), [MCP tools](aronia:$mcp-tools)). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
-Agent writes in Aronia land in an isolated changeset by default. Agent writes do not touch live content. Approval can be required, by default only for agent publishing in production.
+## What they have in common
+
+Aronia and self-hosted Optimizely both run on ASP.NET Core on .NET, model content types in C#, support in-process server rendering or headless delivery, and support scheduled publishing.
 
 ## If you use Optimizely today
 
-There is no importer between Aronia and Optimizely.
+Neither system has a built-in importer for the other.
 
-Moving from the self-hosted line to Aronia keeps C# content types in shape. SQL Server data, approval sequences, Visual Builder, DAM, and Commerce need a rebuild.
+Moving from self-hosted Optimizely to Aronia keeps the C# modelling habit familiar, while SQL Server data, approval sequences, Visual Builder layouts, DAM, and Commerce integrations need rebuilding. Moving from CMS (SaaS) turns UI- or API-defined types into C# records and moves hosted delivery to a self-hosted install.
 
-CMS (SaaS) types defined in the UI or through the REST API become C# records in Aronia. Hosted delivery becomes a self-hosted install.
-
-Moving from Aronia to Optimizely, C# records become C# classes on the self-hosted line, or types in the UI or through the REST API on CMS (SaaS). Changesets become approval sequences.
+Moving from Aronia to Optimizely means rewriting C# records as `ContentTypeAttribute` classes (self-hosted) or UI/API types (CMS SaaS), and rebuilding changesets around Optimizely's approval sequences.
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

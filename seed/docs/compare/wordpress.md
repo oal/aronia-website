@@ -1,62 +1,45 @@
-WordPress is a PHP CMS from the WordPress project.
+WordPress is an open-source PHP CMS from the WordPress project, backed by the largest plugin and theme ecosystem on the web.
 
 ## How WordPress works
 
-WordPress is free software under GPL version 2 or later. Automattic owns and operates WordPress.com, a managed hosting platform with free and paid plans. Hosting is included in WordPress.com plans. For a self-hosted site, the software is free and hosting is a separate cost.
+WordPress is free software under GPL-2.0 or later. Self-hosted sites pay only for their own hosting, while Automattic operates WordPress.com as a managed hosting platform with free and paid plans.
 
-The recommended stack is PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file. Aronia is MPL-2.0, with no managed hosting and no marketplace.
+The recommended stack is PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a single SQLite file, is licensed under MPL-2.0, and has no managed hosting or marketplace.
 
-Content is posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in code, and Gutenberg is the core block editor, with blocks from core and from plugins.
+WordPress models content as posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in PHP, and Gutenberg is the core block editor with blocks from both core and plugins. Custom fields are not a typed core schema; teams usually add them with plugins such as Advanced Custom Fields (ACF).
 
-Custom fields are not a typed core schema. Advanced Custom Fields, ACF, is a plugin for custom fields.
-
-The REST API is in core, with JSON endpoints for content and media. WPGraphQL is a WordPress plugin, not core, and it provides a GraphQL schema and API. Aronia offers read-only GraphQL.
+A REST API is built into core with JSON endpoints for content and media. GraphQL comes from the WPGraphQL plugin rather than core. Aronia includes a Query API and read-only GraphQL in core, along with in-process Razor rendering.
 
 ## Editing, drafts and review
 
-Gutenberg is the core editor, with blocks for writing and design and a Site Editor.
+Gutenberg is the core editor, covering both post writing and full-site layout through the Site Editor. Revisions and scheduled publishing are built in, with revision comparison and restore.
 
-Revisions and scheduling are core. You can compare revisions and restore an earlier revision.
+Core includes a pending-review status: a Contributor submits a post for review, and an Editor or Administrator publishes it. Multi-stage approval workflows come from plugins.
 
-Core has a pending review status. A Contributor submits a post for review, and an Editor or Administrator publishes it. Multi-stage approval is plugin based.
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed. Two editors can publish edits to different fields on the same page without overwriting each other, while conflicting edits to the same field pause for a decision. Every publish records an immutable version, and approval can be required (on by default for agent publishing in production).
 
-Aronia has a shared draft and [changesets](aronia:$changesets). Drafts use field-level patches, and a publish applies only the fields that changed.
-
-Two editors can publish changes to different fields on the same page. A change to the same field pauses for a conflict decision.
-
-Aronia records an immutable version on every publish. Approval can be required, by default only for agent publishing in production.
-
-Media in WordPress is attachments in the Media Library in core. Offloading uploads to external storage uses plugins.
-
-In Aronia, assets are entries, and blobs can sit on S3 or Azure Blob Storage.
-
-WordPress core loads UI language packs. In Aronia, locales sit on variants, and fields can be localized or invariant.
+WordPress stores uploads as attachments in the Media Library, using plugins to offload files to external object storage. In Aronia, assets are entries whose blobs can live on S3 or Azure Blob Storage. WordPress core handles UI language packs and relies on plugins for content translation; Aronia stores locales on variants with localized or invariant fields.
 
 ## Agents, CLI and MCP
 
-WP-CLI is the command line interface for WordPress. It installs and updates plugins and themes, and imports and exports content.
+WP-CLI is the command-line tool for WordPress, handling plugin and theme updates, imports, exports, and site administration.
 
-The Abilities API registers typed, discoverable, executable abilities with permission callbacks.
+The Abilities API registers typed, discoverable, executable abilities with permission callbacks. The official WordPress MCP Adapter installs as a plugin, registers a default MCP server, and exposes abilities marked public for MCP as tools. WordPress.com and WordPress Studio also include built-in MCP servers.
 
-The WordPress MCP Adapter is an official package. It installs as a plugin, registers a default MCP server, and exposes abilities marked public for MCP as MCP tools. WordPress.com has a built-in MCP server, and WordPress Studio has an MCP server.
-
-The self-hosted path uses a plugin and explicit public marking. A changeset with mandatory human approval before publish was not found.
-
-Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default, through the same [operation catalog](aronia:$apis) as the admin and Authoring API. See [agents](aronia:$agents) for the CLI and MCP paths.
+For self-hosted sites, MCP requires the plugin and explicit public marking on each ability, and the documentation checked does not describe a changeset with a mandatory human approval gate before publish. Aronia routes agent writes into an isolated [changeset](aronia:$changesets) by default through the same [operation catalog](aronia:$apis) that backs the admin and Authoring API. See [Agents](aronia:$agents) for the CLI and MCP setup.
 
 ## What they have in common
 
-Aronia supports scheduled publication. WordPress content translation runs through plugins.
+Both are open-source, self-hostable, include scheduled publishing and revision history in core, and can render pages on the server or serve headless front ends.
 
 ## If you use WordPress today
 
-There is no importer or exporter between WordPress and Aronia.
+Neither system has a built-in importer or exporter for the other.
 
-Moving from WordPress to Aronia means exporting through the REST API or WPGraphQL, then mapping posts, pages, taxonomies, media attachments, and revisions to typed records. Block HTML does not map cleanly. Block content is often presentation, not structured data.
+Moving from WordPress to Aronia means exporting content through the REST API or WPGraphQL and mapping posts, pages, taxonomies, media attachments, and revisions to typed C# records. Gutenberg block HTML rarely maps cleanly, because block markup often mixes presentation with data.
 
-Custom fields need manual schema design in C#. Export loses field types, block markup, and plugin logic. Themes and page builders have no Aronia equivalent, and WooCommerce has none in the current scope. See [import content](aronia:$import-content).
+Custom fields need manual schema design in C#, and exports lose field types, block markup, and plugin logic. WordPress themes, page builders, and WooCommerce have no Aronia equivalents. See [Import content](aronia:$import-content).
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

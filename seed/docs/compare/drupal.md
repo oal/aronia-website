@@ -1,58 +1,37 @@
-Drupal is an open source PHP CMS built on entities and bundles. Drupal is a stable release.
+Drupal is a stable, open-source PHP CMS built on entities, bundles, and a large ecosystem of contributed modules.
 
 ## How Drupal works
 
-### Licence and hosting
+Drupal is licensed under GPL-2.0 or later. You can self-host it or run it on Acquia Cloud Platform on annual tiers (prices are not published). Drupal runs on PHP and supports MySQL, MariaDB, PostgreSQL, and SQLite. Because Aronia supports only PostgreSQL and SQLite, Drupal fits teams already standardized on MySQL or MariaDB.
 
-Drupal is GPL-2.0 or later. You can self host it or use Acquia Cloud Platform on annual tiers. Public prices for those tiers were not found.
+Content types in Drupal are bundles on entity types. Fields are added in the admin through Field UI, and configuration is stored as YAML, so schema work spans PHP code, YAML config, and the admin UI. JSON:API is built into core, while GraphQL comes from a contributed module.
 
-### Runtime and database
-
-Drupal runs on PHP. It supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports fewer database types, so Drupal fits a shop that already runs MySQL or MariaDB.
-
-### Content model and delivery
-
-Content types are bundles on entity types. Fields are added in the admin through Field UI. Configuration is stored as YAML. Schema work spans code, YAML, and Field UI.
-
-JSON:API is in core. GraphQL comes from a contributed module, not from core.
-
-### Aronia
-
-Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
-
-One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. GraphQL in Aronia is read-only.
-
-The site lists no customers or testimonials. Drupal has a longer public history and a larger contributed module set.
+Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file, defines content types as C# records with generated TypeScript ([Content model](aronia:$content-model)), and renders with Razor or serves [headless front ends](aronia:$headless) with read-only GraphQL. One [operation catalog](aronia:$apis) backs the admin, Authoring API, CLI, and MCP. Aronia is a younger project with no managed hosting or module marketplace, while Drupal has decades of production history and a large contributed module catalog.
 
 ## Editing, drafts and review
 
-Drupal has revisions and Content Moderation in core. Content Moderation attaches a workflow to a bundle and enforces a new revision on save.
+Drupal includes revisions and Content Moderation in core. Content Moderation attaches a workflow to a bundle and enforces a new revision on every save. Scheduled publishing is not in core and comes from contributed modules such as Scheduler.
 
-Scheduled publishing comes from contributed modules, such as Scheduler. Scheduled publishing in core was not found.
-
-Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
+Aronia includes a shared draft and isolated [changesets](aronia:$changesets) that publish atomically with field-level merge, built-in scheduling, and human review. Approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Drupal includes a `dr` command line tool in core. Drush builds on the `dr` command line tool in core. MCP support comes from the contributed MCP Server module, in beta. No stable release was found. A first-party MCP server was not found.
+Drupal includes a `dr` command-line tool in core, which Drush builds on. MCP support comes from a contributed MCP Server module that is in beta, with no stable release or first-party MCP server listed.
 
-Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content.
-
-A rule or permission change in that catalog lands on the admin, the Authoring API, the CLI, and MCP at the same time.
+Aronia generates CLI verbs and MCP tools from its core operation catalog ([Agents](aronia:$agents), [MCP tools](aronia:$mcp-tools)). A rule or permission change in that catalog applies to the admin, Authoring API, CLI, and MCP at the same time. Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 
-Both systems are open source and self-hostable on a database you control.
-
-Localization differs in where it lives. Drupal defines locales in code or config. Aronia uses locales on variants, per [Localization](aronia:$localization). Both approaches keep one entry addressable in more than one language.
+Both are open-source and self-hostable on a database you control, and both keep one entry addressable across multiple languages (Drupal via code or config locales; Aronia via locales on variants, see [Localization](aronia:$localization)).
 
 ## If you use Drupal today
 
-Moving from Drupal to Aronia means exporting through JSON:API, mapping bundles and fields to C# records, rebuilding YAML configuration as code, and rebuilding Revisions and Content Moderation as changesets. The contributed GraphQL module becomes read-only GraphQL. Drupal and Aronia have no importer or exporter.
+Neither system has a built-in importer or exporter for the other.
 
-Moving from Aronia to Drupal means turning C# records into entities and bundles and rebuilding Razor templates separately. Changesets have no direct equivalent in revisions and Content Moderation.
+Moving from Drupal to Aronia means exporting content through JSON:API, mapping bundles and fields to C# records, replacing YAML configuration with code, and rebuilding Revisions and Content Moderation as changesets. Drupal's contributed GraphQL module becomes Aronia's read-only GraphQL.
+
+Moving from Aronia to Drupal means turning C# records into entities and bundles and rebuilding Razor templates separately. Aronia's field-level changesets have no direct equivalent in Drupal revisions and Content Moderation.
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

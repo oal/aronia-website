@@ -1,54 +1,43 @@
-Umbraco is a .NET CMS from the Umbraco team.
+Umbraco is a .NET CMS from the Umbraco team with a mature backoffice and a large package ecosystem.
 
 ## How Umbraco works
 
-Umbraco uses the MIT licence, and the self-hosted CMS costs nothing.
+Umbraco is licensed under MIT, so the self-hosted CMS is free to run. Managed hosting is available on Microsoft Azure through Umbraco Cloud, and Heartcore is a paid headless SaaS on Azure. Umbraco also has a package marketplace with both commercial and open-source extensions. Aronia is licensed under MPL-2.0 and has no managed hosting or marketplace.
 
-Umbraco Cloud is managed hosting on Microsoft Azure. Heartcore is a headless SaaS on Azure. Both are paid.
+Umbraco runs on .NET with SQLite or SQL Server; its documentation does not list a PostgreSQL provider. Aronia runs on ASP.NET Core with PostgreSQL or a single SQLite file.
 
-Aronia is MPL-2.0, with no managed hosting and no marketplace. Umbraco has a marketplace with commercial and open source packages.
+In Umbraco, content modelling happens in the backoffice Settings section. Document Types, Media Types, and Member Types define fields using Data Types, and compositions share groups of properties across Document Types. Developers write C# for templates and custom property editors. Aronia defines content types directly as C# records ([Content model](aronia:$content-model)).
 
-Umbraco requires .NET and installs with SQLite or SQL Server. A Postgres provider was not found.
-
-Content modelling happens in the backoffice. Document Types define fields on content nodes, created in the backoffice Settings section. Media Types and Member Types follow the same pattern. Properties use Data Types. Compositions share groups of properties across Document Types. Developers write C# for templates and custom property editors. Aronia defines content types as C# records in its [content model](aronia:$content-model).
-
-Umbraco has a built-in Content Delivery API, opt-in and read-only REST. The Management API is REST for managing content and configuration. Heartcore adds GraphQL on hosted infrastructure. Aronia offers read-only GraphQL.
+For delivery, Umbraco includes an opt-in, read-only REST Content Delivery API alongside its REST Management API for content and configuration. Heartcore adds GraphQL on hosted infrastructure. Aronia includes a Query API and read-only GraphQL in core, plus in-process Razor rendering.
 
 ## Editing, drafts and review
 
-Block List and Block Grid compose content from Element Types. Save keeps changes as a draft. Save and publish puts them live. Schedule sets a publish date and time.
+Umbraco editors compose pages with Block List and Block Grid from Element Types. Editors can save drafts, publish immediately, or schedule a publish date and time. Core includes version history with side-by-side comparison and rollback.
 
-Core has content version history. Editors can compare versions side by side and roll back to an earlier version.
+Multi-stage approval is not in core. It requires the separate Umbraco Workflow add-on, whose free tier caps out at five approval groups and whose licensed tier costs €2,800 per year per installation. Alternate Versions for extra draft variants also requires a licence.
 
-Multi-stage approval is not core. Umbraco Workflow is a separate add-on. A free version has limits, including a maximum of five approval groups. The licensed version costs 2,800 euro per year, per installation. Alternate Versions for extra draft versions also requires a licence.
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed. Two editors can publish edits to different fields on the same page without overwriting each other; edits to the same field pause for a conflict decision. Every publish records an immutable version, and approval can be required (on by default for agent publishing in production).
 
-Aronia has a shared draft and [changesets](aronia:$changesets). Drafts use field-level patches, and a publish applies only the fields that changed. Two editors can publish changes to different fields on the same page. A change to the same field pauses for a conflict decision.
-
-Aronia records an immutable version on every publish. Approval can be required, by default only for agent publishing in production.
-
-Media sits in a media tree with Media Types. Umbraco Cloud uses Azure Blob Storage. In Aronia, assets are entries, and blobs can sit on S3 or Azure Blob Storage.
-
-Umbraco localizes content with language variants by culture. In Aronia, locales sit on variants, and fields can be localized or invariant.
+Umbraco stores files in a media tree with Media Types, using Azure Blob Storage on Umbraco Cloud. In Aronia, assets are entries whose blobs can live on S3 or Azure Blob Storage. Both systems support localization: Umbraco uses language variants by culture, while Aronia stores locales on variants with localized or invariant fields.
 
 ## Agents, CLI and MCP
 
-Umbraco ships site scaffolding through dotnet new.
+Umbraco ships site scaffolding through `dotnet new`.
 
-Umbraco lists first-party MCP servers in its AI docs, including Developer and Editor MCP servers. The Developer server exposes the Management API as MCP tools. It runs locally as a standalone Node.js application, not as a plugin in the site. The Editor server runs hosted or locally via stdio. Hosted Editor access uses the backoffice user's OAuth login. Local Editor access uses an API user.
+Umbraco documents first-party Developer and Editor MCP servers. The Developer server exposes the Management API as MCP tools and runs locally as a standalone Node.js application rather than a site plugin. The Editor server runs hosted (using backoffice OAuth) or locally over stdio (using an API user).
 
-An isolated agent changeset with field-level merge and a mandatory human approval gate before publish was not found, and the Editor tools can publish directly. Aronia puts agent writes in an isolated [changeset](aronia:$changesets) by default. See [agents](aronia:$agents) for the CLI and MCP paths. Aronia runs agent edits through the same [operation catalog](aronia:$apis) as the admin and Authoring API.
+The documentation checked does not describe an isolated agent changeset with field-level merge or a mandatory human approval gate before publish, and the Editor MCP tools can publish directly. Aronia routes agent writes into an isolated [changeset](aronia:$changesets) by default through the same [operation catalog](aronia:$apis) that backs the admin and Authoring API. See [Agents](aronia:$agents) for the CLI and MCP setup.
 
 ## What they have in common
 
-Both use Razor or headless front ends. Aronia runs on .NET, supports SQLite, and supports scheduled publishing.
+Both run on .NET, support SQLite, support scheduled publishing, and can render with Razor or serve headless front ends.
 
 ## If you use Umbraco today
 
-No importer or exporter between Umbraco and Aronia was found.
+Neither system has a built-in importer or exporter for the other.
 
-Document Types and property editors do not map one to one to Aronia C# records. Each type needs a new record and field design. The database moves from SQL Server to PostgreSQL or SQLite. Content nodes and properties remap to entries. Culture variants map to Aronia locales. Per-property shared-across-cultures settings need review. Workflow approval processes and Media Types need rebuilding. Cloud media on Azure Blob can stay on Azure Blob or move to S3. See [import content](aronia:$import-content).
+Moving from Umbraco to Aronia means redesigning Document Types and property editors as C# records, because they do not map one to one. You will also migrate data from SQL Server to PostgreSQL or SQLite, remap content nodes and culture variants to entries and locales (reviewing per-property shared-across-cultures settings), and rebuild Workflow approval processes and Media Types. Media already on Azure Blob Storage can stay there or move to S3. See [Import content](aronia:$import-content).
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

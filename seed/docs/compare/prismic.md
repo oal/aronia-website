@@ -1,48 +1,39 @@
-Prismic is a hosted headless CMS for marketing pages. It is priced per repository, and it runs as a proprietary hosted platform.
+Prismic is a proprietary, vendor-hosted headless CMS for marketing pages, priced per repository and built around visual slices.
 
 ## How Prismic works
 
-Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed. JavaScript and TypeScript front ends consume content through the APIs.
+Prismic is SaaS only, storing content in a hosted, proprietary store whose backend language and database are not disclosed. JavaScript and TypeScript front ends consume content over its APIs. Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file, so you self-host the server and control the database; Aronia has no managed hosting.
 
-Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You self-host Aronia and control the database.
+Prismic models pages from reusable slices that editors assemble in a visual Page Builder. The Type Builder defines page types, custom types, and slices, and the CLI syncs models and generates TypeScript types. Aronia defines content types as C# records and generates TypeScript from the same model, catching unknown or incompatible field types at compile time ([Content model](aronia:$content-model)).
 
-Page types use reusable slices. The editor assembles slices in a visual Page Builder. The Type Builder defines page types, custom types, and slices. The CLI syncs models and generates TypeScript types.
-
-Aronia defines content types as C# records and generates TypeScript from the same model. Aronia's typed C# model fails the build on an unknown field type.
-
-Delivery uses a REST Content API. GraphQL is read-only, but Prismic marks it deprecated and does not recommend it for new projects. Aronia also offers read-only GraphQL. Aronia adds a Query API for headless front ends and Razor rendering in process.
-
-Prismic includes image processing and optimization on every plan, including Free. Aronia has no managed hosting.
+Delivery in Prismic uses a REST Content API; its read-only GraphQL API is deprecated and not recommended for new projects. Aronia includes a [Query API](aronia:$query-api), read-only [GraphQL](aronia:$graphql), and in-process Razor rendering. Prismic also includes image processing and optimization on every plan, including Free.
 
 ## Editing, drafts and review
 
-Revision history is available on all tiers. Releases bundle page changes, up to 200 pages in one release. A release can be previewed as a whole when your website is configured for previews, then published on demand or on a schedule.
+Prismic includes revision history on every tier. Releases bundle up to 200 page changes that can be previewed together (when the site is configured for previews) and published on demand or on a schedule.
 
-Only Publishers, Administrators, and Repository Owners can publish a release. The same three roles can add pages to a release that already has a scheduled date. Writers can add pages only to releases without a scheduled date.
+Only Publishers, Administrators, and Repository Owners can publish a release or add pages to a release that already has a scheduled date; Writers can add pages only to unscheduled releases. No formal multi-stage approval sequence is documented.
 
-A formal multi-stage approval was not found. Aronia has a shared draft and isolated changesets. Changesets preview together and publish atomically, with a field level merge.
-
-Approval can be required, by default only for agent publishing in production. Aronia also supports scheduling and human review.
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets) that preview together and publish atomically with field-level merge. Scheduling and human review are built in, and approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Prismic ships a first-party CLI and a hosted MCP server. Document edits go to a release, not straight to live content. Other MCP writes, such as asset uploads, apply right away. Publishing still needs a Publisher, Administrator, or Repository Owner role.
+Prismic ships a first-party CLI and a hosted MCP server. Document edits made through MCP go to a release rather than straight to live content, though other writes such as asset uploads apply immediately. Publishing still requires a Publisher, Administrator, or Repository Owner role.
 
-Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API. Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production.
+Aronia generates CLI verbs and MCP tools from the same [operation catalog](aronia:$apis) that backs the admin and Authoring API ([Agents](aronia:$agents), [MCP tools](aronia:$mcp-tools)). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 
-Aronia is open source and self-hosted.
+Both generate TypeScript types from the content model, keep revision history, group multi-page changes for preview and scheduled publishing, and ship first-party CLIs and MCP servers.
 
 ## If you use Prismic today
 
-There is no importer between Aronia and Prismic.
+Neither system has a built-in importer for the other.
 
-Moving from Prismic to Aronia, page types and slices become C# records and templates. Hosted content moves to PostgreSQL or a SQLite file. Releases become changesets. Publisher, Administrator, and Repository Owner roles become Aronia roles and approval rules.
+Moving from Prismic to Aronia means translating page types and slices into C# records and templates, moving hosted content into PostgreSQL or SQLite, and mapping Prismic releases and publishing roles to changesets and Aronia roles.
 
-Moving from Aronia to Prismic, C# records become page types and slices in the Type Builder. Razor rendering becomes a JavaScript or TypeScript front end. Changesets become releases. A self-hosted database becomes a hosted store.
+Moving from Aronia to Prismic means recreating C# records as page types and slices in the Type Builder, replacing Razor templates with a JavaScript or TypeScript front end, and moving self-hosted data into Prismic's hosted store.
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

@@ -1,66 +1,41 @@
-Strapi is a headless CMS that runs as a standalone Node.js service. Strapi is a stable release.
+Strapi is a stable, headless CMS that runs as a standalone Node.js service with a visual content-type builder.
 
 ## How Strapi works
 
-### Licence and hosting
+Code outside Strapi's `ee/` directories is MIT-licensed when you do not have a registered Strapi Cloud account; enterprise code sits under a separate agreement. You can self-host Strapi on Node.js or use Strapi Cloud, which is billed separately from the CMS licence plan. Community is free, Growth costs $45 per month, and Enterprise is quote-only.
 
-Code outside `ee/` directories is MIT when you have no registered Strapi Cloud account. Enterprise code sits under a separate agreement.
+Strapi runs on Node.js with TypeScript support and connects to PostgreSQL, MySQL, MariaDB, or SQLite (no MongoDB or NoSQL option is documented). Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file, is licensed under MPL-2.0 across the whole codebase, and has no managed hosting, marketplace, or multi-tenant isolation.
 
-Strapi Cloud is a separate hosting plan. The CMS plan and the hosting plan are separate choices. You can self-host Strapi on a Node.js host. Community is free. Growth costs $45 per month. Enterprise is quote only.
+In Strapi, the visual Content-type Builder and CLI define collection types and single types by writing `schema.json` files, with reusable components created in the Builder or by hand. REST is the default API, and GraphQL comes from the built-in `@strapi/plugin-graphql` plugin, which uses `status` and `publicationFilter` to query draft or published content. Aronia defines content types as C# records with generated TypeScript ([Content model](aronia:$content-model)), renders in process with Razor or serves [headless front ends](aronia:$headless), and exposes read-only GraphQL.
 
-### Runtime and database
-
-Strapi runs on Node.js. It supports TypeScript. Supported databases are PostgreSQL, MySQL, MariaDB and SQLite. A MongoDB or NoSQL option was not found.
-
-### Content model and delivery
-
-The Content-type Builder and the CLI create content types. Both write `schema.json` for collection types and single types. Components are created in the Content-type Builder or manually.
-
-REST is the default API. GraphQL comes from the built-in plugin, installed as `@strapi/plugin-graphql`. GraphQL queries use `status` and `publicationFilter` to select draft or published content.
-
-### Editor, media and localization
-
-Internationalization is core. Enable it per content type and per field. The Media Library is core. Upload providers include S3 and Cloudinary.
-
-Admin roles and API tokens work in Community. SSO is a Growth add-on or part of Enterprise. Passkeys were not found.
-
-### Aronia
-
-Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
-
-The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
-
-Aronia has no managed hosting, marketplace or multi-tenant isolation. GraphQL in Aronia is read-only.
+Internationalization and the Media Library are in Strapi core, with upload providers including S3 and Cloudinary. Admin roles and API tokens are included in Community; SSO is a Growth add-on or part of Enterprise, and passkeys are not documented. Aronia includes per-entry [localization](aronia:$localization), S3 and Azure Blob Storage ([Media](aronia:$media)), passkeys and OIDC ([Security](aronia:$security)), and [semantic search](aronia:$semantic-search) in core.
 
 ## Editing, drafts and review
 
-Draft and Publish is core on all plans. Enable it per content type.
+Draft and Publish is in Strapi core on all plans and enabled per content type.
 
-Content History is paid, not in Community. Releases on Growth and Enterprise publish or unpublish a batch with scheduling. Review Workflows work on Enterprise only. A required stage gates publishing.
+Content History requires a paid plan. Releases (Growth and Enterprise) publish or unpublish batches on a schedule, and Review Workflows are Enterprise-only, with required stages that gate publishing.
 
-Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
+Aronia includes a shared draft and isolated [changesets](aronia:$changesets) in core. Changesets preview together, publish atomically with field-level merge, and support scheduling and human review. Approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Strapi has a CLI and a built-in MCP server at `/mcp`. The MCP server is generally available. It is free on all plans, including Community.
+Strapi ships a CLI and a built-in MCP server at `/mcp` that is generally available and free on all plans, including Community.
 
-Admin token permissions gate access. MCP tools create, read, update, delete, publish and unpublish content.
+Admin token permissions gate access, and the MCP tools can create, read, update, delete, publish, and unpublish content. The documentation checked does not describe a human review and approval gate before MCP publishes.
 
-A human review and approval step before MCP publish was not found.
-
-Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
+Aronia generates CLI verbs and MCP tools from the same [operation catalog](aronia:$apis) that backs the admin and Authoring API ([Agents](aronia:$agents), [MCP tools](aronia:$mcp-tools)). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 
-Aronia is open source and self-hostable. Both support webhooks.
+Both are self-hostable, support PostgreSQL and SQLite, include internationalization and media libraries in core, and support webhooks.
 
 ## If you use Strapi today
 
-Moving from Strapi to Aronia means exporting through REST or GraphQL, mapping attributes to C# records, and re-expressing components and rich text as Aronia types and templates. Draft and Publish, Releases, and Review Workflows need rebuilding. Media can move through S3.
+Moving from Strapi to Aronia means exporting content through REST or GraphQL, mapping attributes to C# records, and rebuilding components and rich text as Aronia types and templates. Draft and Publish, Releases, and Review Workflows need to be re-expressed using changesets. Media stored on S3 can stay on S3.
 
-In the other direction, C# records become a visual content model, Razor templates become a separate front end, and changesets have no equivalent in Strapi's draft and version systems.
+In the other direction, C# records become a visual content model in `schema.json`, Razor templates become a separate front end, and Aronia's field-level changesets have no direct equivalent in Strapi's draft and release system.
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

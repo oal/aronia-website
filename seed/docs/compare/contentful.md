@@ -1,58 +1,43 @@
-Contentful is a proprietary, hosted headless CMS.
+Contentful is a proprietary, vendor-hosted headless CMS built around spaces, environments, and a visual content modeler.
 
 ## How Contentful works
 
-Contentful runs a proprietary platform. No self-hosted server was found.
+Contentful is SaaS only, with no self-hosted server. Spaces and environments separate content, and EU data residency is an add-on for Premium plans. The backend language and database are proprietary and not disclosed, with no database choice; the local MCP server runs on Node.js.
 
-Contentful is SaaS only. Spaces and environments separate content. EU data residency is an add-on for Premium plans.
+Contentful uses a UI-first content model. Teams define content types, fields, and validations in the web app, without a declarative schema file model. Locales are environment-level entities, localization is enabled per field, and locale limits vary by plan.
 
-The backend language and database were not found. The local MCP server runs on Node.js. No database choice was found.
+For delivery and management, Contentful provides a Content Management API, a Delivery API for published content, a Preview API for drafts, a Sync API, a generated GraphQL Content API, an Images API, and webhooks. Standard updates use optimistic locking (`X-Contentful-Version`) and replace the full resource rather than merging partial changes; entries also expose a JSON Patch endpoint for partial updates.
 
-Contentful uses a UI-first model. Teams build content types and fields in the web app, which has validation and a visual modeler.
-
-Contentful has a Content Management API, a Delivery API for published content, a Preview API for unpublished content, a Sync API, a generated GraphQL Content API, an Images API, and webhooks.
-
-Updates use optimistic locking. A full update does not merge changes, so clients fetch the current resource, change it, and resubmit the full resource with the current version. Entries also have a JSON Patch endpoint for partial changes.
-
-Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
-
-Locales are environment-level entities. Localization is enabled per field, so only fields set to localized carry translations. Locale counts vary by plan.
+Aronia runs on ASP.NET Core with PostgreSQL or a [SQLite](aronia:$sqlite) file, defines content types as C# records with generated TypeScript ([Content model](aronia:$content-model)), and provides a [Query API](aronia:$query-api), read-only [GraphQL](aronia:$graphql), and in-process Razor rendering. Aronia has no managed hosting, marketplace, commerce support, or multi-tenant isolation.
 
 ## Editing, drafts and review
 
-The editor has rich text and Markdown editors, live preview, comments, and tasks. Contentful Studio adds visual page assembly on Enterprise-compatible plans.
+Contentful's web editor includes rich text and Markdown editors, live preview, presence, comments, and tasks. Contentful Studio adds visual page assembly on Enterprise-compatible plans.
 
-Entries have drafts, published snapshots, and version history. You can compare a snapshot with the current version and restore an earlier published version. Versioning is available on the master environment only. Scheduled publishing is included in Lite.
+Entries have drafts, published snapshots, and version history (on the `master` environment only), with snapshot comparison and restore. Scheduled publishing is included in Lite. Workflows depend on space type: Starter Spaces have none, and localized workflows and locale-based publishing are listed for Premium and Enterprise plans. Free includes two roles and a Starter Space with two environments; audit logs are a Premium feature.
 
-Workflows are limited by space type. Starter Spaces have no workflows. Localized workflows and locale-based publishing are listed for Premium and Enterprise plans.
-
-Free includes two roles and a Starter Space with two environments. Audit logs are listed under Premium features.
-
-Aronia has a shared draft and changesets with field-level patches, and a publish applies only the fields a writer changed. Changesets preview together and publish atomically. Approval can be required, by default only for agent publishing in production. See [Changesets](aronia:$changesets) and [Work a changeset](aronia:$work-a-changeset).
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets) with field-level patches, so publishing applies only the fields a writer changed. Changesets preview together and publish atomically, and approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Contentful ships a first-party CLI and a remote MCP server. The remote server uses OAuth, and tool gating works per space and per environment.
+Contentful ships a first-party CLI along with both remote and local MCP servers. The remote server uses OAuth and gates tools per space and per environment through a Marketplace app.
 
-Contentful also ships a local MCP server. Its tools cover entries, content types, assets, and releases, plus AI Actions. The local server has an opt-in `PROTECTED_ENVIRONMENTS` setting that blocks write and delete calls for listed environments.
+The local MCP server covers entries, content types, assets, releases, and AI Actions. It includes an opt-in `PROTECTED_ENVIRONMENTS` setting that blocks write and delete calls on listed environments. The documentation checked does not describe a separate human approval gate for agent writes or a draft-only rule for the local server.
 
-A separate approval step for agent writes and a draft-only rule for the local server were not found.
-
-Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, and MCP. Agent edits land in an isolated changeset by default, not in the shared draft or live content. See [Agents](aronia:$agents), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools).
+Aronia backs the admin, Authoring API, [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools) with one operation catalog ([Agents](aronia:$agents)). Agent writes land in an isolated changeset by default rather than in the shared draft or live content.
 
 ## What they have in common
 
-Both keep version history. Both support locales, scheduling, and webhooks.
-
-Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials.
+Both keep version history and support localization, scheduled publishing, and webhooks.
 
 ## If you use Contentful today
 
-Moving from Contentful to Aronia means exporting entries, links, locales, and workflow states, then mapping them to Aronia records and changesets. Contentful and Aronia have no importer.
+Neither system has a built-in importer for the other.
 
-Moving from Aronia to Contentful means recreating C# records as UI content types and rebuilding changeset approval rules as workflows limited by space type.
+Moving from Contentful to Aronia means exporting entries, links, locales, and workflow states, then mapping them to C# records and changesets.
+
+Moving from Aronia to Contentful means recreating C# records as UI content types and rebuilding changeset approval rules as workflows, keeping Contentful's space-type limits in mind.
 
 ## Checked
 
-Checked 26 December 2026 against primary sources.
-Absence findings mean the feature was not in the documentation checked.
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
