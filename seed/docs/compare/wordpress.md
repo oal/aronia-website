@@ -1,0 +1,45 @@
+WordPress is an open-source PHP CMS from the WordPress project, backed by the largest plugin and theme ecosystem on the web.
+
+## How WordPress works
+
+WordPress is free software under GPL-2.0 or later. Self-hosted sites pay only for their own hosting, while Automattic operates WordPress.com as a managed hosting platform with free and paid plans.
+
+The recommended stack is PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a single SQLite file, is licensed under MPL-2.0, and has no managed hosting or marketplace.
+
+WordPress models content as posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in PHP, and Gutenberg is the core block editor with blocks from both core and plugins. Custom fields are not a typed core schema; teams usually add them with plugins such as Advanced Custom Fields (ACF).
+
+A REST API is built into core with JSON endpoints for content and media. GraphQL comes from the WPGraphQL plugin rather than core. Aronia includes a Query API and read-only GraphQL in core, along with in-process Razor rendering.
+
+## Editing, drafts and review
+
+Gutenberg is the core editor, covering both post writing and full-site layout through the Site Editor. Revisions and scheduled publishing are built in, with revision comparison and restore.
+
+Core includes a pending-review status: a Contributor submits a post for review, and an Editor or Administrator publishes it. Multi-stage approval workflows come from plugins.
+
+Aronia uses a shared draft and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed. Two editors can publish edits to different fields on the same page without overwriting each other, while conflicting edits to the same field pause for a decision. Every publish records an immutable version, and approval can be required (on by default for agent publishing in production).
+
+WordPress stores uploads as attachments in the Media Library, using plugins to offload files to external object storage. In Aronia, assets are entries whose blobs can live on S3 or Azure Blob Storage. WordPress core handles UI language packs and relies on plugins for content translation; Aronia stores locales on variants with localized or invariant fields.
+
+## Agents, CLI and MCP
+
+WP-CLI is the command-line tool for WordPress, handling plugin and theme updates, imports, exports, and site administration.
+
+The Abilities API registers typed, discoverable, executable abilities with permission callbacks. The official WordPress MCP Adapter installs as a plugin, registers a default MCP server, and exposes abilities marked public for MCP as tools. WordPress.com and WordPress Studio also include built-in MCP servers.
+
+For self-hosted sites, MCP requires the plugin and explicit public marking on each ability, and the documentation checked does not describe a changeset with a mandatory human approval gate before publish. Aronia routes agent writes into an isolated [changeset](aronia:$changesets) by default through the same [operation catalog](aronia:$apis) that backs the admin and Authoring API. See [Agents](aronia:$agents) for the CLI and MCP setup.
+
+## What they have in common
+
+Both are open-source, self-hostable, include scheduled publishing and revision history in core, and can render pages on the server or serve headless front ends.
+
+## If you use WordPress today
+
+Neither system has a built-in importer or exporter for the other.
+
+Moving from WordPress to Aronia means exporting content through the REST API or WPGraphQL and mapping posts, pages, taxonomies, media attachments, and revisions to typed C# records. Gutenberg block HTML rarely maps cleanly, because block markup often mixes presentation with data.
+
+Custom fields need manual schema design in C#, and exports lose field types, block markup, and plugin logic. WordPress themes, page builders, and WooCommerce have no Aronia equivalents. See [Import content](aronia:$import-content).
+
+## Checked
+
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.

@@ -9,6 +9,7 @@ first-level parent in `seed/plan.yaml`.
 | working, and needs to get something done | How-to guide | `how-to/` | the goal, as an imperative: "Put a CDN in front" |
 | working, and needs a fact | Reference | `ref/` | the thing described: "Query API" |
 | studying, and wants to understand | Explanation, called **Topic guide** here | `topics/` | the subject, so that "About …" fits: "Drafts and changesets" |
+| choosing, and needs to compare Aronia with another CMS | Comparison | `compare/` | the other CMS: "Aronia and Strapi" |
 
 ## Pick the kind first
 
@@ -26,6 +27,11 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
   with short examples of use.
 - **Topic guide.** How it works and why: the design, the trade-offs, when to choose what, how it relates to the rest. Code
   illustrates an idea; a procedure belongs in a how-to guide.
+- **Comparison.** Facts about both systems, checked against primary sources and dated. State where the other CMS is stronger
+  and where Aronia is weaker. No scores and no overall verdict. Migration pain is inference, labelled as inference. Full pages
+  are `comparisonPage`s: structured identity facts and the differences that decide (in `plan.yaml`), with the detail prose in
+  `compare/<slug>.md` as the body. The hub (`compare/index.md`, a `docPage`) gives short sections for CMSs without a full page,
+  and lists the full pages below its text.
 
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
@@ -96,7 +102,8 @@ edit the result; explanations belong in the tutorial. Run the commands when you 
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.
 2. Add its `docPage` to `seed/plan.yaml` with the kind as `parent`: the key
-   `tutorial`, `how-to`, `topics` or `reference` (its folder is `ref/`). The summary says what the reader gets from the page.
+   `tutorial`, `how-to`, `topics`, `reference` or `compare` (its folder is `ref/` for reference, and `compare/` for
+   comparison). The summary says what the reader gets from the page.
 3. Link it from the kind's `index.md`, and from a group of the `docsIndex` in the plan, so it shows on /docs. The
    first group is the tutorial and its parts only: anything else there turns off its numbered layout.
 4. Link it with the pages of the other kinds on the same subject, in both directions, by plan key: `[Search](aronia:$search)`.

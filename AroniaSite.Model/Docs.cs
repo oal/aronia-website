@@ -12,7 +12,7 @@ public interface IDocsText : IPage;
 /// The front page of the docs, at /docs. Its groups are picked by hand, by topic, the way Django's docs index is; the
 /// guides themselves are its children in the tree.
 /// </summary>
-[Page("docsIndex"), Localized, ChildTypes<DocPage>, Display("Docs index", Description = "The front page of the docs.")]
+[Page("docsIndex"), Localized, ChildTypes<DocPage, ComparisonsIndex>, Display("Docs index", Description = "The front page of the docs.")]
 public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
@@ -54,14 +54,14 @@ public sealed record DocGroup
     public string? Text { get; init; }
 
     [MaxItems(12), Display("Guides")]
-    public Refs<DocPage> Links { get; init; } = [];
+    public Refs<IPage> Links { get; init; } = [];
 }
 
 /// <summary>
 /// A page in the docs. The first level under the docs index is the kind of page (the tutorial, topic guides, how-to
 /// guides, reference); the pages under it are the guides, and a guide can have parts under it.
 /// </summary>
-[Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide or reference page.")]
+[Page("docPage"), Localized, ParentTypes<DocsIndex, DocPage>, ChildTypes<DocPage, ComparisonPage>, Display("Docs page", Description = "A tutorial part, topic guide, how-to guide, reference page, comparison hub, or comparison page.")]
 public sealed partial record DocPage : IPage<DocPage>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]

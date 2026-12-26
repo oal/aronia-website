@@ -6,6 +6,7 @@
 .changelog { max-width: 46rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); box-sizing: content-box; }
 .docs-main h1, .docs-index h1, .changelog h1 { font: 700 clamp(36px, 3.6vw, 52px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; max-width: none; text-align: left; }
 .lede { margin: 0 0 32px; font-size: clamp(17px, 1.3vw, 19px); color: var(--ink-2); text-wrap: pretty; }
+.checked-on { margin: -24px 0 32px; font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 
 /* The navigation: collapsible kinds with page counts, subgroup headings inside each kind, guides as links, the current page
    in ink with a periwinkle rule. */
@@ -460,3 +461,81 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .variant-tabs button:hover { color: var(--ink); }
 .variant-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--peri); }
 .variant-tabs button:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; border-radius: 4px; }
+
+/* Comparison pages (Templates/ComparisonPageTemplate.razor): one grid, one row per fact, so the Aronia and
+   the other CMS cells for the same dimension share a baseline and a divider. Then the differences that decide,
+   each pairing Aronia and the other CMS with what it matters for. Flat, hairline, one accent. */
+.compare-systems { margin: 0 0 36px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--night-2); }
+.compare-systems-head, .compare-system-row { display: grid; grid-template-columns: 9.5rem 1fr 1fr; align-items: start; }
+.compare-systems-head { padding: 16px 20px 12px; }
+.compare-systems-head h3 { margin: 0; font: 700 19px/1.25 var(--display); }
+.compare-systems-other-head h3 { margin: 0; }
+.compare-card-status { margin: 2px 0 0; color: var(--ink-3); font-size: 13.5px; }
+.compare-system-row { padding: 12px 20px; border-top: 1px solid var(--line); }
+.compare-system-label { color: var(--ink); font-weight: 650; padding-top: 2px; }
+.compare-system-cell { color: var(--ink-2); font-size: 15px; padding-right: 20px; }
+.compare-system-cell + .compare-system-cell { border-left: 1px solid var(--line); padding-left: 20px; }
+.compare-system-cell p { margin: 0; }
+.compare-diffs { margin: 0 0 36px; }
+.compare-diff { padding: 20px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--line); }
+.compare-diff h3 { margin: 0 0 8px; font-size: 18px; font-weight: 650; }
+.compare-diff-number { color: var(--peri); }
+.compare-diff-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+.compare-diff-side { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+.compare-diff-side strong { color: var(--ink); }
+.compare-diff-side > p { display: inline; margin: 0; }
+.compare-matters { margin: 10px 0 0; color: var(--ink-3); font-size: 14.5px; }
+.compare-matters > p { display: inline; margin: 0; }
+/* Comparisons hub (Templates/ComparisonsIndexTemplate.razor): the capability table breaks out of the docs shell
+   into the full container width, so thirteen columns have room and the sticky first column never fights the nav.
+   Cell colour carries the kind: tip green for yes, warning amber for part, pin for crossed, plain for unknown.
+   The text always says how, so colour is never the only cue. */
+.matrix-band { max-width: 1600px; margin: 0 auto; padding: 16px var(--gutter) 72px; }
+.matrix-band h2 { font-size: 24px; margin: 8px 0 6px; }
+.matrix-intro { max-width: 46rem; color: var(--ink-2); }
+.matrix-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); margin: 14px 0; }
+.matrix-legend span { padding: 3px 8px; border-radius: 6px; }
+.matrix-legend-yes { color: #9fe0b5; background: rgb(159 224 181 / .12); }
+.matrix-legend-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
+.matrix-legend-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
+.matrix-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
+@media (max-width: 1000px) {
+  /* Below 1000px the columns get too cramped, so scroll instead of squeezing. */
+  .matrix-table { min-width: 1000px; }
+}
+.matrix-table { border-collapse: collapse; font-size: 12px; table-layout: fixed; width: 100%; }
+.matrix-table th, .matrix-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; white-space: normal; overflow-wrap: break-word; }
+/* Capability and Aronia stick: the reader compares every other column against Aronia, so both stay visible. */
+.matrix-table th:first-child, .matrix-table td:first-child { text-align: left; position: sticky; left: 0; width: 160px; background: var(--night-2); z-index: 2; white-space: normal; }
+.matrix-table th:nth-child(2), .matrix-table td:nth-child(2) { position: sticky; left: 164px; width: 88px; background: var(--night-2); z-index: 2; }
+.matrix-table tr.matrix-database-row td { white-space: normal; }
+.matrix-table tr:first-child th { position: sticky; top: 0; background: var(--night-2); color: var(--ink); border-bottom: 1px solid var(--rule); font-weight: 650; z-index: 3; }
+.matrix-table tr:first-child th:first-child { z-index: 5; }
+.matrix-table tr:first-child th:nth-child(2) { z-index: 4; }
+.matrix-table th[scope="row"] { color: var(--ink); font-weight: 600; }
+.matrix-table td p { margin: 0; }
+.matrix-note { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
+.matrix-note-pop { position: absolute; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); width: 240px; padding: 10px 12px; background: var(--night-2); border: 1px solid var(--rule); border-radius: 8px; text-align: left; white-space: normal; font-size: 13px; }
+.matrix-note-pop p { margin: 0; }
+/* The last columns' popovers anchor right, so they do not run past the table's right edge. */
+.matrix-table td:nth-last-child(-n+2) .matrix-note-pop { left: auto; right: 0; transform: none; }
+/* The note fades in when the whole cell is hovered or focused. Cells with a note get a dotted underline. */
+.matrix-table td { position: relative; }
+.matrix-table td:hover .matrix-note, .matrix-table td:focus-within .matrix-note { opacity: 1; visibility: visible; transition: opacity .18s ease; }
+.matrix-table tr:hover td, .matrix-table tr:hover th { box-shadow: inset 0 0 0 999px rgb(195 201 242 / .07); }
+.matrix-table td:has(> .matrix-note) { cursor: help; }
+.matrix-table td:has(> .matrix-note) > p { text-decoration: underline dotted; text-underline-offset: 3px; }
+.matrix-yes { color: #9fe0b5; font-weight: 700; background: rgb(159 224 181 / .12); }
+.matrix-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
+.matrix-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
+.matrix-unknown { color: var(--ink-3); font-style: italic; }
+/* Sticky Aronia cells keep their state tint on an opaque ground, so nothing scrolling under them shows through. */
+.matrix-table td:nth-child(2).matrix-yes { background: var(--night-2); box-shadow: inset 0 0 0 999px rgb(159 224 181 / .25); }
+.matrix-table td:nth-child(2).matrix-no { background: var(--night-2); box-shadow: inset 0 0 0 999px rgb(201 44 116 / .25); }
+.matrix-table td:nth-child(2).matrix-part { background: var(--night-2); box-shadow: inset 0 0 0 999px rgb(255 201 138 / .25); }
+.matrix-table td:nth-child(2).matrix-unknown { background: var(--night-2); }
+@media (max-width: 720px) {
+  .compare-systems-head, .compare-system-row { grid-template-columns: 1fr; gap: 4px 0; }
+  .compare-system-cell + .compare-system-cell { border-left: 0; padding-left: 0; }
+  .compare-diff-pair { grid-template-columns: 1fr; }
+}

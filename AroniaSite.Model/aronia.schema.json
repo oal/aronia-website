@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:e07662cf23e41891ab70a4757b2d17e046720c3e839b6f8b6cc45be061f35016",
+  "hash": "sha256:24e651c8301b5290d87d047988ddb567a045bf445fe8758dbd0059a4a4c1020d",
   "sites": [
     {
       "id": "main",
@@ -690,6 +690,335 @@
       ]
     },
     {
+      "key": "comparisonPage",
+      "name": "ComparisonPage",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "parentTypes": ["comparisonsIndex", "docPage"],
+      "label": "Comparison page",
+      "description": "Aronia compared with one other CMS: identity facts, the differences that decide, and the detail.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading",
+          "description": "The page's name in the admin, menus and the browser tab."
+        },
+        {
+          "key": "summary",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "searchable": "B",
+          "label": "Summary",
+          "description": "One or two sentences: in lists of guides, search engines and link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "atAGlance",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "At a glance",
+          "description": "Optional: a sentence or two and up to five bullets with what a new reader most needs to know, in a box above the text. Left empty, the page has no box."
+        },
+        {
+          "key": "otherCms",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Other CMS",
+          "description": "The CMS this page compares Aronia with, such as \"Strapi\"."
+        },
+        {
+          "key": "otherVersion",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Version checked",
+          "description": "The version of the other CMS the facts were checked against, such as \"v5.68.0\"."
+        },
+        {
+          "key": "otherStatus",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Status",
+          "description": "The other CMS's status, such as \"Stable\". Aronia's preview status is stated in the text."
+        },
+        {
+          "key": "checkedOn",
+          "kind": "date",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Checked on",
+          "description": "The date the facts were checked against primary sources."
+        },
+        {
+          "key": "facts",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 8
+          },
+          "builtIn": false,
+          "object": "IdentityFact",
+          "label": "Identity facts",
+          "description": "One per row, in the cards' order: the same dimension for Aronia and for the other CMS."
+        },
+        {
+          "key": "differences",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 6
+          },
+          "builtIn": false,
+          "object": "ComparisonDifference",
+          "label": "Differences",
+          "description": "The differences that decide between the two, in order. Each states both sides and what it matters for."
+        },
+        {
+          "key": "body",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "searchable": "C",
+          "label": "Text",
+          "description": "The detail below the cards and differences: how the other CMS works, editing and review, agents, what they have in common, migration, and the sources checked."
+        }
+      ]
+    },
+    {
+      "key": "comparisonsIndex",
+      "name": "ComparisonsIndex",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "childTypes": ["comparisonPage"],
+      "parentTypes": ["docsIndex"],
+      "label": "Comparisons index",
+      "description": "The Comparisons hub: the ten comparison pages, then a full-width capability table.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading",
+          "description": "The page's name in the admin, menus and the browser tab. The nav's overview link reads \"All\" plus this heading in lower case, so keep it short."
+        },
+        {
+          "key": "summary",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "searchable": "B",
+          "label": "Summary",
+          "description": "One or two sentences: in lists of guides, search engines and link previews.",
+          "multiLine": true
+        },
+        {
+          "key": "atAGlance",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "At a glance",
+          "description": "Optional: a sentence or two and up to five bullets with what a new reader most needs to know, in a box above the text. Left empty, the page has no box."
+        },
+        {
+          "key": "body",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "searchable": "C",
+          "label": "Text",
+          "description": "The introduction above the list of comparison pages: how to read them, and what the checks mean."
+        },
+        {
+          "key": "columns",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 13
+          },
+          "builtIn": false,
+          "object": "MatrixColumn",
+          "label": "Matrix columns",
+          "description": "One per CMS in the capability table, in order, Aronia first. Each links to its comparison page, except Aronia."
+        },
+        {
+          "key": "rows",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": true,
+          "default": [],
+          "constraints": {
+            "maxItems": 16
+          },
+          "builtIn": false,
+          "object": "MatrixRow",
+          "label": "Matrix rows",
+          "description": "One capability per row, with one cell per column, in the same order as the columns. A cell states its kind and, where the kind is qualified, says how."
+        }
+      ]
+    },
+    {
       "key": "docPage",
       "name": "DocPage",
       "kind": "page",
@@ -699,10 +1028,10 @@
         "tokens": ["parent", "slug"],
         "tree": true
       },
-      "childTypes": ["docPage"],
+      "childTypes": ["comparisonPage", "docPage"],
       "parentTypes": ["docPage", "docsIndex"],
       "label": "Docs page",
-      "description": "A tutorial part, topic guide, how-to guide or reference page.",
+      "description": "A tutorial part, topic guide, how-to guide, reference page, comparison hub, or comparison page.",
       "fields": [
         {
           "key": "slug",
@@ -816,7 +1145,7 @@
         "tokens": ["parent", "slug"],
         "tree": true
       },
-      "childTypes": ["docPage"],
+      "childTypes": ["comparisonsIndex", "docPage"],
       "label": "Docs index",
       "description": "The front page of the docs.",
       "fields": [
@@ -2458,6 +2787,95 @@
       ]
     },
     {
+      "name": "ComparisonDifference",
+      "fields": [
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Title",
+          "description": "The difference, such as \"Approval before publish\"."
+        },
+        {
+          "key": "aronia",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Aronia",
+          "description": "How Aronia handles this difference."
+        },
+        {
+          "key": "other",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Other CMS",
+          "description": "How the other CMS handles this difference."
+        },
+        {
+          "key": "matters",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "link"]
+          },
+          "label": "Matters if",
+          "description": "What the difference changes for a reader, stated as a condition."
+        }
+      ]
+    },
+    {
       "name": "DocGroup",
       "fields": [
         {
@@ -2501,7 +2919,8 @@
             "maxItems": 12
           },
           "builtIn": false,
-          "targets": ["docPage"],
+          "targets": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docsIndex", "page", "release"],
+          "interface": "IPage",
           "label": "Guides"
         }
       ]
@@ -2772,6 +3191,208 @@
           "builtIn": false,
           "label": "Read more text",
           "description": "Such as \"Page endpoints in Front ends\"."
+        }
+      ]
+    },
+    {
+      "name": "IdentityFact",
+      "fields": [
+        {
+          "key": "label",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Label",
+          "description": "The dimension, such as \"Licence\" or \"Database\"."
+        },
+        {
+          "key": "aronia",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Aronia",
+          "description": "The fact for Aronia, short: a lead fact and its condition."
+        },
+        {
+          "key": "other",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Other CMS",
+          "description": "The same fact for the other CMS."
+        }
+      ]
+    },
+    {
+      "name": "MatrixCell",
+      "fields": [
+        {
+          "key": "state",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 16
+          },
+          "builtIn": false,
+          "label": "State",
+          "description": "\"yes\" in core, \"part\" paid, beta, hosted only or plugin, \"no\" not found in the documentation checked, or \"unknown\" not stated in the sources checked."
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Text",
+          "description": "What the cell says: the databases, or the qualification (\"Paid\", \"Studio only\"). Empty for a plain yes, no, or unknown."
+        },
+        {
+          "key": "note",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "label": "Note",
+          "description": "Optional: a short popover behind an asterisk, for cells whose qualification alone misleads, such as Aronia's \"Can require\" approval. Empty for most cells."
+        }
+      ]
+    },
+    {
+      "name": "MatrixColumn",
+      "fields": [
+        {
+          "key": "name",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "CMS",
+          "description": "The CMS in the column header, such as \"Strapi\"."
+        },
+        {
+          "key": "page",
+          "kind": "ref",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["comparisonPage"],
+          "label": "Comparison page",
+          "description": "The page this column links to. Leave empty for Aronia, the first column."
+        }
+      ]
+    },
+    {
+      "name": "MatrixRow",
+      "fields": [
+        {
+          "key": "label",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 60
+          },
+          "builtIn": false,
+          "label": "Capability",
+          "description": "The capability in the first column, such as \"Database\" or \"Draft and publish\"."
+        },
+        {
+          "key": "cells",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 13
+          },
+          "builtIn": false,
+          "object": "MatrixCell",
+          "label": "Cells",
+          "description": "One per column, in the same order as the columns."
         }
       ]
     },
@@ -3125,6 +3746,12 @@
     }
   ],
   "interfaces": [
+    {
+      "name": "IPage",
+      "kind": "entry",
+      "types": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docsIndex", "page", "release"],
+      "fields": ["slug"]
+    },
     {
       "name": "ISection",
       "kind": "component",

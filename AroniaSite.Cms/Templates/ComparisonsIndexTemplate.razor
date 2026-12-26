@@ -1,0 +1,130 @@
+@* The Comparisons hub: the ten comparison pages in the docs shell, then the capability table full width
+   below it, outside the shell, so thirteen columns have room and the sticky first column never fights the nav. *@
+@inherits PageTemplate<ComparisonsIndex>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<DocsShell Tree="_tree" Current="Page!.Page.Id" Toc="_toc">
+    @if (_crumbs.Count > 0)
+    {
+        <nav class="crumbs" aria-label="Breadcrumbs">
+            <ol>@foreach (var crumb in _crumbs) {<li><a href="@(UrlOf(crumb) ?? "#")">@(crumb.Type == "docsIndex" ? "Docs" : crumb.Title)</a></li>}</ol>
+        </nav>
+    }
+    <h1 @attributes="Edit(p => p.Heading)">@Entry.Heading</h1>
+    @if (Entry.Summary is not null)
+    {
+        <p class="lede" @attributes="Edit(p => p.Summary)">@Entry.Summary</p>
+    }
+    @if (Entry.AtAGlance.WordCount() > 0)
+    {
+        <AtAGlanceView><div @attributes="Edit(p => p.AtAGlance)"><RichTextView Value="Entry.AtAGlance" Field="@nameof(ComparisonsIndex.AtAGlance)" Class="prose" Mark="InlineMarks.View" /></div></AtAGlanceView>
+    }
+    <div @attributes="Edit(p => p.Body)"><Prose Value="Entry.Body" Field="@nameof(ComparisonsIndex.Body)" Headings="_headings" /></div>
+    @if (_children.Count > 0)
+    {
+        <ul class="doc-list">
+            @foreach (var child in _children)
+            {
+                <li>
+                    <a href="@(child.Url ?? "#")">@child.Title</a>
+                    @if (child.Summary is { Length: > 0 })
+                    {
+                        <p>@child.Summary</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</DocsShell>
+@if (Entry.Columns.Count > 0 && Entry.Rows.Count > 0)
+{
+    <section class="matrix-band" aria-label="All ten at a glance">
+        <h2 id="all-ten-at-a-glance">All ten at a glance</h2>
+        <div class="matrix-legend">
+            <span class="matrix-legend-yes"><b>Yes</b> &nbsp;in core</span>
+            <span class="matrix-legend-part"><b>Part</b> &nbsp;paid, beta, hosted only, or plugin</span>
+            <span class="matrix-legend-no"><b>Crossed</b> &nbsp;not found in the documentation checked</span>
+            <span class="matrix-legend-unknown"><b>?</b> &nbsp;not stated in the sources checked</span>
+        </div>
+        <div class="matrix-scroll" @attributes="Edit(p => p.Columns)">
+            <table class="matrix-table">
+                <tr>
+                    <th scope="col">Capability</th>
+                    @foreach (var column in Entry.Columns)
+                    {
+                        <th scope="col">@if (column.Page is { } page && UrlOf(page) is { } url)
+                            {
+                                <a href="@url">@column.Name</a>
+                            }
+                            else
+                            {
+                                @column.Name
+                            }</th>
+                    }
+                </tr>
+                @foreach (var row in Entry.Rows)
+                {
+                    <tr class="@(row.Label.Equals("Database", StringComparison.OrdinalIgnoreCase) ? "matrix-database-row" : null)">
+                        <th scope="row">@row.Label</th>
+                        @for (var i = 0; i < Math.Min(row.Cells.Count, Entry.Columns.Count); i++)
+                        {
+                            var cell = row.Cells[i];
+                            <td class="matrix-@cell.State.ToLowerInvariant()" @attributes="@( !cell.Note.IsEmpty ? new Dictionary<string, object?> { ["tabindex"] = "0" } : null )">
+                                @if (cell.State.Equals("yes", StringComparison.OrdinalIgnoreCase) || cell.State.Equals("part", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    @if (!cell.Text.IsEmpty)
+                                    {
+                                        <RichTextView Value="cell.Text" Mark="InlineMarks.View" />
+                                    }
+                                    else
+                                    {
+                                        @DisplayText(cell)
+                                    }
+                                }
+                                else
+                                {
+                                    @DisplayText(cell)
+                                }
+                                @if (!cell.Note.IsEmpty)
+                                {
+                                    @* Hover (or focus) the whole cell to see the note: no asterisk, no marker. *@
+                                    <span class="matrix-note"><span class="matrix-note-pop"><RichTextView Value="cell.Note" Mark="InlineMarks.View" /></span></span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    private DocsNode? _tree;
+    private IReadOnlyList<TocItem> _headings = [];
+    private IReadOnlyList<TocItem> _toc = [];
+    private IReadOnlyList<Breadcrumb> _crumbs = [];
+    private IReadOnlyList<DocsNode> _children = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = Page!;
+        (_headings, _toc) = DocsReading.Headings(Entry.Body);
+        // The matrix is a template section below the shell, not a body heading.
+        if (Entry.Columns.Count > 0 && Entry.Rows.Count > 0) _toc = [.. _toc, new("all-ten-at-a-glance", "All ten at a glance", 2)];
+        if (DocsReading.IndexOf(page) is { } index)
+        {
+            _tree = await DocsReading.TreeAsync(Site, index.Id, index.Title, index.Url);
+            _crumbs = [.. page.Breadcrumbs.SkipWhile(crumb => crumb.Id != index.Id)];
+        }
+        _children = await DocsReading.ChildrenAsync(Site, page.Page.Id);
+    }
+
+    private static string DisplayText(MatrixCell cell) => cell.State.ToLowerInvariant() switch
+    {
+        "yes" => "Yes",
+        "no" => "✕",
+        "unknown" => "?",
+        _ => "Part",
+    };
+}

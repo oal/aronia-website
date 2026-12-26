@@ -140,6 +140,51 @@ public static partial class MarkdownViews
                     : null;
                 return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), glance, RichText(doc, "body", links),
                     children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
+            case "comparisonPage":
+                // Identity facts and differences as lists, so agents reading the Markdown view see the same pairing
+                // as the HTML cards, without a table. The body below them is the prose.
+                var other = Field(doc, "otherCms") ?? "";
+                var cards = (doc["fields"]?["facts"] as JsonArray ?? []).OfType<JsonObject>().Select(fact =>
+                {
+                    var fields = fact["fields"] as JsonObject;
+                    if (fields is null) return null;
+                    return Join($"**{Text(fields, "label")}**", null, $"- Aronia: {RichTextField(fields, "aronia", links).Trim()}", $"- {other}: {RichTextField(fields, "other", links).Trim()}");
+                }).Where(part => part is not null);
+                var diffs = (doc["fields"]?["differences"] as JsonArray ?? []).OfType<JsonObject>().Select(difference =>
+                {
+                    var fields = difference["fields"] as JsonObject;
+                    if (fields is null) return null;
+                    return Join($"## {Text(fields, "title")}", $"- Aronia: {RichTextField(fields, "aronia", links).Trim()}", $"- {other}: {RichTextField(fields, "other", links).Trim()}",
+                        !string.IsNullOrWhiteSpace(RichTextField(fields, "matters", links)) ? $"- Matters if: {RichTextField(fields, "matters", links).Trim()}" : null);
+                }).Where(part => part is not null);
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), cards.Count() > 0 ? "## At a glance\n\n" + string.Join("\n\n", cards) : null,
+                    diffs.Count() > 0 ? "## The differences that decide\n\n" + string.Join("\n\n", diffs) : null, RichText(doc, "body", links), source);
+            case "comparisonsIndex":
+                // The capability table as a Markdown table, one row per capability, cells by index with their column.
+                var columnNames = (doc["fields"]?["columns"] as JsonArray ?? []).OfType<JsonObject>()
+                    .Select(col => Field(col, "name") ?? "").ToList();
+                var matrixRows = (doc["fields"]?["rows"] as JsonArray ?? []).OfType<JsonObject>().Select(row =>
+                {
+                    var cells = (row["fields"]?["cells"] as JsonArray ?? []).OfType<JsonObject>().Select(cell =>
+                    {
+                        var state = Field(cell, "state") ?? "";
+                        var text = RichTextField(cell["fields"] as JsonObject ?? new JsonObject(), "text", links).Trim();
+                        var note = RichTextField(cell["fields"] as JsonObject ?? new JsonObject(), "note", links).Trim();
+                        var value = state.ToLowerInvariant() switch
+                        {
+                            "yes" => text.Length > 0 ? text : "Yes",
+                            "no" => "Not found in the documentation checked",
+                            "unknown" => "Not stated",
+                            _ => text.Length > 0 ? text : "Part",
+                        };
+                        return note.Length > 0 ? $"{value} (*{note}*)" : value;
+                    });
+                    return "| " + (Field(row, "label") ?? "") + " | " + string.Join(" | ", cells) + " |";
+                }).ToList();
+                var matrixTable = columnNames.Count > 0 && matrixRows.Count > 0
+                    ? "| Capability | " + string.Join(" | ", columnNames) + " |\n| " + string.Join(" | ", Enumerable.Repeat("---", columnNames.Count + 1)) + " |\n" + string.Join("\n", matrixRows)
+                    : null;
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), matrixTable, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);
                 var summaries = tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);
@@ -230,9 +275,13 @@ public static partial class MarkdownViews
     /// A rich-text field as Markdown: internal links to their pages' Markdown views, callouts, front-end variants and admin
     /// screenshots (their text) as block quotes under their labels. With a front end, only its variants are kept, and without their labels.
     /// </summary>
-    private static string RichText(JsonNode? entry, string field, Linker links)
+    private static string RichText(JsonNode? entry, string field, Linker links) =>
+        entry?["fields"] is JsonObject fields ? RichTextField(fields, field, links) : "";
+
+    /// <summary>A rich-text field held in a <c>fields</c> object, as Markdown. See <see cref="RichText(JsonNode?, string, Linker)"/>.</summary>
+    private static string RichTextField(JsonObject fields, string field, Linker links)
     {
-        if (entry?["fields"]?[field] is not JsonObject value)
+        if (fields[field] is not JsonObject value)
         {
             return "";
         }
@@ -240,29 +289,32 @@ public static partial class MarkdownViews
         {
             Component = attrs =>
             {
-                if (attrs["fields"] is not JsonObject fields)
+                if (attrs["fields"] is not JsonObject componentFields)
                 {
                     return "";
                 }
-                var body = fields["text"] is JsonObject text ? MarkdownWriter.Write(WithMarkdownLinks(text, links)) : "";
+                var body = componentFields["text"] is JsonObject text ? MarkdownWriter.Write(WithMarkdownLinks(text, links)) : "";
                 switch ((string?)attrs["componentType"])
                 {
                     case "callout":
-                        var tone = CalloutLabels.GetValueOrDefault((string?)fields["tone"] ?? "", "Note");
-                        return Quoted((string?)fields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone, body);
+                        var tone = CalloutLabels.GetValueOrDefault((string?)componentFields["tone"] ?? "", "Note");
+                        return Quoted((string?)componentFields["title"] is { Length: > 0 } title ? $"{tone}: {EscapeInline(title)}" : tone, body);
                     case "variant":
-                        var keys = FrontEnds.KeysOf((string?)fields["for"]);
+                        var keys = FrontEnds.KeysOf((string?)componentFields["for"]);
                         return links.FrontEnd is null ? Quoted(FrontEnds.NameOf(keys), body) : keys.Contains(links.FrontEnd) ? body : "";
                     case "adminShot":
                         return Quoted("Screenshot of the admin", body);
                     case "blogImage":
-                        return (string?)fields["caption"] is { Length: > 0 } caption ? Quoted("Image", caption) : "";
+                        return (string?)componentFields["caption"] is { Length: > 0 } caption ? Quoted("Image", caption) : "";
                     default:
                         return "";
                 }
             },
         });
     }
+
+    /// <summary>A string field held directly in a <c>fields</c> object.</summary>
+    private static string? Text(JsonNode? fields, string name) => fields?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>Markdown in a block quote under a bold label.</summary>
     private static string Quoted(string label, string body)

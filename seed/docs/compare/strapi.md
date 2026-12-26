@@ -1,0 +1,41 @@
+Strapi is a stable, headless CMS that runs as a standalone Node.js service with a visual content-type builder.
+
+## How Strapi works
+
+Code outside Strapi's `ee/` directories is MIT-licensed when you do not have a registered Strapi Cloud account; enterprise code sits under a separate agreement. You can self-host Strapi on Node.js or use Strapi Cloud, which is billed separately from the CMS licence plan. Community is free, Growth costs $45 per month, and Enterprise is quote-only.
+
+Strapi runs on Node.js with TypeScript support and connects to PostgreSQL, MySQL, MariaDB, or SQLite (no MongoDB or NoSQL option is documented). Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file, is licensed under MPL-2.0 across the whole codebase, and has no managed hosting, marketplace, or multi-tenant isolation.
+
+In Strapi, the visual Content-type Builder and CLI define collection types and single types by writing `schema.json` files, with reusable components created in the Builder or by hand. REST is the default API, and GraphQL comes from the built-in `@strapi/plugin-graphql` plugin, which uses `status` and `publicationFilter` to query draft or published content. Aronia defines content types as C# records with generated TypeScript ([Content model](aronia:$content-model)), renders in process with Razor or serves [headless front ends](aronia:$headless), and exposes read-only GraphQL.
+
+Internationalization and the Media Library are in Strapi core, with upload providers including S3 and Cloudinary. Admin roles and API tokens are included in Community; SSO is a Growth add-on or part of Enterprise, and passkeys are not documented. Aronia includes per-entry [localization](aronia:$localization), S3 and Azure Blob Storage ([Media](aronia:$media)), passkeys and OIDC ([Security](aronia:$security)), and [semantic search](aronia:$semantic-search) in core.
+
+## Editing, drafts and review
+
+Draft and Publish is in Strapi core on all plans and enabled per content type.
+
+Content History requires a paid plan. Releases (Growth and Enterprise) publish or unpublish batches on a schedule, and Review Workflows are Enterprise-only, with required stages that gate publishing.
+
+Aronia includes a shared draft and isolated [changesets](aronia:$changesets) in core. Changesets preview together, publish atomically with field-level merge, and support scheduling and human review. Approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
+
+## Agents, CLI and MCP
+
+Strapi ships a CLI and a built-in MCP server at `/mcp` that is generally available and free on all plans, including Community.
+
+Admin token permissions gate access, and the MCP tools can create, read, update, delete, publish, and unpublish content. The documentation checked does not describe a human review and approval gate before MCP publishes.
+
+Aronia generates CLI verbs and MCP tools from the same [operation catalog](aronia:$apis) that backs the admin and Authoring API ([Agents](aronia:$agents), [MCP tools](aronia:$mcp-tools)). Agent writes land in an isolated changeset by default and do not touch live content until published.
+
+## What they have in common
+
+Both are self-hostable, support PostgreSQL and SQLite, include internationalization and media libraries in core, and support webhooks.
+
+## If you use Strapi today
+
+Moving from Strapi to Aronia means exporting content through REST or GraphQL, mapping attributes to C# records, and rebuilding components and rich text as Aronia types and templates. Draft and Publish, Releases, and Review Workflows need to be re-expressed using changesets. Media stored on S3 can stay on S3.
+
+In the other direction, C# records become a visual content model in `schema.json`, Razor templates become a separate front end, and Aronia's field-level changesets have no direct equivalent in Strapi's draft and release system.
+
+## Checked
+
+Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
