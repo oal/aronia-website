@@ -153,7 +153,7 @@ Each row returns a keyless, untracked `PublishedDocument<T>`:
 | Property | What it is |
 |---|---|
 | `Id` | The entry ID as a `Ref<T>`, for joining with your own `Ref<T>` columns. |
-| `SiteId` | The site ID, or `null` for a shared type (one document per locale serves every site). |
+| `SiteId` | The site ID, or `null` for a shared entry (one document per locale serves every site). |
 | `Locale` | The document's locale: the requested locale, or the first live locale in its fallback chain. |
 | `Visibility` | Who can see the entry: `public`, `signedIn`, a group, or combined requirements (`"a\|b"` for any name in one requirement, `"a&b"` for all requirements, combining the entry's own visibility, its type's minimum, and (for tree pages) ancestors' visibilities). Use `visibility_admits` instead of comparing this string directly. |
 | `PublishedAt` | When it was published (`sys.publishedAt`). |
@@ -183,8 +183,8 @@ var rows = await db.Reviews
     .ToListAsync();
 ```
 
-:::callout{tone=note title="Shared types have no site"}
-Because `Author` is a shared type, its documents have no site, and `Published<Author>` returns them for any served site in a locale that site has (site and locale are still validated, as above).
+:::callout{tone=note title="A type can hold shared entries and site entries"}
+`Published<Author>` returns the named site's own authors and the shared ones, which have no site, so their `SiteId` is `null`. Another site's authors are left out. Earlier versions returned only the shared entries of such a type, so after an upgrade your app can get more rows.
 :::
 
 For a complete example with a table, endpoints, and a sorted list, see [Add likes and other counters](aronia:$likes-and-counters).
@@ -193,7 +193,21 @@ For a complete example with a table, endpoints, and a sorted list, see [Add like
 
 `d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field uses its value index. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
 
+A boolean field works wherever a condition is expected:
+
+- **What works.** `f`, `!f`, `&&`, `||`, `? :`, `Count`, `Any`, `All`, `p.Value`, `p ?? false`, and comparing with another condition.
+- **Null or missing.** It matches neither `== true` nor `== false`, so `Where(!f)` leaves it out. `All(f)` is true over rows that match neither.
+- **Projections.** `Select(f)` reads the stored value, and `Select(!p)` is null for a null or missing value. Reading that into a non-nullable `bool` throws.
+- **Not translated.** Write `p ?? false` instead of `p.GetValueOrDefault()`.
+- **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
+
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
+
+For a type that can hold shared entries, no index gives one order across the site's and the shared documents, so a sort with `Take` reads all of them for the site and sorts. These listings can be slower than they were when they returned only the shared entries.
+
+On SQLite, a join by entry ID seeks each entry through an index, in one locale and through a fallback chain. A filter on a `[Filterable]` field uses its index in both too. In one locale, a sorted listing, a count or a filter that no field index narrows also skips through the other sites' index entries of the type. Through a fallback chain a listing reads the type's documents in the chain's locales, the site's and the shared ones, and nothing of other types or sites. Without `OrderBy`, the order of its rows isn't defined.
+
+A join from very many rows of your own, such as 100,000, looks each one up through the chain, whether or not it filters on a field, unless it asks for one value of an indexed field. That is slower than reading a type with few entries once.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
 
@@ -246,7 +260,7 @@ Each `PublishedDocument<T>` holds no reference to its `DbContext`, so you can re
 ## Visibility: what the bridge reads
 
 - **Published content only.** Drafts, changesets, and previews are never returned, regardless of the `Reader` passed.
-- **Site scoping.** Site-scoped types return that site's documents; shared types return shared documents.
+- **Site scoping.** Pages, singletons, and redirects return that site's documents. Any other type returns that site's documents and the shared ones, as the Query API's listings do.
 - **Locale fallback.** Each entry resolves in the first locale along the requested locale's fallback chain where it is live. For example, if `nb` falls back to `en`, an article published only in English is returned in English, and `d.Locale` reports `"en"`.
 - **Visibility filtering.** The optional third parameter accepts a `Reader` from `Aronia.Query`. By default, `Reader.Anonymous` admits only `public` entries. `Reader.WithGroups(groups)` admits `public`, `signedIn`, and the listed groups (matching a read token with those groups). `Reader.Preview` admits all visibilities while still reading only published documents.
 
@@ -292,10 +306,17 @@ SQLite stores dates, decimals, and IDs as text, and EF Core formats some of thes
 
 | Your column type | SQL comparison with content |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported (unless the column has a custom value converter) |
-| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` |
+| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported. Your own columns compare when the same converter, or none, writes both. Against content, any converter on a `string` column is rejected, and one on `bool` or `DateOnly` if it changes the form |
+| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` against content unless a converter on `DateTimeOffset`, `decimal`, `TimeOnly` or `Guid` writes Aronia's own form |
 
-This restriction also applies to joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then pass it as a local variable:
+The same applies to joins, `??`, `Union` and `ExecuteUpdate`:
+
+- **Your own values.** Two values of your own compare when the same converter, or none, writes both, and a `??` or `? :` of values written the same way keeps that form. A converted column is rejected against content in another form, a computed value, or a differently written column. A converter that takes arguments and is made twice counts as two, even with equal arguments, so make it once and share the instance. Instants, times, and IDs go by what is written instead, so the usual converters that only set a `DateTime`'s kind compare with each other and with a plain column. A `bool` that a converter writes as other than `1` or `0` can't be negated, or be a condition as a `??` or `? :`.
+- **Values computed from a converted column.** In a query that reads content, `r.Email.ToLower() == mail`, `Substring`, `string.IsNullOrWhiteSpace(r.Note)`, `r.Note ?? r.Slug` (even when only selected) or a `Sum` compared with a number are rejected when the column is a converted `string`, `bool`, `DateOnly` or `decimal`. Compare the column itself, run that part as a separate query that reads no content and pass the result in, or compute in memory. The exception is a `decimal` with `HasConversion<double>()` on a `REAL` column: `+`, `-`, `*`, `/`, `Sum` and `Average` work, computed as doubles, and so does a cast such as `(double)r.Price` or `(int)r.Price`. `%`, rounding functions and converters to `float`, `int` or `long` don't.
+- **Lists.** A collection variable or `new[] { … }` has one form for all its values. Comparing one list with both content and your own column is rejected when the two write the type differently. Beside content, a list takes only a column or a value with a known form, not a computed one. `new[] { r.At, d.PublishedAt }.Contains(v)` is rejected too, because `v` takes only one form. Compare each side on its own.
+- **Decimals.** Your own decimal column multiplied by a content number works. Arithmetic on a stored decimal field is rejected.
+
+Read the content value first, then pass it as a local variable:
 
 ```csharp
 var published = await db.Published<Article>(MainSite.Definition, "en")

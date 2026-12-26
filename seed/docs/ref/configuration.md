@@ -38,7 +38,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Storage:AllowNewerDatabase` | `false` | Starts the host on a database migrated by a newer Aronia version (logging a warning once per host) instead of refusing startup. See [Upgrade Aronia](aronia:$upgrading). |
-| `Aronia:Storage:EntriesWait` | `00:00:30` | How long a write waits for the entries lock before returning `entriesBusy` with `Retry-After: 5`. Added in `0.1.0-preview.10`. |
+| `Aronia:Storage:EntriesWait` | `00:00:30` | How long a write waits for another operation before returning `entriesBusy`, `changesetBusy` or `writeBusy` with `Retry-After: 5`. On PostgreSQL the waits for one changeset, publish or other lock stay below nine tenths of the connection string's `Command Timeout`, so the default is 27 seconds. Added in `0.1.0-preview.10`. |
 
 ### SQLite storage options (`Aronia:Storage:Sqlite`)
 
@@ -262,7 +262,7 @@ Introspection and unauthenticated ad-hoc documents are enabled only in `developm
 
 Each host maintains its own in-memory cache and starts empty. When the cache is full, it evicts the least recently used page first. Pages larger than a quarter of the cache are not cached. Cache hits carry an `X-Aronia-Cache` header set to `hit`, and a fresh response the cache may keep carries `miss`; other responses omit the header.
 
-The cache stores entry pages whose `Cache-Control` header allows shared caching, provided the site has a [configured origin](#sites-aronia-sites-site). Each page is kept for its `s-maxage` duration (or `max-age` if `s-maxage` is absent), up to 1 hour.
+The cache stores entry pages whose `Cache-Control` header allows shared caching, provided the site has a [configured origin](#sites-aronia-sites-site). Each page is kept for its `s-maxage` duration (or `max-age` if `s-maxage` is absent), up to 1 hour. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) has that limit in its header, and its hits send an `Age`.
 
 These responses are always rendered fresh and never cached:
 

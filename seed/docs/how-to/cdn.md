@@ -100,6 +100,58 @@ builder.AddAronia(cms => cms
 
 Keep `max-age=0` so browsers always revalidate with the CDN and see purged updates immediately.
 
+### Shorten one page's lifetime
+
+A publish purges a page when what it reads from Aronia changes. A poll's numbers, stock, or "events this week" change without a publish, so a page that renders them needs a shorter lifetime than the rest of the site. Say so in the code that renders the changing thing.
+
+In a Razor template or component view:
+
+```razor
+@inherits PageTemplate<Article>
+
+@code {
+    protected override void OnInitialized() => CacheAtMost(TimeSpan.FromMinutes(5));
+}
+```
+
+A layout, another component, or a page endpoint calls `Request.CacheAtMost(…)` on the injected `SiteRequest`.
+
+In an Astro page, layout, or component:
+
+```astro
+---
+// The page or component that shows the poll.
+Astro.locals.aronia.cacheAtMost(300);
+---
+```
+
+In TanStack Start, call it in the loader's server function, where the page is known and the response headers aren't sent yet:
+
+```ts
+import { createServerFn } from "@tanstack/react-start";
+import { cacheAtMost, loadPage, pathInput } from "@aronia-cms/tanstack-start/server";
+import { cms } from "./cms";
+
+export const resolvePage = createServerFn({ method: "GET" })
+  .validator(pathInput)
+  .handler(async ({ data: path }) => {
+    const loaded = await loadPage(cms, path);
+    if (loaded.page.entry.type === "article") cacheAtMost(300);
+    return loaded;
+  });
+```
+
+- The shortest limit on the page wins, in any order. It never lengthens the site's lifetime.
+- A limit of 300 turns the default header into `public, max-age=0, s-maxage=300, stale-while-revalidate=0`, so a CDN waits for a fresh page after five minutes instead of serving an old one. Publishing still purges at once.
+- `private` and `no-store` win over it, so previews, signed-in visitors, and restricted pages are cached as before.
+- Aronia's page caches keep the page no longer than the limit, and send an `Age` header so the CDN doesn't start counting again. The limit holds behind a CDN that counts `Age` (RFC 9111). A CDN that ignores it can keep a page up to twice as long.
+- A copy made before a page had a limit stays for the lifetime it was sent with, up to a year with the default header. Purge the page when you first give it a limit.
+- Zero, a negative number and less than one second mean don't cache: the page is sent with `no-store`. So a computed limit, such as the time left until an event, needs no check of its own.
+- Set it before the response starts. A later call fails in development and is ignored in production.
+- A prerendered Astro page is a file, which no limit reaches. The build warns: set `export const prerender = false`, or rebuild on a schedule.
+
+In development, the response's `X-Aronia-Cache-Limit` header names the limit and what set it. A call in a layout shortens every page that uses it, so check that header if pages are cached shorter than you expect.
+
 ## 2. Pass private requests through
 
 A CDN that respects `Cache-Control` will not store `private` or `no-store` responses. Even so, relying on `Cache-Control` alone can fail in two ways:

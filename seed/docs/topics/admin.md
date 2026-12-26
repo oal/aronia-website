@@ -24,10 +24,12 @@ Home, the Changesets list, and search follow the selected site, except under **A
 
 Pages, menus, and site settings belong to one site, so under **All sites**, **Content** shows a card per site instead of a page tree. Each card shows the site's root page, how many changesets touching it wait for review (shown as `20+` above twenty), and an **Open** button that switches the whole admin to that site. Beside the cards, **Content** lists only assets and types whose entries can be shared across sites, such as authors.
 
+Creating an entry of a type limited with `[AllowedIn]` sends its site. The admin uses the only allowed site, the current site when the type is allowed there, or asks for the site in the create dialog when several are allowed and none is current, such as under **All sites**. A reference field's **Create new…** offers only types the entry can refer to.
+
 The editor previews an entry at its own site's preview address. A shared entry, such as an author, previews through a page that uses it. If your grants do not cover shared entries, for example a grant limited to one site, shared entries open read-only as **Shared across sites**.
 
 The other pages in this section cover each part of the admin in turn. Two pages cover tools outside the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host and you have the `assistant.use` permission, makes changes you describe in plain language.
 
 ## Languages and accessibility
 
-The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.
+The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project; a computed value uses the same `{type}.{computed}` and `{type}.{computed}:description` keys. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.

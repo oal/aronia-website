@@ -209,6 +209,8 @@ By default, a single container runs both `web` and `worker` roles (`Aronia:Roles
 1. Check readiness via the built-in health probes:
    - `GET /health/live`: Process is alive.
    - `GET /health/ready`: Startup completed, the database is reachable, the schema is applied, and no event consumer is lagging. Returns `503` if any check fails, including when a consumer's oldest pending event exceeds `Aronia:Health:MaxOutboxLag` (10 minutes by default). Consumers waiting on external services (such as a vector indexer calling an embedding provider) report degraded instead and stay ready.
+
+   A host with a schema plan to apply waits for a long publish on the older host to finish before it is ready. Give your orchestrator's startup probe or deploy timeout room for that. See [Applying plans and rolling deploys](aronia:$schema-migrations).
 2. Run the diagnostic check from your workstation against the deployed environment:
    ```sh
    dotnet aronia login --env production

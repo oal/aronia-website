@@ -32,6 +32,8 @@ public sealed partial record SiteSettings : IEntry { /* … */ }
 
 Entry types without `[AllowedIn]` that are not pages, singletons, or redirects (such as authors and tags) can be shared across both sites as a single entry. A component type can do the same only with `Standalone = true`.
 
+In the admin, creating an entry of a type with `[AllowedIn]`, or uploading a file into an asset type with it, picks or asks for its site, and a reference field offers only types the entry can refer to. See [Sites](aronia:$sites) for how the admin chooses the site and handles references.
+
 Build the model project and commit the updated `aronia.schema.json` and `aronia.graphql` files. If you use a headless front end, regenerate its TypeScript types with `dotnet aronia codegen` (`dotnet aronia dev` does this automatically). The schema now lists both sites, and `SiteId` becomes `"main" | "help"`.
 
 ## 2. Register it on the host
