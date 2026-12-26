@@ -1897,7 +1897,7 @@ steps:
         $markdown: |
           Strapi is a standalone Node.js headless CMS. Aronia is in preview at 0.1.0-preview.23.
 
-          - Code outside `ee/` is MIT. Code under `ee/` is Enterprise Edition under a separate agreement. [How Strapi works](#how-strapi-works)
+          - MIT for the open source code. Enterprise code sits under a separate agreement. [How Strapi works](#how-strapi-works)
           - The visual builder or CLI writes `schema.json`. Aronia uses C# records. [How Strapi works](#how-strapi-works)
           - History, releases, and review workflows are paid tiers. Draft and Publish is core. [Editing, drafts and review](#editing-drafts-and-review)
           - The built-in MCP server runs from v5.47.0. No approval step before MCP publish was found in the documentation checked. [Agents, CLI and MCP](#agents-cli-and-mcp)
@@ -1912,10 +1912,10 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** with no `ee/` carve-out. The licence covers the whole codebase as checked.
+                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase as checked.
             other:
               $markdown: |
-                **MIT** outside `ee/` directories. Code under `ee/` is Enterprise Edition under a separate agreement, and the MIT condition requires no registered Strapi Cloud account.
+                **MIT** for the open source code. Enterprise code sits under a separate agreement, and the MIT condition requires no registered Strapi Cloud account.
         - key: runtime
           fields:
             label: Runtime
@@ -2063,10 +2063,10 @@ steps:
             label: Licence
             aronia:
               $markdown: |
-                **MPL-2.0** with no `ee/` carve-out. The licence covers the whole codebase as checked.
+                **MPL-2.0** with no enterprise carve-out. The licence covers the whole codebase as checked.
             other:
               $markdown: |
-                **MIT** for the repository. The licence names Payload CMS, LLC, for 2018 to 2026, and no `ee/` carve-out was found in the licence checked.
+                **MIT** for the repository. The licence names Payload CMS, LLC, for 2018 to 2026, and no enterprise carve-out was found in the licence checked.
         - key: runtime
           fields:
             label: Runtime

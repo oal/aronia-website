@@ -1,60 +1,50 @@
-Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake. This page was checked against Studio v7.1.0, listed in the Sanity changelog on 15 December 2026. The checks ran on 26 December 2026. Aronia is in preview at version 0.1.0-preview.23.
+Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake. Checked against Studio v7.1.0 on 26 December 2026. Aronia is in preview at version 0.1.0-preview.23.
 
 ## How Sanity works
 
-Sanity Studio is MIT licensed. The Content Lake backend is closed. Sanity hosts the Content Lake. You can self-host Studio, but you cannot point Studio at a different database.
+Sanity Studio is MIT licensed, and the Content Lake backend is closed and hosted by Sanity. Studio can be self-hosted, but it cannot point at a different database.
 
-Sanity Studio is a React single-page app. You can build and deploy Studio to Sanity hosting or to another host for single-page apps. Content, APIs, real-time updates, and the asset CDN stay on Sanity infrastructure.
+Studio, the schema, plugins, and the CLI use TypeScript and JavaScript. Content Lake is a hosted, real-time JSON document store in datasets, and schemas do not act as database constraints. Sanity offers no Postgres or SQLite option.
 
-Studio, the schema, plugins, and the CLI use TypeScript and JavaScript. The Content Lake server language was not found in the documentation checked.
+Sanity uses a code-first model in TypeScript, and plugins can supply schema types. Aronia defines content types as C# records and generates typed TypeScript from them. See [Content model](aronia:$content-model).
 
-Content Lake is a hosted, real-time JSON document store. It groups content into datasets. Schemas live in Studio configuration. They do not act as database constraints. Sanity offers no Postgres or SQLite option.
+Sanity queries content with GROQ through the HTTP Query API, and mutations and patches change documents. A GraphQL API can be generated from the schema. Aronia offers a Query API and read-only GraphQL with no mutations, plus Razor rendering or headless front ends. See [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), [Headless](aronia:$headless), and [Front ends](aronia:$front-ends).
 
-Sanity uses a code-first content model. You define document types and fields with defineType and defineField in TypeScript. Plugins can supply schema types. Aronia defines content types as C# records. Code generation turns those records into typed TypeScript. See [Content model](aronia:$content-model).
-
-Assets are documents in a dataset. The Sanity asset CDN serves images with on-the-fly transforms. Aronia assets are entries. Blobs can live in S3 or Azure storage.
-
-Sanity supports unlimited locales on all tiers. Implementation uses plugins such as document internationalization. Aronia has locales and variants per entry part. Fallback chains apply on read.
-
-Sanity uses GROQ as its main query language. The HTTP Query API and @sanity/client expose GROQ. Mutations and patches change documents. You can generate a GraphQL API from the schema with sanity graphql deploy. The Listen API supports real-time subscriptions. Webhooks can use GROQ. Aronia offers a Query API and read-only GraphQL. Its GraphQL API does not accept mutations. Aronia can also render pages in process with Razor, or serve headless front ends through the Query API. See [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), [Headless](aronia:$headless), and [Front ends](aronia:$front-ends).
-
-Aronia runs on Postgres 18 or a SQLite file. You control backup, retention, and data location. See [SQLite](aronia:$sqlite) for the file option. Aronia has no commerce support and no multi-tenant isolation in the sources checked. It also has no customers or testimonials in the sources checked.
+Aronia runs on ASP.NET Core .NET 10 with Postgres 18 or a SQLite file, and you control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support, no multi-tenant isolation, and no customers or testimonials in the sources checked.
 
 ## Editing, drafts and review
 
-Sanity Studio has a form editor. It also has Portable Text, custom React field components, real-time multiplayer editing, Presence, comments, tasks, Presentation, and Visual Editing. Free plans include live preview and visual editing.
+Studio has a form editor, Portable Text, custom field components, multiplayer editing, comments, tasks, and Visual Editing. Free plans include live preview and visual editing.
 
-A document has at most one draft. Content Releases create version documents for grouped changes. You can preview, validate, schedule, and publish a release as a unit. Perspectives return published, draft, raw, or release-stack views.
+A document has at most one draft. Content Releases group changes in version documents that can be previewed, validated, scheduled, and published as a unit.
 
-History and review retention varies by plan. The pricing table lists 3 days on Free, 90 days on Growth, and 365 days on Enterprise. Scheduled drafts are included on Growth. Comments, tasks, complete history, full audit trail, and Content Releases sit behind paid plans in the sources checked.
+Retention varies by plan, and comments, tasks, complete history, full audit trail, and Content Releases sit behind paid plans in the sources checked.
 
-Workflows are a TypeScript-defined stage and activity system. The system supports human and agent approval. The Studio user guide marks workflows as early access. Treat workflows as early access. Do not treat them as stable.
+Workflows are TypeScript-defined, support human and agent approval, and are early access, not stable.
 
-Aronia has a shared draft and changesets. Drafts store field-level patches. A publish applies only the fields a writer changed. Changesets bundle edits across entries, preview together, and publish atomically. Reviewers approve a changeset before it publishes when approval rules require it. See [Changesets](aronia:$changesets) and [Work a changeset](aronia:$work-a-changeset).
+Aronia has a shared draft and changesets with field-level patches, and a publish applies only the fields a writer changed. Changesets preview together and publish atomically. Approval can be required, by default only for agent publishing in production. See [Changesets](aronia:$changesets) and [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Sanity ships a first-party CLI. The CLI covers init, build, deploy, dataset and webhook commands, GraphQL deployment, and sanity mcp configure. Sanity also ships a hosted MCP server at https://mcp.sanity.io. The docs checked listed that page as last updated on 23 December 2026. Agents can run GROQ queries, manage releases, and patch documents.
+Sanity ships a first-party CLI and a hosted MCP server. Agents can run GROQ queries and patch documents. Patches normally go to drafts or release versions, but liveEdit can let a patch change published content directly.
 
-Patches normally go to drafts or release versions. A patch can change published content directly when a document type has liveEdit enabled. If you use liveEdit, an agent patch can reach published content without a draft step.
+Sanity also ships Content Agent, AI Assist, Agent Actions, semantic search, and Sanity Context. Aronia has a smaller plugin ecosystem in the sources checked.
 
-Sanity also ships Content Agent, AI Assist on Growth, Agent Actions, semantic search, and Sanity Context knowledge bases. Aronia has a smaller JavaScript and React plugin ecosystem in the sources checked.
-
-Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, and MCP. The same domain rules apply on every surface. Agent edits land in an isolated changeset by default. They do not touch the shared draft or live content. See [Agents](aronia:$agents), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools).
+Aronia puts one operation catalog behind the admin, the Authoring API, the CLI, and MCP. Agent edits land in an isolated changeset by default, not in the shared draft or live content. See [Agents](aronia:$agents), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools).
 
 ## What they have in common
 
-Both systems define the content model in code. Both support headless delivery and preview. Both support scheduling, localization, webhooks, and media handling. Both ship a first-party CLI and a first-party MCP server. Both keep drafts and version history for review.
+Both systems define the content model in code, deliver headless, and support preview, scheduling, localization, webhooks, and media handling, and both ship a first-party CLI and MCP server and keep drafts and version history.
 
-The storage and review models differ. Sanity uses datasets and Content Releases. Aronia uses Postgres or SQLite and changesets with field-level patches.
+Sanity uses datasets and Content Releases, while Aronia uses Postgres or SQLite and changesets with field-level patches.
 
 ## If you use Sanity today
 
-The points in this section are inference. They rest on storage format, schema format, and API shape. They are not vendor claims.
+The points in this section are inference from storage format, schema format, and API shape, not vendor claims.
 
-Moving from Sanity to Aronia looks plausible for the JSON content itself. Portable Text, Sanity document types, plugins, GROQ queries, perspectives, and Content Lake history need a remap to C# records and Aronia operations. No Sanity to Aronia importer was found in the documentation checked on 26 December 2026.
+Moving from Sanity to Aronia looks plausible for the JSON content itself. Portable Text, document types, plugins, GROQ queries, and Content Lake history need a remap to C# records and Aronia operations. No Sanity to Aronia importer was found in the documentation checked on 26 December 2026.
 
-Moving from Aronia to Sanity means re-expressing C# records as TypeScript schemas. Razor or headless front ends need a rebuild against GROQ or GraphQL. Changeset merge and approval rules need a rebuild in Sanity drafts, releases, or early access workflows.
+Moving from Aronia to Sanity means re-expressing C# records as TypeScript schemas and rebuilding Razor or headless front ends against GROQ or GraphQL. Changeset merge and approval rules need a rebuild in Sanity drafts, releases, or early access workflows.
 
 ## Checked
 

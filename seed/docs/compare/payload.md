@@ -1,78 +1,68 @@
-Payload is a headless CMS that runs inside a Next.js app. This page compares Payload v3.97.0 with Aronia, checked on 26 December 2026. The version check used GitHub releases from 16 December 2026. Aronia is in preview at 0.1.0-preview.23. Payload v3.97.0 is a stable release.
+Payload is a headless CMS that runs inside a Next.js app. This page compares Payload v3.97.0 with Aronia. Aronia is in preview at 0.1.0-preview.23, and Payload v3.97.0 is a stable release.
 
 ## How Payload works
 
 ### Licence and hosting
 
-Payload uses MIT for the repository. The licence names Payload CMS, LLC, for 2018 to 2026. No `ee/` carve-out was found in the licence checked.
+Payload uses MIT, with no enterprise carve-out in the licence checked.
 
-Payload is self-hosted in a Next.js app. You deploy it anywhere Next.js runs. Payload Cloud deployment of new projects is currently paused. Existing Payload Cloud projects continue to run.
-
-The Payload team joined Figma on 17 June 2025. Payload said it remains open source and self-hostable.
-
-Self-hosted use costs $0 under MIT. Enterprise is quote only through a demo. A public Enterprise price list was not found in the sources checked on 26 December 2026.
+Payload is self-hosted in a Next.js app. Payload Cloud is paused for new projects; existing projects continue. Payload joined Figma and remains open source and self-hostable. Enterprise is quote only, and a public Enterprise price list was not found in the documentation checked.
 
 ### Runtime and database
 
-Payload is TypeScript-first and runs inside Next.js. The installation page lists Next.js 15.2.9 to 15.4.x ranges for the version checked.
-
-Payload uses one database adapter at a time per project. Adapters include MongoDB with Mongoose, PostgreSQL with Drizzle and SQLite with Drizzle.
+Payload is TypeScript-first inside Next.js, with one database adapter at a time. Adapters include MongoDB, PostgreSQL and SQLite.
 
 ### Content model and delivery
 
-Content types are code-first only in the primary sources checked. Collections and Globals are defined in `payload.config.ts` in TypeScript. A visual schema builder was not found in the documentation checked. TypeScript interfaces are auto-generated from the config.
+Content types are code-first only, defined in TypeScript. A visual schema builder was not found in the documentation checked. Interfaces are auto-generated from the config.
 
-Payload has a Local API, REST at `/api` and GraphQL with a playground at `/api/graphql-playground`. The three surfaces share the same query language.
+Payload has a Local API, REST and GraphQL. The three surfaces share the same query language.
 
 ### Editor, media and localization
 
-The editor is a React admin. The editor uses Lexical rich text, Blocks fields and live preview. Localization is opt-in in config. Localized fields use `localized`, with `locale` and `fallbackLocale` in REST and GraphQL.
+The editor is a React admin with Lexical rich text, Blocks fields and live preview. Localization is opt-in in config.
 
-Upload collections use Sharp for resizing and focal points. Storage adapters include Amazon S3, Vercel Blob, Google Cloud Storage and Uploadthing. Auth-enabled collections use HTTP-only cookies, JWT and API keys. SSO is Enterprise only on marketing pages. Passkeys were not found in the documentation checked on 26 December 2026.
-
-Webhooks were only mentioned on a use-cases page. A primary webhook API specification was not found in the documentation checked.
+Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. Auth-enabled collections use cookies, JWT and API keys. SSO is Enterprise only. Passkeys were not found in the documentation checked.
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with types generated into TypeScript. See [Content model](aronia:$content-model). Aronia can render in-process with Razor or serve a headless front end. See [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP. See [APIs](aronia:$apis).
+Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL 18 or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
 
-The Aronia admin entry editor has autosave, live preview, rich text, a media library and review. Aronia supports localized variants per entry. See [Localization](aronia:$localization). The media library supports S3 and Azure blob storage. See [Media](aronia:$media). Aronia supports passkeys and OIDC. See [Security](aronia:$security). Aronia supports vector and semantic search. See [Semantic search](aronia:$semantic-search).
+The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
 
-Aronia has no managed hosting, no marketplace, no commerce and no multi-tenant isolation. GraphQL in Aronia is read-only.
+Aronia has no managed hosting, marketplace or multi-tenant isolation. GraphQL in Aronia is read-only.
 
 ## Editing, drafts and review
 
-The setting `versions.drafts` enables draft and published states. Drafts support autosave. The `schedulePublish` setting supports publish and unpublish jobs.
+Payload supports drafts with autosave and scheduled publish or unpublish jobs.
 
-Multi-step Publishing Workflows and SSO appear on Payload marketing pages as Enterprise items. No price or full primary specification was verified. This page does not state those items as core.
+Publishing Workflows and SSO are Enterprise items on marketing pages, not core, with no price or full primary specification verified.
 
-An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts. This page treats any changeset comparison as inference, not as a verified match.
+An equivalent to isolated changesets with field-level merge was not found in the documentation checked. Payload uses versions and drafts. Any changeset comparison is inference.
 
-Aronia has a shared draft and isolated changesets. Changesets publish atomically and use field-level merge. See [Changesets](aronia:$changesets). Aronia also supports scheduling and human review. Approval can be required, by default only for agent publishing in production. See [Work a changeset](aronia:$work-a-changeset).
+Aronia has a shared draft and isolated changesets that publish atomically with field-level merge, per [Changesets](aronia:$changesets). Aronia supports scheduling and human review, and approval can be required, by default only for agent publishing in production, per [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
-Payload has a `create-payload-app` tool to scaffold a project. The Payload CLI provides `generate:types`, `generate:importmap`, `migrate:create`, `migrate`, `migrate:status`, `jobs:run` and custom `bin` scripts.
+Payload has a CLI for scaffolding, type generation, migrations and jobs.
 
-Payload has a first-party MCP plugin. The package is `@payloadcms/plugin-mcp` in the Payload monorepo. The server uses Streamable HTTP at `/api/mcp`. Access uses API-key bearer auth. Permissions work per collection and per global. The plugin supports custom tools, prompts and resources. A `payload-mcp` stdio binary is also available.
+Payload has a first-party MCP plugin using Streamable HTTP and API-key bearer auth, with permissions per collection and per global.
 
-The npm package `payload-mcp-toolkit` is a third-party Payload v3 plugin. It is not first-party. A first-party in-admin AI assistant was not found in the documentation checked. The MCP plugin is the agent surface found.
+A human review and approval step before MCP writes was not found in the documentation checked. The approval gap is inference, not proof that no gate exists.
 
-Verified fact: the MCP plugin checks per-collection and per-global operation permissions. A human review and approval step before MCP writes was not found in the documentation checked. This page treats the approval gap as inference, not as proof that no gate exists.
-
-Aronia generates CLI verbs and MCP tools from the operation catalog. See [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default. Agent writes do not touch the shared draft or live content. See [Changesets](aronia:$changesets). Approval can be required, by default only for agent publishing in production.
+Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content, per [Changesets](aronia:$changesets).
 
 ## What they have in common
 
-Both systems are code-first and generate types. Both ship REST and GraphQL. Both support drafts and scheduled publish. Both support localization and media storage adapters. Both ship a CLI and MCP support. Both are open source and self-hostable.
+Both are code-first, type-generating, open source and self-hostable. Both ship REST and GraphQL, drafts and scheduled publish, localization and media storage adapters. Both ship a CLI and MCP.
 
 ## If you use Payload today
 
-The migration pain below is inference. No vendor migration guide between Payload and Aronia was found. No importer claim is made in this section.
+The migration pain below is inference.
 
-Moving from Payload to Aronia is medium pain by inference. TypeScript collection config maps conceptually to C# records. Lexical rich text JSON needs conversion. Database migrations and hooks need rebuild. Next.js-specific front-end code needs replacement. This is the most type-friendly migration in the set by inference.
+Moving from Payload to Aronia is medium pain by inference. TypeScript collection config maps to C# records. Lexical rich text JSON, database migrations and hooks need rebuild or conversion. Next.js-specific front-end code needs replacement.
 
-Moving from Aronia to Payload is similar pain by inference. C# records become TypeScript collection config. Razor templates become a separate Next.js front end. The changeset model has no direct equivalent in the version and draft system verified here.
+Moving from Aronia to Payload is pain by inference. C# records become TypeScript collection config, Razor templates become a separate Next.js front end, and the changeset model has no equivalent in the version and draft system.
 
 ## Checked
 
@@ -96,9 +86,9 @@ Primary sources for the main claims:
 
 Absence findings, not proof that a feature does not exist:
 
-- A visual schema builder was not found in the documentation checked on 26 December 2026.
-- Passkeys were not found in the documentation checked on 26 December 2026.
-- A primary webhook API specification was not found in the documentation checked on 26 December 2026.
-- An equivalent to isolated changesets with field-level merge was not found in the documentation checked on 26 December 2026.
-- A human approval step before MCP writes was not found in the documentation checked on 26 December 2026.
-- A public Enterprise price list was not found in the sources checked on 26 December 2026.
+- A visual schema builder was not found in the documentation checked.
+- Passkeys were not found in the documentation checked.
+- A primary webhook API specification was not found in the documentation checked.
+- An equivalent to isolated changesets with field-level merge was not found in the documentation checked.
+- A human approval step before MCP writes was not found in the documentation checked.
+- A public Enterprise price list was not found in the documentation checked.
