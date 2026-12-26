@@ -72,7 +72,7 @@ With more than one site, the admin's switcher lists each site plus **All sites**
 - Media, People, and System cover every site.
 - Content belongs to one site at a time, and its page tree needs a site; under **All sites**, Content asks you to pick one. Its index still lists shareable types: entries that may be shared, and assets.
 
-Creating an entry of a type with `[AllowedIn]` sends its site: the only allowed site, the current site when the type is allowed there, or a site chosen in the create dialog when several are allowed and no site is current, such as under **All sites**. A shared entry's required reference can refer only to shared entries, so its **Create new…** offers only types that can be shared; an optional reference may point to a site's entry.
+Creating an entry of a type with `[AllowedIn]` sends its site: the only allowed site, the current site when the type is allowed there, or a site chosen in the create dialog when several are allowed and no site is current, such as under **All sites**. Uploading a file of an asset type with `[AllowedIn]` sends a site by the same rules: the media library asks above the upload list, and an asset field on a shared entry asks under the field. A shared entry's required reference can refer only to shared entries, so its **Create new…** offers only types that can be shared; an optional reference may point to a site's entry.
 
 A changeset can hold entries from several sites, and the Changesets list shows which sites each changeset touches. See [The admin UI](aronia:$admin).
 
