@@ -482,7 +482,7 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .matrix-table td { position: relative; }
 .matrix-table td:hover .matrix-note, .matrix-table td:focus-within .matrix-note { opacity: 1; visibility: visible; transition: opacity .18s ease; }
 .matrix-table tr:hover td, .matrix-table tr:hover th { box-shadow: inset 0 0 0 999px rgb(195 201 242 / .07); }
-.matrix-table tr:hover td { cursor: help; }
+.matrix-table td:has(> .matrix-note) { cursor: help; }
 .matrix-table td:has(> .matrix-note) > p { text-decoration: underline dotted; text-underline-offset: 3px; }
 .matrix-yes { color: #9fe0b5; font-weight: 700; background: rgb(159 224 181 / .12); }
 .matrix-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
