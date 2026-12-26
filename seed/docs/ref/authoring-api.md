@@ -130,7 +130,7 @@ A [plan](aronia:$plans) follows the same rule. If it names no changeset, sets `p
 
 `plans.apply` and `migrations.run` are long-running. A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) runs as a **run**. The call returns `202 Accepted` with `Location: /api/authoring/v1/runs/{id}`. A worker applies the steps in transactional chunks of `Aronia:Plans:ChunkSize` (100), so an interrupted run resumes from its last checkpoint. Use `plans.check` to check a plan before applying it without a transaction or run, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default) and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values.
 
-Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
+Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. A stored result leaves out a changeset the caller doesn't see, and a stored problem about one keeps its code, reason, title and cause without that changeset's ID, title, owner or time. `jobs.run` also returns `202`; poll `jobs.getRun`.
 
 ### Paging
 
@@ -388,8 +388,8 @@ Within an entry, all field problems are returned together, and route problems ar
 | `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset, and publish it when requested. Non-publishing plans also return field warnings for incomplete entries and locales; publishing plans skip them. If the target open changeset contains entries created in that changeset that the plan does not name, the response includes an `unnamedEntries` warning. A named `changeset.id` the caller doesn't see returns `not_found`/`changeset`. |
 | `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, and `unresolvedKeys`. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. When it ran before, `alreadyApplied` names its changeset only if the caller sees it. |
-| `GET /runs` | `runs.list` | `content:read` | List the caller's runs. |
-| `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result. |
+| `GET /runs` | `runs.list` | `content:read` | List the caller's runs. A stored result leaves out a changeset the caller doesn't see, and a stored problem about one keeps its code, reason, title and cause without that changeset's ID, title, owner or time. |
+| `GET /runs/{run}` | `runs.get` | `content:read` | Read a run's state, progress, and result, with the same changeset limits as `runs.list`. |
 | `POST /runs/{run}/cancel` | `runs.cancel` | `content:read` | Ask a run of your own to stop after its current chunk. |
 | `GET /sites` | `sites.list` | `content:read` | List sites served by the host that the caller's grants reach (`limited: true` when some are left out), including labels, locales, URL strategy, origins, aliases, and preview templates. |
 | `GET /sites/{site}/tree` | `sites.tree` | `content:read` | A site's page tree as the shared drafts or a changeset have it. |
@@ -472,8 +472,8 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 |---|---|---|---|
 | `GET /sync/changes` | `sync.changes` | `content:read` | This environment's change feed, for [sync](aronia:$sync). |
 | `GET /sync/sources` | `sync.sources` | `content:read` | The environments this one has synced from. A pending changeset the caller doesn't see is left out. |
-| `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. A pending changeset the caller doesn't see answers as up to date with no changeset. |
-| `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. A pending changeset the caller doesn't see answers as up to date with no changeset. |
+| `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. A pending changeset the caller doesn't see that is still waiting answers `conflict`/`syncChangesetWaiting`, before the source is asked and with nothing written; one that has ended is settled as bookkeeping and the pull goes on. |
+| `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. A pending changeset the caller doesn't see that is still waiting answers `conflict`/`syncChangesetWaiting` on a page or finishing, with nothing written; one that has ended is settled as bookkeeping and the push goes on. |
 | `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and are still used by their asset (`source`, `after`, `limit` 1 to 100, default 20). |
 | `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and, in `redirects`, up to 50 published manual redirects of sites the actor may read whose `from` path contains a query or fragment, with `redirectsTruncated` when there are more. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
@@ -633,6 +633,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `handlerNotBlocked` | The event handler isn't waiting on a failing event, so there is nothing to skip. | See `handlers.list` for where it is; parked events are replayed with `handlers.replay`. |
 | `changesetNotPublished` | The changeset isn't published, so it has no versions for a version overlay. | Preview an open changeset with `changesets` (and `shared`), or name a published one. |
 | `previewOutdated` | The preview token reads a version overlay built for a model that is no longer applied. | Create a new preview token with the same `versions` to rebuild the overlay for the applied model. |
+| `syncChangesetWaiting` | Another sync changeset is waiting here, with entries in sites the caller doesn't read, so this sync can't continue or finish. | Someone who reads those sites must publish or abandon it, or sync; then sync again. |
 | `tooManyRuns` | You have as many unfinished runs as one actor can have at once (`Aronia:Plans:MaxUnfinishedRuns`). | Wait until one ends (`runs.list`) or cancel one (`runs.cancel`), then start this one. |
 | `userExists` | The address is a user who has signed in already, or a disabled user. | Change their roles with `users.setRoles`, or enable them with `users.enable`; a user who lost their passkey recovers it by email. |
 | `turnRunning` | The admin assistant is already answering the person, in this tab or another: one turn runs at a time. | Wait until it ends or stop it, then send again. A turn whose host died stops counting after half a minute. |
