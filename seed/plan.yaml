@@ -2246,13 +2246,13 @@ steps:
             title: Editor presence and governance
             aronia:
               $markdown: |
-                **Built-in admin.** Live preview, rich text, and a media library.
+                **Built-in admin.** Live preview with click-to-edit (stega marks), typed section lists, rich text, and a media library.
             other:
               $markdown: |
                 **Collaborative web app.** Presence, comments, tasks, rich text, and Markdown, plus Contentful Studio visual page assembly on Enterprise-compatible plans.
             matters:
               $markdown: |
-                Matters if you need live presence, in-editor comments and tasks, or visual page assembly.
+                Matters if you need live presence, in-editor comments and tasks, or a design-canvas page assembler.
         - key: marketplace
           fields:
             title: Marketplace and listed prices
@@ -2657,16 +2657,16 @@ steps:
                 Matters if you want one codebase to self-host, or want the option of a vendor-hosted headless SaaS.
         - key: visual
           fields:
-            title: Visual Builder, DAM and Commerce
+            title: Visual editing, DAM and Commerce
             aronia:
               $markdown: |
-                **Focused CMS.** No Visual Builder, DAM, commerce, or multi-tenant isolation.
+                **Live preview and click-to-edit.** Editors assemble pages from typed sections and edit directly on the page with stega marks, without a standalone DAM, commerce product, or multi-tenant isolation.
             other:
               $markdown: |
-                **Enterprise suite.** Visual Builder, DAM, and Commerce Connect (self-hosted add-on) from the same vendor.
+                **Enterprise suite.** Visual Builder for grid/section page building, plus standalone DAM and Commerce Connect (self-hosted add-on) from the same vendor.
             matters:
               $markdown: |
-                Matters if you want visual page assembly, DAM, or commerce from one vendor.
+                Matters if you want a standalone DAM, commerce, or grid-level layout building from one vendor.
         - key: approval
           fields:
             title: Multi-step approval
@@ -2948,13 +2948,13 @@ steps:
             title: Slices and the Page Builder
             aronia:
               $markdown: |
-                **C# records** with generated TypeScript types for typed front ends.
+                **C# records and typed sections.** Editors compose pages from typed components and edit directly in live preview with click-to-edit (stega marks).
             other:
               $markdown: |
                 **Reusable slices** assembled in a visual **Page Builder**, defined with Type Builder and synced via CLI.
             matters:
               $markdown: |
-                Matters if marketing teams assemble pages from visual reusable slices without a code change.
+                Matters if marketing teams want Prismic's slice library and visual Page Builder workflow.
         - key: hosted
           fields:
             title: Hosted store, no database choice
@@ -3146,7 +3146,7 @@ steps:
             title: Editor extensions and marketplace
             aronia:
               $markdown: |
-                **Built-in admin.** Live preview, rich text, and a media library, with no plugin marketplace.
+                **Built-in admin.** Live preview with click-to-edit (stega marks), rich text, and a media library, with no plugin marketplace.
             other:
               $markdown: |
                 **Customizable React Studio.** Portable Text, custom React fields, Presentation visual editing, and the Sanity Exchange marketplace.

@@ -8,7 +8,7 @@ Content modelling depends on the product line. On the self-hosted line, content 
 
 Delivery also splits by product line: Optimizely Graph serves GraphQL for both lines, and the self-hosted line can also render in process with MVC. Aronia serves headless front ends through its [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql), or renders in process with Razor.
 
-Optimizely provides Visual Builder and DAM across both product lines, plus Commerce Connect as an add-on to the self-hosted line. Aronia has no visual page builder, DAM, commerce product, or multi-tenant isolation.
+Optimizely provides Visual Builder and DAM across both product lines, plus Commerce Connect as an add-on to the self-hosted line. Aronia includes live preview with click-to-edit (via stega marks) and typed section lists (`Components<T>`), without a standalone DAM, commerce product, or multi-tenant isolation.
 
 ## Editing, drafts and review
 
