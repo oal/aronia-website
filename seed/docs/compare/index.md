@@ -2,7 +2,7 @@ Ten CMSs, one page each. Every page starts with the two systems side by side, th
 
 ## How to read these pages
 
-Each page states what it checked, on 26 December 2026, against primary sources, and the Aronia baseline it checked against: preview 0.1.0-preview.23. A cross in the table below means not found in the documentation checked, not that the feature does not exist. Where a capability is paid, beta, hosted only, or a plugin, the page says so instead of counting it as plain yes.
+Each page is checked against primary sources. Aronia is in preview.
 
 ## Migration notes
 

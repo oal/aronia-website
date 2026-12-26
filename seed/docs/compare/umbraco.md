@@ -1,4 +1,4 @@
-Umbraco is a .NET CMS from the Umbraco team. This page checks Umbraco 17.9.0 LTS and Umbraco 19.0.0. The checks ran on 26 December 2026, against Aronia 0.1.0-preview.23.
+Umbraco is a .NET CMS from the Umbraco team. This page checks Umbraco against Aronia. Aronia is in preview.
 
 ## How Umbraco works
 
@@ -8,11 +8,11 @@ Umbraco Cloud is managed hosting on Microsoft Azure. Heartcore is a headless Saa
 
 Aronia is MPL-2.0, with no managed hosting and no marketplace. Umbraco has a marketplace with commercial and open source packages.
 
-Umbraco 17 requires .NET 10.0 or higher. Umbraco 19 targets .NET 11. Umbraco 17 installs with SQLite or SQL Server. A Postgres provider was not found in the documentation checked for the Umbraco 17 requirements page.
+Umbraco requires .NET and installs with SQLite or SQL Server. A Postgres provider was not found in the documentation checked.
 
 Content modelling happens in the backoffice. Document Types define fields on content nodes, created in the backoffice Settings section. Media Types and Member Types follow the same pattern. Properties use Data Types. Compositions share groups of properties across Document Types. Developers write C# for templates and custom property editors. Aronia defines content types as C# records in its [content model](aronia:$content-model).
 
-Umbraco has a built-in Content Delivery API v2, opt-in and read-only REST. The Management API is REST for managing content and configuration. Heartcore adds GraphQL on hosted infrastructure. Aronia offers read-only GraphQL.
+Umbraco has a built-in Content Delivery API, opt-in and read-only REST. The Management API is REST for managing content and configuration. Heartcore adds GraphQL on hosted infrastructure. Aronia offers read-only GraphQL.
 
 ## Editing, drafts and review
 
@@ -52,27 +52,5 @@ Both systems run on .NET. Document Types and property editors do not map one to 
 
 ## Checked
 
-Checked on 26 December 2026. Umbraco 17.9.0 LTS and 19.0.0, both released 10 December 2026. Aronia 0.1.0-preview.23.
-
-Primary sources:
-
-- [Umbraco GitHub repository and license](https://github.com/umbraco/Umbraco-CMS)
-- [Umbraco 17 installation requirements](https://docs.umbraco.com/umbraco-cms/17.latest/get-started/installation/requirements)
-- [Umbraco 19 .NET 11](https://docs.umbraco.com/umbraco-cms/get-started/upgrading-and-migrating/version-specific)
-- [Umbraco content types and structure](https://docs.umbraco.com/umbraco-cms/17.latest/model-your-content/content-types-and-structure/backoffice)
-- [Umbraco headless and APIs](https://docs.umbraco.com/umbraco-cms/develop-with-umbraco/headless-and-apis)
-- [Umbraco Content Delivery API](https://docs.umbraco.com/umbraco-cms/develop-with-umbraco/headless-and-apis/content-delivery-api)
-- [Umbraco publishing and workflow](https://docs.umbraco.com/umbraco-cms/18.latest/manage-and-publish-content/publishing-and-workflow)
-- [Umbraco Workflow pricing](https://umbraco.com/products/add-ons/workflow/)
-- [Umbraco Workflow licensing](https://docs.umbraco.com/umbraco-workflow/installation/licensing)
-- [Umbraco Cloud pricing](https://umbraco.com/products/umbraco-cloud/pricing/)
-- [Umbraco Cloud media](https://docs.umbraco.com/umbraco-cloud/build-and-customize-your-solution/handle-deployments-and-environments/media)
-- [Umbraco Heartcore pricing](https://umbraco.com/products/umbraco-heartcore/pricing/)
-- [Umbraco MCP servers](https://docs.umbraco.com/umbraco-in-ai/mcp/mcp-servers)
-- [Umbraco CMS Developer MCP Server](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/mcp-servers/cms-developer-mcp)
-- [Umbraco CMS Editor MCP Server](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/mcp-servers/cms-editor-mcp)
-- [Umbraco CMS Editor MCP tools](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/cms-editor-mcp/available-tools)
-- [Umbraco filesystem providers](https://docs.umbraco.com/umbraco-cms/17.latest/develop-with-umbraco/configuration/filesystemproviders)
-- [Umbraco marketplace](https://docs.umbraco.com/umbraco-dxp/marketplace/introduction)
-
-Absence findings, not proof that a feature does not exist. First-party self-hosted GraphQL for Umbraco CMS was not found in the documentation checked on 26 December 2026, and no Postgres provider was listed in the checked Umbraco 17 requirements page. The scope of Umbraco 19 search in core was not verified, so this page makes no claim about that search feature.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

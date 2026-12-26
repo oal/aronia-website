@@ -1,4 +1,4 @@
-Payload is a headless CMS that runs inside a Next.js app. This page compares Payload v3.97.0 with Aronia. Aronia is in preview at 0.1.0-preview.23, and Payload v3.97.0 is a stable release.
+Payload is a headless CMS that runs inside a Next.js app. This page compares Payload with Aronia. Aronia is in preview, and Payload is a stable release.
 
 ## How Payload works
 
@@ -26,7 +26,7 @@ Storage adapters include S3, Vercel Blob, Google Cloud Storage and Uploadthing. 
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
+Aronia runs on ASP.NET Core and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
 
 The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
 
@@ -62,33 +62,5 @@ Moving from Payload to Aronia means mapping TypeScript collection config to C# r
 
 ## Checked
 
-Version checked: Payload v3.97.0, released 16 December 2026. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Primary sources for the main claims:
-
-- [Payload releases](https://github.com/payloadcms/payload/releases)
-- [Payload licence](https://raw.githubusercontent.com/payloadcms/payload/main/LICENSE.md)
-- [Installation](https://payloadcms.com/docs/getting-started/installation)
-- [Concepts](https://payloadcms.com/docs/getting-started/concepts)
-- [Configuration overview](https://payloadcms.com/docs/configuration/overview)
-- [Collections](https://payloadcms.com/docs/configuration/collections)
-- [Database overview](https://payloadcms.com/docs/database/overview)
-- [Versions and drafts](https://payloadcms.com/docs/versions/drafts)
-- [Localization](https://payloadcms.com/docs/configuration/localization)
-- [Upload overview](https://payloadcms.com/docs/upload/overview)
-- [Storage adapters](https://payloadcms.com/docs/upload/storage-adapters)
-- [Authentication overview](https://payloadcms.com/docs/authentication/overview)
-- [MCP plugin](https://payloadcms.com/docs/plugins/mcp)
-- [Payload joins Figma](https://payloadcms.com/posts/blog/payload-is-joining-figma)
-- [Payload Cloud update](https://payloadcms.com/payload-has-joined-figma)
-- [Publishing Workflows](https://payloadcms.com/enterprise/publishing-workflows)
-- [Single Sign-On](https://payloadcms.com/enterprise/single-sign-on-sso)
-
-Absence findings, not proof that a feature does not exist:
-
-- A visual schema builder was not found in the documentation checked.
-- Passkeys were not found in the documentation checked.
-- A primary webhook API specification was not found in the documentation checked.
-- An equivalent to isolated changesets with field-level merge was not found in the documentation checked.
-- A human approval step before MCP writes was not found in the documentation checked.
-- A public Enterprise price list was not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

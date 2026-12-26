@@ -1,4 +1,4 @@
-Directus is a database-first CMS that builds REST and GraphQL from a SQL database. This page compares released Directus v12.8.0 with Aronia, which is in preview at 0.1.0-preview.23.
+Directus is a database-first CMS that builds REST and GraphQL from a SQL database. This page compares Directus with Aronia, which is in preview.
 
 ## How Directus works
 
@@ -10,7 +10,7 @@ Tiers cap seats and collections. Core allows 3 seats and 25 collections, and Tea
 
 ### Runtime and database
 
-Directus runs on Node.js. An npm install needs Node.js 26 or newer. It supports PostgreSQL, MySQL, MariaDB, SQLite, MS SQL Server, OracleDB, and CockroachDB.
+Directus runs on Node.js. An npm install needs Node.js. It supports PostgreSQL, MySQL, MariaDB, SQLite, MS SQL Server, OracleDB, and CockroachDB.
 
 Aronia supports PostgreSQL or a SQLite file only. A shop that already runs SQL Server or OracleDB will not fit Aronia without a database change.
 
@@ -22,7 +22,7 @@ REST and GraphQL are generated from the connected database. Directus offers real
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
+Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
 
 One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. Aronia is in preview, so its API, admin, or content model can change before a stable release.
 
@@ -60,10 +60,5 @@ Moving from Aronia to Directus means turning C# records into collections in the 
 
 ## Checked
 
-Version checked: Directus v12.8.0. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Absence findings, not proof that a feature does not exist:
-
-- A built-in multi-stage approval feature was not found in the documentation checked.
-- Field-level merge was not found in the documentation checked.
-- An equivalent to isolated changesets with field-level merge was not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

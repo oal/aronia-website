@@ -1,4 +1,4 @@
-Contentful is a proprietary, hosted headless CMS. Checked against pricing, developer, CLI, and MCP docs current on 26 December 2026. Aronia is in preview at version 0.1.0-preview.23.
+Contentful is a proprietary, hosted headless CMS. Aronia is in preview.
 
 ## How Contentful works
 
@@ -14,7 +14,7 @@ Contentful has a Content Management API, a Delivery API for published content, a
 
 Updates use optimistic locking. A full update does not merge changes, so clients fetch the current resource, change it, and resubmit the full resource with the current version. Entries also have a JSON Patch endpoint for partial changes.
 
-Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
+Aronia defines content types as C# records and generates typed TypeScript from them, runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file, and offers a Query API and read-only GraphQL. See [Content model](aronia:$content-model), [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), and [SQLite](aronia:$sqlite).
 
 Locales are environment-level entities. Localization is enabled per field, so only fields set to localized carry translations. Locale counts vary by plan.
 
@@ -54,24 +54,5 @@ Moving from Aronia to Contentful means recreating C# records as UI content types
 
 ## Checked
 
-Checked on 26 December 2026. No single platform version number appeared in the primary sources checked for Contentful. Aronia version checked: 0.1.0-preview.23.
-
-Primary sources:
-
-- [Contentful pricing](https://www.contentful.com/pricing/)
-- [Usage limits](https://www.contentful.com/help/usage-limits-august-2026/)
-- [Content Management API](https://www.contentful.com/developers/docs/references/content-management-api/overview/)
-- [Entries](https://www.contentful.com/developers/docs/references/content-management-api/entries/)
-- [API basics](https://www.contentful.com/developers/docs/references/api-basics/)
-- [EU data residency](https://www.contentful.com/developers/docs/platform/eu-data-residency/)
-- [Developer docs](https://www.contentful.com/developers/docs/)
-- [CLI](https://www.contentful.com/developers/docs/tools/cli/)
-- [MCP server](https://www.contentful.com/developers/docs/tools/mcp-server/)
-- [Local MCP server](https://github.com/contentful/contentful-mcp-server)
-- [Versions](https://www.contentful.com/help/content-and-entries/versions/)
-- [Locales](https://www.contentful.com/developers/docs/tutorials/general/setting-locales/)
-- [Service order feature descriptions](https://www.contentful.com/help/service-order-descriptions-slas-and-usage-limits/)
-- [Assets](https://www.contentful.com/developers/docs/references/content-management-api/assets/)
-- [AI Actions](https://www.contentful.com/developers/docs/references/content-management-api/ai-actions/)
-
-Absence findings: the backend language, database, a self-hosted server, and a declarative schema file model were not found in the documentation checked. GitHub lists the local MCP server under the MIT license. A vendor claim about a Gartner Magic Quadrant leadership position was not independently verified, so this page does not repeat it. Those findings do not prove that a capability does not exist.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

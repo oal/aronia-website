@@ -1,4 +1,4 @@
-Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake. Checked against Studio v7.1.0 on 26 December 2026. Aronia is in preview at version 0.1.0-preview.23.
+Sanity is a headless content management system built around Sanity Studio and a hosted Content Lake. Aronia is in preview.
 
 ## How Sanity works
 
@@ -10,7 +10,7 @@ Sanity uses a code-first model in TypeScript. Helpers include `defineType` and `
 
 Sanity queries content with GROQ through the HTTP Query API. Mutations and patches change documents. A GraphQL API can be generated from the schema. The Listen API streams events when matching documents change. Aronia offers a Query API and read-only GraphQL with no mutations, plus Razor rendering or headless front ends. See [Query API](aronia:$query-api), [GraphQL](aronia:$graphql), [Headless](aronia:$headless), and [Front ends](aronia:$front-ends).
 
-Aronia runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file. You control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support and no multi-tenant isolation. No customers or testimonials were found in the sources checked.
+Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You control backup, retention, and data location. See [SQLite](aronia:$sqlite). Aronia has no commerce support and no multi-tenant isolation. No customers or testimonials were found in the sources checked.
 
 ## Editing, drafts and review
 
@@ -46,23 +46,5 @@ Moving from Aronia to Sanity means re-expressing C# records as TypeScript schema
 
 ## Checked
 
-Checked on 26 December 2026. Sanity version checked: Studio v7.1.0, listed in the changelog on 15 December 2026. Aronia version checked: 0.1.0-preview.23.
-
-Primary sources:
-
-- [Sanity Studio license](https://github.com/sanity-io/sanity/blob/main/LICENSE)
-- [Self hosting the Content Lake](https://www.sanity.io/answers/is-it-possible-to-self-host-the-content-lake)
-- [Sanity pricing](https://www.sanity.io/pricing)
-- [Schema types](https://www.sanity.io/docs/studio/schema-types)
-- [GROQ introduction](https://www.sanity.io/docs/content-lake/groq-introduction)
-- [GraphQL](https://www.sanity.io/docs/content-lake/graphql)
-- [Drafts and versions](https://www.sanity.io/docs/content-lake/drafts-and-versions)
-- [Content Releases](https://www.sanity.io/docs/user-guides/content-releases)
-- [Localization](https://www.sanity.io/docs/studio/localization)
-- [Assets](https://www.sanity.io/docs/content-lake/assets)
-- [CLI](https://www.sanity.io/docs/apis-and-sdks/cli)
-- [MCP server](https://www.sanity.io/docs/ai/mcp-server)
-- [Workflows](https://www.sanity.io/docs/workflows)
-- [Changelog](https://www.sanity.io/docs/changelog?product=c91b88aa-f3eb-481f-879a-8a1cebc1297c)
-
-Absence findings: the Content Lake server language was not found in the documentation checked. No Sanity to Aronia importer was found in the documentation checked on 26 December 2026. Those findings do not prove that a capability does not exist.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

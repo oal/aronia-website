@@ -1,10 +1,10 @@
-WordPress is a PHP CMS from the WordPress project. This page checks WordPress 7.2. The checks ran on 26 December 2026, against Aronia 0.1.0-preview.23.
+WordPress is a PHP CMS from the WordPress project. This page compares WordPress with Aronia. Aronia is in preview.
 
 ## How WordPress works
 
 WordPress is free software under GPL version 2 or later. Automattic owns and operates WordPress.com, a managed hosting platform with free and paid plans. Hosting is included in WordPress.com plans. For a self-hosted site, the software is free and hosting is a separate cost.
 
-The recommended stack is PHP 8.3 or greater with MariaDB 10.11 or greater or MySQL 8.4 or greater. Aronia runs on ASP.NET Core .NET 10 with PostgreSQL or a SQLite file. Aronia is MPL-2.0, with no managed hosting and no marketplace.
+The recommended stack is PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a SQLite file. Aronia is MPL-2.0, with no managed hosting and no marketplace.
 
 Content is posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in code, and Gutenberg is the core block editor, with blocks from core and from plugins.
 
@@ -58,31 +58,5 @@ Custom fields need manual schema design in C#. Export loses field types, block m
 
 ## Checked
 
-Checked on 26 December 2026. WordPress 7.2, released 8 December 2026. Aronia 0.1.0-preview.23.
-
-Primary sources:
-
-- [WordPress license](https://github.com/WordPress/WordPress/blob/master/license.txt)
-- [WordPress requirements](https://wordpress.org/about/requirements/)
-- [WordPress REST API handbook](https://developer.wordpress.org/rest-api/)
-- [WordPress block editor FAQ](https://developer.wordpress.org/block-editor/getting-started/faq/)
-- [WordPress 7.2 release notes](https://wordpress.org/news/2026/12/vince/)
-- [WordPress future post hook](https://developer.wordpress.org/reference/functions/_future_post_hook/)
-- [WP-CLI](https://wordpress.org/cli/)
-- [WordPress MCP Adapter announcement](https://developer.wordpress.org/news/2026/02/from-abilities-to-ai-agents-introducing-the-wordpress-mcp-adapter/)
-- [WordPress.com pricing](https://wordpress.com/pricing/)
-- [WordPress.com hosting](https://wordpress.com/hosting/)
-- [WordPress.com MCP server](https://wordpress.com/support/mcp/mcp-server/)
-- [WordPress Studio MCP](https://wordpress.studio/docs/mcp-on-studio/)
-- [WPGraphQL plugin](https://wordpress.org/plugins/wp-graphql/)
-- [Polylang plugin](https://wordpress.org/plugins/polylang/)
-- [Automattic press](https://automattic.com/press/)
-- [WordPress pending review status](https://make.wordpress.org/support/user-manual/posts/post-editing-screen/post-editing-screen-metaboxes/)
-- [WordPress post revisions](https://make.wordpress.org/support/user-manual/posts/post-revisions/)
-- [Schedule a post](https://make.wordpress.org/support/user-manual/posts/schedule-a-post/)
-- [MCP Adapter plugin](https://wordpress.org/plugins/mcp-adapter/)
-- [Advanced Custom Fields plugin](https://wordpress.org/plugins/advanced-custom-fields/)
-- [Offload Media plugin](https://wordpress.org/plugins/offload-media-cloud-storage/)
-- [Microsoft Azure Storage for WordPress plugin](https://wordpress.org/plugins/windows-azure-storage/)
-
-Absence findings, not proof that a feature does not exist. Multi-stage approval in WordPress core was not found in the documentation checked. Media offloading to S3 or Azure was not found in the core documentation checked, so the page states offloading as plugin practice.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

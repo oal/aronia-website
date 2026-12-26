@@ -1,22 +1,22 @@
-Optimizely CMS is two product lines, not one product. CMS 13 is a .NET application you run yourself. CMS (SaaS) is a separate vendor-hosted, headless product.
+Optimizely CMS is two product lines, not one product. The self-hosted line is a .NET application you run yourself. CMS (SaaS) is a separate vendor-hosted, headless product.
 
-Both are proprietary and priced on quote. Aronia is in preview at 0.1.0-preview.23. The first version of Episerver CMS dates to 1997.
+Both are proprietary and priced on quote. Aronia is in preview.
 
 ## How Optimizely works
 
-CMS 13 runs on ASP.NET Core on .NET 10. It uses SQL Server only, with Azure SQL as an option. You can run it yourself or on Optimizely DXP.
+The self-hosted line runs on ASP.NET Core on .NET. It uses SQL Server only, with Azure SQL as an option. You can run it yourself or on Optimizely DXP.
 
-CMS (SaaS) is vendor-hosted and versionless. Optimizely manages its updates. Aronia also runs on ASP.NET Core on .NET 10. Aronia uses PostgreSQL or a SQLite file, and it has no managed hosting.
+CMS (SaaS) is vendor-hosted and versionless. Optimizely manages its updates. Aronia also runs on ASP.NET Core on .NET. Aronia uses PostgreSQL or a SQLite file, and it has no managed hosting.
 
-Content types follow the product line. On the self-hosted line, content types are usually C# classes. The CMS 11 and CMS 12 docs describe the same code model as CMS 13, with classes decorated with ContentTypeAttribute. CMS (SaaS) types are defined in the UI or through the REST API.
+Content types follow the product line. On the self-hosted line, content types are usually C# classes. The self-hosted line, in all its versions, uses the same code model, with classes decorated with ContentTypeAttribute. CMS (SaaS) types are defined in the UI or through the REST API.
 
 Aronia defines content types as C# records. Codegen emits TypeScript from the same model. A self-hosted Optimizely team already writing C# types has the closest match to Aronia.
 
-Delivery also splits by line. Optimizely Graph serves GraphQL for delivery. CMS 13 can also render in process with MVC.
+Delivery also splits by line. Optimizely Graph serves GraphQL for delivery. The self-hosted line can also render in process with MVC.
 
 Aronia serves a headless front end through the Query API and read-only GraphQL. Aronia can also render in process with Razor.
 
-Optimizely is stronger on maturity and enterprise products. Visual Builder and DAM cover both product lines. Commerce Connect is an add-on to CMS 13.
+Optimizely is stronger on maturity and enterprise products. Visual Builder and DAM cover both product lines. Commerce Connect is an add-on to the self-hosted line.
 
 Aronia has no commerce product and no multi-tenant isolation. Aronia is weaker on the size of its admin and documentation surface.
 
@@ -34,7 +34,7 @@ Optimizely is stronger on multi-reviewer sequences. Aronia is stronger on field 
 
 ## Agents, CLI and MCP
 
-Both product lines have first-party MCP. CMS (SaaS) MCP needs a Mark instance. CMS 13 MCP needs package registration and auth setup. The self-hosted line has a first-party CLI for creating and updating CMS databases.
+Both product lines have first-party MCP. CMS (SaaS) MCP needs a Mark instance. MCP for the self-hosted line needs package registration and auth setup. The self-hosted line has a first-party CLI for creating and updating CMS databases.
 
 Aronia generates CLI verbs and MCP tools from one operation catalog. That catalog also backs the admin and the Authoring API.
 
@@ -44,7 +44,7 @@ Agent writes in Aronia land in an isolated changeset by default. Agent writes do
 
 Both systems save work as a draft and publish it later. Both support scheduling and preview of unpublished work. Both ship first-party MCP. The self-hosted Optimizely line and Aronia both have a CLI.
 
-CMS 13 and Aronia share ASP.NET Core on .NET 10 and C# types. Delivery is headless in both cases, through GraphQL. CMS 13 can also render in process, as Aronia can with Razor.
+The self-hosted line and Aronia share ASP.NET Core on .NET and C# types. Delivery is headless in both cases, through GraphQL. The self-hosted line can also render in process, as Aronia can with Razor.
 
 The shared stack is real. The licence, database, and hosting choices are not shared.
 
@@ -62,8 +62,5 @@ The self-hosted line requires SQL Server only. CMS (SaaS) is vendor-hosted.
 
 ## Checked
 
-Version checked: two product lines, CMS 13 and CMS (SaaS), with no single version number covering both. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Absence findings, not proof that a feature does not exist:
-
-- A field level merge was not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

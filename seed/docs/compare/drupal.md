@@ -1,4 +1,4 @@
-Drupal is an open source PHP CMS built on entities and bundles. This page compares Drupal 12.0.1 with Aronia. Aronia is in preview at 0.1.0-preview.23. Drupal 12.0.1 is a released version.
+Drupal is an open source PHP CMS built on entities and bundles. This page compares Drupal with Aronia. Aronia is in preview. Drupal is a stable release.
 
 ## How Drupal works
 
@@ -8,7 +8,7 @@ Drupal is GPL-2.0 or later. You can self host it or use Acquia Cloud Platform on
 
 ### Runtime and database
 
-Drupal 12 runs on PHP 8.5. It supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports fewer database types, so Drupal fits a shop that already runs MySQL or MariaDB.
+Drupal runs on PHP. It supports MySQL, MariaDB, PostgreSQL, or SQLite. Aronia supports fewer database types, so Drupal fits a shop that already runs MySQL or MariaDB.
 
 ### Content model and delivery
 
@@ -18,7 +18,7 @@ JSON:API is in core. GraphQL comes from a contributed module, not from core.
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
+Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless).
 
 One operation catalog backs the admin, the Authoring API, the CLI, and MCP, per [APIs](aronia:$apis). Aronia has no managed hosting and no marketplace. GraphQL in Aronia is read-only.
 
@@ -34,7 +34,7 @@ Aronia has a shared draft and isolated changesets that publish atomically with f
 
 ## Agents, CLI and MCP
 
-Drupal 12 includes a `dr` command line tool in core. Drush 15 builds on `dr`. MCP support comes from the contributed MCP Server module, in beta. The latest release checked is 2.0.0-beta10. No stable release was found in the documentation checked. A first-party MCP server was not found in the documentation checked.
+Drupal includes a `dr` command line tool in core. Drush builds on the `dr` command line tool in core. MCP support comes from the contributed MCP Server module, in beta. No stable release was found in the documentation checked. A first-party MCP server was not found in the documentation checked.
 
 Aronia generates CLI verbs and MCP tools from the operation catalog, per [Agents](aronia:$agents) and [MCP tools](aronia:$mcp-tools). Agent writes land in an isolated changeset by default, and approval can be required, by default only for agent publishing in production. Agent writes do not touch live content.
 
@@ -54,11 +54,5 @@ Moving from Aronia to Drupal means turning C# records into entities and bundles 
 
 ## Checked
 
-Version checked: Drupal 12.0.1. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Absence findings, not proof that a feature does not exist:
-
-- A first-party MCP server was not found in the documentation checked.
-- A stable release of the contributed MCP module was not found in the documentation checked.
-- Scheduled publishing in core was not found in the documentation checked.
-- Public prices for Acquia Cloud Platform tiers were not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

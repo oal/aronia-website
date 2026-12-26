@@ -1,4 +1,4 @@
-Strapi is a headless CMS that runs as a standalone Node.js service. This page compares Strapi v5.68.0 with Aronia. Strapi v5.68.0 is a stable release. Aronia is in preview at 0.1.0-preview.23.
+Strapi is a headless CMS that runs as a standalone Node.js service. This page compares Strapi with Aronia. Strapi is a stable release. Aronia is in preview.
 
 ## How Strapi works
 
@@ -10,7 +10,7 @@ Strapi Cloud is a separate hosting plan. The CMS plan and the hosting plan are s
 
 ### Runtime and database
 
-Strapi runs on Node.js v22, v24 or v26. It supports TypeScript. Supported databases are PostgreSQL 14 or later, MySQL 8.0 or later, MariaDB 10.3 or later and SQLite 3. A MongoDB or NoSQL option was not found in the documentation checked.
+Strapi runs on Node.js. It supports TypeScript. Supported databases are PostgreSQL, MySQL, MariaDB and SQLite. A MongoDB or NoSQL option was not found in the documentation checked.
 
 ### Content model and delivery
 
@@ -26,7 +26,7 @@ Admin roles and API tokens work in Community. SSO is a Growth add-on or part of 
 
 ### Aronia
 
-Aronia runs on ASP.NET Core on .NET 10 and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
+Aronia runs on ASP.NET Core on .NET and uses PostgreSQL or a SQLite file. Content types are C# records with generated TypeScript, per [Content model](aronia:$content-model). Aronia renders with Razor or serves a headless front end, per [Headless front ends](aronia:$headless). One operation catalog backs the admin, the Authoring API, the CLI and MCP, per [APIs](aronia:$apis).
 
 The editor has autosave, live preview, rich text, media and review. Localization is per entry, per [Localization](aronia:$localization). Media supports S3 and Azure blob storage, per [Media](aronia:$media). Aronia supports passkeys and OIDC, per [Security](aronia:$security), and vector and semantic search, per [Semantic search](aronia:$semantic-search).
 
@@ -42,7 +42,7 @@ Aronia has a shared draft and isolated changesets that publish atomically with f
 
 ## Agents, CLI and MCP
 
-Strapi has a CLI and a built-in MCP server at `/mcp`. The MCP server shipped in v5.47.0 and reached general availability in v5.49.0. It is free on all plans, including Community.
+Strapi has a CLI and a built-in MCP server at `/mcp`. The MCP server is generally available. It is free on all plans, including Community.
 
 Admin token permissions gate access. MCP tools create, read, update, delete, publish and unpublish content.
 
@@ -62,30 +62,5 @@ In the other direction, C# records become a visual content model, Razor template
 
 ## Checked
 
-Version checked: Strapi v5.68.0, released 23 December 2026. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Primary sources for the main claims:
-
-- [Strapi releases](https://github.com/strapi/strapi/releases)
-- [Strapi licence](https://github.com/strapi/strapi/blob/main/LICENSE)
-- [Strapi plans and tiers](https://docs.strapi.io/cms/features)
-- [Content-type Builder](https://docs.strapi.io/cms/features/content-type-builder)
-- [Draft and Publish](https://docs.strapi.io/cms/features/draft-and-publish)
-- [GraphQL API](https://docs.strapi.io/cms/api/graphql)
-- [Strapi MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server)
-- [Strapi CLI](https://docs.strapi.io/cms/cli)
-- [Strapi deployment](https://docs.strapi.io/cms/deployment)
-- [Database configuration](https://docs.strapi.io/cms/configurations/database)
-- [Media Library](https://docs.strapi.io/cms/features/media-library)
-- [CMS pricing](https://strapi.io/pricing-cms)
-- [Hosting pricing](https://strapi.io/pricing)
-- [GraphQL plugin](https://docs.strapi.io/cms/plugins/graphql)
-- [Models](https://docs.strapi.io/cms/backend-customization/models)
-- [Strapi MCP server general availability](https://strapi.io/blog/the-strapi-mcp-server-is-now-ga)
-
-Absence findings, not proof that a feature does not exist:
-
-- Rich text editor specifics were not found in the documentation checked.
-- Passkeys were not found in the documentation checked.
-- An equivalent to isolated changesets with field-level merge was not found in the documentation checked.
-- A human approval step before MCP publish was not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.

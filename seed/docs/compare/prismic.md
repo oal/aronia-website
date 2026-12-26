@@ -1,10 +1,10 @@
-Prismic is a hosted headless CMS for marketing pages. It is priced per repository, and it runs as a proprietary hosted platform. No single platform version number appeared in the primary sources checked. Aronia is in preview at 0.1.0-preview.23.
+Prismic is a hosted headless CMS for marketing pages. It is priced per repository, and it runs as a proprietary hosted platform. Aronia is in preview.
 
 ## How Prismic works
 
 Prismic runs as SaaS only. Content sits in a hosted, proprietary store. The backend language and database were not disclosed in the sources checked. JavaScript and TypeScript front ends consume content through the APIs.
 
-Aronia runs on ASP.NET Core on .NET 10 with PostgreSQL or a SQLite file. You self-host Aronia and control the database.
+Aronia runs on ASP.NET Core on .NET with PostgreSQL or a SQLite file. You self-host Aronia and control the database.
 
 Page types use reusable slices. The editor assembles slices in a visual Page Builder. The Type Builder defines page types, custom types, and slices. The CLI syncs models and generates TypeScript types.
 
@@ -48,10 +48,5 @@ Moving from Aronia to Prismic, C# records become page types and slices in the Ty
 
 ## Checked
 
-Version checked: no single platform version number in the primary sources checked. Date checked: 26 December 2026. Aronia baseline: 0.1.0-preview.23.
-
-Absence findings, not proof that a feature does not exist:
-
-- The backend language was not found in the documentation checked.
-- The database was not found in the documentation checked.
-- A formal multi-stage approval was not found in the documentation checked.
+Checked 26 December 2026 against primary sources.
+Absence findings mean the feature was not in the documentation checked.
