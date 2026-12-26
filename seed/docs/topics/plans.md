@@ -89,8 +89,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
 - A `$asset`'s other properties are the asset's fields. `$key` works there in a field that can hold a reference, such as a `photographer` field on your own asset type: `{ "$asset": "@files/hero.jpg", "type": "photo", "photographer": { "$key": "kari" } }`. A text field such as `alt` refuses it, both when checking and when applying. `$markdown` and `$html` work in a rich-text field, and a `$asset` inside another `$asset` is refused.
-- One file has one asset entry, and `$asset` values for one file (one blob) write its fields as the plan runs. When a value updates an asset entry that already exists, it decides by the entry's own type (renamed type keys resolved) and leaves out each field a later `$asset` value for the same file sets too. Renamed keys are the same field, and a localized field counts only when the later value's step has the same locale (with the default filled in); a field that is not localized counts across locales. The update uses the last value's name. A value that creates the entry writes all its own fields, and the first asset type named creates the entry. A later value still wins, so applying the plan again leaves no draft for it. A wrong value that a later value overrides is no longer refused once the asset entry exists; `plans.check` still reports it.
-- If a `$asset` value sets a field and a later value for the same file overrides it with a different value, `plans.check` and `plans.apply` warn `assetValueConflict` once per file, naming the fields and the paths of the overridden value and the last value that sets that field, and say that the last one counts. Values are compared after `$key` is resolved. A field one value leaves out is no conflict, and the `blob` field and file names never warn. The type is the asset entry's own when it exists in the plan's changeset or published, else the first value's named type, else the uploaded blob's kind; a file whose type cannot be known gives no warning. `plans.check`, a dry run and a real apply, whole or in chunks, give each warning once.
+- One file has one asset entry, however many `$asset` values name it. See [Two values for one file](#two-values-for-one-file).
 - `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
@@ -161,6 +160,18 @@ Plans can reference local files relative to the plan folder and upload only blob
 
 Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` and `$html` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
 
+### Two values for one file
+
+One file has one asset entry, so `$asset` values that name the same file write the same fields. The last value counts:
+
+- A value that creates the entry writes all its own fields. The first value that names the file creates it, with the type that value names, or else the type of the file's kind.
+- A value that updates an entry leaves out each field that a later value for the same file sets too, and uses the last value's file name. Applying the plan again therefore changes nothing.
+- A renamed field is the same field under both names. A localized field is the same only in the same locale, where a step without a locale has the default one.
+
+When such values differ, `plans.check` and `plans.apply` warn `assetValueConflict`, once per file. The warning names the fields, and the paths of the replaced value and the last one. A field that only one value sets, and the file's name, never cause it. A file that isn't uploaded yet gives no warning if the first value names no type.
+
+A wrong value that a later one replaces is refused only while the asset entry doesn't exist.
+
 ### Refused file uploads
 
 The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error using the first refusal's `reason`. The message names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
@@ -198,9 +209,9 @@ Steps can be in any order: a page's step can come before its parent's. If a page
 
 Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports `requiredMissing` and publish-time field validation problems once per field, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
 
-Both checking and applying a plan warn `assetValueConflict` when a `$asset` value sets a field and a later value for the same file overrides it with a different value. Each warning names the fields and the paths of the overridden value and the last value that sets that field, and says that the last one counts. Values are compared after `$key` is resolved. Renamed keys are the same field, a localized field counts only in the same locale, and the field one value leaves out, the `blob` field and file names are not compared. The type is the asset entry's own when it exists in the plan's changeset or published, else the first value's named type, else the uploaded blob's kind; a file whose type cannot be known gives no warning.
+Both checking and applying a plan warn `assetValueConflict` when two `$asset` values for one file differ in a field. See [Two values for one file](#two-values-for-one-file).
 
-Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. `plans.check`, a dry run and a real apply, whole or in chunks, give each `assetValueConflict` warning once. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way, and `assetValueConflict` is reported once at the end. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
+Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way, and `assetValueConflict` is reported once at the end. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
 
 ### Applying into an existing changeset
 
@@ -231,7 +242,7 @@ dotnet aronia apply seed/plan.yaml --check
 The check catches what applying or publishing would refuse, returning the step index and a JSON Pointer to each field:
 
 - **Schema and types:** Unknown content types, fields, or properties on a step's target. The top-level field of a nested path is checked even on stored entries (for example, `nope.deep` reports `unknownField` when `nope` is not a field).
-- **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`. `warnings` also carries advisory warnings that never make the plan invalid, such as `assetValueConflict` for a `$asset` value whose field a later value for the same file overrides with a different value, with `publishOnly: false`. It compares values after `$key` is resolved, uses the asset entry's type when it exists, else the first value's named type or the uploaded blob's kind, and gives no warning for a file whose type cannot be known.
+- **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`. `warnings` also carries advisory warnings that never make the plan invalid, such as `assetValueConflict`, with `publishOnly: false`.
 - **Rich text, components, and retired fields:** Disallowed component types or rich-text nodes, invalid Markdown, and writes to retired or renamed fields on `create`, `set`, and inside components.
 - **Keys and step order:** `$key` references, duplicate keys, missing parent or neighbor keys, malformed target/`$key`/`$asset` shapes (typed `usage` problems), `mode: update` without a key or ID, and `after`/`before` on a non-tree entry. Writing a part after deleting or unpublishing it, or deleting or unpublishing a part after a `set` or `create` that writes fields to it, fails with `usage`/`badInput`. Unpublishing one locale leaves invariant fields and other locales writable. Deleting twice, or deleting then unpublishing, is accepted.
 ### Existing entries and named changesets
