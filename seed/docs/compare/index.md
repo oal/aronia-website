@@ -1,4 +1,4 @@
-Twelve CMSs, one page each. Every page starts with the two systems side by side, then the differences that decide, then the detail.
+Ten CMSs, one page each. Every page starts with the two systems side by side, then the differences that decide, then the detail.
 
 ## How to read these pages
 

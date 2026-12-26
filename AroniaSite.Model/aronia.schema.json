@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:603f58669175f9566953acaa4ba391d157fa30d5aca320cd0957918b9685d327",
+  "hash": "sha256:24e651c8301b5290d87d047988ddb567a045bf445fe8758dbd0059a4a4c1020d",
   "sites": [
     {
       "id": "main",
@@ -895,7 +895,7 @@
       "childTypes": ["comparisonPage"],
       "parentTypes": ["docsIndex"],
       "label": "Comparisons index",
-      "description": "The Comparisons hub: the twelve comparison pages, then a full-width capability table.",
+      "description": "The Comparisons hub: the ten comparison pages, then a full-width capability table.",
       "fields": [
         {
           "key": "slug",

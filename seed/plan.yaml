@@ -289,7 +289,7 @@ steps:
           fields:
             title: Choosing Aronia
             text: Aronia compared with other CMSs, one page per CMS.
-            links: [ { $key: compare-umbraco-page }, { $key: compare-wordpress-page }, { $key: compare-strapi-page }, { $key: compare-payload-page }, { $key: compare-sanity-page }, { $key: compare-contentful-page }, { $key: compare-drupal-page }, { $key: compare-directus-page }, { $key: compare-optimizely-page }, { $key: compare-prismic-page }, { $key: compare-tinacms-page }, { $key: compare-keystatic-page } ]
+            links: [ { $key: compare-umbraco-page }, { $key: compare-wordpress-page }, { $key: compare-strapi-page }, { $key: compare-payload-page }, { $key: compare-sanity-page }, { $key: compare-contentful-page }, { $key: compare-drupal-page }, { $key: compare-directus-page }, { $key: compare-optimizely-page }, { $key: compare-prismic-page } ]
 
   - create: docPage
     key: tutorial
@@ -1579,7 +1579,7 @@ steps:
     fields:
       slug: compare
       heading: Comparisons
-      summary: "Aronia compared with twelve other CMSs, one page per CMS. Facts checked 26 December 2026 against primary sources. Aronia is in preview at version 0.1.0-preview.23."
+      summary: "Aronia compared with ten other CMSs, one page per CMS. Facts checked 26 December 2026 against primary sources. Aronia is in preview at version 0.1.0-preview.23."
       body: { $markdown: "@docs/compare/index.md" }
       columns:
       - key: aronia
@@ -1625,14 +1625,6 @@ steps:
         fields:
           name: "Prismic"
           page: { $key: compare-prismic-page }
-      - key: tinacms
-        fields:
-          name: "TinaCMS"
-          page: { $key: compare-tinacms-page }
-      - key: keystatic
-        fields:
-          name: "Keystatic"
-          page: { $key: compare-keystatic-page }
       rows:
         - key: database
           fields:
@@ -1693,16 +1685,6 @@ steps:
                   text:
                     $markdown: |
                       Hosted, proprietary
-              - fields:
-                  state: "unknown"
-                  text:
-                    $markdown: |
-                      Git files
-              - fields:
-                  state: "no"
-                  text:
-                    $markdown: |
-                      No database: files
         - key: licence
           fields:
             label: Open source licence
@@ -1738,10 +1720,6 @@ steps:
                   state: "no"
               - fields:
                   state: "no"
-              - fields:
-                  state: "yes"
-              - fields:
-                  state: "yes"
         - key: self-host
           fields:
             label: Self-hostable
@@ -1771,10 +1749,6 @@ steps:
                   state: "yes"
               - fields:
                   state: "no"
-              - fields:
-                  state: "yes"
-              - fields:
-                  state: "yes"
         - key: code-first
           fields:
             label: Content model defined in code
@@ -1804,10 +1778,6 @@ steps:
                       CMS 13 only
               - fields:
                   state: "no"
-              - fields:
-                  state: "yes"
-              - fields:
-                  state: "yes"
         - key: visual
           fields:
             label: Visual model builder
@@ -1837,10 +1807,6 @@ steps:
                       SaaS only
               - fields:
                   state: "yes"
-              - fields:
-                  state: "no"
-              - fields:
-                  state: "no"
         - key: drafts
           fields:
             label: Draft and publish in core
@@ -1867,16 +1833,6 @@ steps:
                   state: "yes"
               - fields:
                   state: "yes"
-              - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      Git branches
-                  note:
-                    $markdown: |
-                      Drafting happens in Git branches, not CMS drafts.
-              - fields:
-                  state: "no"
         - key: approval
           fields:
             label: Multi-stage approval in core
@@ -1930,10 +1886,6 @@ steps:
                   state: "yes"
               - fields:
                   state: "no"
-              - fields:
-                  state: "no"
-              - fields:
-                  state: "no"
         - key: mcp
           fields:
             label: First-party MCP
@@ -1972,16 +1924,6 @@ steps:
                   state: "yes"
               - fields:
                   state: "yes"
-              - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      Roadmap
-                  note:
-                    $markdown: |
-                      Listed as coming soon, not shipped.
-              - fields:
-                  state: "no"
         - key: agent-iso
           fields:
             label: Agent writes isolated from live
@@ -2023,10 +1965,6 @@ steps:
                   text:
                     $markdown: |
                       Release gate
-              - fields:
-                  state: "no"
-              - fields:
-                  state: "no"
         - key: graphql
           fields:
             label: Read/write GraphQL
@@ -2083,13 +2021,6 @@ steps:
                   text:
                     $markdown: |
                       Read only
-              - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      GraphQL only
-              - fields:
-                  state: "no"
         - key: scheduling
           fields:
             label: Scheduled publishing
@@ -2128,13 +2059,6 @@ steps:
                   text:
                     $markdown: |
                       Scheduled releases
-              - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      Paid workflow
-              - fields:
-                  state: "no"
         - key: hosting
           fields:
             label: Managed hosting
@@ -2167,16 +2091,6 @@ steps:
                   state: "yes"
               - fields:
                   state: "yes"
-              - fields:
-                  state: "yes"
-              - fields:
-                  state: "part"
-                  text:
-                    $markdown: |
-                      Auth only
-                  note:
-                    $markdown: |
-                      Keystatic Cloud covers authentication only.
         - key: marketplace
           fields:
             label: Marketplace or package directory
@@ -2204,10 +2118,6 @@ steps:
                   state: "unknown"
               - fields:
                   state: "unknown"
-              - fields:
-                  state: "no"
-              - fields:
-                  state: "no"
               - fields:
                   state: "no"
   - create: comparisonPage
@@ -3719,305 +3629,6 @@ steps:
                 Matters if the licence or running the CMS yourself decides the choice, or if a hosted service with no install is preferred.
       body: { $markdown: "@docs/compare/prismic.md" }
 
-  - create: comparisonPage
-    key: compare-tinacms-page
-    site: main
-    parent: { $key: comparisons }
-    locale: en
-    fields:
-      slug: tinacms
-      heading: "Aronia and TinaCMS"
-      summary: "This page compares Aronia and TinaCMS on content in Git, visual editing, delivery, and agents, checked 26 December 2026."
-      atAGlance:
-        $markdown: |
-          TinaCMS stores content in Git and overlays visual editing on the rendered page. Aronia is in preview at 0.1.0-preview.23.
-
-          - TinaCMS is Apache-2.0 and runs with TypeScript and Node.js. Aronia is MPL-2.0 on ASP.NET Core on .NET 10. [How TinaCMS works](#how-tinacms-works)
-          - Collections are code first and delivery is GraphQL only. Aronia uses C# records, the Query API, and read-only GraphQL. [How TinaCMS works](#how-tinacms-works)
-          - Git branches and pull requests provide review. Editorial Workflow on TinaCloud is paid. [Editing, drafts and review](#editing-drafts-and-review)
-          - TinaCMS has a first-party CLI. MCP is on the roadmap, not shipped. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Aronia has no managed hosting or marketplace, and its GraphQL is read-only. [The differences that decide](#differences-that-decide)
-      otherCms: "TinaCMS"
-      checkedOn: "2026-12-26"
-      facts:
-        - key: licence
-          fields:
-            label: Licence
-            aronia:
-              $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview at 0.1.0-preview.23.
-            other:
-              $markdown: |
-                **Apache-2.0** licence.
-        - key: runtime
-          fields:
-            label: Runtime
-            aronia:
-              $markdown: |
-                **ASP.NET Core** on .NET 10.
-            other:
-              $markdown: |
-                **TypeScript and Node.js.**
-        - key: database
-          fields:
-            label: Database
-            aronia:
-              $markdown: |
-                **PostgreSQL 18** or a SQLite file.
-            other:
-              $markdown: |
-                **Git files, with no database.** A data layer indexes the files in Git. Named adapters include MongoDB and Upstash Redis. PostgreSQL support was not fully verified in the documentation checked.
-        - key: content-model
-          fields:
-            label: Content model
-            aronia:
-              $markdown: |
-                **C# records** for content types. Codegen emits TypeScript from the same model.
-            other:
-              $markdown: |
-                **Code-first collections.** Content can be Markdown, MDX, JSON, or YAML.
-        - key: delivery
-          fields:
-            label: Delivery
-            aronia:
-              $markdown: |
-                **Query API** and **read-only GraphQL.** In-process Razor is also available.
-            other:
-              $markdown: |
-                **GraphQL only.**
-        - key: agents-and-mcp
-          fields:
-            label: Agents and MCP
-            aronia:
-              $markdown: |
-                **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
-            other:
-              $markdown: |
-                **First-party CLI.** MCP is on the roadmap, not shipped.
-      differences:
-        - key: visual-edit
-          fields:
-            title: Visual editing
-            aronia:
-              $markdown: |
-                Aronia edits entries in its admin. Live preview shows unpublished work, but editing does not overlay the rendered page.
-            other:
-              $markdown: |
-                TinaCMS overlays visual editing on the rendered page, so Markdown, MDX, JSON, and YAML content can be edited in place.
-            matters:
-              $markdown: |
-                Matters if editors need to edit a rendered page in place instead of editing fields in an admin.
-        - key: git-review
-          fields:
-            title: Git review instead of drafts
-            aronia:
-              $markdown: |
-                Aronia has a shared draft and isolated changesets with field-level merge. Scheduling is supported. Approval can be required, by default only for agent publishing in production.
-            other:
-              $markdown: |
-                Git branches and pull requests provide versioning and review. Editorial Workflow on TinaCloud protects branches and opens a pull request when an editor edits one, and that workflow is paid.
-            matters:
-              $markdown: |
-                Matters if the team already reviews work in pull requests, or if publishing needs approval inside the CMS.
-        - key: data-store
-          fields:
-            title: Data store
-            aronia:
-              $markdown: |
-                **PostgreSQL 18** or a SQLite file. Aronia supports no other database in the sources checked.
-            other:
-              $markdown: |
-                **Git files, with no database.** Named adapters include MongoDB and Upstash Redis. PostgreSQL support was not fully verified in the documentation checked.
-            matters:
-              $markdown: |
-                Matters if content must live in Git files, or if a database query path is required.
-        - key: api-shape
-          fields:
-            title: Delivery shape
-            aronia:
-              $markdown: |
-                **Query API** and **read-only GraphQL.** In-process Razor rendering is also available.
-            other:
-              $markdown: |
-                **GraphQL only.** A front end that needs a Query API or in-process rendering has no equivalent delivery path in TinaCMS.
-            matters:
-              $markdown: |
-                Matters if delivery must work without GraphQL, or if a Razor site should render in process.
-        - key: agent-gap
-          fields:
-            title: Agents and MCP
-            aronia:
-              $markdown: |
-                **One operation catalog** backs the admin, the Authoring API, the CLI and MCP. Agent writes land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
-            other:
-              $markdown: |
-                **First-party CLI.** MCP is on the roadmap, not shipped. A shipped MCP server was not found in the documentation checked.
-            matters:
-              $markdown: |
-                Matters if agents need MCP tools today, or if agent writes must stay isolated from live content until review.
-        - key: maturity
-          fields:
-            title: Maturity and hosting
-            aronia:
-              $markdown: |
-                Aronia is in preview at 0.1.0-preview.23, self hosted only, with no managed hosting, no marketplace, and no customers or testimonials listed.
-            other:
-              $markdown: |
-                TinaCMS has a longer public history than Aronia. You can self host the backend or use TinaCloud, and Editorial Workflow is a paid TinaCloud option.
-            matters:
-              $markdown: |
-                Matters if the project needs a longer history, hosted running, or a paid workflow option today.
-      body: { $markdown: "@docs/compare/tinacms.md" }
-
-  - create: comparisonPage
-    key: compare-keystatic-page
-    site: main
-    parent: { $key: comparisons }
-    locale: en
-    fields:
-      slug: keystatic
-      heading: "Aronia and Keystatic"
-      summary: "This page compares Aronia and Keystatic on simplicity, delivery, drafts and review, and agents, checked 26 December 2026."
-      atAGlance:
-        $markdown: |
-          Keystatic lives inside a Next.js, Astro, or Remix app and has no separate server or database. Aronia is in preview at 0.1.0-preview.23.
-
-          - Keystatic is MIT and runs with TypeScript and Node.js. Aronia is MPL-2.0 on ASP.NET Core on .NET 10. [How Keystatic works](#how-keystatic-works)
-          - Collections and singletons are code first. Keystatic has no delivery API. Aronia uses C# records, the Query API, and read-only GraphQL. [How Keystatic works](#how-keystatic-works)
-          - Git commits and pull requests provide review. No drafts, scheduling, or approval workflow was found in the documentation checked. [Editing, drafts and review](#editing-drafts-and-review)
-          - Keystatic has a scaffold CLI only. No MCP was found in the documentation checked. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Aronia has no managed hosting or marketplace, and its GraphQL is read-only. [The differences that decide](#differences-that-decide)
-      otherCms: "Keystatic"
-      checkedOn: "2026-12-26"
-      facts:
-        - key: licence
-          fields:
-            label: Licence
-            aronia:
-              $markdown: |
-                **MPL-2.0** for the whole system. Aronia is in preview at 0.1.0-preview.23.
-            other:
-              $markdown: |
-                **MIT** licence.
-        - key: runtime
-          fields:
-            label: Runtime
-            aronia:
-              $markdown: |
-                **ASP.NET Core** on .NET 10.
-            other:
-              $markdown: |
-                **TypeScript and Node.js** in a Next.js, Astro, or Remix app.
-        - key: database
-          fields:
-            label: Database
-            aronia:
-              $markdown: |
-                **PostgreSQL 18** or a SQLite file.
-            other:
-              $markdown: |
-                **No database.** Content is Markdown, Markdoc, MDX, JSON, or YAML files.
-        - key: content-model
-          fields:
-            label: Content model
-            aronia:
-              $markdown: |
-                **C# records** for content types. Codegen emits TypeScript from the same model.
-            other:
-              $markdown: |
-                **Code-first collections and singletons.**
-        - key: delivery
-          fields:
-            label: Delivery
-            aronia:
-              $markdown: |
-                **Query API** and **read-only GraphQL.** In-process Razor is also available.
-            other:
-              $markdown: |
-                **No delivery API.** The Reader API is a Node.js library that reads local files or a GitHub repository.
-        - key: agents-and-mcp
-          fields:
-            label: Agents and MCP
-            aronia:
-              $markdown: |
-                **One operation catalog** for the admin, Authoring API, CLI and MCP. Agent writes land in an isolated changeset by default.
-            other:
-              $markdown: |
-                **Scaffold CLI only.** No MCP was found in the documentation checked.
-      differences:
-        - key: simplicity
-          fields:
-            title: Simplicity, no server or database
-            aronia:
-              $markdown: |
-                Aronia needs a .NET 10 host and PostgreSQL 18 or a SQLite file. You run the host, the database, backups, and upgrades yourself.
-            other:
-              $markdown: |
-                Keystatic lives inside your application with no separate CMS server and no database. Content stays as files in the repository.
-            matters:
-              $markdown: |
-                Matters if a small site needs an editor without a separate server or database to run.
-        - key: in-app
-          fields:
-            title: Editor inside your app
-            aronia:
-              $markdown: |
-                Aronia edits entries in its own admin. A front end that renders the content is a separate build, or a Razor site that renders in process.
-            other:
-              $markdown: |
-                Keystatic is self hosted inside a Next.js, Astro, or Remix app, and unpublished work shows in the app in the browser.
-            matters:
-              $markdown: |
-                Matters if editing should happen in the same application that renders the content.
-        - key: no-api
-          fields:
-            title: No delivery API
-            aronia:
-              $markdown: |
-                **Query API** and **read-only GraphQL.** In-process Razor rendering is also available.
-            other:
-              $markdown: |
-                **No REST or GraphQL delivery API.** The Reader API is a Node.js library that reads local files or a GitHub repository.
-            matters:
-              $markdown: |
-                Matters if another service or a separate front end must read published content.
-        - key: agent-gap
-          fields:
-            title: Agents, CLI and MCP
-            aronia:
-              $markdown: |
-                **One operation catalog** backs the admin, the Authoring API, the CLI and MCP. Agent writes land in an isolated changeset by default. Approval can be required, by default only for agent publishing in production.
-            other:
-              $markdown: |
-                **Scaffold CLI only.** No MCP was found in the documentation checked.
-            matters:
-              $markdown: |
-                Matters if agents need MCP tools today, or if agent writes must stay isolated from live content until review.
-        - key: review
-          fields:
-            title: Drafts, review and scheduling
-            aronia:
-              $markdown: |
-                Aronia has a shared draft and isolated changesets with field-level merge. Scheduling is supported. Approval can be required, by default only for agent publishing in production.
-            other:
-              $markdown: |
-                Git commits and branches record changes, and review happens through Git history and pull requests. No drafts, scheduling, or approval workflow was found in the documentation checked.
-            matters:
-              $markdown: |
-                Matters if publishing needs scheduling or approval inside the CMS, or if Git review already covers review.
-        - key: maturity
-          fields:
-            title: Maturity and hosting
-            aronia:
-              $markdown: |
-                Aronia is in preview at 0.1.0-preview.23, self hosted only, with no managed hosting, no marketplace, and no customers or testimonials listed.
-            other:
-              $markdown: |
-                Keystatic has a longer public history than Aronia. You self host it in the app, and Keystatic Cloud is optional.
-            matters:
-              $markdown: |
-                Matters if the project needs a longer history or an optional hosted option today.
-      body: { $markdown: "@docs/compare/keystatic.md" }
   - create: docPage
     key: cli
     site: main

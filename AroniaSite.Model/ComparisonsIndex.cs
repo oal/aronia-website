@@ -3,12 +3,12 @@ using Aronia;
 namespace AroniaSite.Model;
 
 /// <summary>
-/// The Comparisons hub: an index of the twelve comparison pages, then a full-width capability table ("All twelve
+/// The Comparisons hub: an index of the ten comparison pages, then a full-width capability table ("All ten
 /// at a glance") below them. The pages are <see cref="ComparisonPage"/>s under this hub. The matrix cells are
 /// structured fields aligned by index with <see cref="MatrixColumn.Columns"/>, so a cell cannot drift from its
 /// column, and the template colours each cell by its state.
 /// </summary>
-[Page("comparisonsIndex"), Localized, ParentTypes<DocsIndex>, ChildTypes<ComparisonPage>, Display("Comparisons index", Description = "The Comparisons hub: the twelve comparison pages, then a full-width capability table.")]
+[Page("comparisonsIndex"), Localized, ParentTypes<DocsIndex>, ChildTypes<ComparisonPage>, Display("Comparisons index", Description = "The Comparisons hub: the ten comparison pages, then a full-width capability table.")]
 public sealed partial record ComparisonsIndex : IPage<ComparisonsIndex>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading", Description = "The page's name in the admin, menus and the browser tab. The nav's overview link reads \"All\" plus this heading in lower case, so keep it short.")]
