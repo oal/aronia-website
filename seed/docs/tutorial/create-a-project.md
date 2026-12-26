@@ -135,13 +135,23 @@ The template does not initialize a Git repository, so run `git init` first. Comm
 
 This happens when a stored token from an earlier project on the same port is found. On a local development host, the CLI replaces it automatically, so no action is needed.
 
+### `dotnet aronia dev` says it is already running
+
+Only one `dotnet aronia dev` runs for a project at a time. Stop the running one with Ctrl+C first, before starting another or running `--reset`. A second `dev` for the same project, with or without `--reset`, `--dry-run` or `--confirm`, is refused with `conflict`/`devAlreadyRunning` before it deletes, starts, changes or stops anything. The operating system releases the project lock if the process is killed, even with `kill -9`. The lock file lives in your local application data, in `aronia/dev`, not in the project; if that folder can't be used, dev warns and relies on the port check alone.
+
+On Postgres, two projects whose folders have the same name would use the same container (`aronia-dev-<folder>`), so the second one is refused too, with a message naming the container. There is no setting for the container name: rename one folder to give it a container of its own.
+
 ### A port is already in use
 
-Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` for `dev.pgPort` in `aronia.json`, `usage`/`badInput` for `--pg-port` if out of range); an occupied port returns `usage`/`portInUse` with a hint naming `dev.pgPort` and `--pg-port`.
+The host's own port and Postgres's port are checked before anything starts. An occupied host port is refused with `usage`/`portInUse` before `--reset` asks for confirmation, again after the confirmation, and on Postgres again after the container is started or taken over and before the reset. An occupied Postgres port returns the same error with a hint naming `dev.pgPort` and `--pg-port`.
+
+If something else answers on the host's port after the check, it never counts as `Host: ready`. When `/health/ready` keeps answering 200 for 10 seconds without being the host this run started, dev ends with `conflict`/`hostNotOurs` and says what it saw; stop what is using the port and run it again.
+
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` for `dev.pgPort` in `aronia.json`, `usage`/`badInput` for `--pg-port` if out of range).
 
 ### Running two projects at once
 
-`dotnet aronia dev` names each project's Postgres container after its folder. For a second project, set a different `dev.pgPort` in `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
+`dotnet aronia dev` names each project's Postgres container after its folder. Two projects with the same folder name would share that container and the second would be refused with `conflict`/`devAlreadyRunning`; there is no setting for the container name, so rename one folder. For a second project with a different folder name, set a different `dev.pgPort` in `aronia.json` (or pass `--pg-port`) and choose separate ports when creating it (`--cms-port`, plus `--web-port` for a headless front end).
 
 The template updates the CMS port across `aronia.json`, `.mcp.json`, the host's launch profile, and the front end's development default for `ARONIA_URL`. In development, the host also includes its port in the sign-in cookie name, so signing in to one project doesn't sign you out of the other.
 
@@ -161,6 +171,8 @@ Resetting removes all content, plus local users, passkeys, and API tokens (unlik
 For SQLite, the file is resolved from `ConnectionStrings:aronia` in `appsettings.Development.json` first, then `appsettings.json`; if neither sets a connection string, the command uses `Data:Root` from those files, or `data/aronia.db` under the host project. Paths are resolved with symlinks followed; a file outside the project folder is refused and named. If a connection string names no SQLite `Data Source`, the command refuses and asks you to delete the file yourself or give its path.
 
 If Postgres is already running, the command shows counts of entries, drafts, users, and API tokens. Otherwise it lists what will be lost without counts, and for SQLite it shows the database file's path and size.
+
+Stop `dotnet aronia dev` before `--reset`. `--reset` also refuses a SQLite database whose lock file is held by another process (`conflict`/`databaseInUse`). An occupied host port is refused before the confirmation, again after it, and on Postgres again after the container is started or taken over and before the reset (`usage`/`portInUse`).
 
 In an interactive terminal, `--reset` shows what will be lost and asks before changing anything or starting Postgres. In a pipe, from an agent, or with `--json`, the first call stops without changing or starting anything, shows what will be lost, and prints a `--confirm <token>` command. Pass `--dry-run` to get that token without an error.
 

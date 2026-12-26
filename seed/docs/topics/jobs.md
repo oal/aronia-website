@@ -138,14 +138,15 @@ Pick `Key` when the latest request is all that matters (rebuild an index once, h
 |---|---|
 | `Run` | The run's record. `Run.Id` is the same on every attempt, `Run.Attempts` is the attempt number (starting at `1`), and `Run.Trigger` is `schedule`, `manual`, or `code`. Also provides `Run.Input`, `Run.Key`, `Run.ConcurrencyKey`, and `Run.NotBefore`. |
 | `Clock` | The host's `TimeProvider`. |
-| `Storage` | For Aronia's built-in jobs. A site's jobs change content only through `ExecuteAsync`. |
+| `Storage` | For Aronia's built-in jobs. A site's jobs change content only through `ExecuteAsync` or `ExecuteConfirmedAsync`. |
 | `Services` | The dependency injection scope for this run. |
 | `HeartbeatAsync(ct)` | Extends the run's lease. The scheduler sends a heartbeat automatically every third of the lease, so you only need to call this between long batches if you want an extra extension. |
 | `ExecuteAsync(operation, ct, idempotencyKey)` | Runs an [operation](aronia:$apis) as the job. |
+| `ExecuteConfirmedAsync(operation, ct, idempotencyKey)` | Runs an operation that needs confirming: it does the dry run, then the call with the token that gave. |
 
 ### Change content from a job
 
-A job writes content only through `ExecuteAsync`, with the operation types from `Aronia.Operations.*`. It acts as `system:{job name}`, which can read content and nothing more until you grant it roles in configuration (see [Security](aronia:$security)):
+A job writes content only through `ExecuteAsync` or `ExecuteConfirmedAsync`, with the operation types from `Aronia.Operations.*`. It acts as `system:{job name}`, which can read content and nothing more until you grant it roles in configuration (see [Security](aronia:$security)):
 
 ```json
 {
@@ -166,6 +167,16 @@ await context.ExecuteAsync(
     new UpdateEntry { Entry = input.Entry, Locale = "nb", Set = new JsonObject { ["heading"] = translated } },
     cancellationToken, idempotencyKey: $"{context.Run.Id}:heading");
 ```
+
+When an operation asks for confirmation, such as `changesets.abandon`, `ExecuteAsync` stops with `needs_confirmation` and the reason `confirmTokenRequired`. Call `ExecuteConfirmedAsync` instead. It runs the operation's dry run and then the call with the token that gave, so your code never sees either. An operation that needs no confirmation works through it too.
+
+```csharp
+await context.ExecuteConfirmedAsync(
+    new AbandonChangeset { Changeset = changesetId },
+    cancellationToken, idempotencyKey: context.Run.Id.ToString());
+```
+
+With an idempotency key, a retry returns the first result before the dry run. If the content changes between the dry run and the call, the call fails with `conflict`/`approvalStale` and changes nothing.
 
 The events these writes cause name the job as their actor. When an event handler queued the run, they also include the handler's name as `origin`, so that handler doesn't receive them again (see [Event handlers](aronia:$event-handlers)).
 
