@@ -193,6 +193,14 @@ For a complete example with a table, endpoints, and a sorted list, see [Add like
 
 `d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field uses its value index. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
 
+A boolean field works wherever a condition is expected:
+
+- **What works.** `f`, `!f`, `&&`, `||`, `? :`, `Count`, `Any`, `All`, `p.Value`, `p ?? false`, and comparing with another condition.
+- **Null or missing.** It matches neither `== true` nor `== false`, so `Where(!f)` leaves it out. `All(f)` is true over rows that match neither.
+- **Projections.** `Select(f)` reads the stored value, and `Select(!p)` is null for a null or missing value. Reading that into a non-nullable `bool` throws.
+- **Not translated.** Write `p ?? false` instead of `p.GetValueOrDefault()`.
+- **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
+
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
@@ -292,10 +300,17 @@ SQLite stores dates, decimals, and IDs as text, and EF Core formats some of thes
 
 | Your column type | SQL comparison with content |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported (unless the column has a custom value converter) |
-| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` |
+| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported. Your own columns compare when the same converter, or none, writes both. Against content, any converter on a `string` column is rejected, and one on `bool` or `DateOnly` if it changes the form |
+| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` against content unless a converter on `DateTimeOffset`, `decimal`, `TimeOnly` or `Guid` writes Aronia's own form |
 
-This restriction also applies to joins, `??`, `Union`, and setting a column in `ExecuteUpdate`. Read the content value first, then pass it as a local variable:
+The same applies to joins, `??`, `Union` and `ExecuteUpdate`:
+
+- **Your own values.** Two values of your own compare when the same converter, or none, writes both, and a `??` or `? :` of values written the same way keeps that form. A converted column is rejected against content in another form, a computed value, or a differently written column. A converter that takes arguments and is made twice counts as two, even with equal arguments, so make it once and share the instance. Instants, times, and IDs go by what is written instead, so the usual converters that only set a `DateTime`'s kind compare with each other and with a plain column. A `bool` that a converter writes as other than `1` or `0` can't be negated, or be a condition as a `??` or `? :`.
+- **Values computed from a converted column.** In a query that reads content, `r.Email.ToLower() == mail`, `Substring`, `string.IsNullOrWhiteSpace(r.Note)`, `r.Note ?? r.Slug` (even when only selected) or a `Sum` compared with a number are rejected when the column is a converted `string`, `bool`, `DateOnly` or `decimal`. Compare the column itself, run that part as a separate query that reads no content and pass the result in, or compute in memory. The exception is a `decimal` with `HasConversion<double>()` on a `REAL` column: `+`, `-`, `*`, `/`, `Sum` and `Average` work, computed as doubles, and so does a cast such as `(double)r.Price` or `(int)r.Price`. `%`, rounding functions and converters to `float`, `int` or `long` don't.
+- **Lists.** A collection variable or `new[] { … }` has one form for all its values. Comparing one list with both content and your own column is rejected when the two write the type differently. Beside content, a list takes only a column or a value with a known form, not a computed one. `new[] { r.At, d.PublishedAt }.Contains(v)` is rejected too, because `v` takes only one form. Compare each side on its own.
+- **Decimals.** Your own decimal column multiplied by a content number works. Arithmetic on a stored decimal field is rejected.
+
+Read the content value first, then pass it as a local variable:
 
 ```csharp
 var published = await db.Published<Article>(MainSite.Definition, "en")
