@@ -39,3 +39,22 @@ In the other direction, C# records become a visual content model in `schema.json
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Strapi releases](https://github.com/strapi/strapi/releases)
+- [Strapi licence](https://github.com/strapi/strapi/blob/main/LICENSE)
+- [Strapi plans and tiers](https://docs.strapi.io/cms/features)
+- [Content-type Builder](https://docs.strapi.io/cms/features/content-type-builder)
+- [Draft and Publish](https://docs.strapi.io/cms/features/draft-and-publish)
+- [GraphQL API](https://docs.strapi.io/cms/api/graphql)
+- [Strapi MCP server](https://docs.strapi.io/cms/features/strapi-mcp-server)
+- [Strapi CLI](https://docs.strapi.io/cms/cli)
+- [Strapi deployment](https://docs.strapi.io/cms/deployment)
+- [Database configuration](https://docs.strapi.io/cms/configurations/database)
+- [Media Library](https://docs.strapi.io/cms/features/media-library)
+- [CMS pricing](https://strapi.io/pricing-cms)
+- [Hosting pricing](https://strapi.io/pricing)
+- [GraphQL plugin](https://docs.strapi.io/cms/plugins/graphql)
+- [Models](https://docs.strapi.io/cms/backend-customization/models)
+- [Strapi MCP server general availability](https://strapi.io/blog/the-strapi-mcp-server-is-now-ga)

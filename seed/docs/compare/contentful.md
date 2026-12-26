@@ -41,3 +41,21 @@ Moving from Aronia to Contentful means recreating C# records as UI content types
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Contentful pricing](https://www.contentful.com/pricing/)
+- [Usage limits](https://www.contentful.com/help/usage-limits-august-2026/)
+- [Content Management API](https://www.contentful.com/developers/docs/references/content-management-api/overview/)
+- [Entries](https://www.contentful.com/developers/docs/references/content-management-api/entries/)
+- [API basics](https://www.contentful.com/developers/docs/references/api-basics/)
+- [EU data residency](https://www.contentful.com/developers/docs/platform/eu-data-residency/)
+- [Developer docs](https://www.contentful.com/developers/docs/)
+- [CLI](https://www.contentful.com/developers/docs/tools/cli/)
+- [MCP server](https://www.contentful.com/developers/docs/tools/mcp-server/)
+- [Local MCP server](https://github.com/contentful/contentful-mcp-server)
+- [Versions](https://www.contentful.com/help/content-and-entries/versions/)
+- [Locales](https://www.contentful.com/developers/docs/tutorials/general/setting-locales/)
+- [Service order feature descriptions](https://www.contentful.com/help/service-order-descriptions-slas-and-usage-limits/)
+- [Assets](https://www.contentful.com/developers/docs/references/content-management-api/assets/)
+- [AI Actions](https://www.contentful.com/developers/docs/references/content-management-api/ai-actions/)

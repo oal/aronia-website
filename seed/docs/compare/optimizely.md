@@ -37,3 +37,11 @@ Moving from Aronia to Optimizely means rewriting C# records as `ContentTypeAttri
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Optimizely CMS documentation](https://docs.developers.optimizely.com/content-management-system/docs)
+- [Optimizely CMS (SaaS) documentation](https://docs.developers.optimizely.com/content-management-system/v1.0.0-CMS-SaaS/docs)
+- [Optimizely Graph](https://docs.developers.optimizely.com/platform-optimizely/docs/optimizely-graph)
+- [Optimizely Visual Builder](https://docs.developers.optimizely.com/content-management-system/v1.0.0-CMS-SaaS/docs/visual-builder)
+- [Optimizely Commerce Connect](https://docs.developers.optimizely.com/customized-commerce/docs)

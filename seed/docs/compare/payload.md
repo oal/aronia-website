@@ -39,3 +39,23 @@ Moving from Aronia to Payload means translating C# records to TypeScript collect
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Payload releases](https://github.com/payloadcms/payload/releases)
+- [Payload licence](https://raw.githubusercontent.com/payloadcms/payload/main/LICENSE.md)
+- [Installation](https://payloadcms.com/docs/getting-started/installation)
+- [Concepts](https://payloadcms.com/docs/getting-started/concepts)
+- [Configuration overview](https://payloadcms.com/docs/configuration/overview)
+- [Collections](https://payloadcms.com/docs/configuration/collections)
+- [Database overview](https://payloadcms.com/docs/database/overview)
+- [Versions and drafts](https://payloadcms.com/docs/versions/drafts)
+- [Localization](https://payloadcms.com/docs/configuration/localization)
+- [Upload overview](https://payloadcms.com/docs/upload/overview)
+- [Storage adapters](https://payloadcms.com/docs/upload/storage-adapters)
+- [Authentication overview](https://payloadcms.com/docs/authentication/overview)
+- [MCP plugin](https://payloadcms.com/docs/plugins/mcp)
+- [Payload joins Figma](https://payloadcms.com/posts/blog/payload-is-joining-figma)
+- [Payload Cloud update](https://payloadcms.com/payload-has-joined-figma)
+- [Publishing Workflows](https://payloadcms.com/enterprise/publishing-workflows)
+- [Single Sign-On](https://payloadcms.com/enterprise/single-sign-on-sso)

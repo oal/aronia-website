@@ -45,3 +45,20 @@ Moving from Aronia to Sanity means rewriting C# records as TypeScript schemas an
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Sanity Studio license](https://github.com/sanity-io/sanity/blob/main/LICENSE)
+- [Self hosting the Content Lake](https://www.sanity.io/answers/is-it-possible-to-self-host-the-content-lake)
+- [Sanity pricing](https://www.sanity.io/pricing)
+- [Schema types](https://www.sanity.io/docs/studio/schema-types)
+- [GROQ introduction](https://www.sanity.io/docs/content-lake/groq-introduction)
+- [GraphQL](https://www.sanity.io/docs/content-lake/graphql)
+- [Drafts and versions](https://www.sanity.io/docs/content-lake/drafts-and-versions)
+- [Content Releases](https://www.sanity.io/docs/user-guides/content-releases)
+- [Localization](https://www.sanity.io/docs/studio/localization)
+- [Assets](https://www.sanity.io/docs/content-lake/assets)
+- [CLI](https://www.sanity.io/docs/apis-and-sdks/cli)
+- [MCP server](https://www.sanity.io/docs/ai/mcp-server)
+- [Workflows](https://www.sanity.io/docs/workflows)
+- [Changelog](https://www.sanity.io/docs/changelog?product=c91b88aa-f3eb-481f-879a-8a1cebc1297c)

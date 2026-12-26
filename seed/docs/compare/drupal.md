@@ -35,3 +35,14 @@ Moving from Aronia to Drupal means turning C# records into entities and bundles 
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Drupal licensing](https://www.drupal.org/about/licensing)
+- [Drupal system requirements](https://www.drupal.org/docs/getting-started/system-requirements/overview)
+- [Drupal JSON:API](https://www.drupal.org/docs/core-modules-and-themes/core-modules/jsonapi-module)
+- [Drupal Content Moderation](https://www.drupal.org/docs/8/core/modules/content-moderation/overview)
+- [Drupal GraphQL module](https://www.drupal.org/project/graphql)
+- [Drupal Scheduler module](https://www.drupal.org/project/scheduler)
+- [Drupal MCP Server module](https://www.drupal.org/project/mcp_server)
+- [Acquia Cloud Platform](https://www.acquia.com/products/drupal-cloud/cloud-platform)

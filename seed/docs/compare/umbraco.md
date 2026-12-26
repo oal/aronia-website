@@ -41,3 +41,24 @@ Moving from Umbraco to Aronia means redesigning Document Types and property edit
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Umbraco GitHub repository and license](https://github.com/umbraco/Umbraco-CMS)
+- [Umbraco 17 installation requirements](https://docs.umbraco.com/umbraco-cms/17.latest/get-started/installation/requirements)
+- [Umbraco 19 .NET 11](https://docs.umbraco.com/umbraco-cms/get-started/upgrading-and-migrating/version-specific)
+- [Umbraco content types and structure](https://docs.umbraco.com/umbraco-cms/17.latest/model-your-content/content-types-and-structure/backoffice)
+- [Umbraco headless and APIs](https://docs.umbraco.com/umbraco-cms/develop-with-umbraco/headless-and-apis)
+- [Umbraco Content Delivery API](https://docs.umbraco.com/umbraco-cms/develop-with-umbraco/headless-and-apis/content-delivery-api)
+- [Umbraco publishing and workflow](https://docs.umbraco.com/umbraco-cms/18.latest/manage-and-publish-content/publishing-and-workflow)
+- [Umbraco Workflow pricing](https://umbraco.com/products/add-ons/workflow/)
+- [Umbraco Workflow licensing](https://docs.umbraco.com/umbraco-workflow/installation/licensing)
+- [Umbraco Cloud pricing](https://umbraco.com/products/umbraco-cloud/pricing/)
+- [Umbraco Cloud media](https://docs.umbraco.com/umbraco-cloud/build-and-customize-your-solution/handle-deployments-and-environments/media)
+- [Umbraco Heartcore pricing](https://umbraco.com/products/umbraco-heartcore/pricing/)
+- [Umbraco MCP servers](https://docs.umbraco.com/umbraco-in-ai/mcp/mcp-servers)
+- [Umbraco CMS Developer MCP Server](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/mcp-servers/cms-developer-mcp)
+- [Umbraco CMS Editor MCP Server](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/mcp-servers/cms-editor-mcp)
+- [Umbraco CMS Editor MCP tools](https://docs.umbraco.com/umbraco-in-ai/17.latest/mcp/cms-editor-mcp/available-tools)
+- [Umbraco filesystem providers](https://docs.umbraco.com/umbraco-cms/17.latest/develop-with-umbraco/configuration/filesystemproviders)
+- [Umbraco marketplace](https://docs.umbraco.com/umbraco-dxp/marketplace/introduction)

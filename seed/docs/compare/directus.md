@@ -39,3 +39,10 @@ Moving from Aronia to Directus means recreating C# records as collections in Dat
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Directus GitHub repository](https://github.com/directus/directus)
+- [Directus licence](https://github.com/directus/directus/blob/main/license)
+- [Directus documentation](https://docs.directus.io/)
+- [Directus pricing](https://directus.io/pricing)

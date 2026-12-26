@@ -37,3 +37,11 @@ Moving from Aronia to Prismic means recreating C# records as page types and slic
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [Prismic pricing](https://prismic.io/pricing)
+- [Prismic documentation](https://prismic.io/docs)
+- [Prismic releases](https://prismic.io/docs/releases)
+- [Prismic REST API reference](https://prismic.io/docs/rest-api-technical-reference)
+- [Prismic GraphQL API](https://prismic.io/docs/graphql)

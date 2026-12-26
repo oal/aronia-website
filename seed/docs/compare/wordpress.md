@@ -43,3 +43,28 @@ Custom fields need manual schema design in C#, and exports lose field types, blo
 ## Checked
 
 Facts checked against primary sources on 26 December 2026. Where a feature is noted as not documented or not found, it did not appear in the documentation checked.
+
+Primary sources:
+
+- [WordPress license](https://github.com/WordPress/WordPress/blob/master/license.txt)
+- [WordPress requirements](https://wordpress.org/about/requirements/)
+- [WordPress REST API handbook](https://developer.wordpress.org/rest-api/)
+- [WordPress block editor FAQ](https://developer.wordpress.org/block-editor/getting-started/faq/)
+- [WordPress 7.2 release notes](https://wordpress.org/news/2026/12/vince/)
+- [WordPress future post hook](https://developer.wordpress.org/reference/functions/_future_post_hook/)
+- [WP-CLI](https://wordpress.org/cli/)
+- [WordPress MCP Adapter announcement](https://developer.wordpress.org/news/2026/02/from-abilities-to-ai-agents-introducing-the-wordpress-mcp-adapter/)
+- [WordPress.com pricing](https://wordpress.com/pricing/)
+- [WordPress.com hosting](https://wordpress.com/hosting/)
+- [WordPress.com MCP server](https://wordpress.com/support/mcp/mcp-server/)
+- [WordPress Studio MCP](https://wordpress.studio/docs/mcp-on-studio/)
+- [WPGraphQL plugin](https://wordpress.org/plugins/wp-graphql/)
+- [Polylang plugin](https://wordpress.org/plugins/polylang/)
+- [Automattic press](https://automattic.com/press/)
+- [WordPress pending review status](https://make.wordpress.org/support/user-manual/posts/post-editing-screen/post-editing-screen-metaboxes/)
+- [WordPress post revisions](https://make.wordpress.org/support/user-manual/posts/post-revisions/)
+- [Schedule a post](https://make.wordpress.org/support/user-manual/posts/schedule-a-post/)
+- [MCP Adapter plugin](https://wordpress.org/plugins/mcp-adapter/)
+- [Advanced Custom Fields plugin](https://wordpress.org/plugins/advanced-custom-fields/)
+- [Offload Media plugin](https://wordpress.org/plugins/offload-media-cloud-storage/)
+- [Microsoft Azure Storage for WordPress plugin](https://wordpress.org/plugins/windows-azure-storage/)
