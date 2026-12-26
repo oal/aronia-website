@@ -203,7 +203,9 @@ A boolean field works wherever a condition is expected:
 
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
 
-For a type that can hold shared entries, no index gives one order across the site's and the shared documents, so a sort with `Take` reads all of them for the site and sorts. These listings can be slower than they were when they returned only the shared entries. On SQLite, a join by entry ID in one locale seeks each entry through an index. Through a fallback chain, a join or a listing of such a type reads all the type's documents in the chain's locales, of every site.
+For a type that can hold shared entries, no index gives one order across the site's and the shared documents, so a sort with `Take` reads all of them for the site and sorts. These listings can be slower than they were when they returned only the shared entries.
+
+On SQLite, a join by entry ID seeks each entry through an index, in one locale and through a fallback chain. A filter on a `[Filterable]` field uses its index in both too. In one locale, a sorted listing, a count or a filter that no field index narrows also skips through the other sites' index entries of the type. Through a fallback chain a listing reads only the site's and the shared documents.
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
 
