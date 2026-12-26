@@ -1579,7 +1579,7 @@ steps:
     fields:
       slug: compare
       heading: Comparisons
-      summary: "Aronia compared with ten other CMSs, one page per CMS."
+      summary: "Aronia compared with ten other CMSs."
       body: { $markdown: "@docs/compare/index.md" }
       columns:
       - key: aronia
