@@ -285,6 +285,11 @@ steps:
             title: Running Aronia
             text: Deploy to production, configure blob storage, cache at the edge, scale out the site, manage backups, upgrade, and tune resource usage.
             links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
+        - key: choosing
+          fields:
+            title: Choosing Aronia
+            text: Aronia compared with other CMSs, in full for six and in short form for six more.
+            links: [ { $key: compare }, { $key: compare-umbraco }, { $key: compare-wordpress }, { $key: compare-strapi }, { $key: compare-payload }, { $key: compare-sanity }, { $key: compare-contentful } ]
 
   - create: docPage
     key: tutorial
@@ -1565,6 +1570,137 @@ steps:
       heading: Reference
       summary: "Exact specifications for every command, endpoint, and option."
       body: { $markdown: "@docs/ref/index.md" }
+
+  - create: docPage
+    key: compare
+    site: main
+    parent: { $key: docs }
+    locale: en
+    fields:
+      slug: compare
+      heading: Compare Aronia with other CMSs
+      summary: "Aronia compared with Umbraco, WordPress, Strapi, Payload, Sanity and Contentful in full, and with Drupal, Directus, Optimizely, Prismic, TinaCMS and Keystatic in short form. Facts checked 26 December 2026."
+      body: { $markdown: "@docs/compare/index.md" }
+
+  - create: docPage
+    key: compare-umbraco
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: umbraco
+      heading: Aronia and Umbraco
+      summary: "Aronia and Umbraco are both .NET CMSs. This page compares their content models, databases, approval, and MCP support, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          Umbraco is a .NET CMS with an admin-defined content model. Aronia is in preview at 0.1.0-preview.23.
+
+          - Umbraco 17 LTS runs on .NET 10 with SQLite or SQL Server, in the checked requirements. Umbraco 19 targets .NET 11. [How Umbraco works](#how-umbraco-works)
+          - Document Types are created in the backoffice. Aronia defines content types as C# records. [How Umbraco works](#how-umbraco-works)
+          - Multi-stage approval is the paid Workflow product, not core. [Editing, drafts and review](#editing-drafts-and-review)
+          - First-party MCP servers can publish directly, in the docs checked. Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Aronia has no managed hosting or marketplace, and its GraphQL is read-only. [What Aronia does better](#what-aronia-does-better)
+      body: { $markdown: "@docs/compare/umbraco.md" }
+
+  - create: docPage
+    key: compare-wordpress
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: wordpress
+      heading: Aronia and WordPress
+      summary: "Aronia and WordPress differ on stack, content model, and approval. This page compares them, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          WordPress is a PHP CMS with a large plugin directory. Aronia is in preview at 0.1.0-preview.23.
+
+          - The recommended stack is PHP 8.3 with MariaDB or MySQL. Aronia uses .NET 10 with Postgres 18 or SQLite. [How WordPress works](#how-wordpress-works)
+          - Custom fields are not a typed core schema. Aronia types content types as C# records. [How WordPress works](#how-wordpress-works)
+          - GraphQL needs the WPGraphQL plugin. Aronia GraphQL is read-only. [How WordPress works](#how-wordpress-works)
+          - Multi-stage approval is plugin based. Aronia approval can be required, by default only for agent publishing in production. [Editing, drafts and review](#editing-drafts-and-review)
+          - WordPress has the largest plugin and theme ecosystem. Aronia has no marketplace. [What WordPress does better](#what-wordpress-does-better)
+      body: { $markdown: "@docs/compare/wordpress.md" }
+
+  - create: docPage
+    key: compare-strapi
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: strapi
+      heading: Aronia and Strapi
+      summary: "Aronia and Strapi are both self-hostable headless CMSs. This page compares licence, modelling, governance, and MCP, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          Strapi is a standalone Node.js headless CMS. Aronia is in preview at 0.1.0-preview.23.
+
+          - Code outside `ee/` is MIT. Code under `ee/` is Enterprise Edition under a separate agreement. [How Strapi works](#how-strapi-works)
+          - The visual builder or CLI writes `schema.json`. Aronia uses C# records. [How Strapi works](#how-strapi-works)
+          - History, releases, and review workflows are paid tiers. Draft and Publish is core. [Editing, drafts and review](#editing-drafts-and-review)
+          - The built-in MCP server runs from v5.47.0. No approval step before MCP publish was verified. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Strapi Cloud is a separate hosting plan. Aronia has no managed hosting. [What Strapi does better](#what-strapi-does-better)
+      body: { $markdown: "@docs/compare/strapi.md" }
+
+  - create: docPage
+    key: compare-payload
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: payload
+      heading: Aronia and Payload
+      summary: "Aronia and Payload are both code-first. This page compares their frameworks, databases, drafts, and MCP, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          Payload runs inside a Next.js app. Aronia is in preview at 0.1.0-preview.23.
+
+          - Payload is MIT and self-hosted in Next.js. Payload Cloud deployment of new projects is paused. [How Payload works](#how-payload-works)
+          - Collections and Globals are TypeScript config. No visual schema builder was verified. [How Payload works](#how-payload-works)
+          - Versions and drafts include autosave. Publishing Workflows are Enterprise, price unverified. [Editing, drafts and review](#editing-drafts-and-review)
+          - The first-party MCP plugin checks per-collection permissions. No approval step before MCP writes was verified. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Payload supports MongoDB. Aronia supports Postgres 18 and SQLite only. [What Payload does better](#what-payload-does-better)
+      body: { $markdown: "@docs/compare/payload.md" }
+
+  - create: docPage
+    key: compare-sanity
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: sanity
+      heading: Aronia and Sanity
+      summary: "Aronia and Sanity are both code-first and headless. This page compares hosting, storage, releases, and MCP, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          Sanity is a headless CMS with a hosted Content Lake. Aronia is in preview at 0.1.0-preview.23.
+
+          - Sanity Studio is MIT. The Content Lake is closed and hosted only by Sanity. [How Sanity works](#how-sanity-works)
+          - The Content Lake is a hosted JSON document store. Sanity offers no Postgres or SQLite option. [How Sanity works](#how-sanity-works)
+          - A document has one draft. Content Releases group versions. Workflows are early access. [Editing, drafts and review](#editing-drafts-and-review)
+          - Hosted MCP patches go to drafts, or to published content when `liveEdit` is enabled. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Sanity has real-time multiplayer editing and a plugin marketplace. Aronia uses edit leases, advisory by default, and has no marketplace. [What Sanity does better](#what-sanity-does-better)
+      body: { $markdown: "@docs/compare/sanity.md" }
+
+  - create: docPage
+    key: compare-contentful
+    site: main
+    parent: { $key: compare }
+    locale: en
+    fields:
+      slug: contentful
+      heading: Aronia and Contentful
+      summary: "Aronia and Contentful differ on hosting, modelling, and pricing. This page compares them, checked 26 December 2026."
+      atAGlance:
+        $markdown: |
+          Contentful is a proprietary hosted headless CMS. Aronia is in preview at 0.1.0-preview.23.
+
+          - Contentful is SaaS only. No self-hosted server was found in the sources checked. [How Contentful works](#how-contentful-works)
+          - Content types are built in the web app. No declarative schema file model was verified. [How Contentful works](#how-contentful-works)
+          - Workflows are limited by space type. Starter Spaces have none. [Editing, drafts and review](#editing-drafts-and-review)
+          - Remote MCP uses OAuth with per-space and per-environment gating. No separate approval step was stated. [Agents, CLI and MCP](#agents-cli-and-mcp)
+          - Lite costs $300 a month. Aronia lists no price and has no managed hosting. [What Contentful does better](#what-contentful-does-better)
+      body: { $markdown: "@docs/compare/contentful.md" }
 
   - create: docPage
     key: cli
@@ -3555,3 +3691,4 @@ steps:
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
         - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: performance } } } }
+        - { type: menuItem, key: compare, fields: { label: Compare, link: { kind: internal, ref: { $key: compare } } } }
