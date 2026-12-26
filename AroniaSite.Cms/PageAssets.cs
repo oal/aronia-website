@@ -110,13 +110,13 @@ public static class PageAssets
     }
 
     private static bool IsDocs(string? pageType, bool isSearch) =>
-        pageType is "docPage" or "docsIndex" or "comparisonPage" or "changelogPage" or "release" or "blogIndex" or "blogPost" || isSearch;
+        pageType is "docPage" or "docsIndex" or "comparisonsIndex" or "comparisonPage" or "changelogPage" or "release" or "blogIndex" or "blogPost" || isSearch;
 
     private static bool IsBlog(string? pageType) =>
         pageType is "blogIndex" or "blogPost";
 
     private static bool UsesDocsContent(string? pageType) =>
-        pageType is "docPage" or "docsIndex" or "comparisonPage" or "release" or "blogPost";
+        pageType is "docPage" or "docsIndex" or "comparisonsIndex" or "comparisonPage" or "release" or "blogPost";
 
     private static IEnumerable<string> SectionTypes(SiteRequest request)
     {

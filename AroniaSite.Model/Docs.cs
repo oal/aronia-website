@@ -12,7 +12,7 @@ public interface IDocsText : IPage;
 /// The front page of the docs, at /docs. Its groups are picked by hand, by topic, the way Django's docs index is; the
 /// guides themselves are its children in the tree.
 /// </summary>
-[Page("docsIndex"), Localized, ChildTypes<DocPage>, Display("Docs index", Description = "The front page of the docs.")]
+[Page("docsIndex"), Localized, ChildTypes<DocPage, ComparisonsIndex>, Display("Docs index", Description = "The front page of the docs.")]
 public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
@@ -54,7 +54,7 @@ public sealed record DocGroup
     public string? Text { get; init; }
 
     [MaxItems(12), Display("Guides")]
-    public Refs<DocPage> Links { get; init; } = [];
+    public Refs<IPage> Links { get; init; } = [];
 }
 
 /// <summary>

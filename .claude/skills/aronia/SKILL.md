@@ -2,7 +2,7 @@
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
 aronia-skill-version: 0.1.0-preview.23
-aronia-skill-hash: sha256:e3fd3b7df1bdfa3642dded624e0721df
+aronia-skill-hash: sha256:9a52f30ec68b08695bf50642f9b7cc95
 ---
 # Aronia
 
@@ -196,4 +196,4 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 
 ## This project
 
-Sites: `main` (en). Content types: `author`, `blogIndex`, `blogPost`, `changelogPage`, `comparisonPage`, `docPage`, `docsIndex`, `image`, `menu`, `page`, `redirect`, `release`, `siteSettings`. Their fields are in [reference.md](reference.md).
+Sites: `main` (en). Content types: `author`, `blogIndex`, `blogPost`, `changelogPage`, `comparisonPage`, `comparisonsIndex`, `docPage`, `docsIndex`, `image`, `menu`, `page`, `redirect`, `release`, `siteSettings`. Their fields are in [reference.md](reference.md).

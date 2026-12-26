@@ -159,6 +159,32 @@ public static partial class MarkdownViews
                 }).Where(part => part is not null);
                 return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), cards.Count() > 0 ? "## At a glance\n\n" + string.Join("\n\n", cards) : null,
                     diffs.Count() > 0 ? "## The differences that decide\n\n" + string.Join("\n\n", diffs) : null, RichText(doc, "body", links), source);
+            case "comparisonsIndex":
+                // The capability table as a Markdown table, one row per capability, cells by index with their column.
+                var columnNames = (doc["fields"]?["columns"] as JsonArray ?? []).OfType<JsonObject>()
+                    .Select(col => Field(col, "name") ?? "").ToList();
+                var matrixRows = (doc["fields"]?["rows"] as JsonArray ?? []).OfType<JsonObject>().Select(row =>
+                {
+                    var cells = (row["fields"]?["cells"] as JsonArray ?? []).OfType<JsonObject>().Select(cell =>
+                    {
+                        var state = Field(cell, "state") ?? "";
+                        var text = RichTextField(cell["fields"] as JsonObject ?? new JsonObject(), "text", links).Trim();
+                        var note = RichTextField(cell["fields"] as JsonObject ?? new JsonObject(), "note", links).Trim();
+                        var value = state.ToLowerInvariant() switch
+                        {
+                            "yes" => text.Length > 0 ? text : "Yes",
+                            "no" => "Not found in the documentation checked",
+                            "unknown" => "Not stated",
+                            _ => text.Length > 0 ? text : "Part",
+                        };
+                        return note.Length > 0 ? $"{value} (*{note}*)" : value;
+                    });
+                    return "| " + (Field(row, "label") ?? "") + " | " + string.Join(" | ", cells) + " |";
+                }).ToList();
+                var matrixTable = columnNames.Count > 0 && matrixRows.Count > 0
+                    ? "| Capability | " + string.Join(" | ", columnNames) + " |\n| " + string.Join(" | ", Enumerable.Repeat("---", columnNames.Count + 1)) + " |\n" + string.Join("\n", matrixRows)
+                    : null;
+                return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), matrixTable, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);
                 var summaries = tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);

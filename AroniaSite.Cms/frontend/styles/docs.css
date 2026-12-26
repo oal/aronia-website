@@ -445,6 +445,37 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .compare-diff-side > p { display: inline; margin: 0; }
 .compare-matters { margin: 10px 0 0; color: var(--ink-3); font-size: 14.5px; }
 .compare-matters > p { display: inline; margin: 0; }
+/* Comparisons hub (Templates/ComparisonsIndexTemplate.razor): the capability table breaks out of the docs shell
+   into the full container width, so thirteen columns have room and the sticky first column never fights the nav.
+   Cell colour carries the kind: tip green for yes, warning amber for part, pin for crossed, plain for unknown.
+   The text always says how, so colour is never the only cue. */
+.matrix-band { max-width: var(--max); margin: 0 auto; padding: 16px var(--gutter) 72px; }
+.matrix-band h2 { font-size: 24px; margin: 8px 0 6px; }
+.matrix-intro { max-width: 46rem; color: var(--ink-2); }
+.matrix-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); margin: 14px 0; }
+.matrix-legend span { padding: 3px 8px; border-radius: 6px; }
+.matrix-legend-yes { color: #9fe0b5; background: rgb(159 224 181 / .12); }
+.matrix-legend-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
+.matrix-legend-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
+.matrix-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
+.matrix-table { border-collapse: collapse; font-size: 12px; }
+.matrix-table th, .matrix-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.matrix-table th:first-child, .matrix-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--night-2); z-index: 2; min-width: 132px; }
+/* The Database row lists names, so its cells wrap instead of widening every column. */
+.matrix-table tr.matrix-database-row td { white-space: normal; min-width: 76px; }
+.matrix-table tr:first-child th { position: sticky; top: 0; background: var(--night-2); color: var(--ink); border-bottom: 1px solid var(--rule); font-weight: 650; z-index: 3; }
+.matrix-table tr:first-child th:first-child { z-index: 4; }
+.matrix-table th[scope="row"] { color: var(--ink); font-weight: 600; }
+.matrix-table td p { margin: 0; }
+.matrix-note { display: inline; position: relative; }
+.matrix-note summary { cursor: pointer; list-style: none; color: var(--ink-3); font-weight: 700; }
+.matrix-note summary::-webkit-details-marker { display: none; }
+.matrix-note-pop { position: absolute; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); width: 240px; padding: 10px 12px; background: var(--night-2); border: 1px solid var(--rule); border-radius: 8px; text-align: left; white-space: normal; font-size: 13px; }
+.matrix-note-pop p { margin: 0; }
+.matrix-yes { color: #9fe0b5; font-weight: 700; background: rgb(159 224 181 / .12); }
+.matrix-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
+.matrix-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
+.matrix-unknown { color: var(--ink-3); font-style: italic; }
 @media (max-width: 720px) {
   .compare-systems-head, .compare-system-row { grid-template-columns: 1fr; gap: 4px 0; }
   .compare-system-cell + .compare-system-cell { border-left: 0; padding-left: 0; }

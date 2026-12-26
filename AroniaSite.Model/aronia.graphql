@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:eaef7972ffca38c0eca9e59c91425fc442faa140b761e234b48398abb2f92db1). The model build writes it; don't edit it by hand.
+# manifest (sha256:603f58669175f9566953acaa4ba391d157fa30d5aca320cd0957918b9685d327). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -237,6 +237,14 @@ type ImagePresets {
   shot: String
 }
 
+"Entries of the interface IPage: BlogIndex, BlogPost, ChangelogPage, ComparisonPage, ComparisonsIndex, DocPage, DocsIndex, Page, Release."
+interface IPage implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+}
+
 "Components of the interface ISection."
 union Section = AdminTour | Benchmarks | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Steps
 
@@ -372,7 +380,7 @@ type DocGroup {
   key: String
   title: String
   text: String
-  links: [DocPage!]!
+  links: [IPage!]!
 }
 
 "The plain object Feature."
@@ -422,6 +430,31 @@ type IdentityFact {
   label: String
   aronia: RichText
   other: RichText
+}
+
+"The plain object MatrixCell."
+type MatrixCell {
+  "In a list of objects: the item's key."
+  key: String
+  state: String
+  text: RichText
+  note: RichText
+}
+
+"The plain object MatrixColumn."
+type MatrixColumn {
+  "In a list of objects: the item's key."
+  key: String
+  name: String
+  page: ComparisonPage
+}
+
+"The plain object MatrixRow."
+type MatrixRow {
+  "In a list of objects: the item's key."
+  key: String
+  label: String
+  cells: [MatrixCell!]!
 }
 
 "The plain object OperationRow."
@@ -553,7 +586,7 @@ type BlogImage {
 }
 
 "BlogIndex: the page type 'blogIndex'."
-type BlogIndex implements Entry {
+type BlogIndex implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -598,7 +631,7 @@ type BlogIndexConnection {
 }
 
 "BlogPost: the page type 'blogPost'."
-type BlogPost implements Entry {
+type BlogPost implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -659,7 +692,7 @@ type Callout {
 }
 
 "ChangelogPage: the page type 'changelogPage'."
-type ChangelogPage implements Entry {
+type ChangelogPage implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -704,7 +737,7 @@ type ChangelogPageConnection {
 }
 
 "ComparisonPage: the page type 'comparisonPage'."
-type ComparisonPage implements Entry {
+type ComparisonPage implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -756,8 +789,57 @@ type ComparisonPageConnection {
   totalCount: Int
 }
 
+"ComparisonsIndex: the page type 'comparisonsIndex'."
+type ComparisonsIndex implements Entry & IPage {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  summary: String
+  atAGlance: RichText
+  body: RichText
+  columns: [MatrixColumn!]!
+  rows: [MatrixRow!]!
+}
+
+input ComparisonsIndexWhere {
+  and: [ComparisonsIndexWhere!]
+  or: [ComparisonsIndexWhere!]
+  not: ComparisonsIndexWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum ComparisonsIndexSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'comparisonsIndex' entries."
+type ComparisonsIndexConnection {
+  nodes: [ComparisonsIndex!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
 "DocPage: the page type 'docPage'."
-type DocPage implements Entry {
+type DocPage implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -805,7 +887,7 @@ type DocPageConnection {
 }
 
 "DocsIndex: the page type 'docsIndex'."
-type DocsIndex implements Entry {
+type DocsIndex implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -971,7 +1053,7 @@ type Operations {
 }
 
 "Page: the page type 'page'."
-type Page implements Entry {
+type Page implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -1093,7 +1175,7 @@ type RedirectEntryConnection {
 }
 
 "Release: the page type 'release'."
-type Release implements Entry {
+type Release implements Entry & IPage {
   id: ID!
   locale: String
   sys: Sys!
@@ -1187,6 +1269,7 @@ enum EntryType {
   blogPost
   changelogPage
   comparisonPage
+  comparisonsIndex
   docPage
   docsIndex
   image
@@ -1303,6 +1386,8 @@ type Query {
   changelogPages(site: String, locale: String, where: ChangelogPageWhere, sort: [ChangelogPageSort!], first: Int, after: String): ChangelogPageConnection
   "A listing of 'comparisonPage' entries, filtered, sorted and paged."
   comparisonPages(site: String, locale: String, where: ComparisonPageWhere, sort: [ComparisonPageSort!], first: Int, after: String): ComparisonPageConnection
+  "A listing of 'comparisonsIndex' entries, filtered, sorted and paged."
+  comparisonsIndexes(site: String, locale: String, where: ComparisonsIndexWhere, sort: [ComparisonsIndexSort!], first: Int, after: String): ComparisonsIndexConnection
   "A listing of 'docPage' entries, filtered, sorted and paged."
   docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String): DocPageConnection
   "A listing of 'docsIndex' entries, filtered, sorted and paged."

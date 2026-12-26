@@ -8,7 +8,7 @@ namespace AroniaSite.Model;
 /// index; these pages sit under it. Facts are structured fields, not a Markdown table, so the template can pair them
 /// by row and the Markdown view can list them without a table.
 /// </summary>
-[Page("comparisonPage"), Localized, ParentTypes<DocPage>, Display("Comparison page", Description = "Aronia compared with one other CMS: identity facts, the differences that decide, and the detail.")]
+[Page("comparisonPage"), Localized, ParentTypes<DocPage, ComparisonsIndex>, Display("Comparison page", Description = "Aronia compared with one other CMS: identity facts, the differences that decide, and the detail.")]
 public sealed partial record ComparisonPage : IPage<ComparisonPage>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading", Description = "The page's name in the admin, menus and the browser tab.")]
