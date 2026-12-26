@@ -3,6 +3,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 ## Deploy and operate
 
 - [Deploy Aronia to production](aronia:$deploy)
+- [Check the schema before a deploy](aronia:$check-before-deploy)
 - [Store uploads in S3 or Azure Blob Storage](aronia:$blob-storage)
 - [Put a CDN in front](aronia:$cdn)
 - [Rebuild a static site when content is published](aronia:$rebuild-static-site)

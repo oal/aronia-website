@@ -82,7 +82,7 @@ volumes:
 A rolling deploy, which waits for the new host to become healthy before stopping the old one, does not work. The new host waits 45 seconds for the file (`LockTimeout`) and then gives up.
 :::
 
-Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly (such as `recovery-link`), and run it with the same working directory and environment as the host so it opens the same file.
+Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly (such as `recovery-link` and the [pre-deploy check](aronia:$check-before-deploy)), or run the check on a copy, and run it with the same working directory and environment as the host so it opens the same file.
 
 Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. The template's host already sets `ServerGarbageCollection` to `false` and `System.GC.ConserveMemory` to `9` in its project. A host built without them needs `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9`; a container's memory limit alone does not keep the server collector small.
 
