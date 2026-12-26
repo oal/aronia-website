@@ -23,29 +23,26 @@
     @if (Entry.Facts.Count > 0)
     {
         <h2 id="two-systems">The two systems</h2>
-        <div class="compare-cards" @attributes="Edit(p => p.Facts)">
-            <section class="compare-card" aria-label="Aronia">
+        <div class="compare-systems" @attributes="Edit(p => p.Facts)">
+            <div class="compare-systems-head">
+                <span></span>
                 <h3>Aronia</h3>
-                <ul>
-                    @foreach (var fact in Entry.Facts)
+                <div class="compare-systems-other-head">
+                    <h3>@Entry.OtherCms</h3>
+                    @if (!string.IsNullOrWhiteSpace(Entry.OtherVersion) || !string.IsNullOrWhiteSpace(Entry.OtherStatus))
                     {
-                        <li><strong>@fact.Label</strong> <RichTextView Value="fact.Aronia" Mark="InlineMarks.View" /></li>
+                        <p class="compare-card-status">@(string.Join(" · ", new[] { Entry.OtherStatus, Entry.OtherVersion }.Where(part => !string.IsNullOrWhiteSpace(part))))</p>
                     }
-                </ul>
-            </section>
-            <section class="compare-card" aria-label="@Entry.OtherCms">
-                <h3>@Entry.OtherCms</h3>
-                @if (!string.IsNullOrWhiteSpace(Entry.OtherVersion) || !string.IsNullOrWhiteSpace(Entry.OtherStatus))
-                {
-                    <p class="compare-card-status">@(string.Join(" · ", new[] { Entry.OtherStatus, Entry.OtherVersion }.Where(part => !string.IsNullOrWhiteSpace(part))))</p>
-                }
-                <ul>
-                    @foreach (var fact in Entry.Facts)
-                    {
-                        <li><strong>@fact.Label</strong> <RichTextView Value="fact.Other" Mark="InlineMarks.View" /></li>
-                    }
-                </ul>
-            </section>
+                </div>
+            </div>
+            @foreach (var fact in Entry.Facts)
+            {
+                <div class="compare-system-row">
+                    <strong class="compare-system-label">@fact.Label</strong>
+                    <div class="compare-system-cell"><RichTextView Value="fact.Aronia" Mark="InlineMarks.View" /></div>
+                    <div class="compare-system-cell"><RichTextView Value="fact.Other" Mark="InlineMarks.View" /></div>
+                </div>
+            }
         </div>
     }
     @if (Entry.Differences.Count > 0)
