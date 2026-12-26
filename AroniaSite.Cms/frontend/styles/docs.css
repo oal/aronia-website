@@ -449,7 +449,7 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
    into the full container width, so thirteen columns have room and the sticky first column never fights the nav.
    Cell colour carries the kind: tip green for yes, warning amber for part, pin for crossed, plain for unknown.
    The text always says how, so colour is never the only cue. */
-.matrix-band { margin: 0 auto; padding: 16px var(--gutter) 72px; }
+.matrix-band { max-width: 1600px; margin: 0 auto; padding: 16px var(--gutter) 72px; }
 .matrix-band h2 { font-size: 24px; margin: 8px 0 6px; }
 .matrix-intro { max-width: 46rem; color: var(--ink-2); }
 .matrix-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); margin: 14px 0; }
