@@ -2198,7 +2198,7 @@ steps:
             title: Who runs the platform
             aronia:
               $markdown: |
-                **Self-hosted.** You run the host and PostgreSQL or SQLite database, and control backups and data location. No managed hosting.
+                **[Self-hosted](aronia:$deploy).** You run the host and PostgreSQL or a [SQLite](aronia:$sqlite) database, and control [backups](aronia:$backups) and data location. No managed hosting.
             other:
               $markdown: |
                 **SaaS only.** Contentful operates the platform, organized into spaces and environments.
@@ -2210,7 +2210,7 @@ steps:
             title: Building the content model
             aronia:
               $markdown: |
-                **C# records.** Codegen emits typed TypeScript, and schema changes go through a build.
+                **[C# records](aronia:$content-model).** Codegen emits typed TypeScript, and schema changes go through a build.
             other:
               $markdown: |
                 **Web app modeler.** Teams define content types, fields, and validations in the UI.
@@ -2222,7 +2222,7 @@ steps:
             title: Agent access control
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **Space and environment gating.** Remote MCP uses OAuth and gates tools per space and environment through a Marketplace app.
@@ -2234,7 +2234,7 @@ steps:
             title: Drafts and partial updates
             aronia:
               $markdown: |
-                **Field-level patches.** Publishing applies only the fields a writer changed.
+                **[Field-level patches](aronia:$changesets).** Publishing applies only the fields a writer changed.
             other:
               $markdown: |
                 **Optimistic locking on full updates.** Standard updates resubmit the full resource with `X-Contentful-Version`; entries also expose a JSON Patch endpoint.
@@ -2246,7 +2246,7 @@ steps:
             title: Editor presence and governance
             aronia:
               $markdown: |
-                **Built-in admin.** Live preview with click-to-edit (stega marks), typed section lists, rich text, and a media library.
+                **[Built-in admin](aronia:$admin-editor).** [Live preview with click-to-edit](aronia:$preview) (stega marks), typed section lists, rich text, and a [media library](aronia:$admin-media).
             other:
               $markdown: |
                 **Collaborative web app.** Presence, comments, tasks, rich text, and Markdown, plus Contentful Studio visual page assembly on Enterprise-compatible plans.
@@ -2348,7 +2348,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL** or a SQLite file.
+                **PostgreSQL** or a [SQLite](aronia:$sqlite) file.
             other:
               $markdown: |
                 **Seven SQL databases:** PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, OracleDB, and CockroachDB.
@@ -2360,7 +2360,7 @@ steps:
             title: Database as source of truth
             aronia:
               $markdown: |
-                **C# records.** Codegen emits TypeScript from the same model, and incompatible field types fail the build.
+                **[C# records](aronia:$content-model).** Codegen emits TypeScript from the same model, and incompatible field types fail the build.
             other:
               $markdown: |
                 **SQL introspection.** Data Studio manages collections, fields, and relationships over an existing SQL schema, synced via JSON/YAML snapshots.
@@ -2372,7 +2372,7 @@ steps:
             title: Agent writes and live data
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **Live-instance MCP and AI Assistant.** Both act under the connecting user's permissions (the AI Assistant asks for tool approval by default).
@@ -2396,7 +2396,7 @@ steps:
             title: Delivery and realtime
             aronia:
               $markdown: |
-                **Query API and read-only GraphQL**, plus in-process Razor.
+                **[Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql)**, plus in-process [Razor](aronia:$razor-sites).
             other:
               $markdown: |
                 **Generated REST and read/write GraphQL**, plus **realtime WebSockets**.
@@ -2408,7 +2408,7 @@ steps:
             title: Versions, approval and merge
             aronia:
               $markdown: |
-                **Field-level changesets.** Atomic publish with field-level merge and optional required approval in core.
+                **[Field-level changesets](aronia:$changesets).** Atomic publish with field-level merge and optional required [approval](aronia:$admin-review) in core.
             other:
               $markdown: |
                 **Per-collection versions and revisions** with side-by-side diff and revert. No built-in multi-stage approval or field-level merge.
@@ -2498,7 +2498,7 @@ steps:
             title: Core moderation and revisions
             aronia:
               $markdown: |
-                **Field-level changesets.** Atomic publish with scheduling and optional required approval in core.
+                **[Field-level changesets](aronia:$changesets).** Atomic publish with scheduling and optional required [approval](aronia:$admin-review) in core.
             other:
               $markdown: |
                 **Revisions and Content Moderation in core.** Attaches workflows to bundles and creates a new revision on save; scheduled publishing uses contributed modules.
@@ -2510,7 +2510,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL** or a SQLite file.
+                **PostgreSQL** or a [SQLite](aronia:$sqlite) file.
             other:
               $markdown: |
                 **MySQL, MariaDB, PostgreSQL, or SQLite.**
@@ -2522,7 +2522,7 @@ steps:
             title: Schema work in code
             aronia:
               $markdown: |
-                **C# records.** Codegen emits TypeScript from the same model, and an incompatible field type fails the build.
+                **[C# records](aronia:$content-model).** Codegen emits TypeScript from the same model, and an incompatible field type fails the build.
             other:
               $markdown: |
                 **Entities, Field UI, and YAML.** Schema work spans PHP code, admin UI, and exported YAML config.
@@ -2534,7 +2534,7 @@ steps:
             title: First-party MCP
             aronia:
               $markdown: |
-                **First-party MCP from one catalog.** Agent writes land in an isolated changeset by default.
+                **First-party [MCP](aronia:$mcp-tools) from one [catalog](aronia:$apis).** [Agent](aronia:$agents) writes land in an isolated [changeset](aronia:$changesets) by default.
             other:
               $markdown: |
                 **Contributed MCP module in beta.** No stable release or first-party MCP server is listed.
@@ -2648,7 +2648,7 @@ steps:
             title: Two product lines
             aronia:
               $markdown: |
-                **One self-hosted product** on ASP.NET Core with PostgreSQL or SQLite.
+                **One [self-hosted](aronia:$deploy) product** on ASP.NET Core with PostgreSQL or [SQLite](aronia:$sqlite).
             other:
               $markdown: |
                 **Two separate products:** a self-hosted .NET CMS (PaaS or Optimizely DXP) and a separate vendor-hosted CMS (SaaS).
@@ -2660,7 +2660,7 @@ steps:
             title: Visual editing, DAM and Commerce
             aronia:
               $markdown: |
-                **Live preview and click-to-edit.** Editors assemble pages from typed sections and edit directly on the page with stega marks, without a standalone DAM, commerce product, or multi-tenant isolation.
+                **[Live preview and click-to-edit](aronia:$preview).** Editors assemble pages from typed sections ([content model](aronia:$content-model)) and edit directly on the page with stega marks and [full-screen preview](aronia:$admin-preview), without a standalone DAM, commerce product, or multi-tenant isolation.
             other:
               $markdown: |
                 **Enterprise suite.** Visual Builder for grid/section page building, plus standalone DAM and Commerce Connect (self-hosted add-on) from the same vendor.
@@ -2672,7 +2672,7 @@ steps:
             title: Multi-step approval
             aronia:
               $markdown: |
-                **Field-level changesets.** Preview together, publish atomically, and merge changed fields. Approval can be required (on by default for agent publishing in production).
+                **[Field-level changesets](aronia:$changesets).** Preview together, publish atomically, and merge changed fields. [Approval](aronia:$admin-review) can be required (on by default for agent publishing in production).
             other:
               $markdown: |
                 **Multi-step approval sequences.** Automatic drafts with multi-reviewer approval steps, scheduling, and expiration; no field-level merge is documented.
@@ -2684,7 +2684,7 @@ steps:
             title: Agent writes and publish gate
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, backed by the same operation catalog as the admin.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, backed by the same [operation catalog](aronia:$apis) as the admin.
             other:
               $markdown: |
                 **First-party MCP** on both lines (via Mark for SaaS, or package registration and auth setup for self-hosted).
@@ -2696,7 +2696,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL** or a SQLite file, on infrastructure you control.
+                **PostgreSQL** or a [SQLite](aronia:$sqlite) file, on infrastructure you control.
             other:
               $markdown: |
                 **SQL Server only** on the self-hosted line; vendor-hosted on CMS (SaaS).
@@ -2798,7 +2798,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL** or a SQLite file.
+                **PostgreSQL** or a [SQLite](aronia:$sqlite) file.
             other:
               $markdown: |
                 **MongoDB, PostgreSQL, or SQLite** via Mongoose or Drizzle adapters.
@@ -2810,7 +2810,7 @@ steps:
             title: Editor
             aronia:
               $markdown: |
-                **Built-in admin** with autosave, live preview, rich text, media library, and changeset review.
+                **[Built-in admin](aronia:$admin-editor)** with autosave, [live preview](aronia:$preview), rich text, [media library](aronia:$admin-media), and [changeset review](aronia:$admin-review).
             other:
               $markdown: |
                 **React admin** with Lexical rich text, Blocks fields, and live preview.
@@ -2822,7 +2822,7 @@ steps:
             title: Local API
             aronia:
               $markdown: |
-                **In-process Razor** or a headless front end, backed by one operation catalog.
+                **In-process [Razor](aronia:$razor-sites)** or a [headless front end](aronia:$headless), backed by one [operation catalog](aronia:$apis).
             other:
               $markdown: |
                 **Local API inside Next.js**, sharing the same query language as REST and GraphQL.
@@ -2846,7 +2846,7 @@ steps:
             title: Drafts and review
             aronia:
               $markdown: |
-                **Shared draft and isolated changesets.** Atomic publish with field-level merge, scheduling, and optional required approval in core.
+                **Shared draft and isolated [changesets](aronia:$changesets).** Atomic publish with field-level merge, scheduling, and optional required [approval](aronia:$admin-review) in core.
             other:
               $markdown: |
                 **Versions and drafts.** Autosave and `schedulePublish` (requires a jobs runner); Publishing Workflows are Enterprise only.
@@ -2858,7 +2858,7 @@ steps:
             title: Agent writes and approval
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **First-party MCP plugin** with per-collection and per-global permissions, and no documented human approval step before MCP writes.
@@ -2948,7 +2948,7 @@ steps:
             title: Slices and the Page Builder
             aronia:
               $markdown: |
-                **C# records and typed sections.** Editors compose pages from typed components and edit directly in live preview with click-to-edit (stega marks).
+                **[C# records](aronia:$content-model) and typed sections.** Editors compose pages from typed components and edit directly in [live preview with click-to-edit](aronia:$preview) (stega marks).
             other:
               $markdown: |
                 **Reusable slices** assembled in a visual **Page Builder**, defined with Type Builder and synced via CLI.
@@ -2960,7 +2960,7 @@ steps:
             title: Hosted store, no database choice
             aronia:
               $markdown: |
-                **PostgreSQL or SQLite** on your own host, with full control over backups and data location.
+                **PostgreSQL or [SQLite](aronia:$sqlite)** on your own host, with full control over [backups](aronia:$backups) and data location.
             other:
               $markdown: |
                 **SaaS only** with a proprietary hosted store and no database choice.
@@ -2972,7 +2972,7 @@ steps:
             title: Releases and revision history
             aronia:
               $markdown: |
-                **Field-level changesets.** Preview together and publish atomically, with scheduling and human review.
+                **[Field-level changesets](aronia:$changesets).** Preview together and publish atomically, with scheduling and [human review](aronia:$admin-review).
             other:
               $markdown: |
                 **Revision history on all tiers.** Releases bundle up to 200 pages for whole-release preview and scheduled or on-demand publish.
@@ -2984,7 +2984,7 @@ steps:
             title: Agent writes and publishing roles
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **Release-staged document edits.** Document edits go to a release; only Publishers, Administrators, and Repository Owners can publish or add pages to a scheduled release.
@@ -2996,7 +2996,7 @@ steps:
             title: Approval before publish
             aronia:
               $markdown: |
-                **Configurable approval gate** in core, paired with field-level merge.
+                **Configurable [approval gate](aronia:$admin-review)** in core, paired with [field-level merge](aronia:$changesets).
             other:
               $markdown: |
                 **Role-gated publishing.** No formal multi-stage approval sequence is documented.
@@ -3098,7 +3098,7 @@ steps:
             title: Who runs the data layer
             aronia:
               $markdown: |
-                **Self-hosted.** You run the host and PostgreSQL or SQLite database, and control backups and data location. No managed hosting.
+                **[Self-hosted](aronia:$deploy).** You run the host and PostgreSQL or a [SQLite](aronia:$sqlite) database, and control [backups](aronia:$backups) and data location. No managed hosting.
             other:
               $markdown: |
                 **Hosted by Sanity.** Studio can be hosted anywhere, but content, APIs, real-time updates, and the asset CDN stay on Sanity infrastructure.
@@ -3110,7 +3110,7 @@ steps:
             title: Editing with other people
             aronia:
               $markdown: |
-                **Edit leases.** Advisory by default on the shared draft, paired with field-level merge on publish.
+                **Edit leases.** Advisory by default on the shared draft, paired with [field-level merge](aronia:$changesets) on publish.
             other:
               $markdown: |
                 **Real-time multiplayer editing.** Presence is included on Free; comments and tasks require Growth or Enterprise.
@@ -3122,7 +3122,7 @@ steps:
             title: Agent writes and approval
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **Hosted MCP patches.** Writes go to drafts or release versions, or directly to published content if `liveEdit` is enabled on the type.
@@ -3134,7 +3134,7 @@ steps:
             title: Drafts, releases, and review
             aronia:
               $markdown: |
-                **Field-level changesets.** A publish applies only the fields a writer changed, and changesets preview and publish atomically.
+                **[Field-level changesets](aronia:$changesets).** A publish applies only the fields a writer changed, and changesets preview and publish atomically.
             other:
               $markdown: |
                 **One draft per document.** Content Releases (Enterprise) group versions; Workflows are in early access.
@@ -3146,7 +3146,7 @@ steps:
             title: Editor extensions and marketplace
             aronia:
               $markdown: |
-                **Built-in admin.** Live preview with click-to-edit (stega marks), rich text, and a media library, with no plugin marketplace.
+                **[Built-in admin](aronia:$admin-editor).** [Live preview with click-to-edit](aronia:$preview) (stega marks), rich text, and a [media library](aronia:$admin-media), with no plugin marketplace.
             other:
               $markdown: |
                 **Customizable React Studio.** Portable Text, custom React fields, Presentation visual editing, and the Sanity Exchange marketplace.
@@ -3260,7 +3260,7 @@ steps:
             title: Visual modelling
             aronia:
               $markdown: |
-                **C# records.** An unknown or incompatible field type fails compilation.
+                **[C# records](aronia:$content-model).** An unknown or incompatible field type fails compilation.
             other:
               $markdown: |
                 **Content-type Builder or CLI.** Writes `schema.json` so editors and developers can adjust types in the admin.
@@ -3272,7 +3272,7 @@ steps:
             title: Database choice
             aronia:
               $markdown: |
-                **PostgreSQL** or a SQLite file.
+                **PostgreSQL** or a [SQLite](aronia:$sqlite) file.
             other:
               $markdown: |
                 **PostgreSQL, MySQL, MariaDB, and SQLite.**
@@ -3284,7 +3284,7 @@ steps:
             title: Drafts and review
             aronia:
               $markdown: |
-                **Shared draft and isolated changesets.** Atomic publish with field-level merge, scheduling, and optional required approval in core.
+                **Shared draft and isolated [changesets](aronia:$changesets).** Atomic publish with field-level merge, scheduling, and optional required [approval](aronia:$admin-review) in core.
             other:
               $markdown: |
                 **Tiered editorial features.** Draft and Publish is in core; Content History and Releases require paid tiers, and Review Workflows require Enterprise.
@@ -3296,7 +3296,7 @@ steps:
             title: Agent writes and approval
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of live content by default, and approval is required for agent publishing in production by default.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of live content by default, and [approval](aronia:$admin-review) is required for agent publishing in production by default.
             other:
               $markdown: |
                 **Built-in MCP server** at `/mcp` gated by admin token permissions, with no documented human approval step before MCP publish.
@@ -3398,7 +3398,7 @@ steps:
             title: Content model in code
             aronia:
               $markdown: |
-                **C# records.** Codegen emits TypeScript from the same model, so a front end referencing a missing field fails at build time.
+                **[C# records](aronia:$content-model).** Codegen emits TypeScript from the same model, so a front end referencing a missing field fails at build time.
             other:
               $markdown: |
                 **Backoffice Document Types.** Developers write C# for templates, composers, and custom property editors, while the schema itself lives in the backoffice.
@@ -3410,7 +3410,7 @@ steps:
             title: Approval before publish
             aronia:
               $markdown: |
-                **Field-level changesets.** Every publish records an immutable version and merges only changed fields. Approval can be required (on by default for agent publishing in production).
+                **[Field-level changesets](aronia:$changesets).** Every publish records an immutable version and merges only changed fields. [Approval](aronia:$admin-review) can be required (on by default for agent publishing in production).
             other:
               $markdown: |
                 **Core drafts and rollback; add-on approval.** Multi-stage approval uses Umbraco Workflow (free up to five approval groups; licensed at €2,800/year per installation). Alternate Versions also requires a licence.
@@ -3422,7 +3422,7 @@ steps:
             title: Agent writes and publish gate
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of the shared draft and live content by default, using the same operation catalog and rules as the admin.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of the shared draft and live content by default, using the same [operation catalog](aronia:$apis) and rules as the admin.
             other:
               $markdown: |
                 **Direct MCP publishing.** The Developer MCP server runs locally as a Node.js app; the Editor MCP server runs hosted (OAuth) or locally (API user) and includes publish, rollback, and schedule tools without a built-in changeset approval gate.
@@ -3434,7 +3434,7 @@ steps:
             title: Database
             aronia:
               $markdown: |
-                **PostgreSQL** or a single SQLite file for small sites.
+                **PostgreSQL** or a single [SQLite](aronia:$sqlite) file for small sites.
             other:
               $markdown: |
                 **SQLite or SQL Server.** No PostgreSQL provider is documented.
@@ -3458,7 +3458,7 @@ steps:
             title: Maturity, editor and documentation
             aronia:
               $markdown: |
-                **Younger project.** Includes an admin with autosave, live preview, and a content tree, with a smaller ecosystem and documentation surface, and no commerce or multi-tenant isolation.
+                **Younger project.** Includes an [admin](aronia:$admin-editor) with autosave, [live preview](aronia:$preview), and a content tree, with a smaller ecosystem and documentation surface, and no commerce or multi-tenant isolation.
             other:
               $markdown: |
                 **Long track record.** Mature tree-based backoffice with Block List and Block Grid page composition, plus extensive documentation.
@@ -3548,7 +3548,7 @@ steps:
             title: Content model in code
             aronia:
               $markdown: |
-                **C# records.** Codegen emits TypeScript from the same model, so a front end referencing a missing field fails at build time.
+                **[C# records](aronia:$content-model).** Codegen emits TypeScript from the same model, so a front end referencing a missing field fails at build time.
             other:
               $markdown: |
                 **Custom post types and blocks.** Post types register via `register_post_type()`, while custom fields are not a typed core schema. Plugins like ACF store field values in `wp_postmeta`, or inside block content.
@@ -3560,7 +3560,7 @@ steps:
             title: Approval before publish
             aronia:
               $markdown: |
-                **Field-level changesets.** Every publish records an immutable version and merges only changed fields. Approval can be required (on by default for agent publishing in production).
+                **[Field-level changesets](aronia:$changesets).** Every publish records an immutable version and merges only changed fields. [Approval](aronia:$admin-review) can be required (on by default for agent publishing in production).
             other:
               $markdown: |
                 **Pending review in core; multi-stage via plugins.** Contributors submit posts for Editors or Administrators to publish. Multi-stage approval uses plugins such as PublishPress Revisions or SapphireIT Editorial Workflow (Pro).
@@ -3572,7 +3572,7 @@ steps:
             title: Agent writes and publish gate
             aronia:
               $markdown: |
-                **Isolated changesets.** Agent writes stay out of the shared draft and live content by default, using the same operation catalog and rules as the admin.
+                **[Isolated changesets](aronia:$changesets).** [Agent](aronia:$agents) writes stay out of the shared draft and live content by default, using the same [operation catalog](aronia:$apis) and rules as the admin.
             other:
               $markdown: |
                 **Plugin-based MCP.** The MCP Adapter exposes abilities marked public for MCP under permission callbacks. No built-in changeset with a mandatory human approval gate was documented.
@@ -3584,7 +3584,7 @@ steps:
             title: Database
             aronia:
               $markdown: |
-                **PostgreSQL** or a single SQLite file for small sites.
+                **PostgreSQL** or a single [SQLite](aronia:$sqlite) file for small sites.
             other:
               $markdown: |
                 **MariaDB or MySQL** recommended (older end-of-life PHP 7.4+ and MySQL 5.5.5+ still technically run).
@@ -3596,7 +3596,7 @@ steps:
             title: Editor, hosting and ecosystem
             aronia:
               $markdown: |
-                **Younger, focused CMS.** Includes an admin with autosave, live preview, and a content tree, with no managed hosting, marketplace, commerce, or multi-tenant isolation.
+                **Younger, focused CMS.** Includes an [admin](aronia:$admin-editor) with autosave, [live preview](aronia:$preview), and a content tree, with no managed hosting, marketplace, commerce, or multi-tenant isolation.
             other:
               $markdown: |
                 **Gutenberg and massive ecosystem.** Core block and Site Editor, thousands of plugins and themes, and hosting from shared servers to WordPress.com.
@@ -3608,7 +3608,7 @@ steps:
             title: CLI and abilities
             aronia:
               $markdown: |
-                **Generated from one catalog.** CLI verbs and MCP tools come from the same operation catalog, so a rule change applies everywhere at once.
+                **Generated from one [catalog](aronia:$apis).** [CLI](aronia:$cli) verbs and [MCP tools](aronia:$mcp-tools) come from the same operation catalog, so a rule change applies everywhere at once.
             other:
               $markdown: |
                 **WP-CLI and the Abilities API.** WP-CLI manages plugins, themes, imports, users, database exports, and multisite. The Abilities API registers typed abilities with permission callbacks for MCP.
