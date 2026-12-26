@@ -199,7 +199,7 @@ A boolean field works wherever a condition is expected:
 - **Null or missing.** It matches neither `== true` nor `== false`, so `Where(!f)` leaves it out. `All(f)` is true over rows that match neither.
 - **Projections.** `Select(f)` reads the stored value, and `Select(!p)` is null for a null or missing value. Reading that into a non-nullable `bool` throws.
 - **Not translated.** Write `p ?? false` instead of `p.GetValueOrDefault()`.
-- **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first.
+- **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
 
 A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
 
@@ -300,13 +300,13 @@ SQLite stores dates, decimals, and IDs as text, and EF Core formats some of thes
 
 | Your column type | SQL comparison with content |
 |---|---|
-| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported. A column with your own converter compares with values written by the same converter. Against content, any converter on a `string` column is rejected, and one on `bool` or `DateOnly` if it changes the form |
+| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported. Your own columns compare when the same converter, or none, writes both. Against content, any converter on a `string` column is rejected, and one on `bool` or `DateOnly` if it changes the form |
 | `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` against content unless a converter on `DateTimeOffset`, `decimal`, `TimeOnly` or `Guid` writes Aronia's own form |
 
 The same applies to joins, `??`, `Union` and `ExecuteUpdate`:
 
-- **Your own values.** Two values written by the same mapping or converter compare. A converted column is rejected against content, a computed value or a differently written column.
-- **Lists.** A collection variable or `new[] { … }` has one form for all its values. Comparing one list with both content and your own column is rejected only when the two write the type differently. Use `ats.Contains(…)` on each side.
+- **Your own values.** Two values of your own compare when the same converter, or none, writes both, and a `??` or `? :` of values written the same way keeps that form. A converted column is rejected against content, a computed value, or a differently written column. A `bool` that a converter writes as other than `1` or `0` can't be negated, or be a condition as a `??` or `? :`.
+- **Lists.** A collection variable or `new[] { … }` has one form for all its values. Comparing one list with both content and your own column is rejected when the two write the type differently. Beside content, a list takes only a column or a value with a known form, not a computed one. Use `ats.Contains(…)` on each side.
 - **Decimals.** Your own decimal column multiplied by a content number works. Arithmetic on a stored decimal field is rejected.
 
 Read the content value first, then pass it as a local variable:
