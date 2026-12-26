@@ -30,4 +30,4 @@ The other pages in this section cover each part of the admin in turn. Two pages 
 
 ## Languages and accessibility
 
-The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.
+The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project; a computed value uses the same `{type}.{computed}` and `{type}.{computed}:description` keys. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.
