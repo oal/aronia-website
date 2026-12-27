@@ -67,7 +67,7 @@ Template projects restore NuGet packages with lockfiles, and CI runs in locked m
 4. **Refresh the agent skill**, if you use one. The skill is generated from the host's operation catalog, which can change between versions. Run `dotnet aronia skill install` for a project-level skill, or add `--user` for the copy in your home folder. Existing copies with local edits are kept unless you pass `--force`.
 5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
-Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns if the CLI's and host's major and minor versions differ, and prints the fix for each issue.
+Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns when the CLI's and host's versions differ, including the preview number (build metadata after `+` is ignored), and prints the fix for each issue. When the host is the older one, the fix says to update the host. When the CLI is older, the fix updates it the way it was installed: the project's local tool, a global tool, or the `aronia-cms` npm package.
 
 ## 5. Deploy the CMS host first
 
