@@ -3869,7 +3869,7 @@ steps:
                 `dotnet MySite.Cms.dll schema check` runs the new build against the site's database without serving or writing. It finds a refused schema plan, a missing approval, or a computed getter that throws.
             link: { kind: internal, ref: { $key: check-before-deploy } }
             linkLabel: Check the schema before a deploy
-        - key: changesets-by-site
+        - key: changeset-sites
           fields:
             area: Changesets
             title: Changesets follow your sites
