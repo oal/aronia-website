@@ -37,6 +37,8 @@ app.Run();
 
 A template names its own layout with `@layout`, as any Razor component does; `DefaultLayout` is the layout of one that doesn't. `MapAronia()` maps the site behind every other endpoint of the app, so a page never hides your own endpoint or static file, and the CMS's own addresses (`/admin`, `/api`, `/mcp`) are never pages.
 
+Serve static files with `MapStaticAssets()`. `@Assets["site.css"]` then gives a file's fingerprinted URL from the root, which works for pages at any depth. If you use `UseStaticFiles()` instead, call it before an explicit `UseRouting()`: it skips a request that an endpoint matched, and the site's endpoint matches every path.
+
 ## Templates and component views
 
 A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it takes to be found:
@@ -316,6 +318,58 @@ It returns `null` (and `<PageHead>` writes no share image tags) when the field i
 `<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the page locale's origin (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` with a host per locale). A site with no configured origin gets no share image tags, even in development.
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
+
+## Forms
+
+A form is an ordinary endpoint of your app. Return its page with `SitePageResult<TComponent>`, which renders a component in the site's document and layout:
+
+```razor
+@using Microsoft.AspNetCore.Components.Forms
+@inherits SiteComponent
+<PageHead Title="Contact us" />
+<h1>Contact us</h1>
+@if (Sent)
+{
+    <p role="status">Thank you. We answer by email.</p>
+}
+else
+{
+    <form method="post" action="/contact">
+        <AntiforgeryToken />
+        <label>Your email <input type="email" name="email" value="@Email" required aria-describedby="problem" /></label>
+        <p id="problem" role="alert">@Problem</p>
+        <label>Message <textarea name="message" required>@Message</textarea></label>
+        <button>Send</button>
+    </form>
+}
+
+@code {
+    [Parameter] public bool Sent { get; set; }
+    [Parameter] public string? Email { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Problem { get; set; }
+}
+```
+
+```csharp
+using Microsoft.AspNetCore.Mvc; // [FromForm]
+
+app.UseAntiforgery();
+app.MapMethods("/contact", ["GET", "HEAD"], (bool sent = false) => new SitePageResult<ContactPage>(new { Sent = sent }));
+app.MapPost("/contact", IResult ([FromForm] string email, [FromForm] string message) =>
+{
+    if (!email.Contains('@'))
+    {
+        return new SitePageResult<ContactPage>(
+            new { Email = email, Message = message, Problem = "Write an email address we can answer." },
+            StatusCodes.Status422UnprocessableEntity);
+    }
+    // … send or store the message
+    return Results.LocalRedirect("/contact?sent=true");
+});
+```
+
+`AntiforgeryToken` writes a hidden field, and `UseAntiforgery()` refuses a post without it. The token belongs to one visitor, so ASP.NET Core sends a page that has one as `no-store`. If a page is read a lot, link to the form instead of putting it on the page.
 
 ## Page endpoints
 

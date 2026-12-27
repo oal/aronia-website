@@ -109,6 +109,19 @@ const editable = useEditable();          // Astro: editableFor(Astro.locals.aron
 
 `editable(entry, "heading")` returns `{ "data-aronia": "{id}:{locale}:heading" }` in preview and nothing outside it.
 
+### Match the outlines to your site
+
+The overlay's styles are in the cascade layer `aronia`, so your own rules win over them, except for a few marked `!important`, such as the outline of a region being edited. Set these custom properties on `:root` to change how regions look:
+
+| Property | Default | Changes |
+|---|---|---|
+| `--aronia-region-color` | `#2563eb` | The outline's color |
+| `--aronia-region-width`, `--aronia-region-style`, `--aronia-region-offset` | `2px`, `solid`, `4px` | The outline itself |
+| `--aronia-region-delay` | `80ms` | How long the pointer rests before the outline shows |
+| `--aronia-region-fade-in`, `--aronia-region-fade-out` | `.12s`, `.25s` | How it appears and goes |
+| `--aronia-region-group-strength` | `40%` | How strong the outline is around a region that holds others |
+| `--aronia-highlight-fill` | a tint of the outline's color | The background of the region highlighted from the admin |
+
 ### Fields inside components
 
 A component's field is addressed at the component's place in the page: by the component's key in a list (`sections[k:7Hq2].headline`), and without one when the field holds a single component (`factBox.title`). The component list computes that automatically, as long as it knows which field it renders. In Razor, that is `Field`:
