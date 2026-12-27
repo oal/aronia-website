@@ -986,7 +986,7 @@ steps:
 
           - Every [entry](#entries) keeps a permanent ID, and [references](#references) store IDs rather than paths so moving or renaming a page never breaks links.
           - Fields are invariant by default unless the type or the field is marked `[Localized]` (`[Invariant]` opts a field of a localized type out); an entry's invariant part and each locale [variant](#variants) have their own drafts and published versions (a variant can't go live before the invariant part).
-          - Use [components](#components) for embedded blocks (addressed by a stable key across reorders) and [references](#references) to link separate entries; required references block unpublishing or deleting their target, unless the same publish also updates those references.
+          - Use [components](#components) for embedded blocks (addressed by a stable key across reorders) and references to link separate entries; required references block unpublishing or deleting their target, unless the same publish also updates those references.
           - Attributes like `required`, `[Unique]`, and `[MaxLength]` are [enforced at publish time](#validation-rules-come-from-code) rather than in drafts; destructive model changes pause writes in `schemaPending` until applied.
       body: { $markdown: "@docs/topics/content-model.md" }
 
@@ -2150,11 +2150,11 @@ steps:
         $markdown: |
           Contentful is a vendor-hosted headless CMS with a visual content modeler and app marketplace.
 
-          - SaaS only, with no self-hosted server. [How Contentful works](#how-contentful-works)
-          - Content types are built in the web app, while Aronia defines them as C# records. [How Contentful works](#how-contentful-works)
-          - Workflows depend on space type; Starter Spaces have none. [Editing, drafts and review](#editing-drafts-and-review)
-          - Remote MCP uses OAuth with per-space and per-environment gating, without a documented separate approval gate. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Contentful lists Free, Lite ($300/month), and Enterprise tiers; Aronia is self-hosted under MPL-2.0 with no managed hosting. [The differences that decide](#differences-that-decide)
+          - Contentful is [SaaS only](#difference-1) with no self-hosted server, while Aronia runs on your own .NET host and PostgreSQL or SQLite database.
+          - Teams [build content types in the web app](#difference-2) in Contentful; Aronia defines them as C# records.
+          - [Editorial workflows](#editing-drafts-and-review) depend on space type, and Starter Spaces have none.
+          - Contentful's [remote MCP server](#agents-cli-and-mcp) uses OAuth with per-space and per-environment gating, with no separate approval gate documented.
+          - Contentful lists Free, Lite ($300/month), and Enterprise tiers with an app [marketplace](#difference-6); Aronia is self-hosted under MPL-2.0 with no managed hosting.
       otherCms: "Contentful"
       checkedOn: "2026-12-26"
       facts:
@@ -2193,7 +2193,7 @@ steps:
                 **C# records** with generated TypeScript types.
             other:
               $markdown: |
-                **UI-first in the web app** with validation and a visual modeler. No declarative schema file model is documented.
+                **UI-first in the web app** with validation and a visual modeler. No declarative schema file format is documented.
         - key: delivery
           fields:
             label: Delivery
@@ -2211,7 +2211,7 @@ steps:
                 **One operation catalog** backs the admin, Authoring API, CLI, and MCP. Agent writes go to an isolated changeset by default.
             other:
               $markdown: |
-                **Remote and local MCP servers.** Remote uses OAuth with per-space/environment gating; local uses a personal token with opt-in `PROTECTED_ENVIRONMENTS`.
+                **Remote and local MCP servers.** Remote uses OAuth with per-space and per-environment gating; local uses a personal token with opt-in `PROTECTED_ENVIRONMENTS`.
       differences:
         - key: platform
           fields:
@@ -2300,11 +2300,11 @@ steps:
         $markdown: |
           Directus is a database-first CMS and data platform on Node.js.
 
-          - Source-available under MSCL-1.0-GPL (converting to GPL-3.0 after four years), with tier caps on seats and collections. Aronia is MPL-2.0 with no caps. [How Directus works](#how-directus-works)
-          - Existing SQL tables drive the Data Model in Studio; Aronia defines content types as C# records. [How Directus works](#how-directus-works)
-          - Versions and revisions work per collection; multi-stage approval is built manually with status fields and roles. [Editing, drafts and review](#editing-drafts-and-review)
-          - Native MCP and the AI Assistant act on live data under the user's permissions; Aronia isolates agent writes in a changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Directus supports seven SQL databases and realtime WebSockets; Aronia supports PostgreSQL and SQLite only. [The differences that decide](#differences-that-decide)
+          - Directus is source-available under [MSCL-1.0-GPL](#difference-4) (converting to GPL-3.0 after four years) with tier caps on seats and collections; Aronia is MPL-2.0 with no caps.
+          - Existing SQL tables drive the [Data Model](#how-directus-works) in Studio, whereas Aronia defines content types as C# records.
+          - [Versions and revisions](#editing-drafts-and-review) work per collection; multi-stage approval is built manually with status fields and roles.
+          - Directus's [native MCP and AI Assistant](#agents-cli-and-mcp) act on live data under the user's permissions, while Aronia isolates agent writes in a changeset by default.
+          - Directus supports [seven SQL databases](#difference-1) and real-time WebSockets; Aronia supports PostgreSQL and SQLite only.
       otherCms: "Directus"
       checkedOn: "2026-12-26"
       facts:
@@ -2450,11 +2450,11 @@ steps:
         $markdown: |
           Drupal is a PHP CMS built on entities, bundles, and a large contributed module ecosystem.
 
-          - Licensed under GPL-2.0 or later; self-hosted or on Acquia Cloud Platform. Aronia is MPL-2.0. [How Drupal works](#how-drupal-works)
-          - Content types are bundles on entity types, edited in Field UI and exported to YAML; Aronia uses C# records. [How Drupal works](#how-drupal-works)
-          - Revisions and Content Moderation are in core, while scheduled publishing uses contributed modules. [Editing, drafts and review](#editing-drafts-and-review)
-          - MCP comes from a contributed module in beta, with no first-party server. Aronia generates MCP tools from its core operation catalog. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Drupal supports MySQL, MariaDB, PostgreSQL, and SQLite; Aronia supports PostgreSQL and SQLite only. [The differences that decide](#differences-that-decide)
+          - Drupal is licensed under [GPL-2.0 or later](#how-drupal-works) and runs self-hosted or on Acquia Cloud Platform; Aronia is MPL-2.0 and self-hosted only.
+          - Content types are [bundles on entity types](#difference-3), edited in Field UI and exported to YAML, while Aronia uses C# records.
+          - [Revisions and Content Moderation](#editing-drafts-and-review) are in Drupal core, while scheduled publishing uses contributed modules.
+          - [MCP support](#agents-cli-and-mcp) comes from a contributed module in beta with no first-party server; Aronia generates MCP tools from its core operation catalog.
+          - Drupal supports [MySQL, MariaDB, PostgreSQL, and SQLite](#difference-2), whereas Aronia supports PostgreSQL and SQLite only.
       otherCms: "Drupal"
       checkedOn: "2026-12-26"
       facts:
@@ -2600,11 +2600,11 @@ steps:
         $markdown: |
           Optimizely CMS comes as two separate proprietary products: a self-hosted .NET CMS and a vendor-hosted headless SaaS.
 
-          - The self-hosted line runs on .NET with SQL Server only; CMS (SaaS) is vendor-hosted and versionless. [How Optimizely works](#how-optimizely-works)
-          - Self-hosted content types are C# classes, while CMS (SaaS) defines types in the UI or REST API. Aronia uses C# records. [How Optimizely works](#how-optimizely-works)
-          - Editing creates drafts automatically, with multi-step, multi-reviewer approval sequences, scheduling, and expiration. [Editing, drafts and review](#editing-drafts-and-review)
-          - Both product lines have first-party MCP; Aronia puts agent writes in an isolated changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Optimizely adds Visual Builder, DAM, and Commerce; Aronia is open-source and self-hosted with no managed hosting or commerce. [The differences that decide](#differences-that-decide)
+          - The [self-hosted line](#difference-1) runs on .NET with SQL Server only, while CMS (SaaS) is vendor-hosted and versionless.
+          - Self-hosted [content types](#how-optimizely-works) are C# classes and CMS (SaaS) defines types in the UI or REST API; Aronia uses C# records.
+          - Editing creates drafts automatically with [multi-step approval sequences](#editing-drafts-and-review), scheduling, and expiration.
+          - Both product lines include [first-party MCP](#agents-cli-and-mcp), while Aronia puts agent writes in an isolated changeset by default.
+          - Optimizely includes [Visual Builder, DAM, and Commerce](#difference-2); Aronia is open-source and self-hosted with no managed hosting or commerce.
       otherCms: "Optimizely"
       checkedOn: "2026-12-26"
       facts:
@@ -2750,11 +2750,11 @@ steps:
         $markdown: |
           Payload is a TypeScript-first headless CMS that runs inside a Next.js app.
 
-          - MIT-licensed and self-hosted in Next.js; Payload Cloud is paused for new projects. [How Payload works](#how-payload-works)
-          - Collections and Globals are defined in TypeScript config, without a visual schema builder. [How Payload works](#how-payload-works)
-          - Drafts and versions include autosave; Publishing Workflows are an Enterprise feature. [Editing, drafts and review](#editing-drafts-and-review)
-          - The first-party MCP plugin enforces per-collection permissions, without a documented human approval gate. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Payload supports MongoDB alongside PostgreSQL and SQLite; Aronia supports PostgreSQL and SQLite only. [The differences that decide](#differences-that-decide)
+          - Payload is MIT-licensed and [self-hosted in Next.js](#how-payload-works); Payload Cloud is paused for new projects.
+          - Collections and Globals are defined in TypeScript config without a visual schema builder ([the two systems](#two-systems)).
+          - [Drafts and versions](#editing-drafts-and-review) include autosave, while Publishing Workflows are an Enterprise feature.
+          - The [first-party MCP plugin](#agents-cli-and-mcp) enforces per-collection permissions, with no human approval gate documented.
+          - Payload supports [MongoDB alongside PostgreSQL and SQLite](#difference-1); Aronia supports PostgreSQL and SQLite only.
       otherCms: "Payload"
       checkedOn: "2026-12-26"
       facts:
@@ -2766,7 +2766,7 @@ steps:
                 **MPL-2.0** for the whole codebase, with no enterprise carve-out.
             other:
               $markdown: |
-                **MIT** for the repository, with no enterprise carve-out in the licence checked.
+                **MIT** for the repository.
         - key: runtime
           fields:
             label: Runtime
@@ -2900,11 +2900,11 @@ steps:
         $markdown: |
           Prismic is a vendor-hosted headless CMS priced per repository.
 
-          - SaaS only with a proprietary store; backend language and database are not disclosed. [How Prismic works](#how-prismic-works)
-          - Page types assemble reusable slices in a visual Page Builder, while Aronia uses C# records. [How Prismic works](#how-prismic-works)
-          - Releases bundle up to 200 pages for preview and scheduled or on-demand publishing. [Editing, drafts and review](#editing-drafts-and-review)
-          - Hosted MCP sends document edits to a release, and only Publishers, Administrators, or Repository Owners can publish. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Prismic includes visual slice building and image optimization on every plan; Aronia is open-source and self-hosted. [The differences that decide](#differences-that-decide)
+          - Prismic is [SaaS only](#difference-2) with a proprietary store; its backend language and database are not disclosed.
+          - [Page types and reusable slices](#difference-1) are assembled in a visual Page Builder, while Aronia uses C# records.
+          - [Releases](#editing-drafts-and-review) bundle up to 200 pages for preview and scheduled or on-demand publishing.
+          - Prismic's [hosted MCP](#agents-cli-and-mcp) sends document edits to a release, and only Publishers, Administrators, or Repository Owners can publish.
+          - Prismic includes visual slice building and image optimization on every plan, whereas Aronia is [open-source and self-hosted](#how-prismic-works).
       otherCms: "Prismic"
       checkedOn: "2026-12-26"
       facts:
@@ -3050,11 +3050,11 @@ steps:
         $markdown: |
           Sanity pairs an open-source React studio with a proprietary hosted Content Lake.
 
-          - Sanity Studio is MIT and can be self-hosted, but the Content Lake backend is closed and hosted only by Sanity. [How Sanity works](#how-sanity-works)
-          - Content lives in a hosted JSON document store; Sanity has no PostgreSQL or SQLite option. [How Sanity works](#how-sanity-works)
-          - Each document has one draft, Content Releases group versions, and Workflows are in early access. [Editing, drafts and review](#editing-drafts-and-review)
-          - Hosted MCP patches target drafts or releases, or live content when `liveEdit` is enabled. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Sanity has real-time multiplayer editing and a plugin marketplace; Aronia uses advisory edit leases and has no marketplace. [The differences that decide](#differences-that-decide)
+          - Sanity Studio is MIT-licensed and can be self-hosted, but [Content Lake](#difference-1) is closed and hosted only by Sanity.
+          - Content lives in a [hosted JSON document store](#how-sanity-works) with no PostgreSQL or SQLite option.
+          - Each document has [one draft](#editing-drafts-and-review), Content Releases group versions, and Workflows are in early access.
+          - [Hosted MCP patches](#agents-cli-and-mcp) target drafts or releases, or live content directly when `liveEdit` is enabled.
+          - Sanity includes [real-time multiplayer editing](#difference-2) and a plugin marketplace, while Aronia uses advisory edit leases and has no marketplace.
       otherCms: "Sanity"
       checkedOn: "2026-12-26"
       facts:
@@ -3200,11 +3200,11 @@ steps:
         $markdown: |
           Strapi is a standalone Node.js headless CMS with a visual content-type builder.
 
-          - Open-source code is MIT; enterprise code under `ee/` uses a separate licence. [How Strapi works](#how-strapi-works)
-          - The Content-type Builder or CLI writes `schema.json`, while Aronia defines types as C# records. [How Strapi works](#how-strapi-works)
-          - Draft and Publish is in core, while Content History, Releases, and Review Workflows require paid tiers. [Editing, drafts and review](#editing-drafts-and-review)
-          - Strapi includes a free built-in MCP server at `/mcp`, without a documented approval gate before publish. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Strapi Cloud adds managed hosting; Aronia is self-hosted only. [The differences that decide](#differences-that-decide)
+          - Strapi's [open-source code](#how-strapi-works) is MIT-licensed, while enterprise code under `ee/` uses a separate licence.
+          - The [Content-type Builder](#difference-2) or CLI writes `schema.json`, whereas Aronia defines types as C# records.
+          - [Draft and Publish](#editing-drafts-and-review) is in core, while Content History, Releases, and Review Workflows require paid tiers.
+          - Strapi includes a free [built-in MCP server](#agents-cli-and-mcp) at `/mcp`, with no approval gate before publish documented.
+          - [Strapi Cloud](#difference-1) adds managed hosting; Aronia is self-hosted only.
       otherCms: "Strapi"
       checkedOn: "2026-12-26"
       facts:
@@ -3350,11 +3350,11 @@ steps:
         $markdown: |
           Umbraco is a .NET CMS with a backoffice content model and a large package ecosystem.
 
-          - Runs on .NET with SQLite or SQL Server; no PostgreSQL provider is documented. [How Umbraco works](#how-umbraco-works)
-          - Document Types are built in the backoffice, while Aronia defines content types as C# records. [How Umbraco works](#how-umbraco-works)
-          - Multi-stage approval requires the separate Umbraco Workflow add-on (free tier capped at five approval groups). [Editing, drafts and review](#editing-drafts-and-review)
-          - First-party MCP Editor tools can publish directly. Aronia isolates agent writes in a changeset by default. [Agents, CLI and MCP](#agents-cli-and-mcp)
-          - Umbraco has managed hosting (Umbraco Cloud) and a package marketplace; Aronia has neither, and its GraphQL is read-only. [The differences that decide](#differences-that-decide)
+          - Umbraco runs on .NET with [SQLite or SQL Server](#difference-4); no PostgreSQL provider is documented.
+          - [Document Types](#difference-1) are built in the backoffice, while Aronia defines content types as C# records.
+          - [Multi-stage approval](#editing-drafts-and-review) requires the separate Umbraco Workflow add-on (free tier capped at five approval groups).
+          - First-party [MCP Editor tools](#agents-cli-and-mcp) can publish directly; Aronia isolates agent writes in a changeset by default.
+          - Umbraco offers [Umbraco Cloud and a package marketplace](#difference-5); Aronia is self-hosted only, has no marketplace, and its GraphQL is read-only.
       otherCms: "Umbraco"
       checkedOn: "2026-12-26"
       facts:
@@ -3500,11 +3500,11 @@ steps:
         $markdown: |
           WordPress is a PHP CMS with a block editor and the largest plugin and theme directory.
 
-          - Recommended stack is PHP with MariaDB or MySQL, while Aronia runs on .NET with PostgreSQL or SQLite. [How WordPress works](#how-wordpress-works)
-          - Custom fields are not a typed core schema; Aronia defines content types as C# records. [How WordPress works](#how-wordpress-works)
-          - GraphQL comes from the WPGraphQL plugin. Aronia includes read-only GraphQL in core. [How WordPress works](#how-wordpress-works)
-          - Multi-stage approval relies on plugins. Aronia supports required approval in core (on by default for agent publishing in production). [Editing, drafts and review](#editing-drafts-and-review)
-          - WordPress has a vast plugin, theme, and hosting ecosystem; Aronia is self-hosted with no marketplace. [The differences that decide](#differences-that-decide)
+          - WordPress [runs on PHP](#how-wordpress-works) with MariaDB or MySQL, while Aronia runs on .NET with PostgreSQL or SQLite.
+          - [Custom fields](#difference-1) are not a typed core schema in WordPress (usually added via plugins such as ACF); Aronia defines content types as C# records.
+          - GraphQL comes from the WPGraphQL plugin in WordPress, while Aronia includes read-only GraphQL in core ([the two systems](#two-systems)).
+          - Multi-stage [approval workflows](#editing-drafts-and-review) rely on plugins in WordPress; Aronia supports required approval in core (on by default for agent publishing in production).
+          - WordPress has a large plugin, theme, and hosting ecosystem, whereas Aronia is self-hosted with no marketplace ([editor, hosting and ecosystem](#difference-5)).
       otherCms: "WordPress"
       checkedOn: "2026-12-26"
       facts:
@@ -3525,7 +3525,7 @@ steps:
                 **ASP.NET Core** on .NET.
             other:
               $markdown: |
-                **PHP** with Apache or Nginx recommended.
+                **PHP** (Apache or Nginx recommended).
         - key: database
           fields:
             label: Database
@@ -3534,7 +3534,7 @@ steps:
                 **PostgreSQL** or a SQLite file.
             other:
               $markdown: |
-                **MariaDB or MySQL** recommended.
+                **MariaDB or MySQL.**
         - key: content-model
           fields:
             label: Content model
@@ -3607,7 +3607,7 @@ steps:
                 **PostgreSQL** or a single [SQLite](aronia:$sqlite) file for small sites.
             other:
               $markdown: |
-                **MariaDB or MySQL** recommended (older end-of-life PHP 7.4+ and MySQL 5.5.5+ still technically run).
+                **MariaDB or MySQL.** No built-in PostgreSQL or SQLite support.
             matters:
               $markdown: |
                 Matters if your stack standardizes on PostgreSQL or already runs MariaDB or MySQL.

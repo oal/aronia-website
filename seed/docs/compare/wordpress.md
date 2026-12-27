@@ -4,7 +4,7 @@ WordPress is an open-source PHP CMS from the WordPress project, backed by the la
 
 WordPress is free software under GPL-2.0 or later. Self-hosted sites pay only for their own hosting, while Automattic operates WordPress.com as a managed hosting platform with free and paid plans.
 
-The recommended stack is PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a single [SQLite](aronia:$sqlite) file, is licensed under MPL-2.0, and has no managed hosting or marketplace.
+WordPress runs on PHP with MariaDB or MySQL. Aronia runs on ASP.NET Core with PostgreSQL or a single [SQLite](aronia:$sqlite) file, is licensed under MPL-2.0, and has no managed hosting or marketplace.
 
 WordPress models content as posts, pages, custom post types, taxonomies, and blocks. Custom post types are registered in PHP, and Gutenberg is the core block editor with blocks from both core and plugins. Custom fields are not a typed core schema; teams usually add them with plugins such as Advanced Custom Fields (ACF). Aronia defines content types as C# records ([Content model](aronia:$content-model)).
 
