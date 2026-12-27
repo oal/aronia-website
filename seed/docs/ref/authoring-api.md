@@ -166,6 +166,8 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
 | `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
+A renamed field's earlier key names the field and is saved under its current key.
+
 In `set`, rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full.
 
 :::callout{tone=warning title="replacePart resets omitted fields to defaults"}
