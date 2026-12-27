@@ -317,6 +317,46 @@ It returns `null` (and `<PageHead>` writes no share image tags) when the field i
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 
+## Forms
+
+A form is an ordinary endpoint of your app. Return its page with `SitePageResult<TComponent>`, which renders a component in the site's document and layout:
+
+```razor
+@inherits SiteComponent
+<h1>Contact us</h1>
+<form method="post" action="/contact">
+    <AntiforgeryToken />
+    <label>Your email <input type="email" name="email" value="@Email" required aria-describedby="problem" /></label>
+    <p id="problem" role="alert">@Problem</p>
+    <label>Message <textarea name="message" required>@Message</textarea></label>
+    <button>Send</button>
+</form>
+
+@code {
+    [Parameter] public string? Email { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Problem { get; set; }
+}
+```
+
+```csharp
+app.UseAntiforgery();
+app.MapMethods("/contact", ["GET", "HEAD"], () => new SitePageResult<ContactPage>());
+app.MapPost("/contact", IResult ([FromForm] string email, [FromForm] string message) =>
+{
+    if (!email.Contains('@'))
+    {
+        return new SitePageResult<ContactPage>(
+            new { Email = email, Message = message, Problem = "Write an email address we can answer." },
+            StatusCodes.Status422UnprocessableEntity);
+    }
+    // … send or store the message
+    return Results.LocalRedirect("/thanks");
+});
+```
+
+`AntiforgeryToken` is in `Microsoft.AspNetCore.Components.Forms`. It writes a hidden field, and `UseAntiforgery()` refuses a post without it. The token belongs to one visitor, so ASP.NET Core sends a page that has one as `no-store`. If a page is read a lot, link to the form instead of putting it on the page.
+
 ## Page endpoints
 
 A page endpoint serves requests below every page of a type: a feed, a calendar, JSON, or an HTML fragment that a script loads.
