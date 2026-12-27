@@ -331,13 +331,16 @@ A form is an ordinary endpoint of your app. Return its page with `SitePageResult
 {
     <p role="status">Thank you. We answer by email.</p>
 }
-<form method="post" action="/contact">
-    <AntiforgeryToken />
-    <label>Your email <input type="email" name="email" value="@Email" required aria-describedby="problem" /></label>
-    <p id="problem" role="alert">@Problem</p>
-    <label>Message <textarea name="message" required>@Message</textarea></label>
-    <button>Send</button>
-</form>
+else
+{
+    <form method="post" action="/contact">
+        <AntiforgeryToken />
+        <label>Your email <input type="email" name="email" value="@Email" required aria-describedby="problem" /></label>
+        <p id="problem" role="alert">@Problem</p>
+        <label>Message <textarea name="message" required>@Message</textarea></label>
+        <button>Send</button>
+    </form>
+}
 
 @code {
     [Parameter] public bool Sent { get; set; }

@@ -111,7 +111,7 @@ const editable = useEditable();          // Astro: editableFor(Astro.locals.aron
 
 ### Match the outlines to your site
 
-The overlay's styles are in the cascade layer `aronia`, so your own rules win over them, except for a few marked `!important`: the badge's link, hidden placeholders, and the outline of a region being edited. Set these custom properties on `:root` to change how regions look:
+The overlay's styles are in the cascade layer `aronia`, so your own rules win over them, except for a few marked `!important`, such as the outline of a region being edited. Set these custom properties on `:root` to change how regions look:
 
 | Property | Default | Changes |
 |---|---|---|
