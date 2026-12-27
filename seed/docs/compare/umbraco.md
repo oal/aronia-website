@@ -14,7 +14,7 @@ For delivery, Umbraco includes an opt-in, read-only REST Content Delivery API al
 
 Umbraco editors compose pages with Block List and Block Grid from Element Types. Editors can save drafts, publish immediately, or schedule a publish date and time. Core includes version history with side-by-side comparison and rollback.
 
-Multi-stage approval is not in core. It requires the separate Umbraco Workflow add-on, whose free tier caps out at five approval groups and whose licensed tier costs €2,800 per year per installation. Alternate Versions for extra draft variants also requires a licence.
+Multi-stage approval is not in core. It requires the separate Umbraco Workflow add-on, whose free tier is capped at five approval groups and whose licensed tier costs €2,800 per year per installation. Alternate Versions for extra draft variants also requires a licence.
 
 Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (stega marks), [full-screen preview](aronia:$admin-preview), a shared draft, and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed. Two editors can publish edits to different fields on the same page without overwriting each other; edits to the same field pause for a conflict decision. Every publish records an immutable version, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 

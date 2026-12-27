@@ -2,7 +2,7 @@ Payload is a stable, code-first headless CMS in TypeScript that runs directly in
 
 ## How Payload works
 
-Payload is MIT-licensed with no enterprise carve-out in the licence checked. You self-host it inside a Next.js app. Payload Cloud is paused for new projects while existing Cloud projects continue. Payload joined Figma and remains open-source and self-hostable; Enterprise plans are quote-only with no published price list.
+Payload's repository is MIT-licensed. You self-host it inside a Next.js app. Payload Cloud is paused for new projects while existing Cloud projects continue. Payload joined Figma and remains open-source and self-hostable; Enterprise plans are quote-only with no published price list.
 
 Payload is TypeScript-first and uses one database adapter at a time, supporting MongoDB (Mongoose), PostgreSQL (Drizzle), and SQLite (Drizzle). Aronia runs on ASP.NET Core with PostgreSQL or a [SQLite](aronia:$sqlite) file, is licensed under MPL-2.0, and has no managed hosting, marketplace, or multi-tenant isolation.
 

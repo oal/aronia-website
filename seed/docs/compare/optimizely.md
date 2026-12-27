@@ -1,10 +1,10 @@
-Optimizely CMS is two separate proprietary products, both priced by quote: a self-hosted .NET CMS and a vendor-hosted headless CMS (SaaS).
+Optimizely CMS comes as two separate proprietary products, both priced by quote: a self-hosted .NET CMS and a vendor-hosted headless CMS (SaaS).
 
 ## How Optimizely works
 
 The self-hosted line runs on ASP.NET Core on .NET with SQL Server only, deployed on your own infrastructure or on Optimizely DXP. CMS (SaaS) is vendor-hosted and versionless, with updates managed by Optimizely. Aronia also runs on ASP.NET Core, uses PostgreSQL or a [SQLite](aronia:$sqlite) file, is licensed under MPL-2.0, and has no managed hosting.
 
-Content modelling depends on the product line. On the self-hosted line, content types are C# classes decorated with `ContentTypeAttribute` across all versions. On CMS (SaaS), content types are defined in the UI or through the REST API. Aronia defines content types as C# records and generates TypeScript from the same model ([Content model](aronia:$content-model)).
+Content modelling depends on the product line. On the self-hosted line, content types are C# classes decorated with `ContentTypeAttribute`. On CMS (SaaS), content types are defined in the UI or through the REST API. Aronia defines content types as C# records and generates TypeScript from the same model ([Content model](aronia:$content-model)).
 
 Delivery also splits by product line: Optimizely Graph serves GraphQL for both lines, and the self-hosted line can also render in process with MVC. Aronia serves [headless front ends](aronia:$headless) through its [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql), or renders in process with [Razor](aronia:$razor-sites).
 
@@ -30,7 +30,7 @@ Aronia and self-hosted Optimizely both run on ASP.NET Core on .NET, model conten
 
 Neither system has a built-in importer for the other.
 
-Moving from self-hosted Optimizely to Aronia keeps the C# modelling habit familiar, while SQL Server data, approval sequences, Visual Builder layouts, DAM, and Commerce integrations need rebuilding. Moving from CMS (SaaS) turns UI- or API-defined types into C# records and moves hosted delivery to a self-hosted install. See [Import content](aronia:$import-content).
+Moving from self-hosted Optimizely to Aronia keeps content modelling in C#, while SQL Server data, approval sequences, Visual Builder layouts, DAM, and Commerce integrations need rebuilding. Moving from CMS (SaaS) turns UI- or API-defined types into C# records and moves hosted delivery to a self-hosted install. See [Import content](aronia:$import-content).
 
 Moving from Aronia to Optimizely means rewriting C# records as `ContentTypeAttribute` classes (self-hosted) or UI/API types (CMS SaaS), and rebuilding changesets around Optimizely's approval sequences.
 

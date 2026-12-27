@@ -4,7 +4,7 @@ Contentful is a proprietary, vendor-hosted headless CMS built around spaces, env
 
 Contentful is SaaS only, with no self-hosted server. Spaces and environments separate content, and EU data residency is an add-on for Premium plans. The backend language and database are proprietary and not disclosed, with no database choice; the local MCP server runs on Node.js.
 
-Contentful uses a UI-first content model. Teams define content types, fields, and validations in the web app, without a declarative schema file model. Locales are environment-level entities, localization is enabled per field, and locale limits vary by plan.
+Contentful uses a UI-first content model. Teams define content types, fields, and validations in the web app, without declarative schema files. Locales are environment-level entities, localization is enabled per field, and locale limits vary by plan.
 
 For delivery and management, Contentful provides a Content Management API, a Delivery API for published content, a Preview API for drafts, a Sync API, a generated GraphQL Content API, an Images API, and webhooks. Standard updates use optimistic locking (`X-Contentful-Version`) and replace the full resource rather than merging partial changes; entries also expose a JSON Patch endpoint for partial updates.
 
