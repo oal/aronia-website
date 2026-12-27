@@ -438,11 +438,11 @@ steps:
       group: "Deploy and operate"
       atAGlance:
         $markdown: |
-          `dotnet MySite.Cms.dll schema check` runs the site's own build against its database and reports what startup would do, without serving or writing.
+          `dotnet MySite.Cms.dll schema check` runs the site's own build against its database and reports what startup would do, without serving traffic or writing.
 
-          - Run it [in CI before deploying](#run-it-in-ci), with a database user that can read: a PostgreSQL user needs `SELECT` only, and on SQLite run the check on a copy or with the old host stopped.
-          - It checks the [schema plan, approvals, and every published entry's computed values](#what-it-checks), including a getter whose body changed and now throws.
-          - The report is on stdout, progress and logs on stderr, and the [exit code](#exit-codes) says what to fix: 3 refused, 4 could not check, 5 getter threw, or 6 approval needed.
+          - Run it [in CI before deploying](#run-it-in-ci) with a read-only database user (PostgreSQL needs `SELECT` only; on SQLite, check a copy or stop the running host first).
+          - It checks [configuration, the schema plan, approvals, and every published entry's computed values](#what-it-checks), catching a changed getter that now throws.
+          - The report goes to stdout, progress and logs to stderr, and the [exit code](#exit-codes) tells you what to fix (`3` refused, `4` unchecked, `5` getter threw, `6` approval needed).
 
       body: { $markdown: "@docs/how-to/check-before-deploy.md" }
 
@@ -3875,7 +3875,7 @@ steps:
             title: Changesets follow your sites
             text:
               $markdown: |
-                Someone limited to some sites sees the changesets of those sites, and approving one takes reading every site it touches.
+                Site-limited grants see only changesets for sites they can read, and approving a changeset requires read access to every site it touches.
             link: { kind: internal, ref: { $key: changesets }, anchor: changesets-and-sites }
             linkLabel: Changesets and sites
         - key: export-into
