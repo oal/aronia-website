@@ -326,6 +326,7 @@ A form is an ordinary endpoint of your app. Return its page with `SitePageResult
 ```razor
 @using Microsoft.AspNetCore.Components.Forms
 @inherits SiteComponent
+<PageHead Title="Contact us" />
 <h1>Contact us</h1>
 @if (Sent)
 {

@@ -23,7 +23,7 @@ Every response built from published content includes headers specifying cache li
 
 The `/sitemap.xml` and `/robots.txt` values above apply on the site's origin, with a configured origin for the locale. A private site's sitemap is `private, max-age=0`; off-origin or no-origin requests are `no-store`, because their URLs then come from the request, and a preview is `private, no-store`. When a site is served per host name or its paths don't name the locale, they also send `Vary: Host`, because each hostname has its own.
 
-Any `private` or `no-store` header set by your own code or template is preserved.
+Any `private` or `no-store` header set by your own code or template is preserved. Aronia doesn't look at a header meant for CDNs alone, such as `CDN-Cache-Control` or `Surrogate-Control`. If your app sets one, leave it off every response whose `Cache-Control` is `private` or `no-store`: a CDN that prefers that header would otherwise store previews and members' pages.
 
 Finished 200 `GET`/`HEAD` pages (not page endpoints) also carry a weak `W/"…"` ETag, computed from the finished HTML. A request whose `If-None-Match` matches it gets a `304` instead of the page. No ETag is set when the response already has one, sets a cookie, or is `no-store` (which covers previews).
 
