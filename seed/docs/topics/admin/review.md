@@ -1,6 +1,8 @@
 **Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page covers the admin interface for them.
 
-The changeset list, Home, and the working-in switch use the core's lists. A changeset whose entries are all in sites your grant doesn't read is left out, and a link to it shows the same not-found page as an unknown ID. If the switch was working in a changeset you can't read, it returns to the shared draft. **Edit title and description** is offered when `changesets.update` is allowed for your grants. With any limited grant, not only a site limit, that means you own the changeset or may change content in one of its sites.
+The changeset list, Home, and the working-in switch follow the core's visibility rules. A changeset whose entries are all in sites your grant cannot read is omitted from lists, and a direct link to it shows the same not-found page as an unknown ID. If the switch was set to a changeset you can no longer read, it returns to the shared draft.
+
+**Edit title and description** appears when your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
 1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync).
@@ -38,7 +40,7 @@ When you can compare on pages (a site has a preview address and you may run `pre
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). They must read every site the changeset's entries are in; approving is refused before recording anything when they don't.
+Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded.
 
 :::callout{tone=warning title="Any edit after approval drops it"}
 Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
