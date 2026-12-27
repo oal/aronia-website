@@ -37,6 +37,8 @@ app.Run();
 
 A template names its own layout with `@layout`, as any Razor component does; `DefaultLayout` is the layout of one that doesn't. `MapAronia()` maps the site behind every other endpoint of the app, so a page never hides your own endpoint or static file, and the CMS's own addresses (`/admin`, `/api`, `/mcp`) are never pages.
 
+Serve static files with `MapStaticAssets()`. `@Assets["site.css"]` then gives a file's fingerprinted URL from the root, which works for pages at any depth. If you use `UseStaticFiles()` instead, call it before an explicit `UseRouting()`: it skips a request that an endpoint matched, and the site's endpoint matches every path.
+
 ## Templates and component views
 
 A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it takes to be found:
@@ -322,8 +324,13 @@ Templates and component views have `ShareImageOf` as a member; other components 
 A form is an ordinary endpoint of your app. Return its page with `SitePageResult<TComponent>`, which renders a component in the site's document and layout:
 
 ```razor
+@using Microsoft.AspNetCore.Components.Forms
 @inherits SiteComponent
 <h1>Contact us</h1>
+@if (Sent)
+{
+    <p role="status">Thank you. We answer by email.</p>
+}
 <form method="post" action="/contact">
     <AntiforgeryToken />
     <label>Your email <input type="email" name="email" value="@Email" required aria-describedby="problem" /></label>
@@ -333,6 +340,7 @@ A form is an ordinary endpoint of your app. Return its page with `SitePageResult
 </form>
 
 @code {
+    [Parameter] public bool Sent { get; set; }
     [Parameter] public string? Email { get; set; }
     [Parameter] public string? Message { get; set; }
     [Parameter] public string? Problem { get; set; }
@@ -340,8 +348,10 @@ A form is an ordinary endpoint of your app. Return its page with `SitePageResult
 ```
 
 ```csharp
+using Microsoft.AspNetCore.Mvc; // [FromForm]
+
 app.UseAntiforgery();
-app.MapMethods("/contact", ["GET", "HEAD"], () => new SitePageResult<ContactPage>());
+app.MapMethods("/contact", ["GET", "HEAD"], (bool sent = false) => new SitePageResult<ContactPage>(new { Sent = sent }));
 app.MapPost("/contact", IResult ([FromForm] string email, [FromForm] string message) =>
 {
     if (!email.Contains('@'))
@@ -351,11 +361,11 @@ app.MapPost("/contact", IResult ([FromForm] string email, [FromForm] string mess
             StatusCodes.Status422UnprocessableEntity);
     }
     // … send or store the message
-    return Results.LocalRedirect("/thanks");
+    return Results.LocalRedirect("/contact?sent=true");
 });
 ```
 
-`AntiforgeryToken` is in `Microsoft.AspNetCore.Components.Forms`. It writes a hidden field, and `UseAntiforgery()` refuses a post without it. The token belongs to one visitor, so ASP.NET Core sends a page that has one as `no-store`. If a page is read a lot, link to the form instead of putting it on the page.
+`AntiforgeryToken` writes a hidden field, and `UseAntiforgery()` refuses a post without it. The token belongs to one visitor, so ASP.NET Core sends a page that has one as `no-store`. If a page is read a lot, link to the form instead of putting it on the page.
 
 ## Page endpoints
 
