@@ -94,7 +94,9 @@ Check the plan before applying or uploading anything. `--check` validates types,
 dotnet aronia apply import/plan.yaml --check
 ```
 
-It exits `0` when the plan is valid and `5` when it finds problems, and lists what it did not check. Publishing-only findings (such as a missing required field) are warnings when the plan has `publish: false`, so the plan stays valid and exits 0 while still listing them. A missing local file fails before any request. `--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. To check a plan in another tool or script, call the `plans.check` operation with the same plan input.
+It exits `0` when the plan is valid and `5` when it finds problems, and lists what it did not check. Publishing-only findings (such as a missing required field) are warnings when the plan has `publish: false`, so the plan stays valid and exits 0 while still listing them. Checking and applying also warn `assetValueConflict` when two `$asset` values for one file differ in a field: the last one counts. A missing local file fails before any request. `--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. To check a plan in another tool or script, call the `plans.check` operation with the same plan input.
+
+When an `$asset` value updates an asset entry that already exists, it decides by the entry's own type and leaves out fields a later `$asset` value for the same file sets too and uses the last value's file name. A value that creates the entry writes all its own fields. A later value still wins, so applying the plan again leaves no draft or changeset for the asset. A wrong value that a later value overrides is no longer refused once the asset entry exists; `--check` still reports it.
 
 Apply the plan with `--no-publish`, or put `publish: false` in the plan. Either keeps the plan's changeset open instead of publishing it. `--no-publish` overrides `publish: true` in the plan file.
 
@@ -138,7 +140,7 @@ Pass `--skip-refused-files` to skip refused files that are the sole value of an 
 
 ## Fix a file and apply again
 
-After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: within the dry-run limit, steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset. A large plan's run result carries no per-step outcomes, only done/total progress, and a large plan leaves an (empty) changeset behind instead.
+After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: within the dry-run limit, steps whose entries already match report `unchanged`, drifted fields are updated, and a plan that changes nothing creates no changeset; a run whose drafts only repeat the shared drafts keeps its changeset. A large plan's run result carries no per-step outcomes, only done/total progress. A run that leaves no drafts or changes in a changeset it made itself deletes it only when it is still open, at version 1, with no live edit lease, no version saved in it (a discarded draft's, for example) and no other unfinished run naming it, and emits `changeset.abandoned` for it; any other changeset stays.
 
 If an earlier apply left an open changeset and you want the fixed plan to write into it, give that changeset's ID at the top of the fixed plan:
 
@@ -160,5 +162,5 @@ While an import is still an open changeset, remove the old entry with `changeset
 
 - `dotnet aronia cs validate <changeset>` reports `valid`, and `dotnet aronia cs diff <changeset>` lists the imported entries and fields.
 - `dotnet aronia cs preview <changeset>` shows the imported pages with the changeset applied, and by default the shared drafts too; use `--no-shared` for the changeset over published content only. After `dotnet aronia cs publish <changeset>`, they are live with their original publish dates when `publishedAt` was set.
-- Within the dry-run limit, applying the same plan again reports `unchanged` for every step and creates no changeset. A large plan's run result carries no per-step outcomes, only done/total progress, and leaves an (empty) changeset behind.
+- Within the dry-run limit, applying the same plan again reports `unchanged` for every step and creates no changeset, unless it applies as a run whose drafts only repeat the shared drafts, which keeps its changeset. A large plan's run result carries no per-step outcomes, only done/total progress.
 - With `--skip-refused-files`, check the `skippedFile` warnings, fix those files, and apply again to fill the fields.

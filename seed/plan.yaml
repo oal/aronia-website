@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.23
+            templateVersion: 0.1.0-preview.24
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.23, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.24, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -284,7 +284,7 @@ steps:
           fields:
             title: Running Aronia
             text: Deploy to production, configure blob storage, cache at the edge, scale out the site, manage backups, upgrade, and tune resource usage.
-            links: [ { $key: deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
+            links: [ { $key: deploy }, { $key: check-before-deploy }, { $key: configuration }, { $key: blob-storage }, { $key: cdn }, { $key: site-only-hosts }, { $key: backups }, { $key: upgrading }, { $key: small-server }, { $key: sqlite }, { $key: native-aot } ]
         - key: choosing
           fields:
             title: Choosing Aronia
@@ -425,6 +425,26 @@ steps:
           - Switch to S3 or Azure in [blob storage](#4-choose-blob-storage) for multiple replicas or ephemeral containers, and grant an initial admin role before registering a passkey via [`recovery-link`](#5-bootstrap-the-first-administrator) or SMTP.
           - Check `/health/ready` and run `dotnet aronia doctor --env production` to [verify the deployment](#8-verify-the-deployment).
       body: { $markdown: "@docs/how-to/deploy.md" }
+
+  - create: docPage
+    key: check-before-deploy
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: check-before-deploy
+      heading: Check the schema before a deploy
+      summary: "Run the site's own build against its database to catch a refused schema plan or a throwing computed getter before the new build starts."
+      group: "Deploy and operate"
+      atAGlance:
+        $markdown: |
+          `dotnet MySite.Cms.dll schema check` runs the site's own build against its database and reports what startup would do, without serving or writing.
+
+          - Run it [in CI before deploying](#run-it-in-ci), with a database user that can read: a PostgreSQL user needs `SELECT` only, and on SQLite run the check on a copy or with the old host stopped.
+          - It checks the [schema plan, approvals, and every published entry's computed values](#what-it-checks), including a getter whose body changed and now throws.
+          - The report is on stdout, progress and logs on stderr, and the [exit code](#exit-codes) says what to fix: 3 refused, 4 could not check, 5 getter threw, or 6 approval needed.
+
+      body: { $markdown: "@docs/how-to/check-before-deploy.md" }
 
   - create: docPage
     key: site-only-hosts
@@ -3828,6 +3848,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first., so releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-24
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-24
+      version: 0.1.0-preview.24
+      releasedOn: 2026-12-27
+      headline: Check a deploy first, changesets by site, and exports that keep your plan
+      summary: "A new command checks a build against the site's database before it starts. Changesets follow the sites a person can read, and exporting into a plan changes only what differs. Stop older hosts before you upgrade."
+      highlights:
+        - key: schema-check
+          fields:
+            area: Deploying
+            title: Check a deploy before it starts
+            text:
+              $markdown: |
+                `dotnet MySite.Cms.dll schema check` runs the new build against the site's database without serving or writing. It finds a refused schema plan, a missing approval, or a computed getter that throws.
+            link: { kind: internal, ref: { $key: check-before-deploy } }
+            linkLabel: Check the schema before a deploy
+        - key: changeset-sites
+          fields:
+            area: Changesets
+            title: Changesets follow your sites
+            text:
+              $markdown: |
+                Someone limited to some sites sees the changesets of those sites, and approving one takes reading every site it touches.
+            link: { kind: internal, ref: { $key: changesets }, anchor: changesets-and-sites }
+            linkLabel: Changesets and sites
+        - key: export-into
+          fields:
+            area: Plans
+            title: Exports keep your plan's form
+            text:
+              $markdown: |
+                `aronia export --into` writes edits made in the CMS back into a plan and leaves its comments, directives, and step order as they are.
+            link: { kind: internal, ref: { $key: plans }, anchor: exporting-back-to-plans }
+            linkLabel: Exporting back to plans
+      body: { $markdown: "@changelog/0.1.0-preview.24.md" }
 
   - create: release
     key: release-0-1-0-preview-23

@@ -93,6 +93,8 @@ A locale limit does not cover data shared across every locale, such as invariant
 
 Shared entries (those that belong to no site, such as authors used by [several sites](aronia:$sites)) sit outside any site. Because editing a shared entry affects every site that uses it, a grant limited to a site cannot change shared entries. Only a grant without a site limit (such as `editor,types=author`) allows editing them. Everyone who can read a site can still read and pick shared entries, and the admin opens them read-only for someone limited to a site, explaining why.
 
+Changesets follow the site limit. A changeset whose entries are all in other sites is not there for the user: operations that name it answer `not_found`, and lists leave it out. A changeset stays visible when it has no entries, when it has an entry in a site they read, when it has a shared entry, or when they own it or wrote to it. A published or abandoned changeset keeps the sites it had when it ended, and its `sites` and the list's `site` filter use them. The changeset's owner, or a grant with `content.write` in one of its sites, may change its title and description. A reviewer must read every site the changeset touches to approve it, and approving is refused before recording anything when they don't. Scheduled publishes, runs, and webhooks keep the rights they were made with. [Permissions and scopes](aronia:$permissions) gives the rule for each operation.
+
 The same limits work in configuration, alongside `Roles`:
 
 ```json

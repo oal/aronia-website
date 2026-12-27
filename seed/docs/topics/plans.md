@@ -57,7 +57,7 @@ A `parent` can be given as `{ $key: home }`, `{ id: "…" }`, or `{ path: "/docs
 
 A `create` step looks a parent path up in its `site`, or, without one, in the first served site you can read. A `move` step looks it up in the moved page's own site, so it needs no `site`. A `move` step that names a site other than the page's is refused.
 
-A target is an ID or a mapping, and its `$key`, `id`, `path`, and `locale` are strings. A value of another type is refused with a JSON Pointer to it. A `locale` of `null` counts as left out.
+A target is an ID or a mapping with a `$key` or an `id`. A `parent` can also take `path` and `locale`, and `after` and `before` take a `$key` or an `id` only, not a path. A value of another type is refused with a JSON Pointer to it. A `locale` of `null` counts as left out.
 
 An unknown key on a plan, step, or target is refused before anything is written, and the error lists the valid keys. For example, `unpublish: { $key: home, locale: nb }` is refused because `locale` belongs beside `unpublish`.
 
@@ -89,6 +89,7 @@ Each field's value in a plan matches its kind in [Field types and attributes](ar
 - Component and plain-object item keys must be 1 to 16 characters (`a-z`, `A-Z`, `0-9`, `-`, `_`), start with a letter or digit, and be unique across every list and component in the entry's part. Omit `key` to have Aronia generate one.
 - `$key` references work forward and backward within a plan.
 - A `$asset`'s other properties are the asset's fields. `$key` works there in a field that can hold a reference, such as a `photographer` field on your own asset type: `{ "$asset": "@files/hero.jpg", "type": "photo", "photographer": { "$key": "kari" } }`. A text field such as `alt` refuses it, both when checking and when applying. `$markdown` and `$html` work in a rich-text field, and a `$asset` inside another `$asset` is refused.
+- One file has one asset entry, however many `$asset` values name it. See [Two values for one file](#two-values-for-one-file).
 - `@file` paths are relative to the plan's folder. `--files <dir>` changes where `$asset` and `$blob` paths are found, not where `$markdown` and `$html` paths are found.
 - For a real example of a type, run `dotnet aronia export --type <type> --out <dir>` and read the plan it writes.
 
@@ -110,6 +111,8 @@ An item in a list of plain objects (such as `IReadOnlyList<LinkItem>`) is writte
 Each keyed step's entry ID is a deterministic UUIDv5 computed from the plan's `namespace` and the step's `key` (or an explicit `id` when provided). Re-applying a plan locates every existing entry for a keyed or `id`-bearing step and updates only the fields that drifted. A `create` step with neither `key` nor `id` gets a fresh ID on every application, so it is not located on re-application and running an unchanged plan again is not a no-op for it.
 
 A `$key` reference can point forward to an entry declared later in the file. Pages preserve the order in which the plan creates them unless you specify `after` or `before`.
+
+Applying a plan again leaves no draft or changeset for an asset entry whose fields only repeated `$asset` values change, because an update leaves out the fields a later value for the same file sets too and uses the last value's name.
 
 ## Keeping original publish dates
 
@@ -157,6 +160,18 @@ Plans can reference local files relative to the plan folder and upload only blob
 
 Pass `--files <dir>` to `apply` or `seed` to look up `$asset` and `$blob` paths in that folder instead of the plan's folder. The same path rules apply: paths must be relative and stay inside the folder (no drive letters, `..`, or symlinks pointing outside). `$markdown` and `$html` files still resolve relative to the plan's folder. The plan file cannot set this folder; pass it on the command line.
 
+### Two values for one file
+
+One file has one asset entry, so `$asset` values that name the same file write the same fields. The last value counts:
+
+- A value that creates the entry writes all its own fields. The first value that names the file creates it, with the type that value names, or else the type of the file's kind.
+- A value that updates an entry leaves out each field that a later value for the same file sets too, and uses the last value's file name. Applying the plan again therefore changes nothing.
+- A renamed field is the same field under both names. A localized field is the same only in the same locale, where a step without a locale has the default one.
+
+When such values differ, `plans.check` and `plans.apply` warn `assetValueConflict`, once per file. The warning names the fields, and the paths of the replaced value and the last one. A field that only one value sets, and the file's name, never cause it. A file that isn't uploaded yet gives no warning if the first value names no type.
+
+A wrong value that a later one replaces is refused only while the asset entry doesn't exist.
+
 ### Refused file uploads
 
 The CLI uploads a plan's referenced files before applying the plan. If the host refuses any uploads (`badUpload`, `uploadTooLarge`, or `imageTooLarge`), the CLI tries the remaining files before stopping prior to `plans.apply` with a single `usage` error using the first refusal's `reason`. The message names up to ten refused files relative to the lookup folder (the plan's folder or the `--files` folder), while `details.files` lists every refused file with its `path`, `reason`, and `message`. Nothing in the plan is applied.
@@ -194,7 +209,9 @@ Steps can be in any order: a page's step can come before its parent's. If a page
 
 Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports every `requiredMissing` and publish-time field validation problem in the final state, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.
 
-Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
+Both checking and applying a plan warn `assetValueConflict` when two `$asset` values for one file differ in a field. See [Two values for one file](#two-values-for-one-file).
+
+Each result returns at most 100 warnings and ends with a `moreWarnings` entry holding the remaining `count`. For large plans that run in chunks, chunk warnings are accumulated and reported once in the completed run's result, capped the same way, and `assetValueConflict` is reported once at the end. The CLI prints warnings to stderr, and JSON output includes them in `meta.warnings`.
 
 ### Applying into an existing changeset
 
@@ -225,7 +242,7 @@ dotnet aronia apply seed/plan.yaml --check
 The check catches what applying or publishing would refuse, returning the step index and a JSON Pointer to each field:
 
 - **Schema and types:** Unknown content types, fields, or properties on a step's target. The top-level field of a nested path is checked even on stored entries (for example, `nope.deep` reports `unknownField` when `nope` is not a field).
-- **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`.
+- **Values and required fields:** Wrong value shapes, patterns, formats, limits, and missing required fields. Findings that only publishing refuses (such as a missing required field) are marked `publishOnly`: they are **warnings** when `publish: false` (the plan stays `valid` and the CLI exits `0`), and problems when `publish: true`. `warnings` also carries advisory warnings that never make the plan invalid, such as `assetValueConflict`, with `publishOnly: false`.
 - **Rich text, components, and retired fields:** Disallowed component types or rich-text nodes, invalid Markdown, and writes to retired or renamed fields on `create`, `set`, and inside components.
 - **Keys and step order:** `$key` references, duplicate keys, missing parent or neighbor keys, malformed target/`$key`/`$asset` shapes (typed `usage` problems), `mode: update` without a key or ID, and `after`/`before` on a non-tree entry. Writing a part after deleting or unpublishing it, or deleting or unpublishing a part after a `set` or `create` that writes fields to it, fails with `usage`/`badInput`. Unpublishing one locale leaves invariant fields and other locales writable. Deleting twice, or deleting then unpublishing, is accepted.
 ### Existing entries and named changesets
@@ -284,6 +301,8 @@ Path names longer than 200 characters and messages longer than 2,000 characters 
 dotnet aronia export --type post --with-refs --out export/
 ```
 
+Name entries by id, path or URL, as `dotnet aronia get` takes them. A page named more than once, or in more than one form, is exported once.
+
 Each `create` step carries the entry's own [visibility](aronia:$visibility) where it isn't public, and pages come in the order the tree has them, published or not. The visibility is what the shared drafts say, as for fields. A change that only a changeset holds is not exported. Applying a plan with a `visibility` needs the permission `content.visibility`, and an entry whose step has none keeps the visibility it has.
 
 A plan applies into a changeset that doesn't see the shared drafts. Applying an export back where it came from therefore proposes what is drafted there, and changes nothing else.
@@ -292,6 +311,20 @@ Add `--published-at` to write each published entry's first publish time (the ear
 
 With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead: the plan has no keys or `namespace`, so no `aronia:$key` links are written.
 
+With `--into`, the command writes each field back by one rule, for an entry's steps in step order and for an image's `$asset` values and `set` steps about it alike. A key's first segment names its field, through an earlier key the model declares (`RenamedFrom`), and a dotted or keyed key is a path inside that field. A localized field is written in the step's locale, or the site's default locale when the step names none; any other field is the entry's invariant part. What the writers give a field and locale together follows applying the plan: a later whole value replaces an earlier one and a path changes its part.
+
+- A value that matches stays as written: the plan keeps its text, form and comments, and directives such as `$key`, `$asset`, `$markdown`, `$blob` and `@files` stay as written.
+- Missing values and `null` compare alike, and a `null` list compares as `[]`.
+- Values compare in the form Aronia stores: numbers by value, times and instants in canonical form, decimals without trailing zeros, links without a leading `#` or `?` and with empty parts absent, earlier enum names as their current key, references as canonical GUIDs, blob hashes in lowercase, and text without preview marks, neither trimmed nor case-changed.
+- A JSON field compares exactly and is written in full at every depth.
+- When what the writers give together is what the site has, every writer stays as written. When it differs and the last writer writes the whole field, that writer gets the site's value and earlier writers stay. When it differs and paths write after the last whole value, or no writer writes it whole, the last writer's step gets the whole field under its name and the keys that are paths into that field go from the steps of that locale; a step never carries a path and the whole field for one field. A field no writer has goes where a new field goes: the create step for its locale and the invariant part, else the last writer of that locale or a new `set` step after the create step; for an image, into the last `$asset` value of the file, or a new create step. A field the host didn't give keeps the plan's value. Two sites, duplicate `set` steps and a `set` step in another locale than the create step follow the same rule.
+- A changed value rewrites only that value and keeps the matching parts of the plan's form. A field at its default is left out unless the plan wrote it; a new field of a non-localized kind goes on the create step, and a new localized field of a locale on that locale's step. Renamed fields match through their earlier keys (`RenamedFrom`): an entry's own top-level field, and the top-level fields of an `$asset` value or a `set` step about an image, keep the plan's earlier key, while fields inside objects, lists of objects, components and component lists, and dotted paths with an earlier nested key, are written under their current keys even when unchanged so the plan applies. A path through a component with an earlier key becomes the whole field. A field never carries both keys.
+- An asset's blob keeps the plan's own `$blob` path while its hash is the same; another file writes the exported `$blob` reference. An explicit `{ sha256 }` without a name compares with the upload's name. An image whose blob was cleared gets a step of its own with `blob: null`; one whose blob the host withholds keeps the plan's value. A renamed blob goes into a `$asset` value where its form has a name, or the image gets its own step.
+- Every step keeps its place, `set` steps included; a new `set` step of an entry that has steps in the plan goes right after its `create` step, and a `set` step never stands before its `create` step. A `set` step with only `visibility` stays without `fields`.
+- An image that the plan creates only with `$asset` values follows the same writer rule: its `$asset` values and the `set` steps about it are counted together in step order; a `set` step carrying `blob` writes the bytes, name and focal point, otherwise a renamed blob goes into a `$asset` value where the form has a name. A change no writer can say gives the image a `create` step of its own, reusing the plan's file only when its SHA is the blob's, before any download; its `set` steps go with it. Its uses become `$key` references. When nothing uses such an image any more and it still exists, the export adds its create step in the same run. A renamed top-level field in a create step or a `set` step keeps the plan's earlier key when unchanged and is written under that key when changed, never both keys; renamed fields inside components and objects are written under their current keys.
+
+With `--into`, changed top-level rich text keeps its form: `$markdown`, inline or in a text file, when it still says the same document, or JSON otherwise, and a JSON document with a `$asset` directive stays JSON. Changed nested rich text becomes JSON. List items are matched by key when they have one, else by equal content, else by type with the most matching fields, else by position; no plan item is used twice. Items matched only by position lend their `$asset` values only to references to the same asset and lend no text file. Text files are written after the plan, and only when their content changed. The command warns when two values name the same text file but say different things. The first keeps the file and the other is written inline. It also warns when a value names a file that a nested value or an unmapped step already names. That file is not changed, and a different value is written inline.
+
 :::callout{tone=tip title="Syncing CMS edits back into your seed"}
-Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps for deleted entries are removed. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
+Run `dotnet aronia export --into seed/plan.yaml` to write edits made in the CMS back into a key-based seed file. Rich text updates flow back into their Markdown files, new entries receive keys, and steps whose entries are in the deleted list are removed. Any other step stays with one warning naming its places and why, including one outside what the reader sees or one only an open changeset holds. Re-applying the seed afterward is a clean no-op. If a value the command reads is of the wrong kind, such as `steps` that isn't a list, it answers `badPlan` with the place in the file, and fetches and writes nothing. A step written again keeps its `after` and `before` while the page is still right after or before that one, and gets the entry's own visibility. A parent named by a path stays while the path still leads to the page's parent; otherwise the parent is written by its key or id. A `move` step of an exported entry stays while its parent (by `$key`, id or path) and its `after` and `before` (by `$key` or id only) all hold; otherwise it is removed with a warning naming its step, and the create step says where the page is. A move step of an entry the export doesn't cover stays. Steps keep their places, and what several writers give together follows the same rule for entries and images: when it is what the site has they stay as written, a changed whole field goes into its last writer, and a changed path after the last whole value becomes the whole field in the last writer's step. Each unchanged `$asset` value stays as its step and field wrote it, including its reference form and extra fields such as `alt`; so does a `set` step about the image whose fields agree. A value moved to another field, or a new reference to the asset, gets the first `$asset` value the plan wrote for that asset. An image the plan creates only with `$asset` values whose change no writer can say, or that nothing uses any more and still exists, gets a `create` step of its own, and its `set` steps go with it; an image whose blob was cleared gets `blob: null`. A withheld field keeps the plan's value and warns by name when that step is made. It also keeps properties the command doesn't know. Where the step or value that had one isn't written again, a warning names its place in the file.
 :::

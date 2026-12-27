@@ -358,7 +358,7 @@ The database's environment identity beside the host's, and whether it runs in re
 
 ## `aronia export [ref…]`
 
-Export entries as a plan folder (plan.yaml, and published assets' files in files/): steps that create each entry by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there). With --into, write them into an existing plan instead.
+Export entries as a plan folder (plan.yaml, and published assets' files in files/): name entries by id, path or URL; each becomes a step that creates it by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there). With --into, write them into an existing plan instead.
 
 | Option | Description |
 |---|---|
@@ -833,7 +833,7 @@ Create a personal access token (tokens.create). The secret is shown once.
 
 | Option | Description |
 |---|---|
-| `--scope` `<scope>` | A scope (repeat it): content:read, content:write, content:publish, content:delete, schema:apply, admin. Default: your token's. |
+| `--scope` `<scope>` | A scope (repeat it): content:read, content:write, content:publish, content:delete, schema:apply, admin, statistics:collect, forms:submit, forms:read. Default: your token's. |
 | `--agent` | An agent's token: its untargeted writes go to its per-client changeset. |
 | `--client` `<name>` | The client name the token signs in as. |
 | `--expires` `<time>` | When it expires (ISO 8601; default 90 days). |
