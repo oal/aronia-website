@@ -10,7 +10,7 @@ Statistics are designed for editors and content teams. They answer questions lik
 | Entrance | The first view after a page load arriving from an external site or with no referrer. Reloads and back-button navigations count as views, not entrances. |
 | Search | A settled query in the site's search box, along with its result count. Each search records at most one result click. |
 | Missing page | A URL where the site rendered its 404 page. A path gone for good (`410`) is not counted as missing. |
-| Fetch | A server request for a page from a client identifying as a bot. Named bots from the list count by name, and unrecognized bot-like clients count as `other`. |
+| Fetch | A server request for a page from a client identifying as a bot. Named bots from the list count by name. Only unlisted clients whose user agent ends in `bot`, `crawler`, or `spider` or carries a `+https:` address count as `other`; other automated-looking clients are sent but dropped. |
 
 For each entrance, Aronia records only the referring hostname (such as `google.com`), stripping the path, query string, port, and a leading `www.`. A landing URL's `utm_source` naming a known AI assistant can supply the host instead of the referrer. Hosts are grouped into search engines, AI assistants, social media, other sites, and direct traffic. Many AI assistant apps omit referrers, so AI assistant entrance counts are a lower bound.
 
@@ -120,7 +120,7 @@ These filters are heuristics. They can miss personal data (such as a standalone 
 
 Search terms also require at least three searches in the selected period before appearing in the admin, keeping one-off queries out of reports.
 
-Each site caps the number of distinct search terms, referring hosts, and missing URLs stored per day. Overflow counts are grouped under "other", preventing fabricated traffic from filling the database.
+Each site caps the number of distinct search terms and referring hosts stored per day, and the missing-URL cap applies per site, day, and source class, people and bots each, with a default of 1000 each. Overflow counts are grouped under "other", preventing fabricated traffic from filling the database.
 
 ### Consent and privacy law
 

@@ -199,7 +199,7 @@ A field with a visibility rule stays out of the index, as do nested fields insid
 
 A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. The message names the fields whose getters threw. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
 
-A [schema plan](aronia:$schema-migrations) that builds published documents again runs the getters too. If they can't compute some entries, the plan is refused once and nothing is applied. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
+A [schema plan](aronia:$schema-migrations) that builds published documents again runs the getters too. If they can't compute some entries, the plan is refused once and nothing is applied. The refusal names the fields and counts the entries for every failing type, and lists up to five entry IDs (and the first exception) for the first five types only. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
 The visibility, personal-data, and permission rules of the source fields do not follow a computed value. Give it its own `[Visibility]`, `[PersonalData]`, or `[RequiresPermission]` if it needs one. With `[Visibility]`, declare the property `partial` (see [Members-only content](aronia:$visibility)). The build warns (`ARN0041`) when a computed property reads a field with a visibility or personal-data rule and has none of its own.
 
@@ -256,6 +256,12 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0040` | Warning | New content depends on a `[Retired]` field nobody can set (route pattern field on the page or referenced entry, collection mount reference, or singleton `Key`) or retired type nobody can create (mount settings type, or every target type of a mount or route-segment reference). See [Retired fields that are still needed](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
 | `ARN0041` | Warning | A `[Computed]` property reads a field with `[Visibility]` or `[PersonalData]` and doesn't have that attribute itself. Only direct reads in the getter are checked. If the value is meant for everyone, suppress it with `#pragma warning disable ARN0041`. |
 | `ARN0042` | Error | Invalid `StartingContent<T>` declaration: unsupported expression or selector, disallowed or duplicate field, constraint violation, disallowed component type, nesting over 16 levels, Markdown over 200,000 characters, or placement on a non-standalone component or plain object. See [Starting content](#starting-content). |
+| `ARN0101` | Error | An operation has no handler. |
+| `ARN0102` | Error | An operation has more than one handler. |
+| `ARN0103` | Error | Two operations share a name. |
+| `ARN0104` | Error | An `[Operation]` class does not implement `IOperation<TResult>`. |
+| `ARN0105` | Error | An operation does not name its effect and scope. |
+| `ARN0106` | Warning | An operation writes but asks for no permission. |
 
 The same generator reports `ARN0101`–`ARN0106` for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, an `[Operation]` class that does not implement `IOperation<TResult>`, or an operation that does not name its effect and scope (errors), and an operation that writes but asks for no permission (warning, `ARN0106`).
 

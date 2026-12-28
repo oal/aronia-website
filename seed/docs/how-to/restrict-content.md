@@ -98,9 +98,9 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-A signed-in visitor's requests skip the page cache and return `private`. The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
+A signed-in visitor's requests skip the page cache. A cacheable answer returns `private, max-age=0`, and a non-cacheable or error answer returns `no-store` (a route's own `private`/`no-store` wins on a cacheable status). The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
 
-In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` unless already `private` or `no-store`, and an answer to any request carrying a preview cookie is never public. The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
+In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` for a non-error answer unless already `private` or `no-store`; an error answer (status 400 or above except 404/410) is `no-store` unless already `no-store`. An answer to any request carrying a preview cookie is never public. The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
 
 ```ts
 // src/server.ts
@@ -134,7 +134,7 @@ builder.AddAronia(cms => cms
     }));
 ```
 
-The groups you return must be declared in the model. Responses read with visitor groups are not stored by a shared cache, and pages vary by `Cookie`.
+When the model declares any groups, the groups you return must be declared in the model. Otherwise only the name rule applies: 1–64 ASCII characters without spaces, `|`, `&` or `,`. Responses read with visitor groups are not stored by a shared cache, and pages vary by `Cookie`.
 
 ## Check it worked
 

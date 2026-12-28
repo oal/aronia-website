@@ -307,16 +307,16 @@ Each `create` step includes the entry's [visibility](aronia:$visibility) when it
 
 A plan applies into a changeset that does not see the shared drafts. Applying an export back to its source environment therefore proposes the shared drafts and changes nothing else.
 
-Add `--published-at` to write each published entry's earliest locale publish time into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have `publishedAt` keep it.
+Add `--published-at` to write each published entry's earliest locale publish time into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have `publishedAt` keep it unless `--published-at` is given, in which case it is rewritten to the earliest locale publish time.
 
-With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead, because the plan has no keys or `namespace`.
+With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan and the key is linkable (no `#`, whitespace, control characters, or `< > \ ( ) [ ] ` |`); otherwise they export in the `aronia:<id>` form. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead, because the plan has no keys or `namespace`.
 
 ### Updating an existing plan with `--into`
 
 `dotnet aronia export --into seed/plan.yaml` updates an existing key-based plan in place without rewriting unchanged parts.
 
 - **Invalid plan shape:** If a value has the wrong type (such as `steps` not being a list), the command returns `badPlan` with the location in the file without fetching or writing anything.
-- **Deleted and unexported steps:** Steps whose entries are in the deleted list are removed. Any other unexported step (including entries outside your grants or entries that exist only in an open changeset) stays in place, with one warning naming its locations and reason.
+- **Deleted and unexported steps:** For an unselected export (no refs, `--type`, or `--site`), steps whose entries are in the deleted list are removed. Any other unexported step (including entries outside your grants or entries that exist only in an open changeset) stays in place, with one warning naming its locations and reason. A partial `--into` export leaves unexported steps alone without checking the deleted list or warning.
 - **Step order:** Every step keeps its place, including `set` steps. A new `set` step for an entry that already has steps goes right after its `create` step, and a `set` step never precedes its `create` step. A `set` step with only `visibility` stays without `fields`.
 - **Placement:** A rewritten step keeps `after` and `before` while the page is still right after or before that sibling, and gets the entry's visibility. A `parent` written as a path stays while that path still resolves to the page's parent; otherwise it is written by key or ID.
 - **`move` steps:** A `move` step for an exported entry stays while its `parent` (by `$key`, ID, or path) and its `after` and `before` (by `$key` or ID only) all hold. Otherwise it is removed with a warning naming its step, and the `create` step records the page's position. A `move` step for an entry the export does not cover stays.
@@ -340,7 +340,7 @@ When a field's combined writers match the site, every writer stays as written. W
 - If the last writer writes the whole field, that writer receives the site's value and earlier writers stay.
 - If path writes follow the last whole value, or no writer writes the whole field, the last writer's step receives the whole field under its name and path keys for that field are removed from steps in that locale. A step never carries both a path and the whole field for the same field.
 - A field with no writer is added on the `create` step for its locale and invariant part, otherwise on the last writer of that locale or a new `set` step after `create`. For an image, it goes into the file's last `$asset` value or a new `create` step.
-- A field at its default value is omitted unless the plan already wrote it. A field the host withholds keeps the plan's value and warns by name when that step is written.
+- A field at its default value is omitted unless the plan already wrote it. For image fields, a field the host withholds keeps the plan's value and warns by name when that step is written. For other entries, the plan's value is simply left as written, with no warning.
 - Two sites, duplicate `set` steps, and a `set` step in a different locale from the `create` step follow the same rule.
 
 Renamed fields (`RenamedFrom`) keep the plan's earlier key for top-level fields on an entry, an `$asset` value, or an image's `set` step, whether unchanged or changed. Fields inside objects, lists of objects, components, component lists, and dotted paths with an earlier nested key are written under their current keys even when unchanged so the plan applies. A path through a component with an earlier key is rewritten as the whole field. A field never carries both keys.
@@ -357,7 +357,7 @@ If a change cannot be expressed by an existing writer, or the blob was cleared (
 
 #### Rich text and list matching
 
-Changed top-level rich text keeps its form (`$markdown`, inline or in a text file) when it still represents the same document, or becomes JSON otherwise. A JSON document with a `$asset` directive stays JSON, and changed nested rich text becomes JSON.
+Changed top-level rich text keeps its form (`$markdown`, inline or in a text file) when it still represents the same document, or becomes JSON otherwise. A changed JSON document without a `$asset` directive becomes Markdown when Markdown can represent it, and stays JSON only when it cannot (or when it contains `$asset`). A JSON document with a `$asset` directive stays JSON, and changed nested rich text becomes JSON.
 
 Text files are written after the plan, and only when their content changed. If two values name the same text file with different content, the command warns, keeps the file for the first value, and writes the other inline. If a value names a file already used by a nested value or an unmapped step, the command warns, leaves the file untouched, and writes the differing value inline.
 

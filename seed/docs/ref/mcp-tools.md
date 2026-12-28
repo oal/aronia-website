@@ -691,7 +691,7 @@ The remote server keeps stateful sessions: asking the user during a tool call (e
 
 ## Add your own tools
 
-A module adds a tool by marking an operation with `[McpTool]`. Both servers then list it with the operation's input schema (plus `dryRun` and `confirmToken` for a write), its annotations, and the confirmation flow, and run it through the executor as the signed-in user:
+A module adds a tool by marking an operation with `[McpTool]`. Both servers then list it with the operation's input schema (plus `dryRun` and `confirmToken` for a write), its annotations, and the confirmation flow, and run it through the executor as the signed-in user. An operation declared `NoAgents = true` is not listed by either MCP server (nor offered to the admin assistant) despite `[McpTool]`, and agents and the assistant are refused by the executor.
 
 ```csharp
 using System.Text.Json;

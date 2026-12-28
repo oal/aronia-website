@@ -20,7 +20,7 @@ A locale code is a language of two or three lowercase letters, optionally follow
 | `SingleLocale` | One locale, no prefix: `/news/hello`. |
 | `LocalePrefix` | Every path starts with its locale: `/en/news/hello`, `/nb/nyheter/hei`. |
 | `LocalePrefixExceptDefault` | Every path but the default locale's starts with its locale: `/news/hello`, `/nb/nyheter/hei`. |
-| `HostPerLocale` | Each locale on its own host, with no locale in the path. The hosts are each locale's origin in configuration (`Aronia:Sites:{site}:Locales:{locale}:Origin`). |
+| `HostPerLocale` | Each locale on its own host, with no locale in the path. The hosts are each locale's origin in configuration (`Aronia:Sites:{site}:Locales:{locale}:Origin`). A missing locale origin is refused at startup only for a site named under `Aronia:Sites` outside development/test; an unnamed site is not refused (warning only when the host serves several sites and is not in development). |
 
 On a `HostPerLocale` site, a path doesn't indicate its locale, so reads by path must specify the locale or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
 
@@ -224,4 +224,4 @@ In a Razor component, `await Request.Site.SingletonAsync<SiteSettings>()` reads 
 
 A front end reads in one locale per request. In-process Razor sites take it from the route: `SiteRequest.Locale` is the request's locale, and a page renders in that locale's culture, so `IStringLocalizer` with `.resx` files translates the template's own words and formats dates and numbers accordingly.
 
-`<PageHead XDefault="en" />` writes the page's canonical link and an `hreflang` alternate for each locale the page is live in. `SiteRequest.Alternates()` returns the same list for building a language menu. See [Front ends](aronia:$front-ends) for culture options and for headless sites, which pass `locale` to the Query API.
+`<PageHead XDefault="en" />` writes the page's canonical link and an `hreflang` alternate for each locale with a route for the page (live locales, plus fallback-route locales when `FallbackRouting` is not `None`). `SiteRequest.Alternates()` returns the same list for building a language menu. See [Front ends](aronia:$front-ends) for culture options and for headless sites, which pass `locale` to the Query API.

@@ -1,7 +1,7 @@
 **Assets** is the media library for images, video, audio, and documents, showing the shared draft, or the changeset you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
 
 :::adminShot{shot=media pins="upload filters view status"}
-1. **Upload files:** or drop files anywhere on the page, with upload and create permission. Read-only users see the library without them.
+1. **Upload files:** or drop files anywhere on the page, with upload and create permission. When the asset type is limited to several sites and no site is selected, the upload asks which site to use before creating the entry, and you can cancel there. Read-only users see the library without them.
 2. **Filters:** by asset type (when the model has more than one), media, and status, or only what you edited, plus a Deleted filter and search by title or alt text.
 3. **Grid or list:** the list shows each file's dimensions and size when the file has them (a dash otherwise), and its last edit.
 4. **Status:** whether the asset is published, has unpublished changes, or is a draft.

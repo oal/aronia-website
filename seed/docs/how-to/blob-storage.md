@@ -1,17 +1,17 @@
 By default, new Aronia projects store uploads on the local disk (`UseFileSystemBlobs`). This works on a single server with a persistent volume. If you run multiple replicas or containers without persistent local storage, use Amazon S3 (or an S3-compatible store such as Cloudflare R2 or MinIO) or Azure Blob Storage instead.
 
-The blob store holds only raw file bytes. Asset metadata, media types, and references live in the database, and the host serves every file through the Query API's asset URLs. Keep the bucket or container private because visitors never read from it directly.
+The blob store holds only raw file bytes. Asset metadata, media types, and references live in the database, and the host serves published assets through the Query API's asset URLs and unpublished uploads through the authoring `uploads.file` endpoint. Keep the bucket or container private because visitors never read from it directly.
 
 ## How blobs are keyed
 
-Blobs are content-addressed using the SHA-256 hash of their bytes, so identical files uploaded twice share the same content hash. Each stored file's key combines that hash with a unique ID generated at upload time, and the database row records the full key:
+Blobs are content-addressed using the SHA-256 hash of their bytes, so identical files uploaded twice share the same content hash. Each new put's key combines that hash with a unique ID generated at upload time, and the database row records the full key:
 
 ```text
 blobs/ab/cd/abcd1234….<id>                 the uploaded file, by its SHA-256
 transforms/ab/abcd1234…/<hash>.<id>.webp   a cached image render of that file
 ```
 
-Because each upload gets a unique key and its bytes never change, the cleanup job cannot accidentally delete a file that was re-uploaded concurrently. Files stored before `0.1.0-preview.9` keep their older keys without an ID. Cached image renders are regenerated automatically if missing, and re-uploading a file restores missing blob bytes. Setting `Prefix` prepends a path to every key (such as `aronia/blobs/ab/cd/…`) so one bucket can be shared across applications.
+Because each new put gets a fresh key and its bytes never change, the cleanup job cannot accidentally delete a file that was re-uploaded concurrently. A re-upload of bytes whose file is still present reuses the existing key and only refreshes `last_uploaded_at`; a re-upload whose file is missing gets a fresh key. Files stored before `0.1.0-preview.9` keep their older keys without an ID. Cached image renders are regenerated automatically if missing, and re-uploading a file restores missing blob bytes. Setting `Prefix` prepends a path to every key (such as `aronia/blobs/ab/cd/…`) so one bucket can be shared across applications.
 
 ## Use S3 or an S3-compatible store
 

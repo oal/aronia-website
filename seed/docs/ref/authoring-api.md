@@ -2,7 +2,7 @@ The Authoring API is the HTTP API used by every tool that changes content, inclu
 
 ## Base path and discovery
 
-Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes and the OpenAPI document are generated from this catalog, as are the `ops`/`op` commands and MCP tools. The other CLI commands are hand-written wrappers over catalog operations. Every request runs through the same operation executor and authorization checks.
+Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes and the OpenAPI document are generated from this catalog. The `ops`/`op` commands read the catalog generically, and MCP tools are the `[McpTool]` subset plus hand-registered composites. The other CLI commands are hand-written wrappers over catalog operations. Every request runs through the same operation executor and authorization checks.
 
 | Endpoint | Token | Returns |
 |---|---|---|
@@ -291,7 +291,7 @@ Reasons any operation can return:
 
 - `usage`: `badInput`, `tooComplex`, `badConfirmToken`
 - `unauthenticated`: `missingToken`, `invalidToken`, `tokenExpired`, `tokenRevoked`
-- `refused`: `missingScope`, `missingPermission`, `providerSignInRequired`, `environmentPolicy`
+- `refused`: `missingScope`, `missingPermission`, `providerSignInRequired`, `environmentPolicy`, `agentNotAllowed`
 - `conflict`: `idempotencyKeyReused`, `approvalStale`, `concurrentChange`
 - `needs_confirmation`: `confirmTokenRequired`
 - `unavailable`: `schemaPending`, `maintenance`, `databaseUnavailable`, `lockTableFull`, `entriesBusy`, `changesetBusy`, `writeBusy`
@@ -581,6 +581,7 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `restricted` | The entry is live, but its visibility doesn't admit the reader (the read token's groups, narrowed to the visitor's). | Show the visitor that the page is for others (visibility says who); a read token or visitor groups that include one of them read it. |
 | `localIdentityNotAllowed` | The local developer identity is issued only by a development environment, over loopback. | Use a personal access token, or sign in. |
 | `sessionRequired` | The admin assistant takes only a token bound to a person's session on the host's own pages (the admin's); a personal access token, an outside client's OAuth token, or a service token can't spend the host's model budget. | Use the assistant in the admin, or bring your own assistant through the MCP server. |
+| `agentNotAllowed` | Only people and the site's own code may run the operation; an agent token or the admin assistant is refused. | Run it as a person, or through the site's own code. |
 
 ### `not_found`
 

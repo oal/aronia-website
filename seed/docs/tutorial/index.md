@@ -2,7 +2,7 @@ This five-part tutorial builds a working site from an empty folder. You will [sc
 
 The tutorial covers all three front ends in the template: TanStack Start (the default), Astro, and Razor (rendered by the host). Where steps differ, use the tabs to pick your front end. Your choice carries across every page.
 
-Each part builds on the previous one, so work through them in order. Plan on about an hour from start to finish.
+Each part builds on the previous one, so work through them in order. Plan on about an hour once the template, tools, and packages are cached; a first run downloads, builds, and installs the front end first.
 
 ## What you need
 

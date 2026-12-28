@@ -26,7 +26,7 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `statistics.read` | Reading a site's [statistics](aronia:$statistics): all `statistics.*` operations except `statistics.dismiss`, paired with `content.read`. `statistics.dismiss` also needs `content.read` and `content.write` (in addition to `statistics.read`). |
 | `schema.apply` | `schema.apply` and `schema.approve`. |
 | `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds (except `assistant.use` and `statistics.read`, which never block acting on a user). |
-| `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants. |
+| `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants (except `assistant.use` and `statistics.read`, which give no rights over content or people). |
 | `settings.manage` | `environment.adopt` (`aronia env adopt`), and with `content.delete`, `system.reset` (`aronia reset`). |
 | `webhooks.manage` | The `webhooks.*` operations and `events.types`. |
 | `jobs.run` | `jobs.list`, `jobs.get`, `jobs.getRun`, and `jobs.run`. |
@@ -35,12 +35,13 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). `runs.cancel` cancels only the actor's own runs. |
 | `graphql.register` | `graphql.registerDocuments` and `graphql.listDocuments`: what a front end's deploy pipeline needs to register trusted documents. |
 | `sync.readPersonalData` | Reading `[PersonalData]` values unscrubbed from `sync.changes` where `Aronia:Sync:RequireScrub` is off. An [explicit permission](#explicit-permissions). |
+| `forms.readSubmissions` | Reading a form's submissions and recipients through the forms package's operations, covered by `forms:read`. An [explicit permission](#explicit-permissions). |
 
 The operation catalog (`GET /operations` on the Authoring API) lists each operation's scope and permissions; `aronia ops <name>` describes one.
 
 ### Explicit permissions
 
-`content.backdate` and `sync.readPersonalData` are explicit permissions. Backdating makes content look older than it is, and unscrubbed personal data should not leave production by accident, so both must be granted intentionally in a [custom role](#custom-roles) for the import or sync that needs them.
+`content.backdate`, `sync.readPersonalData`, and `forms.readSubmissions` are explicit permissions. Backdating makes content look older than it is, and unscrubbed personal data should not leave production by accident, so all three must be granted intentionally in a [custom role](#custom-roles) for the import or sync that needs them.
 
 :::callout{tone=note title="Explicit permissions are not covered by *"}
 Wildcard `*` does not include explicit permissions, so not even the `admin` role has them. No built-in role includes them either; a role gets them only when named directly.
@@ -83,7 +84,7 @@ These rules apply to fields nested inside a value. A patch leaves unnamed top-le
 
 | Role | Permissions |
 |---|---|
-| `admin` | `*`: every permission except the explicit ones (`content.backdate`, `sync.readPersonalData`) |
+| `admin` | `*`: every permission except the explicit ones (`content.backdate`, `sync.readPersonalData`, `forms.readSubmissions`) |
 | `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload`, `assistant.use`, `statistics.read` |
 | `author` | `content.read`, `content.write`, `assets.upload`, `assistant.use`, `statistics.read` |
 | `viewer` | `content.read`, `statistics.read` |
@@ -199,7 +200,7 @@ A changeset whose entries are all in sites a grant cannot read behaves as an unk
 
 #### Other limit rules
 
-A limited grant provides content permissions only: `content.*`, `changesets.approve`, `assets.upload`, `assistant.use`, `statistics.read`, and field permissions. Even when the role is `admin`, a limited grant never grants `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `tokens.manage`, `audit.read`, `graphql.register`, or `sync.readPersonalData`.
+A limited grant provides content permissions only: `content.*`, `changesets.approve`, `assets.upload`, `assistant.use`, `statistics.read`, `forms.readSubmissions` (when named directly in the role; not via a limited `*`/`admin` grant, since it is explicit), and field permissions. Even when the role is `admin`, a limited grant never grants `schema.apply`, `users.manage`, `roles.manage`, `settings.manage`, `webhooks.manage`, `jobs.run`, `handlers.manage`, `tokens.manage`, `audit.read`, `graphql.register`, or `sync.readPersonalData`.
 
 Where a page sits depends on the layer being written. Writing to the shared draft checks the page's drafted location, writing to a changeset checks its location in that changeset, and publishing checks each entry's location after the publish. Use `aronia tree` to inspect the tree for a layer.
 
@@ -224,6 +225,8 @@ A token includes OAuth scopes. They are coarse, and each covers a set of permiss
 | `schema:apply` | Applying and approving schema plans | `schema.apply` |
 | `admin` | Every operation | Every permission the grants give |
 | `statistics:collect` | None. It only lets a [front end's server](aronia:$add-statistics) send counts | None |
+| `forms:read` | Reading form submissions | `forms.readSubmissions` |
+| `forms:submit` | None. Send-only, like `statistics:collect` | None |
 
 No scope but `admin` covers `changesets.approve` or the platform permissions (`users.manage`, `tokens.manage`, `webhooks.manage`, and the rest). An `admin` user whose token has only `content:read` and `content:write` acts with `content.read`, `statistics.read`, `content.write`, `assets.upload`, `content.visibility`, `assistant.use`, and every field permission, and nothing more.
 
@@ -231,10 +234,10 @@ Who can ask for which scopes:
 
 | Client | Scopes |
 |---|---|
-| The admin, in a browser session | Every Authoring scope (all except `statistics:collect`). |
+| The admin, in a browser session | `Scopes.Default`: every scope except `statistics:collect`, `forms:submit`, and `forms:read` (forms scopes are granted only by naming them on a token/client). |
 | `aronia login` | `content:read`, `content:write`, `content:publish`, `content:delete`, and `schema:apply`. `--admin` adds `admin`, offered only to a user whose grants go beyond content. |
 | Other OAuth clients (remote MCP hosts) | `content:read`, `content:write`, `content:publish`, and `content:delete` only; `content:read` and `content:write` when they ask for none. The consent page offers only the scopes the user's grants allow. |
-| Personal access tokens (`aronia token create --scope`) | Any scope the creating token includes (asking for another is refused with `missingScope`); when none is given, the creating token's scopes except `statistics:collect` (a `*` token yields all scopes except `statistics:collect`). |
+| Personal access tokens (`aronia token create --scope`) | Any scope the creating token includes (asking for another is refused with `missingScope`); when none is given, the creating token's scopes filtered to `Scopes.Default` (excluding `statistics:collect`, `forms:submit`, and `forms:read`; a `*` token yields `Scopes.Default`). Forms scopes are granted only by naming them. |
 | Read tokens (`arr_…`) | None. A read token reads the Query API only, for one site and the visibility groups it was created with. |
 
 `aronia whoami` shows the scopes the stored token includes, and the `access.mine` operation reports the actor's effective permissions per site and type, with any limited grants.

@@ -86,7 +86,7 @@ External consumers that track their own cursors must reset, because the change f
 
 - Static builds reading the [change feed](aronia:$query-api) need one full rebuild (the Astro loader handles this automatically).
 - Environments pulling from this one need `dotnet aronia sync pull --reset` once.
-- Environments this one pushes to need `dotnet aronia sync push --reset` once.
+- Run `dotnet aronia sync push --reset` once from this (source) environment for each environment this one pushes to.
 
 If the new PostgreSQL server already has higher transaction IDs than the old server, existing cursors keep working and no reset is needed.
 
@@ -125,9 +125,9 @@ Until you adopt the copy, a non-production host runs in restored mode:
 
 Content reads, the Query API, publishing, scheduled publishing, plan runs, and full-text search continue working normally because they only touch the local database.
 
-Readiness (`/health/ready`) becomes unhealthy if a held-back event waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). `dotnet aronia doctor` also reports lag under "outbox", but with its own thresholds, separate from `MaxOutboxLag`: a consumer with 1,000 or more pending events, or an event waiting over 5 minutes, counts as lagging there.
+Readiness (`/health/ready`) becomes unhealthy if a held-back event for a non-advisory consumer (such as webhooks or event handlers) waits longer than `Aronia:Health:MaxOutboxLag` (10 minutes by default). Lag for the advisory vector indexer only degrades readiness, so it stays ready. `dotnet aronia doctor` also reports lag under "outbox", but with its own thresholds, separate from `MaxOutboxLag`: a consumer with 1,000 or more pending events, or an event waiting over 5 minutes, counts as lagging there.
 
-A load balancer gating on `/health/ready` will remove the instance once a held-back event has waited longer than `Aronia:Health:MaxOutboxLag`, so either adopt the copy promptly or point the probe at `/health/live`. Run `dotnet aronia env status` to compare the database stamp with the host's identity, or `dotnet aronia doctor` to check for restored-mode warnings.
+A load balancer gating on `/health/ready` will remove the instance once a held-back event for a non-advisory consumer has waited longer than `Aronia:Health:MaxOutboxLag`, but keeps the instance for vector-indexer lag alone, so either adopt the copy promptly or point the probe at `/health/live`. Run `dotnet aronia env status` to compare the database stamp with the host's identity, or `dotnet aronia doctor` to check for restored-mode warnings.
 
 On a non-production host, restored mode blocks outbound work, not authentication. Until you adopt the copy, it still accepts production tokens and sessions, so restrict network access to authorized users.
 

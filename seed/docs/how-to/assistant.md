@@ -118,7 +118,7 @@ System instructions are prepended to every conversation to set tone, terminology
 - Leave the terms and conditions page alone.
 ```
 
-The path is resolved relative to the host's content root, so ensure the file is copied to your publish output. For short inline text in configuration, use `Instructions` instead.
+The path is resolved relative to the host's content root for relative paths, so ensure the file is copied to your publish output. A rooted (absolute) path is used as given. For short inline text in configuration, use `Instructions` instead.
 
 :::callout{tone=warning title="Set only one of Instructions and InstructionsFile"}
 Set only one of them: setting both stops the host from starting.
@@ -158,9 +158,9 @@ Set `DailyBudget` to cap how many weighted tokens each user can spend per UTC da
 
 Token weights approximate provider pricing: input tokens count as `1`, cache writes as `1.25`, cache reads as `0.1`, and output tokens as `5`. Cache writes count as `2` instead of `1.25` when the global `CacheTtl` is `"1h"` and the model sets no `Weights`. Override `Weights` on a model if its pricing differs. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate.
 
-Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor and 20 per network per window, counted per replica. The `Assistant` policy under `Aronia:RateLimits:Assistant` sets the 20 per actor and 20 per network. The window is `Aronia:RateLimits:Window`, 1 minute by default. Limits are off by default in development, via `Aronia:RateLimits:Enabled`. See [Configuration](aronia:$configuration) for the full list.
+Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor and 20 per network per window, counted per replica. The `Assistant` policy under `Aronia:RateLimits:Assistant` sets the 20 per actor and 20 per network. A derived per-prefix limit also applies, by default 320 per IPv4 /24 or IPv6 /48 per window (`Aronia:RateLimits:PrefixFactor`, default 16, times the per-network limit). The window is `Aronia:RateLimits:Window`, 1 minute by default. Limits are off by default in development, via `Aronia:RateLimits:Enabled`. See [Configuration](aronia:$configuration) for the full list.
 
-The host stores daily token counts per user and model for 90 days, and does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
+The daily `assistant.usage.prune` job enforces 90-day retention of daily token counts per user and model, deleting rows older than 90 days; if the job does not run (for example, with no worker role), rows persist indefinitely. The host does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
 
 ## Let it use your own tools
 
@@ -172,7 +172,7 @@ You can expose operations from your own modules to both the assistant and MCP by
 
 The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID; the model never sees the property. A read tool keeps the `changeset` property, and the model supplies it.
 
-While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, set `Destructive = true` on its `[Operation]` (or use a publish, destructive, or external effect) and have its dry run return a confirm token.
+While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, have its dry run return a confirm token: the handler must call `ctx.RequireConfirmation(...)`, or use effect `Destructive` or `External`, which issue a token on any dry run. A publish effect only confirms when it changes published state. `Destructive = true` on its `[Operation]` alone is not sufficient.
 
 ## Check that it works
 

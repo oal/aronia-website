@@ -16,7 +16,7 @@ You need an embedding model. Each published document is embedded when published 
 
 You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made. While it is still waiting for the database, it picks the index up when it appears. Once it has come up, restart the site-only host if the CMS host creates or rebuilds the index for a new `Model` or `Dimensions`. It reports `notSupported` until the CMS host has made an index for this model and dimensions.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made. The site-only host checks for the index once, when it finishes waiting for the database. Any index created or rebuilt after that, first creation included, for the same or a new `Model`/`Dimensions`, needs a site-only host restart. It reports `notSupported` until the CMS host has made an index for this model and dimensions.
 
 ## Install and register it
 
@@ -50,14 +50,14 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the same text that full-text search indexes: each entry's `[Title]` and its `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the text chosen by `SearchFields(..., personal: false)`, not the same text full-text search indexes: it drops `[PersonalData]` fields, a title that is a `[PersonalData]` field's text, and `[Searchable]` fields inside components or plain objects that ask for a permission (and everything below such a field), while full-text search still indexes `[PersonalData]` `[Searchable]` fields. It embeds each entry's `[Title]` and its remaining `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ### What the provider receives
 
 - The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
 - What visitors search for in `semantic` and `hybrid` mode.
 
-Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
+Fields with `[Visibility]` or `[PersonalData]` are never sent, including `[Searchable]` fields inside components or plain objects that ask for a permission and everything below such a field. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
 
 ## Choose a model
 
@@ -133,7 +133,7 @@ ollama pull nomic-embed-text
 ### Private networks
 
 :::callout{tone=warning title="Private-network endpoints need explicit opt-in"}
-The host refuses to call a provider on a private network or loopback unless `Endpoint` explicitly names `localhost` or a literal loopback or private IP address. If `Endpoint` uses a hostname that resolves to a private address, such as `http://ollama:11434` in a Compose network, set `AllowPrivateNetworks: true`.
+The host refuses to call a provider on a private network or loopback unless `Endpoint` explicitly names `localhost` or a literal non-public address (loopback, private, link-local, CGNAT, reserved, or multicast). If `Endpoint` uses a hostname that resolves to a private address, such as `http://ollama:11434` in a Compose network, set `AllowPrivateNetworks: true`.
 :::
 
 ### Your own embedding generator
@@ -174,7 +174,7 @@ If the provider fails, the indexer fails that pass and retries on the next pass 
 
 ## Query it
 
-Pass `mode` to the Query API search endpoint. `fts` (the default) uses full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank so entries found both ways rank above entries found only one way:
+Pass `mode` to the Query API search endpoint. `fts` (the default) uses full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank, so entries found both ways get both lists' contributions, boosting them:
 
 ```http
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
@@ -204,6 +204,8 @@ The JavaScript client's `search` and the Razor `SiteReader`'s `Search` run full-
 In a preview, drafted entries rank by full text only because embeddings are not computed per request. `hybrid` finds drafted entries, while `semantic` shows published entries that the preview does not replace.
 
 ### Errors
+
+The table below covers the single REST search endpoint. GraphQL returns HTTP 200 with a field error carrying the same code, reason, and status in `extensions`; a batch returns HTTP 200 with the problem embedded under the sub-query name.
 
 | Response | When |
 |---|---|

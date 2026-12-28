@@ -24,7 +24,7 @@ Aronia includes a shared draft and isolated [changesets](aronia:$changesets) tha
 
 Payload ships a first-party MCP plugin (`@payloadcms/plugin-mcp`) at `/api/mcp`. Requests use API-key bearer auth with permissions scoped per collection and per global. The documentation checked does not describe a human approval gate before MCP writes.
 
-Aronia generates [CLI](aronia:$cli) verbs and [MCP tools](aronia:$mcp-tools) from the same [operation catalog](aronia:$apis) that backs the admin and [Authoring API](aronia:$authoring-api) ([Agents](aronia:$agents)). Agent writes land in an isolated changeset by default and do not touch live content until published.
+Aronia's [Authoring API](aronia:$authoring-api) and OpenAPI projection come from one [operation catalog](aronia:$apis) ([Agents](aronia:$agents)); [CLI](aronia:$cli) verbs are curated wrappers over that catalog (plus generic `aronia op`), and [MCP tools](aronia:$mcp-tools) are the catalog's `[McpTool]` subset plus hand-registered composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 

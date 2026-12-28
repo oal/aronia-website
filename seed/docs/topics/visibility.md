@@ -36,7 +36,7 @@ Declared group names must be 1 to 64 ASCII characters, starting with a lowercase
 
 Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups.
 
-Once the model declares any, read tokens and Razor's visitor groups are checked against them. The visitor header is checked only for the ASCII rule and against the read token's groups. Content visibility is always checked against the declared groups. A group the model does not declare is refused, even when the model declares none.
+Once the model declares any, read tokens and Razor's visitor groups are checked against them. The visitor header is checked only for the ASCII rule and against the read token's groups. Content visibility is always checked against the declared groups, and a group the model does not declare is refused there, even when the model declares none. Read tokens and Razor visitor groups accept undeclared (ASCII-valid) names when the model declares no groups.
 
 To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups:
 
@@ -76,11 +76,11 @@ A restricted field is never indexed for full-text or vector search, regardless o
 
 When a field gains or loses a visibility and any searchable field at or below it is affected (in the old or new schema, including one inside a component or plain object it holds, or a component's or plain object's own field), applying the schema plan drops the search documents and vector chunks of every entry type that can hold it before the indexers rebuild them.
 
-An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable when read without a token. A read with a token is `private, max-age=0` regardless of the fields used.
+An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private, max-age=0` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable when read without a token, except on a private site, where a tokenless anonymous read is personal too. A read with a token is `private, max-age=0` regardless of the fields used.
 
 A computed value does not inherit the visibility of the fields it reads. If it reads a restricted field, give it a `[Visibility]`. Use the same one if it should reach the same readers.
 
-The build warns (`ARN0041`) only when it declares no `[Visibility]` at all. It sees only fields the getter or `Compute…` method reads directly. It does not see fields read through a called method or on a referenced entry. It stays silent for a `bool` that only compares the field with `null`. The names are not compared.
+The build warns (`ARN0041`) only when it declares no `[Visibility]` at all. It sees only fields the getter or `Compute…` method reads directly. It does not see fields read through an ordinary called method or on a referenced entry, but it does follow a call to another computed value's `Compute…` method. It stays silent for a `bool` that only compares the field with `null`. The names are not compared.
 
 Declare the property `partial`, nullable or a list, and compute it in a private method named `Compute` followed by the property's name:
 
@@ -133,13 +133,13 @@ A public asset in a members-only field is as public as the asset: make the asset
 |---|---|
 | Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
-| Caching | Successful Query API content responses read with a token are `Cache-Control: private` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep them. Responses read without a token hold public content only. |
+| Caching | Successful Query API content responses read with a token are `Cache-Control: private, max-age=0` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep them. Responses read without a token hold public content only, except on a private site. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event that names an entry includes its effective `visibility` (null when the entry's row is gone), and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |
 | EF Core bridge | Filters entries by visibility, but not fields. See [Query published content from EF Core](aronia:$ef-core). |
 
 ### Search rebuilds and cache purging
 
-Changing a field's visibility (including a component's or plain object's field) drops the affected entry types' search documents and vector chunks so nothing is found through it before the indexers rebuild.
+Changing a field's visibility, when a searchable field at or below it is affected, drops the affected entry types' search documents and vector chunks so nothing is found through it before the indexers rebuild (including a field that holds a component or plain object, whose searchable fields inside it count).
 
 A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it.
 

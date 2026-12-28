@@ -16,7 +16,7 @@ Administrators invite users via `/admin` → People or `dotnet aronia users invi
 
 Users who lose access can request an emailed recovery link at `/auth/recover` (valid 1 hour, or until they next sign in), or an administrator can issue one via `dotnet aronia users recover <user>`. For the first administrator on a host without email, run `dotnet MySite.Cms.dll recovery-link <email>` directly on the server.
 
-Removing a passkey signs out the browser sessions that were started, or last stepped up, with it. Connected apps and tokens are not affected.
+Removing a passkey signs out the browser sessions that were started, or last stepped up, with it; the session in use stays, unless it was started with the removed passkey. Connected apps and tokens are not affected.
 
 Passwords are off by default. Enable `Aronia:Identity:Passwords: true` if your installation needs passwords alongside passkeys (minimum 12 characters, PBKDF2-SHA512, lockout after 5 failures).
 
@@ -58,7 +58,7 @@ Permissions are fine-grained (`content.write`, `content.publish`, `content.visib
 
 | Role | Permissions included |
 |---|---|
-| `admin` | All permissions except `content.backdate` and `sync.readPersonalData` |
+| `admin` | All permissions except `content.backdate`, `sync.readPersonalData`, and `forms.readSubmissions` |
 | `editor` | `content.read`, `content.write`, `content.publish`, `content.delete`, `content.visibility`, `changesets.approve`, `assets.upload`, `assistant.use`, `statistics.read` |
 | `author` | `content.read`, `content.write`, `assets.upload`, `assistant.use`, `statistics.read` |
 | `viewer` | `content.read`, `statistics.read` |
@@ -71,7 +71,7 @@ Grants come from three sources combined:
 2. Assigned grants: managed via `/admin` → People or `dotnet aronia users set-roles`.
 3. Provider grants: synced from an OIDC provider's `RoleMappings` on sign-in.
 
-To prevent privilege escalation, no actor can grant a role, issue a service client or token, or disable, recover, or delete a user who holds permissions the actor does not hold themselves.
+To prevent privilege escalation, no actor can grant a role, issue a service client or token, or disable, recover, or delete a user who holds permissions the actor does not hold themselves. Granting a role may add `assistant.use` or `statistics.read` without holding them, and issuing a service client or token does not require holding `statistics.read`.
 
 ### Giving an editor one section or language
 
@@ -95,7 +95,7 @@ Shared entries (those that belong to no site, such as authors used by [several s
 
 Changesets follow the site limit. A changeset whose entries are all in other sites is hidden from the user: operations naming it return `not_found`, and lists omit it. A changeset stays visible when it has no entries, holds an entry in a readable site, holds a shared entry, or when the user owns or wrote to it. Published and abandoned changesets keep the sites they had when they ended, which populate `sites` and the `site` filter.
 
-The changeset's owner, or a grant with `content.write` in one of its sites, can edit its title and description. A reviewer must be able to read every site the changeset touches to approve it; otherwise approval is refused before anything is recorded. Scheduled publishes, runs, and webhooks keep the permissions they were created with. See [Permissions and scopes](aronia:$permissions) for per-operation rules.
+The changeset's owner, or a grant with `content.write` in one of its sites, can edit its title and description. A reviewer must be able to read every site the changeset touches to approve it; otherwise approval is refused before anything is recorded. Scheduled publishes, runs, and webhooks re-check the actor's current access and rights when they run, and fail or stop if the actor can no longer act or has lost the needed rights. See [Permissions and scopes](aronia:$permissions) for per-operation rules.
 
 The same limits work in configuration, alongside `Roles`:
 

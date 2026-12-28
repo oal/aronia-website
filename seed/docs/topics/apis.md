@@ -4,7 +4,7 @@ Aronia separates reading published content from authoring it into two APIs, each
 
 The **Query API** (`/api/query/v1`) delivers published content to [headless front ends](aronia:$headless) and external clients. In-process Razor sites read the same typed model directly, and other .NET code in the host can open a reader the same way: see [Read content from .NET code](aronia:$read-content-in-dotnet). The API resolves paths, lists and counts entries, and searches them. It exposes both REST and read-only [GraphQL](aronia:$graphql) over one query engine, with strong `ETag` headers, cache headers, and tag-based invalidation.
 
-Published reads do not require a token unless a site is listed in `Aronia:Query:PrivateSites`, or the request reads signed-in or group-restricted entries. Both cases require a Query API token: a read token (`arr_…`) for published restricted content, or a preview token (`arp_…`) for its preview stack. See the [Query API reference](aronia:$query-api).
+Published reads do not require a token unless a site is listed in `Aronia:Query:PrivateSites`, or the request reads signed-in or group-restricted entries. Ad-hoc GraphQL documents outside development also need a read or preview token for an `AdHoc`-enabled site, even for public published content; trusted documents by id do not. Both cases require a Query API token: a read token (`arr_…`) for published restricted content, or a preview token (`arp_…`) for its preview stack. See the [Query API reference](aronia:$query-api).
 
 :::callout{tone=warning title="Stack preview tokens expose drafts and bypass public caching"}
 A preview token that names a stack overlays its drafts for preview sessions, including on private sites. A `published: true` token reads published content only. A `versions` token reads a published changeset's stored overlay. Every preview token disables public caching.
@@ -24,7 +24,7 @@ dotnet aronia ops entries.update          # inspect one operation's input schema
 dotnet aronia op entries.update --input '{…}'
 ```
 
-Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API does not accept the Query API's read or preview tokens. A token's permissions are the user's grants narrowed by the token's scopes (see [Security](aronia:$security)).
+Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API does not accept the Query API's read or preview tokens. A user token's permissions are the user's grants narrowed by the token's scopes; a service token's, or a service client's OAuth token's, permissions are its roles narrowed by its scopes (see [Security](aronia:$security)).
 
 The API supports safe retries and previewable writes:
 
@@ -32,10 +32,10 @@ The API supports safe retries and previewable writes:
 |---|---|
 | **Field patches** | Change single fields, components by key, and list items, and merge with concurrent edits to other fields. |
 | **Idempotency keys** | Make a retried write return the first result instead of running twice. |
-| **Dry runs** | Execute the operation inside a rolled-back database transaction so you see exact results without side effects, and return a single-use **confirm token** when confirmation is required. |
+| **Dry runs** | Execute the operation inside a rolled-back database transaction so you see exact results without side effects, and return a single-use **confirm token** for handler-requested confirmations and for destructive, external, or publish effects that changed published state, whether or not the caller must present it. Presenting the token is required for agents by default, and for people only where a handler asks. |
 | **Runs** | Execute large [plans](aronia:$plans) and content migrations by returning `202 Accepted` and applying work in resumable transactional chunks. |
 
-A dry run returns a confirm token bound to what it showed when confirmation is required. Agent clients must confirm changes to published content, destructive operations, and operations that act outside Aronia. People must confirm only cases a handler asks for, such as moving a published page, making content more public, and abandoning a changeset. Publishing operations recorded in a changeset return no token when they publish nothing, except a recorded delete for an agent client and a recorded move that makes pages more public.
+A dry run returns a confirm token bound to what it showed for handler-requested confirmations and for destructive, external, or publish effects that changed published state, whether or not the caller must present it; presenting it is required for agents by default, and for people only where a handler asks. Agent clients must confirm changes to published content, destructive operations, and operations that act outside Aronia. People must confirm only cases a handler asks for, such as moving a published page, making content more public, and abandoning a changeset. Publishing operations recorded in a changeset return no token when they publish nothing, except a recorded delete for an agent client and a recorded move that makes pages more public.
 
 The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
 

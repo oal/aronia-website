@@ -37,8 +37,8 @@ The Document column shows which document a delivery includes when its webhook ha
 | `entry.unpublished` | Parts of an entry were unpublished. | Audit | None | `EntryUnpublishedPayload` |
 | `entry.deleted` | An entry was deleted, directly or by a changeset's publish. | Audit | None | `EntryLifecyclePayload` |
 | `entry.restored` | A deleted entry was restored. | Audit | Published | `EntryLifecyclePayload` |
-| `entry.draftRebased` | A publish changed the published version under a draft: fields it set to the draft's values left the draft, fields it changed otherwise got conflict markers. | Draft | Draft | `DraftRebasedPayload` |
-| `entry.moved` | A tree page moved: in its draft (no routes yet), or when the move was published. | Audit | Published | `EntryMovedPayload` |
+| `entry.draftRebased` | A publish changed the published version under a draft: fields it set to the draft's values left the draft, fields it changed otherwise got conflict markers. It also fires when only the draft's view changed, with empty `dropped`/`conflicts`. | Draft | Draft | `DraftRebasedPayload` |
+| `entry.moved` | A tree page moved in its draft (no routes yet), or a published move with no parts published. When parts are published, the move is reported in the `entry.published` payload instead. | Audit | Published | `EntryMovedPayload` |
 | `entry.visibilityChanged` | An entry's own or effective visibility changed. A page's change also emits one for each descendant whose effective visibility changed. | Audit | Published | `EntryVisibilityChangedPayload` |
 | `entry.checkpointSaved` | An explicit save (or a review request) copied a part's draft to a checkpoint. | Draft | Draft | `CheckpointSavedPayload` |
 | `entry.draftDiscarded` | A part's draft was thrown away (kept as a checkpoint). | Draft | None | `DraftDiscardedPayload` |
@@ -70,9 +70,9 @@ The Document column shows which document a delivery includes when its webhook ha
 | `schema.planApproved` | A schema plan that needs approval was approved. | Audit | `SchemaPlanApprovedPayload` |
 | `schema.applied` | A schema plan was applied. | Audit | `SchemaAppliedPayload` |
 | `operation.refused` | An operation was refused: a missing permission or scope, or a rule about the content, such as a grant's limit or a missing approval. Repeats are recorded at most once a minute. | Audit | `OperationRefusedPayload` |
-| `graphql.documentsRegistered` | Persisted GraphQL documents were registered. | Audit | `GraphQLDocumentsPayload` |
+| `graphql.documentsRegistered` | Persisted GraphQL documents were registered, only when at least one document is newly created (the payload's `ids` are the new ones). | Audit | `GraphQLDocumentsPayload` |
 | `environment.adopted` | A restored database was adopted (`dotnet aronia env adopt`), when adoption changes its stored name or kind; a same-identity adoption is a no-op and emits nothing. | Audit | `EnvironmentAdoptedPayload` |
-| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes, or finished a sync changeset (without its changeset ID when the caller doesn't see it), or set entries aside while finishing a sync changeset (`step: setAside`). | Audit | `SyncAppliedPayload` |
+| `sync.applied` | [Environment sync](aronia:$sync) wrote a page of another environment's changes (only when something was written or conflicted), finished a published sync changeset (without its changeset ID when the caller doesn't see it; not for abandoned or failed changesets), or set entries aside while finishing a sync changeset (`step: setAside`). | Audit | `SyncAppliedPayload` |
 | `content.reset` | `dotnet aronia reset` deleted all content. It is the first event of the new log. | Audit | `ContentResetPayload` |
 
 ### People, tokens and clients

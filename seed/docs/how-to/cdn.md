@@ -1,6 +1,6 @@
 Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia content response (pages, Query API reads, and assets) includes `Cache-Control` and, when it read content, cache tags, and every publish sends a webhook listing the changed tags when a `revalidate` webhook is configured, so the CDN can purge only affected pages.
 
-A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$configuration#razor-page-cache-aronia-pagecache), and publishing clears them without a webhook. The page cache is off until `Aronia:PageCache:Megabytes` is set above 0 (the default is 0). getaronia.com runs that way. A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts.
+A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$configuration#razor-page-cache-aronia-pagecache), and publishing clears them without a webhook. The page cache is off until `Aronia:PageCache:Megabytes` is set above 0 (the default is 0). A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts.
 
 This guide covers the cache headers Aronia sends, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. Examples use Cloudflare, though the same steps apply to any CDN that supports tag purging.
 
@@ -23,13 +23,13 @@ Every response built from published content includes headers specifying cache li
 
 The `/sitemap.xml` and `/robots.txt` values above apply on the site's origin, with a configured origin for the locale. A private site's sitemap is `private, max-age=0`; off-origin or no-origin requests are `no-store`, because their URLs then come from the request, and a preview is `private, no-store`. When a site is served per host name or its paths don't name the locale, they also send `Vary: Host`, because each hostname has its own.
 
-Any `private` or `no-store` header set by your own code or template is preserved. Aronia doesn't look at a header meant for CDNs alone, such as `CDN-Cache-Control` or `Surrogate-Control`. If your app sets one, leave it off every response whose `Cache-Control` is `private` or `no-store`: a CDN that prefers that header would otherwise store previews and members' pages.
+A whole-page `private` or `no-store` header set by your own code or template is preserved on allowed statuses (200, 300-308, 404, 410). A 5xx answer becomes `no-store`, and a named `private` header on a personal read is rewritten to `private, max-age=0`. Aronia doesn't look at a header meant for CDNs alone, such as `CDN-Cache-Control` or `Surrogate-Control`. If your app sets one, leave it off every response whose `Cache-Control` is `private` or `no-store`: a CDN that prefers that header would otherwise store previews and members' pages.
 
 Finished 200 `GET`/`HEAD` pages (not page endpoints) also carry a weak `W/"…"` ETag, computed from the finished HTML. A request whose `If-None-Match` matches it gets a `304` instead of the page. No ETag is set when the response already has one, sets a cookie, or is `no-store` (which covers previews).
 
 ### Query API
 
-Responses from `/api/query/v1`, which headless front ends read:
+Responses from `/api/query/v1`, which headless front ends read. The table covers engine content reads; standalone handlers have their own caching:
 
 | Response | `Cache-Control` |
 |---|---|
@@ -37,8 +37,13 @@ Responses from `/api/query/v1`, which headless front ends read:
 | Read with a token, from a private site, or restricted content | `private, max-age=0` |
 | A preview read (a preview token) | `private, no-store` |
 | The change feed | `no-store` |
+| `/schema` | (no `Cache-Control`) |
+| `/media/policy` | `public, max-age=300` |
+| `/graphql/schema` | `public, max-age=0, s-maxage=60` |
+| GraphQL `POST` | `no-store` |
+| `/health` | `no-store` |
 
-The Query API also sends a strong `ETag` (`If-None-Match` returns `304`) and `Vary: Authorization`. Configure shared cache lifetimes in seconds using `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`.
+Successful responses written by the Query API send a strong `ETag` (`If-None-Match` returns `304`) and `Vary: Authorization`. Problem responses send `Vary: Authorization` but no `ETag`. Configure shared cache lifetimes in seconds using `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`.
 
 ### Assets
 

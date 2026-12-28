@@ -94,7 +94,7 @@ A schedule is either:
 
 Each due slot queues one run, regardless of how many worker replicas are running. The first replica to take the slot queues it. A worker that was down queues one run for the slots it missed, rather than one for each slot.
 
-A scheduled job skips a slot while an earlier scheduled run of the same job is still waiting for its first attempt. Slots of a slow job therefore don't pile up. A run that is already running doesn't stop the next slot from being queued, runs queued from code or by hand are never skipped, and a run waiting for a retry doesn't make the schedule skip slots.
+A scheduled job skips a slot while an earlier scheduled run of the same job is still waiting for its first attempt. The skip advances `next_run_at` past the skipped slot, so the slot is dropped rather than deferred. Slots of a slow job therefore don't pile up. A run that is already running doesn't stop the next slot from being queued, runs queued from code or by hand are never skipped, and a run waiting for a retry doesn't make the schedule skip slots.
 
 ## Queuing a run from code
 
@@ -238,14 +238,14 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 |---|---|---|
 | `retention.expired` | `5m` | Removes expired idempotency keys, confirm tokens, sign-in leftovers, and lapsed edit leases. |
 | `retention.prune` | `30 3 * * *` | Applies the retention table: draft-class events, webhook deliveries, job runs, and expired redirects. |
-| `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default). Destructive. |
+| `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default), keeping the last checkpoint before each publish (a published version's parent) and a part's newest version; published versions are kept forever. Destructive. |
 | `previews.pruneOverlays` | `45 3 * * *` | Removes stored version overlays no preview token needs any more. |
 | `runs.prune` | `20 3 * * *` | Removes finished runs of long operations (such as applied plans), along with the plan each was given, 30 days after they finish (`Aronia:Retention:Runs`). A failed run that is removed cannot be resumed; the plan starts afresh. Destructive. |
 | `assistant.usage.prune` | `45 3 * * *` | Removes admin assistant token usage rows older than 90 days (when `Aronia.Assistant` is registered). Destructive. |
 | `blobs.collect` | `0 4 * * *` | Removes uploaded files nothing references anymore, after a day's grace. Destructive. |
 | `transforms.cleanup` | `15 4 * * *` | Removes cached image transforms unused for 30 days. |
 | `statistics.prune` | `15 4 * * *` | Removes expired [statistics](aronia:$statistics) and counts belonging to purged entries or removed sites (when `Aronia.Statistics` is registered). Destructive. |
-| `storage.backup` | `45 2 * * *` | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |
+| `storage.backup` | `45 2 * * *` (the default when `Aronia:Storage:Sqlite:Backup:Schedule` is unset; set it to another cron or interval, or `off`) | Copies the database and checks the copy, on [SQLite storage](aronia:$sqlite) only. Off in development. |
 | `transforms.avif` | `*/15 * * * *` | Generates AVIF renders in the background. |
 | `users.recovery` | `5m` | Sends queued account emails: recovery links people asked for, invitations and administrator recovery links (with `Aronia.Identity`). |
 | `oauth.registrations` | `1h` | Removes dynamically registered OAuth clients that expired unused or whose connections have all ended (with `Aronia.Identity`). |

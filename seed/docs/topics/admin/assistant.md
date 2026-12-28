@@ -70,7 +70,7 @@ In the full-screen preview, the page follows the assistant to its changeset on a
 ## Privacy and limits
 
 - The conversation is stored in your browser tab, not on the server. It is gone when you close the tab or sign out. Signing out also sends the admin's other tabs in the same browser to the sign-in page, and text not saved there yet is lost.
-- Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. Search excerpts leave them out too.
+- Your messages and the content the assistant reads are sent to your host's AI provider. Fields marked as personal data are excluded when the assistant reads an entry, unless the host is configured to send them. Search excerpts leave them out too, under the same setting.
 - A daily budget may apply. When one is set, the panel shows how much you have left and resets at midnight UTC.
 - Only one response can run at a time. If the assistant is already responding in another tab, wait for it to finish or stop it there.
 

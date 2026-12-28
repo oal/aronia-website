@@ -76,12 +76,14 @@ A component view renders one component type wherever `<ComponentList>`, `<Compon
 
 `Value` holds the component's fields, and `Key` its key, which stays the same for its whole life (for an `id` to link to). A component in a list without a view is omitted, with a warning logged.
 
+Views from packages: a package registers its assembly with `cms.AddComponentViews(assembly)` from its own builder method; the site needs no registration. A site view for the same model type replaces a package view. Two views for one type (in the site, or in two packages where the site has none) and any page template in a package assembly stop the host at startup.
+
 Templates, component views, and any component with `@inherits SiteComponent` get these members:
 
 | Member | What it is |
 |---|---|
 | `Site` | The `SiteReader` for the request: see [Typed queries](#typed-queries). |
-| `Page` | The resolved page: its `Page` (the entry read, with `Id`, `Title`, `Url`), `Path`, `Locale`, `Breadcrumbs`, and canonical URL. Null on a not-found or error page. |
+| `Page` | The resolved page: its `Page` (the entry read, with `Id`, `Title`, `Url`), `Path`, `Locale`, `Breadcrumbs`, and canonical path (`Canonical`, with `CanonicalLocale`). Null on a not-found or error page. For the URL, use `Request.CanonicalUrl` or `Request.OwnCanonicalUrl`. |
 | `Request` | The `SiteRequest`: its `Locale`, `Culture`, `Preview` session, `Address`, `HttpContext`, `CanonicalUrl`, `Alternates()`, `EndpointUrl(name)`, and `AbsoluteUrl(url)`. |
 | `UrlOf(…)` | Where a `Ref<T>`, a `Link`, an `EntryRead<T>`, or a breadcrumb goes; null for one without a page. |
 | `Edit(…)` | The attributes that make an element open a field in the admin's preview pane; null outside preview. See [Live preview](aronia:$preview). |
@@ -99,13 +101,13 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 
 ## Typed queries
 
-`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including what wasn't found (since it might be published later), so a publish purges exactly the pages that read it.
+`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including what wasn't found (since it might be published later), so, within the 200-tag budget (`Aronia:Cache:MaxTags`), a publish purges exactly the pages that read it; over the budget the header collapses to the site's `s:`/`x:` catch-alls and a publish purges the whole site.
 
 | Method | What it reads |
 |---|---|
 | `Query<T>()` | A list of entries of a type, or of every type with an interface, with the [Query API](aronia:$query-api)'s filters, sorts, and limits. |
 | `EntryAsync<T>(id, include)` | One entry by ID, or null. A live entry the visitor can't access throws a `ProblemException` with the reason `restricted`. |
-| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Read in chunks of 100; more than 500 IDs is refused with a `usage` problem. |
+| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Duplicate IDs come back once, and the 500 limit counts distinct IDs; more than 500 distinct IDs is refused with a `usage` problem. Read in chunks of 100. |
 | `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one: `SingletonAsync<Menu>("main")`. A type that is not a singleton throws `InvalidOperationException`. |
 | `Search<T>(text)` | A [full-text search](aronia:$search) in the page's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first: for navigation that follows the tree. |
@@ -222,7 +224,7 @@ When a selector reads a subset of fields, the host parses only the selected fiel
 
 A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
-Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to let the last word match by prefix, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits. Search takes the same filters as a listing: `.Where(...)`, `.WhereIn(...)`, `.WhereContains(...)`, `.WhereExists(...)`, and `.Include(...)`. The filter runs before ranking, so excluded entries do not crowd out matches.
+Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to make the last word also match by prefix, unless the text ends in a space, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits. Search takes the same filters as a listing: `.Where(...)`, `.WhereIn(...)`, `.WhereContains(...)`, `.WhereExists(...)`, and `.Include(...)`. The filter runs before ranking, so excluded entries do not crowd out matches.
 
 ```csharp
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();
@@ -256,7 +258,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 |---|---|
 | `<SiteHead />` | Goes in `App.razor`'s `<head>`. Writes what `<PageHead>` says, Blazor's `PageTitle` and `HeadContent`, and the structured data. |
 | `<PageView DefaultLayout="…" />` | Goes in `App.razor`'s `<body>`. Renders the page's template (or the 404, error, or app page) in its layout, and in preview the overlay. |
-| `<PageHead Title Description Canonical NoIndex XDefault Image>` | Sets the page's title, description, canonical URL, `hreflang` alternates, [share image](#share-images) (`Image`), and `noindex` (automatic for previews, non-production environments, and 404s). The last `<PageHead>` rendered counts. |
+| `<PageHead Title Description Canonical NoIndex XDefault Image>` | Sets the page's title, description, canonical URL, `hreflang` alternates, [share image](#share-images) (`Image`), and `noindex` (automatic for previews, non-production environments, off-origin hosts, and any status of 400 or more, not just 404s). The last `<PageHead>` rendered counts. |
 | `<RichTextView Value Field Class>` | A rich-text field as HTML, with its embedded components rendered by their views. `<Node>` renders a kind of block another way, and `<Mark>` a kind of mark; a link mark has `Href`, `Title`, and `NewTab`. |
 | `<ComponentList Items Field>`, `<ComponentItem Value Field>` | A component field's components (or its one component), each with its view. `Field` lets their fields be edited on the page. |
 | `<Picture Source Preset Sizes Alt Priority Class>` | An image as a responsive `<picture>` in the model's formats and the host's widths, with its size, alternative text, and focal point. An SVG is an `<img>`. Extra attributes pass through to the element. |
@@ -315,7 +317,7 @@ Structured data is on by default: every entry page with an absolute canonical UR
 
 It returns `null` (and `<PageHead>` writes no share image tags) when the field is empty, when the file is an SVG or another type the host does not transform, or when the preset allows neither JPEG nor PNG. Passing a preset name not in the model throws.
 
-`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the page locale's origin (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` with a host per locale). A site with no configured origin gets no share image tags, even in development.
+`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the origin of the locale the page's content is in (`Page.Page.Locale`, falling back to the request locale), i.e. `Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{content-locale}:Origin` with a host per locale. A site with no configured origin gets no share image tags, even in development.
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 
@@ -429,7 +431,7 @@ Finished pages also carry a weak `ETag` (`W/`, the first 32 hex characters of th
 
 | Option | Default | What it does |
 |---|---|---|
-| `Assemblies` | The assembly of `App` | Where templates and component views are looked for. Add an assembly to use views from a library. |
+| `Assemblies` | The assembly of `App` | Where templates and component views are looked for. Add an assembly to use views from a library the site itself looks in; package component views are registered separately with `AddComponentViews`. |
 | `Site` | none | Site ID to render on a multi-site host. Without it, the request hostname selects a site (by origin or alias), previews use the token's site, and multi-site hosts send `Vary: Host`. Templates read the active site from `SiteRequest.Site.Scope.Site.Id`. See [Sites](aronia:$sites). |
 | `VisitorGroups` | none | `HttpContext → groups`: the visibility groups a visitor signed in with the app's own ASP.NET Core sign-in can read. Null for an anonymous visitor, or an empty list for one in no group. What they get is never stored by a shared cache. See [visitor visibility](aronia:$security). |
 | `VisitorScheme` | none | The authentication scheme visitors sign in with. A members-only page a visitor can't access responds with its challenge (not signed in) or forbid (not in an allowed group). Without it, a plain `401` or `403`. |

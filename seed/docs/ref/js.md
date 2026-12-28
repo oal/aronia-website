@@ -203,8 +203,8 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 
 #### Additional exports
 
-- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `ARONIA_URL_MISSING`, `checkedFrameAncestors`, `contentSecurityPolicy`, `localImages`, `policyDirectives`, `secureHeaders`, `withImagesFrom`, `isProbeHost`, `uncachedError`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `DEFAULT_DEADLINE_MS`, `DeadlineError`, `isDeadlineError`, `ENTRY_HEADER`, `ORIGIN_HEADER`, and `SITE_HEADER`.
-- Client, GraphQL, SEO, media, webhook, and cache types: `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `ClientOptions`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `AroniaClient`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `RequestOptions`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLDocument`, `GraphQLError`, `GraphQLResult`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `ContentSecurity`, `PolicyOptions`, `SecureHeadersOptions`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, `TagCacheHandleOptions`, and `TagCacheOptions`.
+- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `ARONIA_URL_MISSING`, `checkedFrameAncestors`, `contentSecurityPolicy`, `localImages`, `policyDirectives`, `secureHeaders`, `withImagesFrom`, `isProbeHost`, `uncachedError`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `DEFAULT_DEADLINE_MS`, `DeadlineError`, `isDeadlineError`, `ENTRY_HEADER`, `ORIGIN_HEADER`, `SITE_HEADER`, `applyCacheLimit`, `cacheLifetimeSeconds`, `checkCacheLimit`, `createPageCacheLimit`, `LIMITED_HEADER`, `MAX_CACHE_LIMIT_SECONDS`, and `PAGE_CACHE_LIMIT_HEADER`.
+- Client, GraphQL, SEO, media, webhook, and cache types: `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `ClientOptions`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `AroniaClient`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `RequestOptions`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLDocument`, `GraphQLError`, `GraphQLResult`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `ContentSecurity`, `PolicyOptions`, `SecureHeadersOptions`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, `TagCacheHandleOptions`, `TagCacheOptions`, `PageCacheLimit`, and `PageCacheLimitOptions`.
 
 #### Re-exported types
 
@@ -293,6 +293,8 @@ If a page's tag or site is purged while the page is rendering, the response is s
 
 A page is kept for `ttlMs`. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) is kept for the shortest of `ttlMs`, the limit and the shared lifetime its `Cache-Control` states, and a hit of it has an `Age` header.
 
+The cache-limit helpers are `createPageCacheLimit` (tracks the shortest limit on a page), `checkCacheLimit`, `applyCacheLimit`, and `cacheLifetimeSeconds`. `LIMITED_HEADER` is the header adapters mark a limited page with, `PAGE_CACHE_LIMIT_HEADER` carries the limit, and `MAX_CACHE_LIMIT_SECONDS` caps it. `PageCacheLimit` and `PageCacheLimitOptions` name the limit and its options.
+
 It keeps `GET` responses that are `200`, tagged, public, set no cookie, and don't include `Vary: *`; `HEAD` requests are served from a cached `GET`. Responses include `X-Aronia-Cache: hit` or `miss`.
 
 The cache derives a page's site from its `r:`, `l:`, `s:`, and `x:` tags. The `site` option names the site used when applying the tag budget to tags that name none: Astro passes a function of the request; TanStack Start passes its `site` option and receives the resolved request site through `Aronia-Site`.
@@ -352,7 +354,7 @@ await authoring.call("entries.update", { entry: pageId, changeset: changeset.id,
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | `""` (the same origin) | The host's origin. |
-| `token` | (required) | A function that returns the bearer token for each call, or `null` for none. |
+| `token` | (required) | A function returning the bearer token for each call, or `null` for none; may return a `Promise`. |
 | `onUnauthorized` | none | Called once when a call returns `401`: refresh the token and return `true` to repeat the call. |
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `headers` | `{}` | Extra request headers. |
@@ -367,7 +369,7 @@ await authoring.call("entries.update", { entry: pageId, changeset: changeset.id,
 | `idempotencyKey` | Sends `Idempotency-Key`. |
 | `signal` | Aborts the call. |
 
-A failed call throws an `AroniaError` with the problem. A file download (`uploads.file`) returns a `Blob`. `AuthoringInput<"entries.create">` and `AuthoringResult<"entries.create">` name an operation's types, and `buildAuthoringRequest` builds a call's request without sending it. The generated catalog also exports `AUTHORING_API_PATH`, `AUTHORING_ROUTES`, `AuthoringOperations`, and `AuthoringOperationName`, with one `*Input` and `*Result` type per operation, and the client types `AuthoringClient`, `AuthoringClientOptions`, `AuthoringCallOptions`, and `AuthoringRequest`.
+A failed call throws an `AroniaError` with the problem. A file download (`uploads.file`) returns a `Blob`. `AuthoringInput<"entries.create">` and `AuthoringResult<"entries.create">` name an operation's types, and `buildAuthoringRequest` builds a call's request without sending it. The generated catalog also exports `AUTHORING_API_PATH`, `AUTHORING_ROUTES`, `AuthoringOperations`, `AuthoringOperationName`, plus the `AuthoringRoute` type for `AUTHORING_ROUTES` entries and the `Run` type, with one `*Input` and `*Result` type per operation, and the client types `AuthoringClient`, `AuthoringClientOptions`, `AuthoringCallOptions`, and `AuthoringRequest`.
 
 ## `@aronia-cms/richtext`
 
@@ -535,6 +537,7 @@ Lower-level exports for wiring preview yourself:
 
 - Server helpers: `addressLocale`, `bootstrapPage`, `bootstrapScript`, `checkPreviewToken`, `clearPreviewCookie`, `enterPreview`, `exitPreview`, `handlePreviewRequest`, `isPreviewToken`, `isProbeHost`, `isSameOriginPost`, `localeOfRequest`, `normalizeOrigin`, `previewCookie`, `previewSessionOf`, `previewSessionOfRequest`, `previewStream`, `previewTokenFrom`, `previewTokenOfRequest`, `readsPreviewSelector`, `redirectOfRequest`, `requestedPreviewLocale`, `requestedPreviewSlot`, `resolveOfRequest`, `safeRedirectPath`, `siteOfRequest`, and `PREVIEW_PATH`.
 - Slot helpers: `isPreviewLocale`, `isPreviewSlot`, `previewSlotFrom`, `readSlotState`, `slotAdminCookieName`, `slotCookieName`, and `MAX_PREVIEW_SLOTS`.
+- Editable-scope helpers: `componentScope`, `editableRef`, `entryScope`, and `parseEditableRef`. These are the scope and ref primitives `editableAttributes` and `componentEdit` are built from.
 - Bridge and overlay helpers and constants: `describeStack`, `holdRefreshes`, `pathWithin`, `readHighlight`, `readOpened`, `readPatch`, `readPoint`, `anchorsAt`, `fingerprint`, `lineTarget`, `readOutline`, `readScrollTo`, `PREVIEW_ADMIN_COOKIE`, `PREVIEW_COOKIE`, `PREVIEW_LOCALE_HEADER`, `PREVIEW_LOCALE_PARAM`, `PREVIEW_SLOT_COOKIE`, `PREVIEW_SLOT_HEADER`, `PREVIEW_SLOT_PARAM`, `PREVIEW_SLOT_STORAGE`, `PREVIEW_SLOT_WINDOW_NAME`, `PREVIEW_FEATURES`, `PREVIEW_PROTOCOL_VERSION`, and `STATIC_FEATURES`.
 - Types: `PreviewSession`, `PreviewVersions`, `PreviewOptions`, `RequestResolvers`, `RequestSite`, `RequestSiteChoice`, `SiteSource`, `BridgeOptions`, `OverlayOptions`, `SlotState`, `StegaSegment`, `MarkupOptions`, `ComponentField`, `ComponentIn`, `EditableAttributes`, `EditableComponent`, `EditableEntry`, `EditableScope`, `FieldHint`, `FieldHintKind`, `FieldHintMap`, `FieldPath`, `ComponentViewProps`, `Edit`, `EditPath`, `FieldHintProps`, `FieldHolding`, `HintPath`, `OutlineEntry`, `OutlineMessage`, `OutlineStyle`, `PlacedRegion`, `ScrollAnchor`, `ScrollMessage`, `ScrollToMessage`, and bridge messages (`EditMessage`, `EditMessages`, `EditableField`, `FieldsMessage`, `FocusMessage`, `HighlightMessage`, `OpenMode`, `OpenedMessage`, `PatchMessage`, `PointMessage`, `ReadyMessage`, `RegionMessage`, `RegionRect`).
 
@@ -595,6 +598,8 @@ export default defineConfig({
   integrations: [aronia({ contentSecurity: { scripts: ["https://plausible.io"], connect: ["https://plausible.io"] } })],
 });
 ```
+
+The `aronia()` argument is an `AroniaIntegrationOptions`.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -797,7 +802,7 @@ export const collections = { pages: defineCollection({ loader: aroniaLoader({ cl
 npm install @aronia-cms/tanstack-start @aronia-cms/client
 ```
 
-The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react` (all except `PreviewBridge`, including `PageProvider` and `usePage`) and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `LoadedPage`, `RequestOptions`, `TagCache`, and `ContentSecurity`.
+The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react`'s components and hooks (all except `PreviewBridge`, including `PageProvider` and `usePage`) and most of its types, except `RichTextMarks` and `RichTextNodes`, which are not re-exported, and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`. `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `LoadedPage`, `RequestOptions`, `TagCache`, and `ContentSecurity`.
 
 ### `aroniaHandler` options
 

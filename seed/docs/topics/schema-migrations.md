@@ -35,9 +35,9 @@ Front ends often deploy independently from the CMS host. Aronia models schema ch
 | Change field kind or `localized` → `invariant` | Expand + migrate + contract | Add the new field, backfill with a `ContentMigration<T>`, retire the old field, then prune once consumers migrate. Changing the field in place produces an `unsupported` step, including for fields inside a component or plain object. |
 | Change a route pattern | `route` | Recomputes live routes through the publishing pipeline and records automatic redirects from old URLs. Refused if a live page would collide (`routeTaken`) or land at a reserved address (`addressReserved`). Also refused with `breaksScheduled` if a scheduled changeset's page would collide, land at a reserved address, or lack a value the new pattern needs. |
 | Change a site's URL strategy or default locale | `alterSite` | Recomputes every route of the site (including drafts' routes) and records automatic redirects from the old URLs in one transaction. Breaking for front ends that build URLs themselves. |
-| Add a site | `addSite` | Non-destructive, consumer-safe. Records the site; routes are created as pages are published. If the new site brings a locale no other site had, shared entries of types without variants get their documents there immediately. See [Add a second site](aronia:$add-a-site). |
-| Remove a site | `removeSite` | Refused while entries are live, scheduled, referenced from another site, or a shared entry has a variant in a locale only that site had. Otherwise **destructive** when data is stored for the site. See [Removing a site](#removing-a-site). |
-| Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Entries of types without variants (such as settings) become live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
+| Add a site | `addSite` | Non-destructive, consumer-safe. Records the site; routes are created as pages are published. If the new site brings a locale no other site had, every non-variant entry type allowed in that site gets a document there immediately. See [Add a second site](aronia:$add-a-site). |
+| Remove a site | `removeSite` | Refused while entries are live, scheduled, referenced from another site, or a shared entry has a variant in a locale only that site had. Otherwise **destructive** when data is stored for the site. The destructiveness test does not count shared entries' documents in orphan locales, which removal deletes regardless. See [Removing a site](#removing-a-site). |
+| Add a locale to a site | `alterSite` | Non-destructive. Recomputes the site's routes. Every non-variant entry type allowed in that site (such as settings) becomes live in the new locale immediately. Removing a locale cannot be applied (see [Localization](aronia:$localization)). |
 
 Immutable published versions are not rewritten in place. Each version stores the schema hash it was written under, and Aronia applies the cumulative **key history** (renames, prunes, and reused keys) when reading historical versions.
 
@@ -73,7 +73,7 @@ Tightening `[Range]`, `[MaxLength]`, or `[Unique]`, or allowing fewer enum membe
 
 ### Removing a site
 
-Removing a site is refused while any of its entries is live, a scheduled changeset holds one, an entry outside the site refers to one, or a shared entry has a variant in a locale only that site had. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored): it deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, and stops webhooks filtering on it. See [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries is live, a scheduled changeset holds one, an entry outside the site refers to one, or a shared entry has a variant in a locale only that site had. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored, though the test does not count shared entries' documents in orphan locales): it deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, stops webhooks filtering on it, and deletes shared entries' documents (and the locale row) in locales no remaining site has. See [Remove a site](aronia:$remove-a-site).
 
 ### Reusing a renamed field's key
 
@@ -89,7 +89,7 @@ Stored data cannot tell the two fields apart, so the plan refuses this change wi
 
 The same refusal applies when a new field's `[RenamedFrom]` points to a field that still exists. If `by` is still the same field, remove `[RenamedFrom]` from `writer`.
 
-Fields inside components and plain objects follow the same rule. Component type keys behave differently: the plan applies, but stored components stay with the type that holds the key and the renamed type starts empty. Deploy the rename first.
+Fields inside components and plain objects follow the same rule. Component type keys behave differently: the plan applies, but stored components stay with the renamed type and the new type that takes the old key starts empty, as with renamed fields. Deploy the rename first.
 
 #### Enum members
 
@@ -166,7 +166,7 @@ In staging and production, a non-destructive plan applies automatically on start
 3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve`).
 4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
 
-A host that starts while another operation holds what its plan needs, such as a long publish on the older host, waits for it. It doesn't give up after `Aronia:Storage:EntriesWait`, and it logs a warning that names what is held after about 5 seconds and then about every 30. A startup probe or a deploy's health timeout still applies, so allow for your longest publish.
+A host that starts while another operation holds what its plan needs, such as a long publish on the older host, waits for it. It doesn't give up after `Aronia:Storage:EntriesWait`, and it logs a warning that names what is held after about 5 seconds and then about every 25. A startup probe or a deploy's health timeout still applies, so allow for your longest publish.
 
 In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
 
@@ -215,7 +215,7 @@ Aronia's Roslyn source generator catches model mistakes at build time, before th
 |---|---|---|
 | Field and type rules | `ARN0001`, `ARN0002`, `ARN0013`, `ARN0014`, `ARN0015`, `ARN0027`, `ARN0029` | Unsupported field types (`ARN0001`), duplicate keys (`ARN0002`), mismatched constraints (`ARN0013`), `[Title]` on a non-text field, on more than one field of a type, or on a computed or other non-field property (`ARN0014`), reserved keys like `slug` or `id` (`ARN0015`), GraphQL name collisions (`ARN0027`), and invalid `[PersonalData]` scrub placeholders (`ARN0029`). |
 | Tree and route rules | `ARN0005`, `ARN0009`, `ARN0010` | Invalid page tree rules and broken route patterns. |
-| Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects, warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
+| Razor view checks | `ARN0034`, `ARN0035` | In `Aronia.Razor` projects that have their own site (their own template or a site page), warns when a page or component type has no matching `PageTemplate<T>` or `ComponentView<T>` (suppress with `[assembly: WithoutView(typeof(T))]`), and errors on invalid `[Include]` paths. |
 | Query checks | `ARN0038` | Invalid typed reads (`Site.Query<T>()`): filtering without `[Filterable]`, sorting without `[Sortable]` or on a decimal, counting by an uncountable field, or using an operator the field's kind does not accept (`Is.GreaterThan` on a boolean, `WhereContains` on text). Also checks system fields named by constant strings, such as `OrderByDescending("publishedAt")`. |
 | Retired fields | `ARN0040` (warning) | A `[Retired]` field that a route pattern, a collection's mount, or a singleton's key still needs, or a `[Retired]` type that a mount or a route segment's reference depends on, so new content cannot be published or created. |
 | Title suggestion | `ARN0037` (info) | Suggests adding `[Title]` to non-singleton page or entry types, and to standalone component types. |
