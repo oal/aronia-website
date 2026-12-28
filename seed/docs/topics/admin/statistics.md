@@ -27,7 +27,7 @@ Once a redirect is published, its missing-URL finding clears from the list. A `4
 
 A dismissed finding reappears if its count doubles or after 90 days. Click **Undo** to restore it immediately.
 
-The admin **Home** screen also surfaces up to four findings under **Worth a look**: the chosen site's top four, or, under All sites, the first finding of each site in turn.
+The admin **Home** screen also surfaces up to four findings under **Worth a look**: the chosen site's top four, or, under All sites, up to four findings round-robin across at most six readable sites: first findings in turn, then second findings, and so on, until four are shown.
 
 ## Pages
 
@@ -58,7 +58,7 @@ Every built-in role can view statistics. If your permissions cover only part of 
 
 - **Nothing is counted yet:** the front end has not sent any data yet.
 - **Nothing is counted here:** collection is turned off on this host (for example, in development).
-- **This is a copy, and nothing is counted here:** the host's database was restored from another environment. Counting pauses on non-production hosts until the database is adopted; a production host keeps counting.
+- **This is a copy, and nothing is counted here:** the host's database was restored from another environment. Counting pauses on non-production hosts until the database is adopted; a production host keeps counting. Counts from the restored period are discarded at flush (forwarder batches are dropped), so adopting resumes counting from that point only; nothing counted while restored appears afterwards.
 - **Numbers suddenly drop to zero:** the front end's service token was likely revoked, which happens if the user who created it logs out that session or is disabled. An administrator must create a new token.
 
 Aronia's totals will not match other analytics tools. See [How statistics are counted](aronia:$statistics) for why, and for details on what is stored.

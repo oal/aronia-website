@@ -87,7 +87,7 @@ Image transforms run through libvips, which allocates memory via glibc's `malloc
 MALLOC_ARENA_MAX=2
 ```
 
-With this set, host memory returns to its baseline once transforms finish.
+This is general glibc/libvips advice, not an Aronia measurement: it may help, but measure `memory.peak` under your own uploads (see [Verify under load](#verify-under-load)) before relying on memory returning to baseline.
 
 ## Images
 

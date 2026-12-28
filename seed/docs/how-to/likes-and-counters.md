@@ -8,7 +8,7 @@ Do not store visitor-updated counters as fields on an Aronia content type. Updat
 
 - Saves a new permanent version of the entry (published versions are never deleted).
 - Purges cached pages that display the entry or list its content type.
-- Clears approvals on any approved [changeset](aronia:$changesets) that includes the entry.
+- Editing the entry inside an approved [changeset](aronia:$changesets) drops that changeset's approval, so it must be re-approved; a publish by itself does not clear approvals on other approved changesets.
 
 Use a content field only when an editor sets the value or when it needs review, scheduling, or preview alongside the rest of the entry.
 
@@ -64,13 +64,14 @@ Increment the count in the database with `ExecuteUpdateAsync` instead of loading
 ```csharp
 using Aronia;
 using Aronia.EntityFrameworkCore;
+using Aronia.Query;
 using Microsoft.EntityFrameworkCore;
 
 public static class LikeEndpoints
 {
     public static void MapLikes(this WebApplication app)
     {
-        var likes = app.MapGroup("/api/likes");
+        var likes = app.MapGroup("/api/likes").RequireCors("likes");
 
         likes.MapPost("/{id:guid}", async (Guid id, ShopDb db, CancellationToken ct) =>
         {
@@ -88,7 +89,7 @@ public static class LikeEndpoints
             var articles = id.Take(100).Select(i => new Ref<Article>(i)).ToList();
             var rows = await db.Likes.Where(l => articles.Contains(l.Article)).ToListAsync(ct);
             return rows.ToDictionary(l => l.Article.Id, l => l.Count);
-        });
+        }).RequireRateLimiting("likes");
     }
 
     private static async Task AddLikeAsync(ShopDb db, Ref<Article> article, CancellationToken ct)
@@ -121,7 +122,7 @@ public static class LikeEndpoints
 
 Checking `Published<Article>` returns `404` for unknown or unpublished IDs, so callers cannot fill your table with bogus rows. The query checks the locale you pass and its fallback chain; if some articles are published only in another locale, check that locale as well.
 
-By default, `Published<Article>` admits only `public` articles. For [restricted](aronia:$visibility) articles, verify the visitor's access first and pass a matching `Reader`.
+By default, `Published<Article>` admits only `public` articles. For [restricted](aronia:$visibility) articles, verify the visitor's access first and pass a matching `Reader`, for example `db.Published<Article>(MainSite.Definition, "en", Reader.WithGroups(groups))` after the access check, with `using Aronia.Query;`.
 
 ## 3. Rate-limit the endpoint
 
@@ -189,13 +190,13 @@ On listing pages, fetch all visible articles in one request with repeated query 
 If your front end runs on a different origin from the Aronia host, call the host's full URL in `fetch` and enable CORS on the host:
 
 ```csharp
-builder.Services.AddCors(o => o.AddPolicy("likes", p => p.WithOrigins("https://www.example.com")));
+builder.Services.AddCors(o => o.AddPolicy("likes", p => p.WithOrigins("https://www.example.com").AllowAnyMethod().AllowAnyHeader()));
 
 // after builder.Build(), before UseRateLimiter()
-app.UseCors();
+app.UseCors("likes");
 ```
 
-Attach the policy to the group with `app.MapGroup("/api/likes").RequireCors("likes")`. If your site sends a Content Security Policy, add the host's origin to `connect-src`.
+The policy is attached to the original `likes` group inside `MapLikes` with `.RequireCors("likes")`. Do not create a second `MapGroup("/api/likes")` for this. If your site sends a Content Security Policy, add the host's origin to `connect-src`.
 
 ## 5. List the most-liked articles
 
@@ -209,7 +210,7 @@ likes.MapGet("/top", async (ShopDb db, CancellationToken ct) =>
         .ThenByDescending(x => x.d.Field(a => a.PublishedOn))
         .Take(10)
         .Select(x => new { Id = x.d.Id.Id, x.Count })
-        .ToListAsync(ct));
+        .ToListAsync(ct)).RequireRateLimiting("likes");
 ```
 
 The EF Core bridge does not return page URLs. Fetch the full articles by ID (up to 100 at a time) using `where[id][in]` in the Query API or `.WhereIn("id", ids)` on a Razor `SiteReader`. Because that query uses its own sort order, re-sort the returned articles in your front end to match `/api/likes/top`.
@@ -227,7 +228,7 @@ curl "http://localhost:5180/api/likes?id=<entry-id>"
 
 - The `POST` request returns `204 No Content`.
 - The `GET` request returns a JSON object mapping the entry ID to its updated count.
-- An unknown or unpublished ID returns `404 Not Found`.
+- A `POST` for an unknown or unpublished ID returns `404 Not Found`. The `GET` handler does not check publication: it returns `{}` for an unknown ID and the stored count for an unpublished article that has a row.
 - Exceeding 20 requests per minute from the same IP returns `429 Too Many Requests`.
 
 Open the article in the admin and check its version history: no new version was created.

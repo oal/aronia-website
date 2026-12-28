@@ -1,4 +1,4 @@
-Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis). The admin UI, Authoring API, CLI, and MCP tools all run through it, and the operations marked `[McpTool]` become MCP tools. Agents can model content, write, translate, preview, and hand off finished work for review under the same domain rules as your team.
+Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis). The Authoring API and OpenAPI surface and the `[McpTool]` subset are projected from the catalog, and CLI verbs are curated wrappers plus the generic `aronia op`/`aronia ops`. Both MCP servers also add hand-written `whoami`, `describe_schema`, and `preview_link`. The stdio server also adds `upload_asset`, `schema_status`, `schema_plan`, and `codegen`. Projected operations exclude `NoAgents` operations. Agents can model content, write, translate, preview, and hand off finished work for review under the same domain rules as your team.
 
 ## Three ways to work with an agent
 
@@ -16,11 +16,11 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 When remote assistants finish staging edits, they return clickable preview links using each site's preview address. That address is the site's origin, or `Aronia:Sites:{site}:PreviewUrl` when previews run elsewhere (see [Live preview](aronia:$preview)).
 
-For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the same tool definitions from the operation catalog, and the stdio server adds a few tools for uploads and development. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments, and the permission it needs.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the `[McpTool]` operations projected from the operation catalog, excluding `NoAgents` operations, plus the hand-written tools above; the stdio server adds the development tools. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments, and the permission it needs.
 
 ### The admin assistant
 
-A host that calls `AddAssistant()` provides an agent directly in the admin for editors who don't connect their own. It runs on a model you configure and works in a changeset per conversation. Editors can read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
+A host that calls `AddAssistant()` provides an agent directly in the admin for editors who don't connect their own. It runs on a model you configure. By default it creates its own changeset on the first write, but the person can choose an existing open changeset when starting a conversation. Editors can read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
 
 ## CLI output contract and exit codes
 
@@ -48,7 +48,7 @@ Running `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `
 
 When the project has a C# model, the skill also includes model and front-end guidance. The model guidance maps each C# field type to its Aronia field kind and notes what to use instead when a type is not supported. If the CLI can detect your front end from the project files (TanStack Start/React, Astro, or Razor), it includes one short example with sample types for that stack; otherwise, or for a headless project, it includes a short pointer instead.
 
-By default, the command writes the skill to `.claude/skills/aronia` next to `aronia.json`. Pass `--out <dir>` to write it to another folder, or `--user` to install it into `~/.claude/skills/aronia` for all projects (agents prefer the user-level copy over a project-level copy). Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
+By default, the command writes the skill to `.claude/skills/aronia` next to `aronia.json`; with no `aronia.json` here or above, the default destination is the user folder `~/.claude/skills/aronia` instead. Pass `--out <dir>` to write it to another folder, or `--user` to install it into `~/.claude/skills/aronia` for all projects (agents prefer the user-level copy over a project-level copy). Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
 
 If `aronia.json` lives in a subfolder of a git repository and no skill exists at the repository root, installing next to `aronia.json` warns that an agent started at the root will not find it and prints the `--out` command to write a root copy. It never writes to the root automatically. `dotnet aronia doctor` checks a skill at the repository root too when one exists.
 
@@ -56,7 +56,7 @@ If `aronia.json` lives in a subfolder of a git repository and no skill exists at
 
 By default, agent edits land in the agent's own [changeset](aronia:$changesets). They do not touch the shared draft or live content.
 
-Publishing and destructive commands exit with code `6` instead of running immediately. The response includes the dry-run result and a `fix` command with `--confirm <token>`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
+In a piped, JSON, or agent run whose dry run issues a confirm token, publishing and destructive commands exit with code `6` instead of running immediately. The response includes the dry-run result and a `fix` command with `--confirm <token>`. A dry run issuing no token runs the command instead, and an interactive human is prompted instead of getting exit code `6`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
 
 Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production. Human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.
 

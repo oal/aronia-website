@@ -16,11 +16,11 @@ The changesets waiting for your review appear only if you can approve, and **Rec
 
 ### Several sites
 
-When the host serves [more than one site](aronia:$sites), the site switcher lists each site by its label, falling back to its host, then its id, when no label is set. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
+When the host serves [more than one site](aronia:$sites), the site switcher lists each site by a label translated into the UI language, then by its untranslated label, falling back to its host, then its id, when no label is set. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
 
 Each site shows its favicon, loaded from `/favicon.ico` on the site's origin (falling back to `/favicon.svg`). If neither exists, the admin shows the site's initials on a colored background.
 
-Home, the Changesets list, and search follow the selected site, except under **All sites**, where search covers every site. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
+Home, the Changesets list, and search follow the selected site. Under **All sites**, all three cover every site the person can read. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
 
 Pages, menus, and site settings belong to one site, so under **All sites**, **Content** shows a card per site instead of a page tree. Each card shows the site's root page, how many changesets touching it wait for review (shown as `20+` above twenty), and an **Open** button that switches the whole admin to that site. Beside the cards, **Content** lists only assets and types whose entries can be shared across sites, such as authors.
 
@@ -28,7 +28,7 @@ Creating an entry of a type limited with `[AllowedIn]` sends its site. The admin
 
 The editor previews an entry at its own site's preview address. A shared entry, such as an author, previews through a page that uses it. If your grants do not cover shared entries, for example a grant limited to one site, shared entries open read-only as **Shared across sites**.
 
-The other pages in this section cover each part of the admin in turn. Two pages cover tools outside the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host and you have the `assistant.use` permission, makes changes you describe in plain language.
+The other pages in this section cover each part of the admin in turn: [pages and entries](aronia:$admin-content), [the entry editor](aronia:$admin-editor), [the media library](aronia:$admin-media), [people](aronia:$admin-people), and [system](aronia:$admin-system). Two pages cover tools outside the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host and you have the `assistant.use` permission, makes changes you describe in plain language.
 
 ## Languages and accessibility
 

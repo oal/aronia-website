@@ -1,4 +1,4 @@
-This quickstart gives you a working blog in about a minute, with posts, photos, categories, tags, search, an RSS feed, and the admin UI to edit them. To build a site from scratch, follow [the tutorial](aronia:$tutorial).
+This quickstart gives you a working blog, with posts, photos, categories, tags, search, an RSS feed, and the admin UI to edit them. A first run downloads, builds, and installs the front end, so it takes longer until the template, tools, and packages are cached. To build a site from scratch, follow [the tutorial](aronia:$tutorial).
 
 :::variant{for=razor}
 ```sh

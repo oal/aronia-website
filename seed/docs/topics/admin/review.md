@@ -1,8 +1,8 @@
 **Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page covers the admin interface for them.
 
-The changeset list, Home, and the working-in switch follow the core's visibility rules. A changeset whose entries are all in sites your grant cannot read is omitted from lists, and a direct link to it shows the same not-found page as an unknown ID. If the switch was set to a changeset you can no longer read, it returns to the shared draft.
+The changeset list, Home, and the working-in switch follow the core's visibility rules. A changeset whose entries are all in sites your grant cannot read is omitted from lists, and a direct link to it shows the same not-found page as an unknown ID. A changeset with no entries, and one you own or wrote to, is still seen even when all its entries are in sites your grant cannot read. If the switch was set to a changeset you can no longer read, it returns to the shared draft.
 
-**Edit title and description** appears when your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites.
+**Edit title and description** appears when the changeset can still be changed (open, in review, or approved) and your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites; a changeset with only shared, no-site entries needs an unlimited-site write grant, unless you own it.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
 1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync).
@@ -12,9 +12,11 @@ The changeset list, Home, and the working-in switch follow the core's visibility
 
 ## Reviewing a changeset
 
-When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when a touched site has a preview address, and the review history.
+When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when you may run `preview.createToken` and either a touched site has a preview address or the changeset touches no sites, and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. Below the header, a **Visibility changed** row appears when the changeset changes who may read the entry. The card then lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
+Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. In the expanded body, a **Visibility changed** row appears when the changeset changes who may read the entry, hidden when the card folds after a **Reviewed** tick. The card then lists every changed field before and after in each language.
+
+If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
 Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
 
@@ -40,7 +42,7 @@ When you can compare on pages (a site has a preview address and you may run `pre
 4. **Publish or schedule:** publish the changeset now, or schedule it for later.
 :::
 
-Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded.
+Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded. When four-eyes approval is on, an author, including through an agent, is refused before anything is recorded. Approving also requires a person in a live, session-bound first-party session.
 
 :::callout{tone=warning title="Any edit after approval drops it"}
 Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
@@ -79,7 +81,7 @@ In **Text and page**, a **Before** / **After** toggle switches the displayed pag
 
 ### The rail and the pages
 
-The rail lists each entry by title with badges for notable states: **New entry**, **Taken down**, **Moved** (in both open and published changesets), and **Changed again since**. Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
+The rail lists each entry by title with badges for notable states: **New entry**, **Taken down**, **Moved** (in both open and published changesets), and **Changed again since** (published changesets only). Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
 
 Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus a count of entries that use it without a page of their own, which are not listed). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
 

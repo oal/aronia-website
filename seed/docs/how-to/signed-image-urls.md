@@ -2,7 +2,7 @@ Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 64
 
 ## You may not need to sign anything
 
-Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>` and `<Image>`, and the `pictureOf` helper from `@aronia-cms/client`, build URLs using only presets and width buckets. Those URLs do not need a signature. `imageUrl` takes `width` and `format` as given. `imageSrcSet` uses the `widths` list you pass, or the default buckets, and takes `format` as given. Pass a width bucket and, with a preset, one of the preset's formats for an unsigned URL.
+Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>` and the JavaScript `<Image>` components (React and Astro), and the `pictureOf` helper from `@aronia-cms/client`, build URLs using only presets and width buckets. Those URLs do not need a signature. `imageUrl` takes `width` and `format` as given. `imageSrcSet` uses the `widths` list you pass, or the default buckets, and takes `format` as given. Pass a width bucket and, with a preset, one of the preset's formats for an unsigned URL.
 
 :::callout{tone=tip title="Use a preset for a fixed transform"}
 If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it.
@@ -213,7 +213,7 @@ Set the same `Aronia:Media:SigningKey` value on every replica, and keep it in a 
 
 The key also signs preview asset URLs and restricted asset URLs. Rotating the key (including setting `Aronia:Media:SigningKey` for the first time on a host that previously used the database-stored key) has these effects:
 
-- Existing signed transform URLs return `403`. Copies already in browser or CDN caches keep being served until they expire, which can be up to a year for URLs with `v`. Revalidate or republish pages containing signed URLs so they render with new signatures.
+- Existing signed transform URLs for signature-required transforms outside the unsigned policy return `403`. A `sig` on a within-policy transform is ignored, so such URLs keep working after rotation. Copies already in browser or CDN caches keep being served until they expire, which can be up to a year for URLs with `v`. Revalidate or republish pages containing signed URLs so they render with new signatures.
 - Existing preview asset URLs stop working until you reopen the preview.
 - Existing restricted asset URLs stop working before their expiration; readers receive new URLs on their next read.
 

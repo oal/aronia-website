@@ -94,7 +94,7 @@ Check the plan before applying or uploading anything. `--check` validates types,
 dotnet aronia apply import/plan.yaml --check
 ```
 
-It exits `0` when the plan is valid and `5` when it finds problems, and lists what it did not check. Publishing-only findings (such as a missing required field) are warnings when `publish: false`, so the plan stays valid and exits `0` while still listing them. Both `--check` and `apply` warn `assetValueConflict` when two `$asset` values for one file disagree on a field; the last value wins.
+It exits `0` when the plan is valid and `5` when it finds problems, and lists what it did not check. Publishing-only findings (such as a missing required field) are warnings when `publish: false`, so the plan stays valid and exits `0` while still listing them. `apply` warns `assetValueConflict` when two `$asset` values for one file disagree on a field; `--check` warns only when the repeated file's asset type is already resolvable (existing entry, named type, or uploaded blob), otherwise the conflict first surfaces on apply. The last value wins.
 
 A missing local file fails before any request. `--check` conflicts with `--dry-run`, `--confirm`, `--idempotency-key`, `--no-wait`, and `--skip-refused-files`. To check a plan from another tool or script, call the `plans.check` operation with the same input.
 
@@ -124,7 +124,7 @@ Apply it with `--no-publish` (or `publish: false`), then request a review of its
 
 A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`, except an agent's dry run of a publishing plan (see below). Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint, as long as its changeset is still open; a published or abandoned changeset starts a new one.
 
-To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default), and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values. Over the step limit or budget it stops with `usage`/`tooComplex`, so split the plan or run `dotnet aronia apply --dry-run`.
+To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default), and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values. Over the step limit or budget it stops with `usage`/`tooComplex`, so split the plan (or raise the host limit). `--dry-run` helps only when the step count is within `Aronia:Plans:DryRunStepLimit` (e.g. a budget-only refusal); over `CheckStepLimit`, `--dry-run` cannot rescue it.
 
 Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
 
@@ -142,7 +142,7 @@ Pass `--skip-refused-files` to skip refused files that are the sole value of an 
 
 ## Fix a file and apply again
 
-After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: within the dry-run limit, matching entries report `unchanged`, drifted fields update, and a plan that changes nothing creates no changeset. A run whose drafts only repeat the shared drafts keeps its changeset.
+After you fix or replace refused files, run the same command again. Already-uploaded files stay on the host, so only missing files are sent. Applying a plan again is idempotent: within the dry-run limit, matching entries report `unchanged`, drifted fields update, and a plan that changes nothing creates no changeset. Within the dry-run limit, a repeats-shared-drafts apply into a fresh, unpublished, unnamed changeset deletes that changeset (and rewrites `updated` outcomes as `unchanged`).
 
 A large plan's run result carries done/total progress rather than per-step outcomes. If a run leaves no drafts or changes in a changeset it created itself, Aronia deletes that changeset and emits `changeset.abandoned`, provided it is still open, at version 1, has no live edit lease, has no saved version (such as a discarded draft), and is not named by another unfinished run. Any other changeset stays.
 
@@ -166,5 +166,5 @@ While an import is still an open changeset, remove the old entry with `changeset
 
 - `dotnet aronia cs validate <changeset>` reports `valid`, and `dotnet aronia cs diff <changeset>` lists the imported entries and fields.
 - `dotnet aronia cs preview <changeset>` shows the imported pages with the changeset applied, and by default the shared drafts too; use `--no-shared` for the changeset over published content only. After `dotnet aronia cs publish <changeset>`, they are live with their original publish dates when `publishedAt` was set.
-- Within the dry-run limit, re-applying the same plan reports `unchanged` for every step and creates no changeset, unless it runs asynchronously and its drafts only repeat the shared drafts, in which case it keeps its changeset. A large plan's run result carries done/total progress rather than per-step outcomes.
+- Within the dry-run limit, re-applying the same plan reports `unchanged` for every step and creates no changeset; a repeats-shared-drafts apply into a fresh, unpublished, unnamed changeset deletes that changeset. A large (over-limit) run keeps a changeset that holds drafts even if they repeat the shared drafts. A large plan's run result carries done/total progress rather than per-step outcomes.
 - With `--skip-refused-files`, check the `skippedFile` warnings, fix those files, and apply again to fill the fields.

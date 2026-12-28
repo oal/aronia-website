@@ -142,7 +142,7 @@ Inside a template, `Entry` is your C# record itself. `Entry.PublishedOn` is a `D
 </article>
 ```
 
-`PageHead` writes the page's title and SEO tags into the document's head. Open `http://localhost:5180/hello` to see your post rendered.
+The title comes from the default head `PageView` renders (or pass `Title=`); a template's own `<PageHead />` only adds or changes description, SEO tags, and other head content. Open `http://localhost:5180/hello` to see your post rendered.
 :::
 
 ## List related entries
@@ -172,7 +172,7 @@ A template reads other entries through `Site`, the reader for the request. List 
 }
 ```
 
-`Site.Query<BlogPost>()` reads published posts as the visitor sees them, and the page's cache tags include what it read, so publishing a post purges the pages that list it. [Razor sites](aronia:$razor-sites) covers filters, projections, and search on the same reader.
+`Site.Query<BlogPost>()` reads posts as the visitor sees them. In preview, that is the draft stack instead of only published posts, and the page's cache tags include what it read, so publishing a post purges the pages that list it. [Razor sites](aronia:$razor-sites) covers filters, projections, and search on the same reader.
 :::
 
 ## After a publish

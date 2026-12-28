@@ -28,7 +28,7 @@ Sanity ships a first-party CLI and a hosted MCP server (`https://mcp.sanity.io`)
 
 Sanity also ships Content Agent, AI Assist, Agent Actions, semantic search, and Sanity Context, alongside the Sanity Exchange plugin marketplace. Aronia includes [semantic search](aronia:$semantic-search) and an [admin assistant](aronia:$admin-assistant), with a smaller ecosystem and no marketplace.
 
-Aronia backs the admin, [Authoring API](aronia:$authoring-api), [CLI](aronia:$cli), and [MCP tools](aronia:$mcp-tools) with one [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). Agent writes land in an isolated changeset by default rather than in the shared draft or live content.
+The [Authoring API](aronia:$authoring-api) and its OpenAPI projection, plus the `[McpTool]` subset of [MCP tools](aronia:$mcp-tools), come from one [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). The admin calls the Authoring API. [CLI](aronia:$cli) verbs are curated wrappers plus generic `aronia op`, and both MCP servers also add hand-written composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Rule and permission changes apply through the shared executor. Agent writes land in an isolated changeset by default rather than in the shared draft or live content.
 
 ## What they have in common
 

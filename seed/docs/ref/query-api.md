@@ -171,10 +171,10 @@ A cursor read before a test environment reset, or before the database was restor
 | Parameter | Description |
 |---|---|
 | `q` | Web-search query (words, `"phrases"`, `or`, `-word`; 1–256 characters) over entry titles and `[Searchable]` fields. |
-| `prefix` | Pass `prefix=true` for search-as-you-type prefix matching on the last term. |
+| `prefix` | Full-text only. Pass `prefix=true` for search-as-you-type prefix matching on the last term, when `q` does not end in a space or quote, the term has at least two letters or digits, and it is outside a phrase and not a `-word` or `or` term. |
 | `type` | Restrict results to one or more comma-separated content types. |
 | `where` | Filter using [listing `where` syntax](#filtering-where), such as `where[ancestor]=<id>` or `where[publishedOn][gte]=2026-01-01`. |
-| `mode` | `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` require `Aronia.Search.Vector`; exhausted embedding budgets fall back to `fts` with `Aronia-Search-Fallback: fts`. |
+| `mode` | `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` need `AddVectorSearch()` in `Aronia.Search.Vector`, PostgreSQL with pgvector, an embedding provider, model, and dimensions. Without the package or a ready index they return `notSupported`. Only exhausted query-embedding budgets on a ready vector host fall back to `fts` (`Aronia-Search-Fallback: fts`). |
 | `snippet` | Pass `snippet=true` to attach `meta.snippet` to each item: `{ "text", "matches": [{ "start", "end" }] }` (UTF-16 offsets), plus `section` only when the match is in a rich-text field with a heading above it; `meta.snippet` is `null` when the hit has no snippet. |
 
 ### What gets indexed
@@ -182,7 +182,7 @@ A cursor read before a test environment reset, or before the database was restor
 - **Entry and nested fields:** entry titles (weight A) and `[Searchable]` fields are indexed, including fields inside embedded components, plain objects at any depth, and rich text.
 - **Component boundaries:** rich text stops at embedded components, so a component's rich text is searched only through its own `[Searchable]` fields. Shared components are not followed.
 - **Visibility and permissions:** fields with a `[Visibility]`, nested fields inside a component or plain object that ask for a permission, and anything nested below them are excluded. An entry's own `[Searchable]` field that asks for an edit permission is still indexed.
-- **Personal data:** searchable personal fields are indexed, so the entry can be found and personal values can appear in snippets. Withholding applies to authoring `entries.search`, not to the Query API.
+- **Personal data:** full-text indexing and Query API reads index searchable personal fields (`personal: true`), so the entry can be found and personal values can appear in snippets. The vector indexer uses `personal: false`, so personal fields (and a title that is a personal field's text) are never embedded or sent to an embedding provider, and only the full-text side of `hybrid` can find an entry by personal text. Withholding applies to authoring `entries.search`, not to the Query API.
 - **Size limit:** nested components and plain objects contribute at most 100,000 characters per entry, cut in document order.
 
 ### Filtering, ranking, and snippets

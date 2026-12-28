@@ -80,7 +80,7 @@ Inside the admin's preview pane and [full-screen preview](aronia:$admin-preview)
 
 In the admin's preview pane, clicking content on the page opens its field in the editor. The [full-screen preview](aronia:$admin-preview) finds fields the same way, and lets you change them on the page. Pointing at something for the [assistant](aronia:$admin-assistant) uses the same addresses. Two mechanisms address the fields:
 
-For text, the host appends invisible **stega marks** to every text field a preview read returns, encoding the field's address. Clicking text finds its mark, and no template code is needed.
+For text, the host appends invisible **stega marks** to readable plain-text fields (no `[Format]`, not `[Unique]`, not `[Hidden]`/`[Stega(false)]`) and to the first text node of each top-level rich-text block, encoding the field's address. Other fields need `data-aronia`/`editable(…)`. Clicking text finds its mark, and no template code is needed.
 
 For structure (an image, a list, or a section with no text to mark), add a `data-aronia` attribute using `editable(...)` in JavaScript or `Edit(...)` in Razor. Clicking anywhere in the element opens the field.
 
@@ -152,7 +152,9 @@ A shared component's fields belong to its own entry, so clicking one opens that 
 
 An empty field renders nothing on the page, so an editor writing a new entry sees a hole with no way to tell which field fills it. Fields that declare a `[Display(Placeholder = …)]` can show that placeholder on the page in preview. A template opts in per field with `FieldHint` in React and Astro, or `@Hint` in Razor; see [Show placeholders on the previewed page](aronia:$write-mode#show-placeholders-on-the-previewed-page) for the helpers.
 
-In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}:{locale}:{path}" data-aronia-hint data-kind="{kind}" role="note" aria-label="{label}: {placeholder}">{placeholder}</span>`. The span uses the same field address as click-to-edit, so clicking it in the admin's preview pane opens its field in the editor, Alt-click copies the `aronia get` command for it, and double-clicking a plain-text hint edits that field in place from empty. The hint text is never saved as the field's value. Hints render only when the field is empty, so a published page, or a preview page whose field has a value, has no hint element.
+In preview, the helper renders a `<span class="aronia-hint" data-aronia="{entry}:{locale}:{path}" data-aronia-hint data-kind="{kind}" role="note" aria-label="{label}: {placeholder}">{placeholder}</span>`. The span uses the same field address as click-to-edit, so clicking it in the admin's preview pane opens its field in the editor, and double-clicking a plain-text hint edits that field in place from empty.
+
+Alt-click copies the `aronia get` command only for a preview opened in its own tab, not in the admin's pane; in the pane Alt-click opens the field. The hint text is never saved as the field's value. Hints render only when the field is empty, so a published page, or a preview page whose field has a value, has no hint element.
 
 Hints cover these empty fields: a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Whitespace and `[Format]` text are not empty, and other field kinds get no hint. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none.
 
@@ -171,7 +173,7 @@ The overlay styles hints with its injected stylesheet: full-strength italic text
 | `--aronia-hint-height` | `8rem` | Minimum height of an asset or component hint |
 | `--aronia-hint-radius` | `6px` | Corner radius of an asset or component hint |
 
-When the form beside the preview saves a value, the overlay hides the hint without waiting for the page to reload, and restores it when the field is cleared. A comparison frame (`compare=1` in the preview link) and a static picture (`static=1`) hide hints with their overlay stylesheet. Hints add no preview protocol message or version.
+When the form beside the preview saves a plain-text hint's value, the overlay hides the hint without waiting for the page to reload, and restores it when the field is cleared. Asset and component hints update on reload. A comparison frame (`compare=1` in the preview link) and a static picture (`static=1`) hide hints with their overlay stylesheet. Hints add no preview protocol message or version.
 
 ## Stega marks
 
@@ -216,7 +218,7 @@ The overlay locates changed parts using the same stega marks and `data-aronia` a
 
 This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview` and `Aronia.Razor`. With an older release, the admin shows one side at a time in flip mode, with the selected entry highlighted and a note that the site's Aronia packages should be updated, but doesn't outline changes or scroll the pages together.
 
-Individual-block, table-row, and paired-list outlines need 0.1.0-preview.21 of `@aronia-cms/preview`. Releases after 0.1.0-preview.11 but before 0.1.0-preview.21 outline the whole field region instead.
+Individual-block, table-row, and paired-list outlines need 0.1.0-preview.21 of `@aronia-cms/preview` (headless adapters) and of `Aronia.Razor` (Razor sites, whose overlay is embedded in the package). Releases after 0.1.0-preview.11 but before 0.1.0-preview.21 outline the whole field region instead.
 
 The review page also shows small before-and-after previews of each page. These are preview frames loaded with `static=1`: they open no event stream and draw no overlay, and at most three pairs load at a time.
 

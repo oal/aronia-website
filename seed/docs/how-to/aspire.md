@@ -195,7 +195,7 @@ Both tools read the same `aronia.json` and start the same stack, so either works
 | | `aspire run` | `dotnet aronia dev` |
 |---|---|---|
 | Needs | The AppHost project | Only the CLI |
-| PostgreSQL | Container `cms-postgres` on a port Aspire picks; volume `{AppHost name}-cms-pgdata` | Container `aronia-dev-{folder}` on `127.0.0.1:55432` (`--pg-port`); volume `aronia-dev-{folder}-pgdata` |
+| PostgreSQL | Container `cms-postgres` on a port Aspire picks; volume `{AppHost name}-cms-pgdata` | Container `aronia-dev-{folder}` on `127.0.0.1:55432` (`--pg-port`, or `dev.pgPort` in `aronia.json`, with `--pg-port` winning over it); volume `aronia-dev-{folder}-pgdata` |
 | The host | An Aspire project resource | `dotnet watch`, which applies code changes on save (hot reload or restart) |
 | Front end | Any resource wired with `WithAronia` | `npm run dev` in `dev.web`, after `npm install` when needed (`--no-web` skips it) |
 | Site origin and preview address | `WithAronia(…, site:)` | Set for a model with exactly one site |

@@ -297,7 +297,7 @@ export const seed = definePlan({
 } as const satisfies Plan<Schema>);
 ```
 
-`seed.refs.greeting` is the ID the host gives that entry, computed the same way the host does (UUIDv5 of the namespace and the key; `deterministicId(namespace, key)` computes one directly). Pick your own namespace UUID.
+`seed.refs.greeting` is the step's explicit `id` when the step names one, and otherwise UUIDv5 of the namespace and the key; `deterministicId(namespace, key)` computes only the latter. Pick your own namespace UUID.
 
 ### Wire up the fixtures
 

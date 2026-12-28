@@ -48,7 +48,7 @@ Aronia invokes `Migrate` for every live entry of the target type across all site
 - **Lenient field reading.** Entries are deserialized leniently, so a required field added after the entry was last published reads as `null` (or `0` / `false` for value types). That is why the example checks `string.IsNullOrEmpty(current.SeoTitle)` even though `SeoTitle` is declared `required string`.
 - **One call per locale.** For localized types, `Migrate` runs once for each locale in which the entry is published, using that locale's values. Changes to localized fields apply to that locale, while changes to invariant fields are taken only from the first call in locale order. Always compute invariant values identically across locales.
 
-If an entry's published data cannot be deserialized as `T` (for example, due to an incompatible value type), `Migrate` is not called for it. Instead, the entry appears in the result's `skipped` list with its locale and reason, and remains unchanged.
+If an entry's published data for a locale cannot be deserialized as `T` (for example, due to an incompatible value type), `Migrate` is not called for that locale. Instead, that locale appears in the result's `skipped` list with its locale and reason, and remains unchanged for that locale. Other published locales of the same entry may still be migrated.
 
 ### Record changes
 
@@ -118,7 +118,7 @@ If the migration changes no entries on a first (synchronous) run, no changeset i
 
 ### Review and publish the changeset
 
-Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset. Review and publish it like any other [changeset](aronia:$changesets):
+Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset while that changeset is still `open`. A re-run when the deterministic changeset is in another state (including `in_review` or `approved`) creates a separate changeset with a generated id rather than writing into it; unschedule/reopen or abandon it first if a single changeset is wanted. Review and publish it like any other [changeset](aronia:$changesets):
 
 ```sh
 dotnet aronia cs diff <changeset>       # first page of changed fields, before → after (add --all for every page)
@@ -131,13 +131,15 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 ### Running it again
 
-- **Before its changeset is published**, running the migration again writes into the same open changeset. This lets you fix migration code, restart the host, and re-run. Entries that the updated migration no longer modifies retain changes from the earlier run; abandon the changeset if you need a clean slate.
+- **While its changeset is still `open`**, running the migration again writes into the same changeset. Once it leaves `open` (including `in_review` or `approved`), a re-run creates a separate changeset with a generated id instead. This lets you fix migration code, restart the host, and re-run. Entries that the updated migration no longer modifies retain changes from the earlier run; abandon the changeset if you need a clean slate.
 - **Once its changeset is published**, the migration is marked as applied. Subsequent runs detect the published changeset, make no edits, and return `"alreadyApplied": true`.
 - **If its changeset was abandoned**, the deterministic changeset ID is consumed, so the next run creates a new changeset. Re-runs write into that new changeset while it is open. Abandon or publish it only if you want a clean slate.
 
 ### Large migrations
 
-Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting one step per entry and locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
+Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting entry+locale calls that record a surviving change; invariant changes count only from the first locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`.
+
+If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
 :::callout{tone=note title="Large migrations cannot be dry-run for ordinary callers"}
 For ordinary callers, migrations above `DryRunStepLimit` cannot be dry-run. An agent calling with `publish: true` gets a dry run that applies nothing and returns only a confirm token with a `notDryRun` warning. Run the migration without `publish`, inspect the resulting changeset, and then publish it.

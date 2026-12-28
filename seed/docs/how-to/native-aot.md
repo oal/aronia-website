@@ -38,6 +38,10 @@ Set `PublishAot` in the host's project file, along with the platform you deploy 
   <!-- Keeps hot reload working in dotnet watch and aronia dev. -->
   <StartupHookSupport Condition="'$(Configuration)' == 'Debug'">true</StartupHookSupport>
 </PropertyGroup>
+<PropertyGroup Condition="'$(PublishAot)' == 'true'">
+  <NuGetLockFilePath>packages.aot.lock.json</NuGetLockFilePath>
+  <RestoreLockedMode>false</RestoreLockedMode>
+</PropertyGroup>
 ```
 
 `dotnet run` and `dotnet aronia dev` still run the host on the standard .NET runtime. Reflection-based JSON serialization stays disabled there, so a missing JSON context fails during development. Without the `StartupHookSupport` line, `PublishAot` also turns hot reload off. In the repository's sample, AOT is gated behind a conditional `$(ExampleAot)` property instead of being enabled unconditionally.
@@ -46,7 +50,7 @@ Set `PublishAot` in the host's project file, along with the platform you deploy 
 
 Run `dotnet restore` and commit the updated `packages.lock.json`. Publishing as native AOT also restores the native compiler's packages, so keep a separate AOT lock file for that graph instead of letting the publish restore rewrite `packages.lock.json`. The sample host, when `$(ExampleAot)` is true, points `NuGetLockFilePath` at `obj/packages.aot.lock.json` and sets `RestoreLockedMode` to `false`; `src/Aronia.Cli` instead commits a `packages.aot.lock.json` and points `NuGetLockFilePath` at it when `PublishAot` is true. The AOT lock file pins the native compiler to the version bundled with your SDK. Keep two things in mind:
 
-If you build in locked mode (projects from the template do when `ContinuousIntegrationBuild` is set), restore with the same SDK version that your CI build uses. Pin that exact version in the build's SDK image instead of using the moving `10.0` tag. After an SDK update, run `dotnet restore` again, with `PublishAot` on so the AOT lock file refreshes too, and commit the updated lock files.
+If you build in locked mode (projects from the template do when `ContinuousIntegrationBuild` is set), restore with the same SDK version that your CI build uses. Pin that exact version in the build's SDK image instead of using the moving `10.0` tag. After an SDK update, run `dotnet restore --force-evaluate` again, with `PublishAot` on so the AOT lock file refreshes too, and commit the updated lock files.
 
 If your SDK comes from a Linux distribution's packages, it may supply its own copies of the compiler packages that do not match nuget.org. Set `DisableImplicitLibraryPacksFolder` to `true` in `Directory.Build.props` and run `dotnet restore --force-evaluate`.
 

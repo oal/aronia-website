@@ -18,7 +18,7 @@ Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-
 
 Drupal includes a `dr` command-line tool in core, which Drush builds on. MCP support comes from a contributed MCP Server module that is in beta, with no stable release or first-party MCP server listed.
 
-Aronia generates [CLI](aronia:$cli) verbs and [MCP tools](aronia:$mcp-tools) from its core operation catalog ([Agents](aronia:$agents)). A rule or permission change in that catalog applies to the admin, Authoring API, CLI, and MCP at the same time. Agent writes land in an isolated changeset by default and do not touch live content until published.
+The [Authoring API](aronia:$authoring-api) and its OpenAPI projection come from Aronia's operation catalog ([Agents](aronia:$agents)). [CLI](aronia:$cli) verbs are curated wrappers plus generic `aronia op`, and both [MCP tools](aronia:$mcp-tools) servers add hand-written composite tools alongside the catalog's `[McpTool]` subset. Rule and permission changes apply through the shared executor. Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 
@@ -41,8 +41,9 @@ Primary sources:
 - [Drupal licensing](https://www.drupal.org/about/licensing)
 - [Drupal system requirements](https://www.drupal.org/docs/getting-started/system-requirements/overview)
 - [Drupal JSON:API](https://www.drupal.org/docs/core-modules-and-themes/core-modules/jsonapi-module)
-- [Drupal Content Moderation](https://www.drupal.org/docs/8/core/modules/content-moderation/overview)
+- [Drupal Content Moderation](https://api.drupal.org/api/drupal/core!modules!content_moderation!help_topics!content_moderation.configuring_workflows.html.twig/11.x)
 - [Drupal GraphQL module](https://www.drupal.org/project/graphql)
 - [Drupal Scheduler module](https://www.drupal.org/project/scheduler)
 - [Drupal MCP Server module](https://www.drupal.org/project/mcp_server)
+- [Drush usage](https://www.drush.org/15.x/usage/)
 - [Acquia Cloud Platform](https://www.acquia.com/products/drupal-cloud/cloud-platform)

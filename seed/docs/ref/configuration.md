@@ -1,4 +1,4 @@
-Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.json`, environment variables with `__` separators, and user secrets) under the `Aronia` section. Configuration is validated at startup so invalid settings stop the host immediately instead of failing silently in production.
+Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.json`, environment variables with `__` separators, and user secrets) under the `Aronia` section. The startup-validated options are checked at startup so invalid settings stop the host immediately instead of failing silently in production.
 
 Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, media, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's `IValidateOptions<T>` registered with `ValidateOnStart()`). A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
 
@@ -21,7 +21,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | `Aronia:Plans:MaxUnfinishedRuns` | `5` | Maximum queued and running plan runs per actor. |
 | `Aronia:Plans:CheckStepLimit` | `50000` | Maximum steps `plans.check` accepts in one plan. |
 | `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply`, `plans.check` and `sync.push`. |
-| `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names lagging consumers. Advisory consumers calling external services (such as a vector indexer) report `degraded` instead and keep `/health/ready` ready. |
+| `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names the non-advisory (critical) lagging consumers. Advisory-only lag reports `degraded` instead and keeps `/health/ready` ready; when both advisory and non-advisory consumers lag, the host is unhealthy and the advisory consumers are not named in that result. |
 
 ### PostgreSQL storage options
 
@@ -30,7 +30,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | Option | Default | Purpose |
 |---|---|---|
 | `Schema` | `"aronia"` | PostgreSQL schema containing Aronia's tables, keeping them separate from host application tables. |
-| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Budget for the operations and Query API read pools. The three event-consumer claim connections and the wake listener sit beside it. Split: reads (majority), operations (one quarter, min `2`). Leaves headroom under PostgreSQL's `max_connections` of `100`. Idle connections close after one minute, unless `Connection Idle Lifetime` (or a longer `Connection Pruning Interval`) is set. |
+| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Budget for operations and Query API reads. Three event-consumer claim connections and the wake listener sit beside it. Split: reads (majority), operations (about 3/13, min `2`). Leaves headroom under PostgreSQL's `max_connections` of `100`. Idle connections close after one minute unless `Connection Idle Lifetime` (or a longer `Connection Pruning Interval`) is set. |
 | `PrepareStatements` | `null` (on, unless PgBouncer is detected) | Keeps the query plans of the most common page lookups on each connection. Set `false` behind a connection pooler that the host can't detect. Set `true` behind PgBouncer only with its `max_prepared_statements` above `0` and `No Reset On Close=true` in the connection string: without them, reads can fail or return wrong rows. |
 
 ### Storage (`Aronia:Storage`)
@@ -206,6 +206,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | `Cimd` | — | — | — | `30` |
 | `Assistant` | `20` (turns) | — | `20` | — |
 | `Statistics` | `600` | — | `240` | — |
+| `Forms` | `600` | — | `10` | — |
 
 ## Email (`Aronia:Email`)
 
@@ -308,7 +309,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
-| `Aronia:Sync` | `PushFrom` lists the environments that can push to this one, by name or database ID (required outside `development` to accept pushes). `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
+| `Aronia:Sync` | `PushFrom` lists environments that can push here, by name or database ID. Required for non-development senders; with it empty, `development` senders are still accepted. `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (private or loopback addresses need `AllowPrivateNetworks` outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as applied plans). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |
@@ -349,7 +350,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `ApiKey` | `null` | Sent as a bearer token; never logged. |
 | `Model` | *(required)* | Embedding model (`text-embedding-3-small`, `nomic-embed-text`). Changing it rebuilds the index. |
 | `Dimensions` | *(required)* | Embedding dimensions, `1` to `2000`. Changing it rebuilds the index. |
-| `AllowPrivateNetworks` | `false` | Allows a provider endpoint with a public hostname to resolve to a private network or loopback address. Loopback/private IP literals and `localhost` are always allowed. |
+| `AllowPrivateNetworks` | `false` | Allows a provider endpoint with a public hostname to resolve to a private network or loopback address. Any non-public IP literal (loopback, private, link-local, CGNAT, multicast, documentation, or reserved) and `localhost` are always allowed. |
 | `BatchSize` | `64` | Texts sent per embedding request. |
 | `MaxRequestsPerMinute` | `300` | Maximum indexing requests per minute to the provider (`0` disables the limit). |
 | `ChunkCharacters`, `ChunkOverlap` | `1500`, `200` | Chunk length for long text, and how many characters repeat in the next chunk when a paragraph is split. |

@@ -1,4 +1,4 @@
-Code in the host can read content with `SiteReader`, the same typed reader a Razor template uses. Inject `SiteReaders`, open a reader for the site and visitor, and query the C# model directly. No HTTP request is made, and the read sees what the [Query API](aronia:$query-api) would return to the same visitor, including a preview stack when the reader is opened with a preview token.
+Code in the host can read content with `SiteReader`, the same typed reader a Razor template uses. Inject `SiteReaders`, open a reader for the site and visitor, and query the C# model directly. No HTTP request is made, and the read sees what the [Query API](aronia:$query-api) would return to the same visitor, including a preview stack for an ordinary preview token when the reader is opened with one (a `published: true` token reads published content only, and a `versions` token reads its stored version overlay).
 
 Use `SiteReader` when the code runs inside the host and needs typed entries, URLs, or cache tags. Use the [EF Core bridge](aronia:$ef-core) instead when the query must join published content with your own tables in one SQL statement. Use the HTTP Query API or [GraphQL](aronia:$graphql) for clients outside the host.
 
@@ -16,7 +16,7 @@ var articles = await site.Query<Article>()
     .ToListAsync();
 ```
 
-`OpenAsync` with no request reads the host's only site in its default locale, as anyone sees it. A host with several sites needs `Site` named. Reads use the site's default locale when `Locale` is null, and `ResolveAsync` sets the locale from the path it resolves.
+`OpenAsync` with no request reads the host's only site in its default locale, as anyone sees it. A host with several sites needs `Site` named. Reads use the site's default locale when `Locale` is null. `ResolveAsync` adopts the path's locale only when `ReadRequest.Locale` is null; an explicit `Locale` is kept for later reads.
 
 `ReadRequest` has seven properties:
 
@@ -25,7 +25,7 @@ var articles = await site.Query<Article>()
 | `Site` | The site's id. Optional when the host serves one site. |
 | `Locale` | The locale to read in. Null reads the site's default locale. |
 | `VisitorGroups` | The signed-in visitor's visibility groups. Null for a visitor who isn't signed in. An empty collection means signed in but in no group. |
-| `PreviewToken` | A preview token (`arp_…`). The read shows its stack, every visibility, and the token wins over `VisitorGroups`. |
+| `PreviewToken` | A preview token (`arp_…`). An ordinary preview token shows its changeset stack and every visibility; a `published: true` token reads published content only as a preview, and a `versions` token reads its stored version overlay. The token wins over `VisitorGroups`. |
 | `Stega`, `Hints` | Preview-only flags for the admin's preview pane: stega marks in preview texts and `sys.hints` in documents. Nothing outside a preview. |
 | `AssetUrls` | The asset URLs to give, where a front end serves assets at addresses of its own. Null for the host's. |
 
@@ -42,14 +42,14 @@ The reader has the same methods as the `Site` member in a Razor template, and th
 | `Query<T>()` | A list of entries of a type, or of every type with an interface. |
 | `EntryAsync<T>(id, include)` | One entry by ID, or null. A live entry the reader can't access throws a `ProblemException` with reason `restricted`. |
 | `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Up to 500 IDs; an ID given twice comes once. |
-| `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one. A type that is not a singleton throws `InvalidOperationException`. |
+| `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one, or null when none is live in the locale or its fallbacks. A type that is not a singleton throws `InvalidOperationException`. |
 | `Search<T>(text)` | Full-text search in the reader's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first. |
-| `ResolveAsync(path)` | What is at a path: a page, redirect, gone, nothing, or restricted. Later reads use the path's locale. |
+| `ResolveAsync(path)` | What is at a path: a page, redirect, gone, nothing, or restricted. Later reads use the path's locale unless `ReadRequest.Locale` named one; an explicit `Locale` is kept. |
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and `Id`, `Type`, `Locale`, `RequestedLocale`, `Title`, `Url`, `UrlLocale`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and `Document`.
 
-Reads that do not depend on each other can run at the same time. Start them all, then await them together with `Task.WhenAll`. Await every read you start. Await `ResolveAsync` before starting other reads, since it sets the locale they read in.
+Reads that do not depend on each other can run at the same time. Start them all, then await them together with `Task.WhenAll`. Await every read you start. Await `ResolveAsync` before starting other reads, since it adopts the path's locale for later reads when `ReadRequest.Locale` is null (an explicit `Locale` is kept).
 
 ## Declare includes
 
@@ -74,7 +74,7 @@ Each further name goes a level deeper, at most three references deep. Check the 
 
 ## What the reader collected
 
-Every read adds its cache tags to `CacheTags`, including what wasn't found, since it may be published later. A response built from the reads carries those tags, so a publish purges exactly the responses that read what changed.
+Every read adds its cache tags to `CacheTags`, including what wasn't found, since it may be published later. Pass `CacheTags` through `QueryOptions.Budget` (`Aronia:Cache:MaxTags`, default 200) before storing or sending a response built from the reads. Over the limit, the response collapses to `s:{site}` and `x:{site}`, so a publish purges site-wide via `x:{site}` rather than exactly per tag.
 
 Check the reader's state before storing a response in a shared cache:
 
@@ -83,11 +83,11 @@ Check the reader's state before storing a response in a shared cache:
 | `CacheTags` | The cache tags of everything read so far, in ordinal order. |
 | `Searched` | Anything was searched for. The search index follows a publish a moment after its cache tags are purged, so a cache that keeps what is read just then would keep old results. |
 | `Failed` | A read threw something other than a `badCursor` refusal. What was read may be incomplete, with no tag a later publish would purge. |
-| `Cacheable` | Every read so far may be shared by caches. A vector search that ranked by full text instead, or returned its approximate scan, makes the answer uncacheable. |
+| `Cacheable` | Every read so far may be shared by caches. `SiteReader.Search<T>` is always full-text, so vector fallback or an approximate scan does not turn it false on this surface. |
 | `Personal` | The response is for this visitor only: a preview, a visitor with groups, a private site, or content that isn't public. Never store it in a shared cache. |
 
 :::callout{tone=warning title="A preview reader is never public"}
-Opening a reader with a preview token reads drafts and bypasses public caching. Keep the token out of anything stored, logged, or returned to a visitor.
+Opening a reader with an ordinary preview token reads drafts and bypasses public caching. A `published: true` token reads published content only, and a `versions` token reads its stored version overlay. Keep the token out of anything stored, logged, or returned to a visitor.
 :::
 
 ## Check it worked

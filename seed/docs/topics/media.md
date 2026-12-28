@@ -2,7 +2,7 @@ Assets in Aronia are full content entries with binary files stored as immutable,
 
 ## Asset types
 
-Aronia includes four built-in asset types in the `Aronia.Assets` namespace: `Image`, `Video`, `Audio`, and `File`. They are added to your schema manifest automatically whenever a content field references one (such as `Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata such as `Alt`, `Title`, and `Caption`.
+Aronia includes four built-in asset types in the `Aronia.Assets` namespace: `Image`, `Video`, `Audio`, and `File`. They are added to your schema manifest automatically whenever a content field references one (such as `Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata: `Image` has `Alt` and `Caption`; `Video` and `Audio` have `Title` and `Caption`; `File` has `Title` and `Description`.
 
 You can also declare custom asset types by applying `[Asset("key")]` and implementing `IImage`, `IVideo`, `IAudio`, or `IFile` when you need extra metadata such as photographer credits or licensing terms:
 
@@ -23,7 +23,9 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
-When an uploaded raster image (JPEG, PNG, WebP, AVIF, GIF, or HEIC) contains coordinates anywhere in its metadata, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. The color profile, animation frames, and credits (artist, copyright, description, and IPTC in JPEG) stay; GIF does not support credits. Images without coordinates are stored as uploaded, including any place names in their metadata.
+When an uploaded raster image (JPEG, PNG, WebP, AVIF, or GIF) contains coordinates anywhere in its metadata, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. HEIC uploads are refused with `usage`/`badUpload` because the shipped processor cannot read or check them.
+
+The color profile, animation frames, and credits (artist, copyright, description, and IPTC in JPEG, plus XMP `dc:creator`, `dc:rights`, `dc:description`, and `photoshop:Credit`) stay; JPEG keeps EXIF, XMP, and IPTC, PNG, WebP, and AVIF keep EXIF and XMP only, and GIF keeps none. Images without coordinates are stored as uploaded, including any place names in their metadata.
 
 :::callout{tone=warning title="Already-stored images keep their coordinates"}
 The coordinate check runs when a file is uploaded. Images already stored (including those uploaded before 0.1.0-preview.20) keep what they have, so upload the image again to have its coordinates removed.
@@ -43,7 +45,7 @@ public sealed partial class SiteModel : IContentModel;
 
 A preset can set only `Width` or only `Height`. The other side then follows from the image's shape: with `Height = 360`, a 2400 × 1600 image renders at 540 × 360. A width bucket (`w`) scales the preset and keeps that shape.
 
-With both sides set, `Fit` controls how the image fits the box. `Cover` crops it to the box, `Fill` stretches it, and `Contain` pads it. `Inside` scales the image to fit inside the box without padding, so the file can be narrower or shorter than the box: in a 640 × 640 preset, a 1200 × 800 image renders at 640 × 427. Presets never enlarge an image. The image helpers and `<Picture>` output the rendered file's actual dimensions.
+With both sides set, `Fit` controls how the image fits the box. `Cover` crops it to the box, `Fill` stretches it, and `Contain` pads it. `Inside` scales the image to fit inside the box without padding, so the file can be narrower or shorter than the box: in a 640 × 640 preset, a 1200 × 800 image renders at 640 × 427. Unsigned presets (and the image helpers and `<Picture>`) never enlarge an image; a signed preset URL may enlarge, up to `Aronia:Media:MaxDimension`. The image helpers and `<Picture>` output the rendered file's actual dimensions.
 
 Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api), or pass them to Razor's `<Picture>` component (`Preset="card"`) and the JavaScript `<Image>` components. In JavaScript, `presetsOf(schema)` from `@aronia-cms/client` returns every preset by name once, so `const presets = presetsOf(schema)` and `<Image preset={presets.card} … />` are typed, with an unknown name a compile error. The Astro and React `Image` components take `pictureClass` and `pictureClassName` for the `<picture>`; `class` or `className` stays on the `<img>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`, so neither class has a `<picture>` to style.
 

@@ -4,16 +4,16 @@ A page's URL comes from its content type's **route pattern**, defined in C# with
 
 Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>().Parent().Slug()`. It lives in the site's **page tree**, where editors arrange pages under one another and each URL is its parent's path plus its own slug.
 
-A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. Repeated hyphens and underscores are allowed, so an address such as `/reports/2023_q4` or `/v2--draft` works. A slug cannot contain `.` or upper case. A `.Literal("…")` segment follows the same rule.
+A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. Repeated hyphens and underscores are allowed, so an address such as `/reports/2023_q4` or `/v2--draft` works. A slug cannot contain `.` or upper case. A `.Literal("…")` segment follows the same rule. A `.Literal` may hold `/` between segments, with each part following the slug rule.
 
-Any other pattern defines a **collection**. Collection pages are not placed in the page tree. Instead, they compute their URLs from a pattern combining these steps:
+A pattern has at most one anchor, `.MountedAt` comes first, and only literals may come before a reference segment. Any other pattern defines a **collection**. Collection pages are not placed in the page tree. Instead, they compute their URLs from a pattern combining these steps:
 
 | Step | Effect |
 |---|---|
 | `.MountedAt<TSettings>(s => s.Blog)` | Mount under a tree page referenced by a `[Singleton]` settings type. |
-| `.Literal("products")` | Insert a fixed segment: lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. |
+| `.Literal("products")` | Insert a fixed segment (or, with `/` between parts, one segment per part): lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. |
 | `.Segment(p => p.PublishedOn, "yyyy")` | Take a segment from a required field on the page: text, slug, number, enum, or a formatted date such as `"yyyy"` or `"yyyy/MM"`. Remove a field from the pattern before marking it [`[Retired]`](aronia:$schema-migrations#retired-fields-that-are-still-needed). |
-| `.Segment(p => p.Category, c => c.Slug)` | Take a segment from a required referenced entry. Renaming the category updates every page below it in one anchor row. |
+| `.Segment(p => p.Category, c => c.Slug)` | Take a segment from a required referenced entry. Renaming the category updates every page below it in one anchor row per page type using that reference segment. |
 | `.Slug()` | Always the final step. Appends the page's slug. |
 
 ```csharp
@@ -31,7 +31,7 @@ Two collections can share a path, such as posts mounted at `/bikes` and products
 
 Routes are generated strictly from published state. Whenever a published page's slug changes, the page moves in the tree, a collection's mount moves, or a referenced entry's slug (such as a category) changes, Aronia automatically records a redirect from the old URL so inbound links keep working.
 
-A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a move previews the URLs that will change, the first 100 with the total count, before anything goes live.
+A page served by a fallback route in a locale keeps its old fallback address as a permanent redirect when a page above it moves there. If the page later gets a variant of its own in that locale, or the section moves back, its old addresses lead directly to its new one. Dry-running a live move in the shared draft previews the URLs that will change, the first 100 with the total count, before anything goes live. A move recorded in a changeset returns no `moved` list (only `visibility` when it widens).
 
 ### Manual redirects and 410s
 
@@ -98,7 +98,7 @@ When the site's paths include the locale, a first segment that matches a locale 
 
 ## Reserved URL prefixes
 
-When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself and the site shares an address with the CMS. That means its origin is the CMS's, or it has no origin. A rendered host with a distinct origin of its own leaves `/health` free.
+When a site and the CMS share a hostname, such as with an in-process `Aronia.Razor` host, publishing a page or redirect under `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, or `/.well-known` fails validation with `addressReserved`. `/health` is also reserved when the host renders the site itself and the site shares an address with the CMS. That means its origin is the CMS's, it has no origin, or the CMS itself has no origin configured (`Aronia:Admin:Origin` / `Aronia:Identity:Issuer` unset), regardless of the site's distinct origin. A rendered host with a distinct origin of its own leaves `/health` free.
 
 Every publish path runs this check. A changeset scheduled before the hostname became shared fails when it comes due. A schema plan is also refused if its new route pattern would move live pages or scheduled changeset pages under a reserved prefix. On every site, `/__aronia` is reserved for front-end preview routes and a Razor site's images and health checks.
 

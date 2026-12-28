@@ -41,7 +41,7 @@ public sealed partial record Article : IPage<Article>
 
 Write mode derives the document layout directly from your model attributes:
 
-- Shown fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order), except built-in, computed, and retired fields, which become chips even without a `Group`. If the first such place is a format-free text field, it renders as the title; a format-free text field immediately after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots.
+- Shown fields without a `Group` flow down the page in field order (`[Display(Order)]`, then declaration order), except built-in, computed, and retired fields, which become chips even without a `Group`. If the first such place is a format-free text field, it renders as the title; a format-free text field immediately after it renders as the subtitle. Rich text fields edit inline, component lists render as blocks, and image fields render as image slots. A single-component place renders as a block (or a line that adds one), and any other ungrouped kind uses its own editor in the flow.
 - Fields with a `Group` become chips under the title, arranged as one row per group, in the order the groups first appear. Ungrouped built-in, computed and retired fields form a chip row of their own, before the grouped rows. Selecting a chip opens that field's editor in a popover.
 
 A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `Order`. Its chip shows the translated label, in its group and order. With `[Hidden]` it has no chip.
@@ -54,7 +54,7 @@ The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing 
 
 ## Add placeholders
 
-`Placeholder` on `[Display]` sets the hint shown when a field is empty. You can declare it on any field except a computed property, with or without write mode. The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors (including their text areas) and in the empty first paragraph of rich text. Write-mode places use the same editors.
+`Placeholder` on `[Display]` sets the hint shown when a field is empty. You can declare it on any field except a computed property, with or without write mode. The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors (including their text areas) and in the empty first paragraph of rich text, except when the field is read-only, when the input editors drop the placeholder. Write-mode places use the same editors.
 
 Other editors show no hint in the admin. An empty asset, component or component-list field can still surface its hint on the previewed page through `sys.hints`. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
 
@@ -65,7 +65,7 @@ Other editors show no hint in the admin. An empty asset, component or component-
 ```
 
 :::callout{tone=note title="Placeholders never reach published output"}
-A placeholder is admin metadata, like a description. Published Query API responses, GraphQL schemas, and generated types never include it. A preview read that asks for field hints gets it in `sys.hints`, which is how the hint helpers below render it on the page.
+A placeholder is admin metadata, like a description. Published Query API responses, GraphQL schemas, and generated types never include it. A Query API (REST) preview read that asks for field hints gets it in `sys.hints`; GraphQL preview reads carry no `sys.hints`, even with the header. The hint helpers below render it on the page from a REST preview read.
 :::
 
 ## Show placeholders on the previewed page
@@ -128,7 +128,7 @@ For an entry read in a listing, pass the entry: `@Hint(article, a => a.Heading)`
 
 Guard an optional field's element so it renders in preview while the field is empty. The guard `summary !== null || preview` in React and Astro, or `Entry.Summary is not null || Request.Preview is not null` in Razor, keeps the element in preview and leaves it out of the published page when the field is empty. Without the guard, the published page would contain an empty paragraph; guarding only on the field's value would give the hint nowhere to render.
 
-Hints appear for a text field that is `null` or `""`, an empty rich-text document, a `null` asset, a `null` component, and an empty component list. Other field kinds get none. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none. Whitespace and `[Format]` text are not empty.
+Hints appear for a text field that is `null` or `""`, a null or empty rich-text document, a `null` asset, a `null` component, and a null or empty component list. Other field kinds get none. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none. Whitespace and `[Format]` text are not empty.
 
 Clicking a hint in the admin's preview pane opens its field in the editor. Double-clicking a plain-text hint edits it in place from empty, in the pane and in the full-screen preview. The hint text is never saved as the field's value; it comes back if the field is cleared. A preview opened in a tab of its own shows hints too, in the preview token's language. A comparison frame on the review page and a static preview picture hide hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
 

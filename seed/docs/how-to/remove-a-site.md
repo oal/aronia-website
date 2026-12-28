@@ -51,7 +51,7 @@ A shared entry may link to one of the site's entries, such as an author page lin
 In one change and one deploy:
 
 - Delete the site's class and its `AddSite<HelpSite>()` line, and remove the `site:help` key from every `Labels.{language}.resx` file.
-- Remove `HelpSite` from every `[AllowedIn<…>]` attribute. If a type was only allowed in that site, either remove the type (which creates its own `prune` step) or write `[AllowedIn<RemainingSite>]` for the site it should stay in. Dropping the attribute entirely makes the type allowed in every site.
+- Remove `HelpSite` from every `[AllowedIn<…>]` attribute. If a type was only allowed in that site, either remove the type (which creates its own `prune` step, but only after deleting the type's entries first, not merely unpublishing them, or in a separate later step once the site's entries are gone) or write `[AllowedIn<RemainingSite>]` for the site it should stay in. Dropping the attribute entirely makes the type allowed in every site.
 - For a Razor site, remove the templates and views of the types you removed. For a headless front end, regenerate its types (`dotnet aronia codegen`) and remove code that references the site.
 - Remove `Aronia:Sites:help` and everything under it from configuration in every environment.
 

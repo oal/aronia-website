@@ -143,11 +143,11 @@ On Postgres, two projects whose folders have the same name would use the same co
 
 ### A port is already in use
 
-The host's own port and Postgres's port are checked before anything starts. An occupied host port is refused with `usage`/`portInUse` before `--reset` asks for confirmation, again after the confirmation, and on Postgres again after the container is started or taken over and before the reset. An occupied Postgres port returns the same error with a hint naming `dev.pgPort` and `--pg-port`.
+The host's own port is checked before anything starts. Postgres's port is checked when dev will start or take over a container that is not already running on that port. An occupied host port is refused with `usage`/`portInUse` before `--reset` asks for confirmation, again after the confirmation, and on Postgres again after the container is started or taken over and before the reset. An occupied Postgres port returns the same error with a hint naming `dev.pgPort` and `--pg-port`.
 
 If something else answers on the host's port after the check, it never counts as `Host: ready`. When `/health/ready` keeps answering 200 for 10 seconds without being the host this run started, dev ends with `conflict`/`hostNotOurs` and says what it saw; stop what is using the port and run it again.
 
-Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` for `dev.pgPort` in `aronia.json`, `usage`/`badInput` for `--pg-port` if out of range).
+Pass custom ports when creating the project: `--cms-port 5190` for the host, plus `--web-port 5191` for a headless front end. For Postgres, set `dev.pgPort` in `aronia.json` or pass `--pg-port` to `dotnet aronia dev`. Valid values are 1 to 65535 (`usage`/`badConfig` for `dev.pgPort` in `aronia.json`, which is validated when the file loads; `usage`/`badInput` for `--pg-port` if out of range, on the same port-check path).
 
 ### Running two projects at once
 

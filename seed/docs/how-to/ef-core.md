@@ -119,6 +119,8 @@ GRANT USAGE ON SCHEMA aronia TO shop_app;
 GRANT SELECT ON aronia.published_documents TO shop_app;
 ```
 
+Do not replace the bridge's services with `ReplaceService` or an extension after `UseAronia`: replacing the query-translation postprocessor (or, on SQLite, the query SQL generator) makes `Published<T>` throw an `InvalidOperationException` naming the replacement.
+
 :::callout{tone=warning title="Do not publish the bridge host with PublishAot"}
 The bridge builds types and queries at runtime, so it does not run trimmed or as native AOT. Publish this host without `PublishAot`.
 :::
@@ -191,7 +193,7 @@ For a complete example with a table, endpoints, and a sorted list, see [Add like
 
 ## Filter and sort on fields
 
-`d.Field(x => x.Property)` reads a single field inside a LINQ query. It translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. Filtering on a `[Filterable]` field uses its value index. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
+`d.Field(x => x.Property)` reads a single field inside a LINQ query. On PostgreSQL, it translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. On SQLite, it reads a scalar with `doc -> 'fields' ->> 'key'`. Filtering on a `[Filterable]` field uses its value index for a single-locale query. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
 
 A boolean field works wherever a condition is expected:
 
@@ -201,7 +203,9 @@ A boolean field works wherever a condition is expected:
 - **Not translated.** Write `p ?? false` instead of `p.GetValueOrDefault()`.
 - **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
 
-A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (`nullif(sort_keys ->> 'field', '!!') COLLATE "C"`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending. This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query.
+A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (on PostgreSQL, `nullif(sort_keys ->> 'field', '!!') COLLATE "C"`; on SQLite, `sort_keys ->> '$."key"'` with `COLLATE BINARY`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending.
+
+This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query. Through a multi-locale fallback chain on PostgreSQL, a filter or sort is applied after `DISTINCT ON` and does not use the field index; SQLite's chain is the exception.
 
 For a type that can hold shared entries, no index gives one order across the site's and the shared documents, so a sort with `Take` reads all of them for the site and sorts. These listings can be slower than they were when they returned only the shared entries.
 
@@ -211,14 +215,14 @@ A join from very many rows of your own, such as 100,000, looks each one up throu
 
 A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
 
-All other expressions sort by the stored value and database collation, including comparisons, `==`, `Where`, `Contains`, `GroupBy`, sorting after a projection, other field kinds, and non-`[Sortable]` text fields. `Max` on a text field is not supported (`max(jsonb)` does not exist). The bridge does not expose `sys.title` ordering; `Field` on a `[Title]` text field sorts by its stored value unless it is also `[Sortable]`.
+All other expressions sort by the stored value and database collation, including comparisons, `==`, `Where`, `Contains`, `GroupBy`, sorting after a projection, other field kinds, and non-`[Sortable]` text fields. `Max` on a text field is not supported on PostgreSQL (`max(jsonb)` does not exist). The bridge does not expose `sys.title` ordering; `Field` on a `[Title]` text field sorts by its stored value unless it is also `[Sortable]`.
 
 What `Field` reads:
 
 | Field kind | In a query |
 |---|---|
 | Text, slug, number, boolean, date, time, instant | Compare, sort, test for `null`, or check `Contains` on a collection of values. A `[Sortable]` text field sorts by its language key in a direct `OrderBy`; other sorts use the value. |
-| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `<=`, `>`, `>=`, sorting, `Min`, `Max`, `Sum`, `Average`, arithmetic, and functions are rejected. Select the value and compute in memory. |
+| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `<=`, `>`, `>=`, sorting, `Min`, `Max`, `Sum`, `Average`, arithmetic, and functions are rejected, except `Count`, `Distinct`, `GroupBy`, null checks, and `??` (via `COALESCE`), which stay. Select the value and compute in memory. |
 | Reference (`Ref<T>`) | Evaluates to the target's `Ref<T>` for joins and `null` checks. Not indexed. |
 | Enums, links, reference lists, assets, components, objects, lists, geo, JSON, blobs, and rich text | Rejected when the query compiles; select `Entry` instead. |
 
@@ -331,6 +335,7 @@ var synced = await db.Syncs.AnyAsync(s => s.At == published);
 - **Sort order.** Content fields sort null and empty values last in ascending order, matching PostgreSQL. Your own columns keep SQLite's default order (nulls first). Text fields without `[Sortable]` sort byte-by-byte.
 - **Long reads.** Holding an open read transaction over content prevents SQLite from checkpointing Aronia's WAL file, so the log grows until the transaction ends.
 - **Open connections.** If you pass a `SqliteConnection` instance to `UseSqlite`, pass it closed.
+- **Unqualified names.** Unqualified names resolve to your app's file first, then to the attached `aronia` schema, so raw SQL naming a table your app's file lacks can read (never write) an Aronia table.
 
 ## Migrations and compiled models
 

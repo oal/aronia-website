@@ -52,7 +52,7 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 
 `Kinds` is resolved against the current schema at match time, so new types added later are matched automatically. For example, the starter's page handler uses `Kinds = ["page"]` to cover every page type, including ones added later. At startup, the host logs a warning for any `Types` key that matches neither a current key nor a `[RenamedFrom]`/earlier name in the current or stored schema, and still starts, so an older host can run against a newer model. `handlers.list` and the admin's event handler cards display each handler's kinds.
 
-You can configure the event-handler loop under `Aronia:EventHandlers` in [Configuration](aronia:$configuration). Its settings are `Enabled`, `Interval` (how often it checks for events when nothing wakes it, 5 seconds by default), `BatchSize` (100), and `SlowAfter` (5 seconds).
+You can configure the event-handler loop under `Aronia:EventHandlers` in [Configuration](aronia:$configuration). Its settings are `Enabled`, `Interval` (how often it checks for events when nothing wakes it, 5 seconds by default), `BatchSize` (100, clamped to 1–1000), and `SlowAfter` (5 seconds).
 
 ## Where a handler starts
 

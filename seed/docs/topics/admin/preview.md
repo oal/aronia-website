@@ -44,7 +44,7 @@ An empty unformatted text, rich-text, image, component, or components field that
 Any other field with a region on the page opens over the page, with the same editor as in the form. That includes an image, formatted text, a link, a list, a number, a date, and so on. On a site whose overlay does not say it opens fields, plain text still edits in place, but the other fields open in the entry's editor instead of over the page.
 
 - **On a computer**, double-click one, Alt-click it, or focus it with the keyboard and press Enter. Its field opens beside it, or in a dialog when there is no room beside it. A single click offers the field in the bar unless one is already open; click another region to switch to that field, or anywhere else on the page to close it. A link's field needs Alt-click, or Alt+Enter when it has keyboard focus.
-- **On a phone**, tap one, then **Edit** in the bar. The field opens in a drawer below the page. Drag the handle up for more room, or swipe down to close it.
+- **On a phone**, tap one, then **Edit** in the bar. The field opens in a drawer below the page. Drag the handle up for more room. Swipe down to shrink a tall drawer, or to close it when it is not tall.
 
 In a list, **All of …** shows the whole list instead of the one item. Closing a field keeps your changes, because they are already saved to the draft. **Undo changes** reverts what you changed since you opened the field, leaving any edits a colleague saved in the meantime. If something you typed isn't finished, such as half a number, the editor prompts for confirmation before closing the field.
 

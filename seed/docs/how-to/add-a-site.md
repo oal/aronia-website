@@ -93,7 +93,7 @@ Aronia__Sites__help__Aliases__0=help.example.org
 
 Set `Origin` for every site in each environment. For a host-per-locale site, set `Locales:{locale}:Origin` for each locale instead of a site-level `Origin`.
 
-Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). A host-per-locale site named under `Aronia:Sites` but missing a locale's origin outside development and test is refused at startup instead; only an unnamed host-per-locale site gets the warning. The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
+Outside development, a host serving multiple sites logs a single startup warning listing each missing origin key (`Aronia:Sites:help:Origin`, or a locale key on a host-per-locale site). A host-per-locale site named under `Aronia:Sites` but missing a locale's origin is refused at startup outside development and test. In test, the same site warns and still starts. Only an unnamed host-per-locale site gets the warning outside development and test. The host still starts so API-only hosts can run without origins, but without them a headless front end cannot pick sites by hostname, and canonical links and sitemaps lack absolute URLs.
 
 In DNS and your reverse proxy, point both hostnames at the front end (or at the host for a Razor site). Configure the proxy to overwrite `Host` and `X-Forwarded-Host` with the public hostname. Requests with a hostname that does not match any site's origin or alias return `404` with `Cache-Control: no-store` on an indexable site; on a probe host (`localhost`, `*.localhost`, or an IP address) or when the first site is not indexable, the first site is served instead.
 
@@ -101,7 +101,7 @@ Each site uses its own origin for previews by default, so no extra preview confi
 
 ## 4. Start the host
 
-When the host starts, the [schema plan](aronia:$schema-migrations) generates an `addSite` step. Because it is non-destructive, it applies automatically in every environment. If the new site introduces a locale that no existing site has, shared entries of types without variants get documents for that locale at the same time.
+When the host starts, the [schema plan](aronia:$schema-migrations) generates an `addSite` step. Because it is non-destructive, it applies automatically in every environment. If the new site introduces a locale that no existing site has, every non-variant entry type allowed in the new site gets documents for that locale at the same time, including site-only types allowed only in the new site.
 
 Check how the host resolved the configuration:
 
@@ -230,6 +230,6 @@ Grants limited to a site cannot edit shared entries such as authors or tags. To 
 - Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
 - In the admin, verify that the site switcher lists both sites by their labels. Each site displays its favicon if it serves `/favicon.ico` or `/favicon.svg`, or its initials otherwise.
 - Open a page in each site in the admin to verify that the preview pane loads the matching origin.
-- Run `dotnet aronia cs ls --site help` to list changesets that touch the help center.
+- Run `dotnet aronia cs ls --site help` to list changesets still under way that touch the help center. Add `--all` for published and abandoned ones too.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).

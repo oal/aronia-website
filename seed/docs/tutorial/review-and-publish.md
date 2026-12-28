@@ -2,7 +2,7 @@ The agent's revision is now staged in its own changeset. You can inspect the dif
 
 ## Inspect the diff
 
-List open changesets, where the agent's work appears as an open `agent` changeset, then inspect what publishing it would change:
+List changesets still under way (not published or abandoned), where the agent's work appears as an `agent` changeset that may be `open`, `in_review`, or `approved`, then inspect what publishing it would change:
 
 ```sh
 dotnet aronia cs ls
@@ -29,7 +29,7 @@ If the agent makes further edits while you have the preview open, the preview re
 
 ## Publish or discard
 
-Publish as yourself, not as the agent. If you run the command inside an agent session, prefix it with `ARONIA_AGENT=0`:
+A `scheduled` changeset must first be taken off the schedule with `cs unschedule <changeset>` before it can be published or abandoned, while `cs diff` and `cs preview` still work on it. Publish as yourself, not as the agent. If you run the command inside an agent session, prefix it with `ARONIA_AGENT=0`:
 
 ```sh
 dotnet aronia cs publish <changeset>
@@ -44,7 +44,7 @@ dotnet aronia cs abandon <changeset>
 ```
 
 :::callout{tone=warning title="Abandoning deletes the changeset for good"}
-Abandoning permanently deletes the changeset's drafts and any entries the agent created in it. It prompts for confirmation the same way.
+Abandoning permanently deletes the changeset's drafts and every entry created in the changeset, whoever created them. It prompts for confirmation the same way.
 :::
 
 ## Approvals in production

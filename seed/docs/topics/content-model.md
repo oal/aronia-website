@@ -2,7 +2,7 @@ Aronia relies on a small, strict vocabulary: **entry**, **page**, **variant**, *
 
 ## Entries
 
-An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) get a UUIDv7. Entries created by a [plan](aronia:$plans) get a deterministic UUIDv5 derived from the plan's namespace and step key, so re-applying the plan always finds the same entry, unless the step gives an explicit `Id`, which wins over the derivation.
+An **entry** is a content item with one permanent ID. Entries created through the admin UI, [CLI](aronia:$cli), or [Authoring API](aronia:$apis) get a UUIDv7. Entries created by a [plan](aronia:$plans) whose step names a `key` (and gives no explicit `Id`) get a deterministic UUIDv5 derived from the plan's namespace and that key, so re-applying the plan always finds the same entry; an explicit `Id` wins over the derivation, and a keyless step gets a generated ID.
 
 An entry's ID never changes and stays the same across every environment populated by a plan or sync. Operations accept paths and URLs as shorthand, but references always store the ID, so moving or renaming a page does not break links pointing to it.
 
@@ -195,7 +195,7 @@ public sealed partial record ArticleTeaser : ISection
 
 ## References
 
-`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
+`Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor and an optional query) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
 References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
@@ -225,8 +225,8 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `string?`, `Ref<T>?` | Optional. |
 | `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
 | `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
-| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). Indexed text and slug values hold at most 2,048 bytes (UTF-8); see [Sorting text](aronia:$field-types#sorting-text) for language-aware sorting. |
-| `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). |
+| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). Value-indexed text and slug values (`[Filterable]`, or `[Sortable]` on slug and non-text fields) hold at most 2,048 bytes (UTF-8); `[Sortable]`-only text fields are sorted by their language sort key instead. See [Sorting text](aronia:$field-types#sorting-text) for language-aware sorting. |
+| `[Searchable(SearchWeight)]` | Indexes text, slug, or rich-text fields, on an entry type or inside its embedded components and plain objects at any depth, including components embedded in rich text, for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). Vector search is the opt-in `AddVectorSearch()` package (Postgres with pgvector), not core. |
 | `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). |
 | `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
 | `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
@@ -238,7 +238,7 @@ Attributes on your C# records define the validation rules, and the domain core e
 
 ### Computed properties
 
-A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. Put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, and `[AllowComponents<…>]` on the fields it is computed from; they are refused on the computed property (`ARN0025`).
+A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. Put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, `[Searchable]`, `[Filterable]`, `[Sortable]`, `[Retired]`, `[RenamedFrom]`, and `[AllowComponents<…>]` on the fields it is computed from; they are refused on the computed property (`ARN0025`).
 
 A computed property can take `[Display]` with `Name`, `Description`, `Group`, and `Order`, and `[Hidden]`. Translate its label and description in `Labels.{lang}.resx` under `{type}.{computed}` and `{type}.{computed}:description`. `[Hidden]` affects only the admin; the APIs still return the value. `Placeholder`, `[ReadOnly]`, `[MultiLine]`, and `[Format]` are `ARN0030` on it.
 
@@ -248,7 +248,7 @@ Building your model project writes `aronia.schema.json`. On startup, the host co
 
 Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
 
-Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or approve it with `dotnet aronia schema approve` and apply it with `--plan <hash>` in staging and production.
+Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or, with `dotnet aronia schema approve` opening the approval page for a person to approve with a passkey, apply it with `--plan <hash>` in staging and production.
 
 :::callout{tone=warning title="Destructive schema steps pause writes until the plan is applied"}
 Destructive steps hold the whole plan, including its additions and renames. Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval. Until the plan is applied, the host starts in `schemaPending`: reads continue against the previous schema and writes pause.

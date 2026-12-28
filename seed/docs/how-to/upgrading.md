@@ -4,7 +4,7 @@ There is no upgrade command: update the version numbers yourself using the steps
 
 ## 1. Read the release notes
 
-Each release in the [Release notes](aronia:$changelog) has an **Upgrade** section with the steps for that version, and a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
+Recent releases in the [Release notes](aronia:$changelog) have an **Upgrade** section with the steps for that version, and, where they break something, a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
 
 :::callout{tone=warning title="Start preview.19 first on some older databases"}
 On PostgreSQL, a database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later, so start 0.1.0-preview.19 on it once first, which runs the older migrations. On SQLite, only a database last started on 0.1.0-preview.16 or earlier needs preview.19 first, because its schema version is below 9. Preview.17 and preview.18 already reach version 9 and can go straight to preview.20 or later.
@@ -63,11 +63,11 @@ Template projects restore NuGet packages with lockfiles, and CI runs in locked m
 
 1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if they do.
 2. **Fix what the build reports.** Breaking changes to the C# API and new analyzer rules show up here. Check the release notes' breaking changes section for what to change.
-3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` (and, if you use GraphQL, the introspection and trusted documents) for the new version. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
+3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` for the new version. When `codegen.graphql` is configured, or you pass `--graphql` / `--graphql-documents`, it also rewrites the introspection and trusted documents. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
 4. **Refresh the agent skill**, if you use one. The skill is generated from the host's operation catalog, which can change between versions. Run `dotnet aronia skill install` for a project-level skill, or add `--user` for the copy in your home folder. Existing copies with local edits are kept unless you pass `--force`.
 5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
-Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns if the CLI's and host's major and minor versions differ, and prints the fix for each issue.
+Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns if the CLI's and host's major and minor versions differ, and prints a fix where one is known.
 
 ## 5. Deploy the CMS host first
 
@@ -101,7 +101,7 @@ If the release notes require stopping older hosts first, stop all of them (inclu
 :::
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
-2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` only when the database lacks a system migration its build requires, until the CMS host has migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has applied the schema plan, prepared system keys, rebuilt sort keys, and migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 3. **A headless front end.** If it uses GraphQL, run `dotnet aronia graphql register` against the environment before rolling it out, so the host knows its trusted documents. Registering a document again changes nothing.
 4. **Purge your CDN** if the release changed how pages render.
 

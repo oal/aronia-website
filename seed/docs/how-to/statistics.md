@@ -37,7 +37,7 @@ builder.AddAronia(cms => cms
 
 The module creates its own tables at startup on a CMS host, on both PostgreSQL and SQLite. A site-only host creates no tables. It forwards counts to the CMS host instead (see [Razor on site-only hosts](#razor-on-site-only-hosts)).
 
-Collection is active in every environment except `development`, where it stays off unless you [enable it](#try-it-in-development). It also pauses on a non-production host whose database was restored from another environment. Collection resumes when the database is adopted. A production host keeps counting.
+Collection is active in every environment except `development`, where it stays off unless you [enable it](#try-it-in-development). It also pauses on a non-production host whose database was restored from another environment. Counts from that period are discarded at flush (forwarder batches are dropped), so adopting resumes counting from that point only and nothing counted while restored appears afterwards. A production host keeps counting.
 
 ## 2. Give the front end a token
 
@@ -220,7 +220,7 @@ If a count stays at zero:
 | Symptom | Likely cause |
 |---|---|
 | `collecting.off` is `disabled` | Collection is disabled on this host (for example, in `development` or with `Aronia:Statistics:Enabled` set to `false`). |
-| `collecting.off` is `restored` | The database was restored from another environment. Collection resumes once the database is [adopted](aronia:$sync). |
+| `collecting.off` is `restored` | The database was restored from another environment. Counts from the restored period are discarded at flush; collection resumes counting once the database is [adopted](aronia:$sync). |
 | Front end logs `401` or `403` from the CMS | The token is invalid, revoked, or missing the `statistics:collect` scope. After a `401` or `403`, the front end backs off for five minutes before retrying. |
 | No errors and no views | `ARONIA_STATISTICS_TOKEN` is unset, or the statistics component is missing from the page. Check the browser's network tab for `POST /__aronia/collect` (it returns `204` even without a token). |
 | Views arrive, but no fetches | A CDN served the bot from cache. See [Pages from a CDN](aronia:$statistics#pages-from-a-cdn). |

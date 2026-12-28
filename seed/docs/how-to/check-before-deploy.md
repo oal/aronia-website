@@ -9,7 +9,7 @@ dotnet MySite.Cms.dll schema check --json
 
 `AddAronia` reads `schema check` from the command-line arguments, so your `Program.cs` needs no changes. Only `schema` followed by `check` (and their options) trigger the check. Any other arguments start the host as usual.
 
-During the check, `MapAronia` maps no endpoints, and no hosted services or background workers are resolved or started. Code in `Program.cs` before `Run()` still runs, and code after `Run()` does not. Guard your own pre-start work with `args is ["schema", "check", ..]`, or move it into a hosted service.
+During the check, `MapAronia` maps no endpoints, and no hosted services or background workers are resolved or started. Code in `Program.cs` before `Run()` still runs, and code after `Run()` does not. Guard your own pre-start work so it runs only when `schema check` is followed by options only (the first extra token starting with `-`); a bare third word starts the host and does not trigger the check. Or move the work into a hosted service.
 
 If your program registers its own host lifetime after `AddAronia`, `MapAronia` runs the check itself before the host starts. If the program also never calls `MapAronia`, the check exits with an error instead of serving. Published hosts run the check the same way, including ReadyToRun builds and native AOT binaries.
 
@@ -35,7 +35,7 @@ Any non-zero exit code fails the CI step. Save the JSON report as a CI artifact 
 
 ### PostgreSQL
 
-On PostgreSQL, the check only reads and takes no lock that a running host waits for. You can run it beside the live host using a database user that has `SELECT` on Aronia's schema and no other privileges. If that user cannot read every table Aronia reads, the check reports `checkIncomplete` instead of guessing.
+On PostgreSQL, the check only reads and takes no lock that a running host waits for. You can run it beside the live host using a database user granted `USAGE ON SCHEMA aronia` plus `SELECT` on all tables in that schema (with default privileges for future tables) and no other privileges. If that user cannot read every table Aronia reads, the check reports `checkIncomplete` instead of guessing.
 
 ### SQLite
 
@@ -67,7 +67,7 @@ The check runs the host's options validators and reads the storage configuration
 
 ### Schema plan and destructive steps
 
-The check runs the same analysis as `schema.plan` and `schema.apply`. The reported steps, `supported`, `planHash`, and approval path match what the host would give for the same database and build.
+The check runs the same analysis as `schema.plan` and `schema.apply`. In the normal applied-model case, the reported steps, `supported`, `planHash`, and approval path match what the host would give for the same database and build. A compatible older build (and a database with no applied model) reports no plan, `planHash`, or approval path.
 
 If a `[Computed]` getter throws on a type the plan projects, the report shows the refused step. The exit code is `5` if that is the only refusal, or `3` if another step or check also refuses the plan. A plan that recomputes page addresses warns that route collisions are found only when it applies.
 
@@ -75,9 +75,9 @@ Outside development, destructive steps need a person's approval of `planHash`, r
 
 ### Computed values on published entries
 
-For every content type with `[Computed]` properties, the check computes the values of every published entry, even when no plan step touches that type. This catches a getter whose body changed and now throws, which changes no schema manifest.
+For every content type with `[Computed]` properties, the check computes the values of live entries, or active entries when the plan adds variants to the type, even when no plan step touches that type. The sweep runs only after an applied model has been read. This catches a getter whose body changed and now throws, which changes no schema manifest.
 
-For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters. The check reads IDs in pages of 500, computes getters outside the read transaction, and prints progress to stderr every five seconds on long runs. In the test host, a type with 100,000 published entries took about 15 seconds and stayed around 30 MB of heap above baseline.
+For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters. The check reads IDs in pages of 500, computes getters outside the read transaction, and prints progress to stderr every five seconds on long runs.
 
 ### Read-only guarantees
 
@@ -87,9 +87,9 @@ The check writes nothing: no migrations, no environment stamp, no schema plan, n
 
 The report goes to stdout. Progress, errors, and logs go to stderr.
 
-Without `--json`, the report prints the outcome, applied and code hashes, plan steps with their marks (`breaking`, `not expand-compatible`, `destructive`, `refused`) and affected entries, computed failures, approval status, unchecked items, and warnings.
+Without `--json`, the report prints the outcome, and, when present, the applied and code hashes and plan steps with their marks (`breaking`, `not expand-compatible`, `destructive`, `refused`) and affected entries, computed failures, approval status, unchecked items, and warnings.
 
-With `--json`, the report is a single-line [CLI output envelope](aronia:$cli) with `ok`, `data` (outcome and details), and `meta` (environment, version, and warnings). When nothing could be checked, `ok` is `false` with `code: unavailable` and `reason` set to `databaseLocked`, `databaseUnreachable`, or `checkIncomplete`. A configuration error uses `code: usage` and `reason: invalidConfiguration`.
+With `--json`, the report is a single-line [CLI output envelope](aronia:$cli) with `ok`, `data` (outcome and details), and `meta` (environment, version, and warnings). When the outcome is `unchecked` and nothing could be checked, `ok` is `false` with `code: unavailable` and `reason` set to `databaseLocked`, `databaseUnreachable`, or `checkIncomplete`. When a more severe outcome (such as a refusal or a throwing getter) wins over unchecked items, `ok` is `true` and the unchecked items appear only in `data.unchecked` (the non-zero exit code still fails CI). A configuration error uses `code: usage` and `reason: invalidConfiguration`.
 
 A passing check prints:
 

@@ -27,7 +27,7 @@ Upgrading to a version with this rule rebuilds the search index, and rich text i
 
 Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed.
 
-Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic and hybrid ranking therefore do not use personal data. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
+Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic ranking therefore does not use personal data, and neither does the vector side of hybrid ranking; hybrid's full-text half is ranked from the personal-inclusive full-text index. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
 
 When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
@@ -49,7 +49,7 @@ Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results
 GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
 ```
 
-The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. A vector search ranks at most `Candidates` documents, each by its nearest matching chunk; if its approximate index scan returns too few chunks, or groups them into fewer documents while more matching chunks exist, Aronia ranks every matching document by its nearest matching chunk instead.
+The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. A vector search ranks at most `Candidates` documents, each by its nearest matching chunk; if its approximate index scan returns too few chunks, or groups them into fewer documents while more matching chunks exist, Aronia ranks every matching document by its nearest matching chunk instead, within `Aronia:Query:ExactSearchTimeout` (default 1 second) or the search's remaining statement timeout. If that runs out, the approximate scan's answer is returned with a `searchApproximate` warning.
 
 Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
