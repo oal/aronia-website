@@ -73,7 +73,9 @@ Tightening `[Range]`, `[MaxLength]`, or `[Unique]`, or allowing fewer enum membe
 
 ### Removing a site
 
-Removing a site is refused while any of its entries is live, a scheduled changeset holds one, an entry outside the site refers to one, or a shared entry has a variant in a locale only that site had. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored, though the test does not count shared entries' documents in orphan locales): it deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, stops webhooks filtering on it, and deletes shared entries' documents (and the locale row) in locales no remaining site has. See [Remove a site](aronia:$remove-a-site).
+Removing a site is refused while any of its entries is live, a scheduled changeset holds one, an entry outside the site refers to one, or a shared entry has a variant in a locale only that site had. Otherwise it is **destructive** when anything is stored for the site (non-destructive when nothing is stored, though the test does not count shared entries' documents in orphan locales).
+
+It deletes the site's entries, drafts, history, routes, and redirects, revokes its read and preview tokens, removes grants limited to it, stops webhooks filtering on it, and deletes shared entries' documents (and the locale row) in locales no remaining site has. See [Remove a site](aronia:$remove-a-site).
 
 ### Reusing a renamed field's key
 

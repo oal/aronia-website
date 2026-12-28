@@ -23,7 +23,9 @@ public sealed partial record Photo : IImage
 
 Uploading a replacement file creates a new version pointing to a new SHA-256 blob without mutating the old one. Newly uploaded files remain private until their asset entry is published. In preview sessions, the host appends a short-lived `preview` grant parameter so editors can preview unpublished uploads.
 
-When an uploaded raster image (JPEG, PNG, WebP, AVIF, or GIF) contains coordinates anywhere in its metadata, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. HEIC uploads are refused with `usage`/`badUpload` because the shipped processor cannot read or check them. The color profile, animation frames, and credits (artist, copyright, description, and IPTC in JPEG, plus XMP `dc:creator`, `dc:rights`, `dc:description`, and `photoshop:Credit`) stay; JPEG keeps EXIF, XMP, and IPTC, PNG, WebP, and AVIF keep EXIF and XMP only, and GIF keeps none. Images without coordinates are stored as uploaded, including any place names in their metadata.
+When an uploaded raster image (JPEG, PNG, WebP, AVIF, or GIF) contains coordinates anywhere in its metadata, Aronia rotates it upright using its EXIF orientation, strips its metadata, and re-encodes it before storing. HEIC uploads are refused with `usage`/`badUpload` because the shipped processor cannot read or check them.
+
+The color profile, animation frames, and credits (artist, copyright, description, and IPTC in JPEG, plus XMP `dc:creator`, `dc:rights`, `dc:description`, and `photoshop:Credit`) stay; JPEG keeps EXIF, XMP, and IPTC, PNG, WebP, and AVIF keep EXIF and XMP only, and GIF keeps none. Images without coordinates are stored as uploaded, including any place names in their metadata.
 
 :::callout{tone=warning title="Already-stored images keep their coordinates"}
 The coordinate check runs when a file is uploaded. Images already stored (including those uploaded before 0.1.0-preview.20) keep what they have, so upload the image again to have its coordinates removed.

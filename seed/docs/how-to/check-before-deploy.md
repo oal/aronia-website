@@ -77,7 +77,7 @@ Outside development, destructive steps need a person's approval of `planHash`, r
 
 For every content type with `[Computed]` properties, the check computes the values of live entries, or active entries when the plan adds variants to the type, even when no plan step touches that type. The sweep runs only after an applied model has been read. This catches a getter whose body changed and now throws, which changes no schema manifest.
 
-For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters. The check reads IDs in pages of 500, computes getters outside the read transaction, and prints progress to stderr every five seconds on long runs. The design spec records, as an unmeasured observation, a type with 100,000 published entries taking about 15 seconds and staying around 30 MB of heap above baseline; no measurement file at this tag verifies those figures.
+For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters. The check reads IDs in pages of 500, computes getters outside the read transaction, and prints progress to stderr every five seconds on long runs.
 
 ### Read-only guarantees
 

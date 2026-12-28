@@ -20,7 +20,7 @@ Aronia's [entry editor](aronia:$admin-editor) uses a shared draft and isolated [
 
 Both Optimizely product lines have first-party MCP support: CMS (SaaS) requires a Mark instance, while the self-hosted line requires package registration and auth setup. The self-hosted line also ships a first-party CLI for creating and updating CMS databases.
 
-The [Authoring API](aronia:$authoring-api) and its OpenAPI projection come from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). The [CLI](aronia:$cli) has curated verbs plus generic `aronia op` / `aronia ops` over that catalog, and [MCP tools](aronia:$mcp-tools) expose the `[McpTool]`-marked operations plus hand-registered composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Agent writes land in an isolated changeset by default and do not touch live content until published.
+The [Authoring API](aronia:$authoring-api) and its OpenAPI projection come from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). The [CLI](aronia:$cli) has curated verbs plus generic `aronia op` / `aronia ops` over that catalog, and [MCP tools](aronia:$mcp-tools) expose the `[McpTool]`-marked operations plus hand-written composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 

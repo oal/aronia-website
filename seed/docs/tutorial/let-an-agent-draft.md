@@ -36,7 +36,9 @@ ARONIA_AGENT=1 dotnet aronia set <id> heading="Hello again"
 
 ## Guardrails
 
-The CLI, MCP, and admin UI each dry-run publish and destructive calls first. The core then refuses an agent call that changes published state, destroys, or reaches outside without the dry run's confirmation token; a publish-effect call recorded in a changeset (for example a move or unpublish) or that changes nothing publishes nothing, its dry run issues no confirm token, and the surfaces run it without one. A few unconditional operations, such as abandoning a changeset, need a token from everyone. Ordinary draft writes need no token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
+The CLI, MCP, and admin UI each dry-run publish and destructive calls first. The core then refuses an agent call that changes published state, destroys, or reaches outside without the dry run's confirmation token; a publish-effect call recorded in a changeset (for example a move or unpublish) or that changes nothing publishes nothing, its dry run issues no confirm token, and the surfaces run it without one.
+
+A few unconditional operations, such as abandoning a changeset, need a token from everyone. Ordinary draft writes need no token. The changeset default and the approval gate live in the domain core, so they apply the same way across all three surfaces:
 
 - Agents write to an isolated changeset by default, not the shared draft or the live site, unless a changeset or `--shared` is named or `aronia cs use` has set a write target.
 - Publish, destructive, and external calls go through a dry run first. The core refuses an agent call that changes published state, destroys, or reaches outside without the dry run's confirmation token; a publish-effect call recorded in a changeset or that changes nothing issues no confirm token and runs without one. A few unconditional operations, such as abandoning a changeset, need a token from everyone. Ordinary draft writes need no token.

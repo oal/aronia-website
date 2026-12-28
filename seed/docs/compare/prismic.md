@@ -20,7 +20,7 @@ Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-
 
 Prismic ships a first-party CLI and a hosted MCP server. Document edits made through MCP go to a release rather than straight to live content, though other writes such as asset uploads apply immediately. Publishing still requires a Publisher, Administrator, or Repository Owner role.
 
-The [Authoring API](aronia:$authoring-api) and its OpenAPI projection are projected from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). [CLI](aronia:$cli) verbs are curated wrappers plus generic `aronia op` / `aronia ops` over that catalog, and [MCP tools](aronia:$mcp-tools) expose the `[McpTool]`-marked operations plus hand-registered composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Agent writes land in an isolated changeset by default and do not touch live content until published.
+The [Authoring API](aronia:$authoring-api) and its OpenAPI projection are projected from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). [CLI](aronia:$cli) verbs are curated wrappers plus generic `aronia op` / `aronia ops` over that catalog, and [MCP tools](aronia:$mcp-tools) expose the `[McpTool]`-marked operations plus hand-written composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 

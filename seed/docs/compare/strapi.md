@@ -24,7 +24,7 @@ Strapi ships a CLI and a built-in MCP server at `/mcp` that is generally availab
 
 Admin token permissions gate access, and the MCP tools can create, read, update, delete, publish, and unpublish content. The documentation checked does not describe a human review and approval gate before MCP publishes.
 
-The [Authoring API](aronia:$authoring-api) and its OpenAPI projection are projected from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). [MCP tools](aronia:$mcp-tools) project only `[McpTool]`-marked operations plus hand-registered composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). [CLI](aronia:$cli) verbs are curated wrappers plus the generic `aronia op`. Agent writes land in an isolated changeset by default and do not touch live content until published.
+The [Authoring API](aronia:$authoring-api) and its OpenAPI projection are projected from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). [MCP tools](aronia:$mcp-tools) project only `[McpTool]`-marked operations plus hand-written composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). [CLI](aronia:$cli) verbs are curated wrappers plus the generic `aronia op`. Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 

@@ -137,7 +137,9 @@ Publishing the changeset applies all migrated entries at once. If your approval 
 
 ### Large migrations
 
-Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting entry+locale calls that record a surviving change; invariant changes count only from the first locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`. If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
+Migrations with more steps than `Aronia:Plans:DryRunStepLimit` (`500` by default, counting entry+locale calls that record a surviving change; invariant changes count only from the first locale) execute asynchronously as a resumable background run on the worker. The worker processes chunks of `Aronia:Plans:ChunkSize` (`100`) and returns `202 Accepted` with the run details. By default, `aronia op` polls until completion unless you pass `--no-wait`.
+
+If a run fails or is canceled while its changeset is still open, the same user can run the migration again to resume from the last completed chunk, provided the migration code (and hence the plan) is unchanged; changed code starts a new run. Otherwise, it starts over.
 
 :::callout{tone=note title="Large migrations cannot be dry-run for ordinary callers"}
 For ordinary callers, migrations above `DryRunStepLimit` cannot be dry-run. An agent calling with `publish: true` gets a dry run that applies nothing and returns only a confirm token with a `notDryRun` warning. Run the migration without `publish`, inspect the resulting changeset, and then publish it.

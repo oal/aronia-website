@@ -2,7 +2,7 @@ The Authoring API is the HTTP API used by every tool that changes content, inclu
 
 ## Base path and discovery
 
-Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes and the OpenAPI document are generated from this catalog. The `ops`/`op` commands read the catalog generically, and MCP tools are the `[McpTool]` subset plus hand-registered composites. The other CLI commands are hand-written wrappers over catalog operations. Every request runs through the same operation executor and authorization checks.
+Every endpoint is mounted under `/api/authoring/v1`. Each endpoint corresponds to an operation in the **operation catalog** defined by the domain core (such as `entries.update` and `changesets.publish`) plus any custom operations declared by the host. HTTP routes and the OpenAPI document are generated from this catalog. The `ops`/`op` commands read the catalog generically, and MCP tools are the `[McpTool]` subset plus hand-written composites. The other CLI commands are hand-written wrappers over catalog operations. Every request runs through the same operation executor and authorization checks.
 
 | Endpoint | Token | Returns |
 |---|---|---|

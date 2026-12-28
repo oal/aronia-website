@@ -32,10 +32,12 @@ The API supports safe retries and previewable writes:
 |---|---|
 | **Field patches** | Change single fields, components by key, and list items, and merge with concurrent edits to other fields. |
 | **Idempotency keys** | Make a retried write return the first result instead of running twice. |
-| **Dry runs** | Execute the operation inside a rolled-back database transaction so you see exact results without side effects, and return a single-use **confirm token** for handler-requested confirmations and for destructive, external, or publish effects that changed published state, whether or not the caller must present it. Presenting the token is required for agents by default, and for people only where a handler asks. |
+| **Dry runs** | Execute the operation inside a rolled-back database transaction, so you see exact results without side effects. It returns a single-use **confirm token** for handler-requested confirmations and for destructive, external, or publish effects that changed published state. Agents must present it by default; people only where a handler asks. |
 | **Runs** | Execute large [plans](aronia:$plans) and content migrations by returning `202 Accepted` and applying work in resumable transactional chunks. |
 
-A dry run returns a confirm token bound to what it showed for handler-requested confirmations and for destructive, external, or publish effects that changed published state, whether or not the caller must present it; presenting it is required for agents by default, and for people only where a handler asks. Agent clients must confirm changes to published content, destructive operations, and operations that act outside Aronia. People must confirm only cases a handler asks for, such as moving a published page, making content more public, and abandoning a changeset. Publishing operations recorded in a changeset return no token when they publish nothing, except a recorded delete for an agent client and a recorded move that makes pages more public.
+A dry run returns a confirm token bound to what it showed for handler-requested confirmations and for destructive, external, or publish effects that changed published state, whether or not the caller must present it; presenting it is required for agents by default, and for people only where a handler asks. Agent clients must confirm changes to published content, destructive operations, and operations that act outside Aronia.
+
+People must confirm only cases a handler asks for, such as moving a published page, making content more public, and abandoning a changeset. Publishing operations recorded in a changeset return no token when they publish nothing, except a recorded delete for an agent client and a recorded move that makes pages more public.
 
 The [Authoring API reference](aronia:$authoring-api) documents tokens and scopes, request conventions, every endpoint, patches, idempotency, dry runs and confirmations, and rate limits.
 

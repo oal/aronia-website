@@ -22,7 +22,7 @@ Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-
 
 Directus includes a native MCP server (disabled by default) and a CLI for Environment Sync. The MCP server runs as the connecting user under that user's permissions, and the docs recommend a dedicated service user. The built-in AI Assistant also operates on the live instance under the current user's permissions, with tool approval required by default.
 
-Operations are defined once in Aronia's operation catalog ([Agents](aronia:$agents)). Curated [CLI](aronia:$cli) verbs and the `[McpTool]`-marked [MCP tools](aronia:$mcp-tools) are mapped onto that catalog, with hand-registered MCP composites and CLI-only stdio tools alongside them. All of them run through the same executor, so rule and permission changes apply across the admin, [Authoring API](aronia:$authoring-api), CLI, and MCP. Agent writes land in an isolated changeset by default and do not touch live content until published.
+Operations are defined once in Aronia's operation catalog ([Agents](aronia:$agents)). Curated [CLI](aronia:$cli) verbs and the `[McpTool]`-marked [MCP tools](aronia:$mcp-tools) are mapped onto that catalog, with hand-written MCP composites and CLI-only stdio tools alongside them. All of them run through the same executor, so rule and permission changes apply across the admin, [Authoring API](aronia:$authoring-api), CLI, and MCP. Agent writes land in an isolated changeset by default and do not touch live content until published.
 
 ## What they have in common
 

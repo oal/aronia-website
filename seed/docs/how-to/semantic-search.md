@@ -57,7 +57,7 @@ Vector search embeds the text chosen by `SearchFields(..., personal: false)`, no
 - The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
 - What visitors search for in `semantic` and `hybrid` mode.
 
-Fields with `[Visibility]` or `[PersonalData]` are never sent, including `[Searchable]` fields inside components or plain objects that ask for a permission and everything below such a field. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
+Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
 
 ## Choose a model
 

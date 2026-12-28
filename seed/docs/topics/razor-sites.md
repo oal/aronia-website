@@ -317,7 +317,7 @@ Structured data is on by default: every entry page with an absolute canonical UR
 
 It returns `null` (and `<PageHead>` writes no share image tags) when the field is empty, when the file is an SVG or another type the host does not transform, or when the preset allows neither JPEG nor PNG. Passing a preset name not in the model throws.
 
-`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the origin of the locale the page's content is in (`Page.Page.Locale`, falling back to the request locale), i.e. `Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{content-locale}:Origin` with a host per locale. A site with no configured origin gets no share image tags, even in development.
+`<PageHead>` writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the origin of the locale the page's content is in (`Page.Page.Locale`, falling back to the request locale), that is `Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{content-locale}:Origin` with a host per locale. A site with no configured origin gets no share image tags, even in development.
 
 Templates and component views have `ShareImageOf` as a member; other components call it on an injected `SiteRequest`. For an image that isn't in the CMS, pass one of your own: `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. The JavaScript front ends have the same helper, [`shareImageOf`](aronia:$headless).
 

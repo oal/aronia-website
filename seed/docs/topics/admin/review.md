@@ -2,7 +2,7 @@
 
 The changeset list, Home, and the working-in switch follow the core's visibility rules. A changeset whose entries are all in sites your grant cannot read is omitted from lists, and a direct link to it shows the same not-found page as an unknown ID. A changeset with no entries, and one you own or wrote to, is still seen even when all its entries are in sites your grant cannot read. If the switch was set to a changeset you can no longer read, it returns to the shared draft.
 
-**Edit title and description** appears when the changeset can still be changed (open, in review, or approved) and your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites; a changeset with entries only in shared, no-site entries needs an unlimited-site write grant, unless you own it.
+**Edit title and description** appears when the changeset can still be changed (open, in review, or approved) and your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites; a changeset with only shared, no-site entries needs an unlimited-site write grant, unless you own it.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
 1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync).
@@ -14,7 +14,9 @@ The changeset list, Home, and the working-in switch follow the core's visibility
 
 When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when you may run `preview.createToken` and either a touched site has a preview address or the changeset touches no sites, and the review history.
 
-Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. In the expanded body, a **Visibility changed** row appears when the changeset changes who may read the entry, hidden when the card folds after a Reviewed tick. The card then lists every changed field before and after in each language. If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
+Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. In the expanded body, a **Visibility changed** row appears when the changeset changes who may read the entry, hidden when the card folds after a **Reviewed** tick. The card then lists every changed field before and after in each language.
+
+If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
 
 Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
 

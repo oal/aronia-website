@@ -20,7 +20,7 @@ A locale code is a language of two or three lowercase letters, optionally follow
 | `SingleLocale` | One locale, no prefix: `/news/hello`. |
 | `LocalePrefix` | Every path starts with its locale: `/en/news/hello`, `/nb/nyheter/hei`. |
 | `LocalePrefixExceptDefault` | Every path but the default locale's starts with its locale: `/news/hello`, `/nb/nyheter/hei`. |
-| `HostPerLocale` | Each locale on its own host, with no locale in the path. The hosts are each locale's origin in configuration (`Aronia:Sites:{site}:Locales:{locale}:Origin`). A missing locale origin is refused at startup only for a site named under `Aronia:Sites` outside development/test; an unnamed site is not refused (warning only when the host serves several sites and is not in development). |
+| `HostPerLocale` | Each locale on its own host, no locale in the path. The hosts are each locale's origin in configuration (`Aronia:Sites:{site}:Locales:{locale}:Origin`). A missing locale origin is refused at startup only for a site named under `Aronia:Sites` outside development/test. An unnamed site warns only when the host serves several sites and is not in development. |
 
 On a `HostPerLocale` site, a path doesn't indicate its locale, so reads by path must specify the locale or resolve the full URL. See [Pages and routes](aronia:$routes) for routing and [Configuration](aronia:$configuration) for origins.
 

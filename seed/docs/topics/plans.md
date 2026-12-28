@@ -309,7 +309,7 @@ A plan applies into a changeset that does not see the shared drafts. Applying an
 
 Add `--published-at` to write each published entry's earliest locale publish time into its `create` step as `publishedAt`, so the copy [keeps its dates](#keeping-original-publish-dates). With `--into`, steps that already have `publishedAt` keep it unless `--published-at` is given, in which case it is rewritten to the earliest locale publish time.
 
-With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan and the key is linkable (no `#`, whitespace, control characters, or `< > \ ( ) [ ] ` |`); otherwise they export in the `aronia:<id>` form. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead, because the plan has no keys or `namespace`.
+With `--into`, rich-text internal links export as `aronia:$key` (or `aronia:$key#anchor`) when the target has a key in the plan and the key is linkable (no `#`, whitespace, control characters, or `<`, `>`, `\`, `(`, `)`, `[`, `]`, a backtick, or `|`); otherwise they export in the `aronia:<id>` form. Links with a query string, or targeting an entry without a plan key, export as `aronia:<id>?<query>#<anchor>`. With `--out`, rich text is written as documents with link references by ID instead, because the plan has no keys or `namespace`.
 
 ### Updating an existing plan with `--into`
 

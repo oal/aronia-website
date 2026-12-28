@@ -105,7 +105,7 @@ steps:
             anchor: agents
             text:
               $markdown: |
-                The Authoring API/OpenAPI and the McpTool subset of MCP tools are projected from the operation catalog; CLI verbs are curated wrappers plus generic aronia op, and both MCP servers also hand-register composites. Agents go through the same validation checks and permission limits as your editors.
+                The Authoring API, OpenAPI, and the MCP tools built for agents all come from one operation catalog. The CLI wraps those operations, with a generic command for the rest, and both MCP servers add composite tools. Agents go through the same validation checks and permission limits as your editors.
 
                 Agents work in their own [changesets](aronia:$changesets), and in production they need a person's approval to publish.
 
@@ -130,7 +130,7 @@ steps:
                     - { key: locales, fields: { name: Languages, text: "Drafts and publishing per language, with fallbacks where a translation is missing", target: { kind: internal, ref: { $key: localization } } } }
                     - { key: members, fields: { name: Members-only content, text: "Keep a page, a section, a field, or a file for signed-in visitors or groups", target: { kind: internal, ref: { $key: visibility } } } }
                     - { key: history, fields: { name: History, text: "Every publish keeps a version, and any earlier one can be restored as a draft", target: { kind: internal, ref: { $key: changesets }, anchor: version-history } } }
-                    - { key: search, fields: { name: Search, text: "Full-text search for your site and the admin, and optional semantic search on PostgreSQL via AddVectorSearch() with pgvector and an embedding provider", target: { kind: internal, ref: { $key: search } } } }
+                    - { key: search, fields: { name: Search, text: "Full-text search for your site and the admin, and optional semantic search on PostgreSQL with pgvector and an embedding provider", target: { kind: internal, ref: { $key: search } } } }
               - key: building
                 fields:
                   title: For building
@@ -1208,7 +1208,7 @@ steps:
 
           - A [preview link](#preview-links-and-tokens) carries its token in the URL fragment, exchanges it for an HttpOnly cookie (1 hour default, 24 hours max), and can overlay a single changeset, up to 10 stacked changesets (over the shared draft by default), or the shared draft alone.
           - Set `Aronia:Sites:{site}:PreviewUrl` when the preview address differs from the site's origin with the standard route (a different deployment, or a `{token}` URL on the same origin); `<PageView>` enables [the badge and live-refresh bridge](#the-preview-badge-and-the-bridge) automatically in Razor, while Astro and TanStack Start render `<AroniaPreview>` ([where each site is previewed](#where-each-site-is-previewed)).
-          - Readable text fields (no `[Format]`, not `[Unique]`, not `[Hidden]`/`[Stega(false)]`) support [click-to-edit](#click-to-edit) automatically via invisible [stega marks](#stega-marks) — including the items of a list of such text — while images, sections, and structure with no text to mark need `Edit(...)` (Razor) or `editable(...)` (JavaScript); always pass marked text through `stegaClean` before comparing, slicing, or using it in URLs or keys.
+          - Readable text fields (no `[Format]`, not `[Unique]`, not `[Hidden]`/`[Stega(false)]`) support [click-to-edit](#click-to-edit) automatically via invisible [stega marks](#stega-marks), including the items of a list of such text, while images, sections, and structure with no text to mark need `Edit(...)` (Razor) or `editable(...)` (JavaScript). Always pass marked text through `stegaClean` before comparing, slicing, or using it in URLs or keys.
           - Up to sixteen slots can preview different stacks at once using [slots](#slots), and [side-by-side comparison](#comparing-a-changeset) reuses the same marks and `data-aronia` attributes to outline changes.
       body: { $markdown: "@docs/topics/preview.md" }
 
@@ -1220,7 +1220,7 @@ steps:
     fields:
       slug: apis
       heading: The two APIs
-      summary: "The Query API for reading published content on the query engine, the Authoring API for tools, and the operation catalog behind the Authoring API (and the McpTool subset / aronia op)."
+      summary: "The Query API for reading published content on the query engine, the Authoring API for tools, and the operation catalog behind the Authoring API and MCP tools."
       group: "APIs and the host"
       atAGlance:
         $markdown: |
@@ -1329,7 +1329,7 @@ steps:
           The admin UI (`cms.AddAdmin()`) runs on the same Authoring API as the CLI and MCP, except previews, which read through the Query API under a preview token, so every action enforces the same permissions, validation, and approval rules.
 
           - When [finding your way around](#finding-your-way-around), Statistics, People and System appear only when your host and permissions allow them; the other sections always show. Choose the shared draft, an open changeset (up to 50 listed), or a new changeset when you may create one, in the working-in bar, and jump to entries with `Ctrl+K` (or `⌘K` on a Mac).
-          - On hosts with [several sites](#several-sites), the site switcher is stored per browser tab; under **All sites** — offered only to someone who can read more than one site — Content shows a card per readable site plus shared entries and assets.
+          - On hosts with [several sites](#several-sites), the site switcher is stored per browser tab; under **All sites** (offered only to someone who can read more than one site), Content shows a card per readable site plus shared entries and assets.
           - For [languages and accessibility](#languages-and-accessibility), the UI ships in English and Norwegian Bokmål (`nb`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/topics/admin.md" }
 
@@ -1497,7 +1497,7 @@ steps:
           - Use the four built-in [asset types](#asset-types) (`Image`, `Video`, `Audio`, `File`) or declare custom `[Asset]` records; raster images containing location coordinates are stripped before storage, and hosts without an image processor refuse raster image uploads.
           - Call `cms.UseNetVips()` and define `[ImagePreset]` attributes for unsigned [on-the-fly transforms](#image-presets-and-transforms) that never enlarge past the source size and apply focal points automatically on `Cover` crops.
           - Unsigned URLs only serve declared presets (in a preset's formats, which may include `png`) or configured width buckets (`avif`, `webp`, `jpeg`), while arbitrary crops, width-bucket `png`, `dpr=3`, and custom quality require a signed URL (`sig`).
-          - Configure local disk, S3, or Azure in [blob storage](#blob-stores-and-cleanup); background jobs prune unreferenced blobs after 1 day and unused cached transforms after 30 days by default (pregenerated AVIF preset renders excepted — they go with their blob).
+          - Configure local disk, S3, or Azure in [blob storage](#blob-stores-and-cleanup); background jobs prune unreferenced blobs after 1 day and unused cached transforms after 30 days by default (pregenerated AVIF preset renders excepted, and they go with their blob).
       body: { $markdown: "@docs/topics/media.md" }
 
   - create: docPage
@@ -2457,7 +2457,7 @@ steps:
           - Drupal is licensed under [GPL-2.0 or later](#how-drupal-works) and runs self-hosted or on Acquia Cloud Platform; Aronia is MPL-2.0 and self-hosted only.
           - Content types are [bundles on entity types](#difference-3), edited in Field UI and exported to YAML, while Aronia uses C# records.
           - [Revisions and Content Moderation](#editing-drafts-and-review) are in Drupal core, while scheduled publishing uses contributed modules.
-          - [MCP support](#agents-cli-and-mcp) comes from a contributed module in beta with no first-party server; Aronia projects the `[McpTool]`-marked subset of MCP tools from its core operation catalog; both MCP servers also hand-register composite tools (`whoami`, `describe_schema`, `preview_link`, and on the stdio server `upload_asset`, `schema_status`, `schema_plan`, `codegen`).
+          - [MCP support](#agents-cli-and-mcp) comes from a contributed module in beta with no first-party server; Aronia projects the `[McpTool]`-marked subset of MCP tools from its core operation catalog; both MCP servers also add hand-written composite tools (`whoami`, `describe_schema`, `preview_link`, and on the stdio server `upload_asset`, `schema_status`, `schema_plan`, `codegen`).
           - Drupal supports [MySQL, MariaDB, PostgreSQL, and SQLite](#difference-2), whereas Aronia supports PostgreSQL and SQLite only.
       otherCms: "Drupal"
       checkedOn: "2026-12-26"
@@ -3816,7 +3816,8 @@ steps:
           A field is a public instance property with a getter and a public or internal `init` or `set` accessor, keyed in camelCase. Unsupported C# types such as `DateTime`, `float`, `Guid`, or `IReadOnlyList<Ref<T>>` fail the build with `ARN0001`; use `DateTimeOffset` or `DateOnly` for `DateTime`, `double` for `float`, and `Refs<T>` or `Components<T>` for lists of references or components instead. `Guid` has no field type.
 
           - Field types, allowed components, reference targets, and `[RichText]` features are checked on every write, while `required` and value constraints are enforced on publish (draft writes return warnings).
-          - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) (`= []`, `= RichText.Empty`, `= new()` only for a plain object whose fields all have defaults, or a constant only for string/number/decimal/bool/enum/slug fields; numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`) or the build fails with `ARN0012`; dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default (declare them `required` or nullable); lists are never `null`.
+          - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) or the build fails with `ARN0012`. Allowed defaults are `= []`, `= RichText.Empty`, `= new()` for a plain object whose fields all have defaults, and constants for string, number, decimal, bool, enum, and slug fields. Numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`.
+          - Dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default, so declare them `required` or nullable. Lists are never `null`.
           - [Plain objects](#plain-objects) need a parameterless constructor; a bare positional record has no parameterless constructor, so add one (delegating to the positional constructor) or use a non-positional record/class, and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`; `[Searchable]` is allowed on their text, slug, and rich-text fields.
           - Because `[Display]`, `[MaxLength]`, and `[Range]` collide with `System.ComponentModel.DataAnnotations` names and `[ReadOnly]` collides with `System.ComponentModel`, alias Aronia's [field attributes](#field-attributes) whenever both namespaces are in scope.
       body: { $markdown: "@docs/ref/field-types.md" }

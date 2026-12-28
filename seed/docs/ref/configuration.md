@@ -30,7 +30,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | Option | Default | Purpose |
 |---|---|---|
 | `Schema` | `"aronia"` | PostgreSQL schema containing Aronia's tables, keeping them separate from host application tables. |
-| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Budget for the operations and Query API read pools. The three event-consumer claim connections and the wake listener sit beside it. Split: reads (majority), operations (about 3/13 of the budget, min `2`). Leaves headroom under PostgreSQL's `max_connections` of `100`. Idle connections close after one minute, unless `Connection Idle Lifetime` (or a longer `Connection Pruning Interval`) is set. |
+| `MaxConnections` | Connection string's `Maximum Pool Size` if set, else `6` per processor (min `10`, max `65`) | Budget for operations and Query API reads. Three event-consumer claim connections and the wake listener sit beside it. Split: reads (majority), operations (about 3/13, min `2`). Leaves headroom under PostgreSQL's `max_connections` of `100`. Idle connections close after one minute unless `Connection Idle Lifetime` (or a longer `Connection Pruning Interval`) is set. |
 | `PrepareStatements` | `null` (on, unless PgBouncer is detected) | Keeps the query plans of the most common page lookups on each connection. Set `false` behind a connection pooler that the host can't detect. Set `true` behind PgBouncer only with its `max_prepared_statements` above `0` and `No Reset On Close=true` in the connection string: without them, reads can fail or return wrong rows. |
 
 ### Storage (`Aronia:Storage`)
@@ -309,7 +309,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
-| `Aronia:Sync` | `PushFrom` lists the environments that can push to this one, by name or database ID (required to accept pushes from non-development senders; with `PushFrom` empty, pushes from a `development` sender are still accepted). `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (`AllowPrivateNetworks` allows private or loopback source addresses outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger change feed pages fail the step). |
+| `Aronia:Sync` | `PushFrom` lists environments that can push here, by name or database ID. Required for non-development senders; with it empty, `development` senders are still accepted. `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (private or loopback addresses need `AllowPrivateNetworks` outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as applied plans). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
 | `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |

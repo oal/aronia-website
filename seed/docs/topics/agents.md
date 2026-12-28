@@ -1,4 +1,4 @@
-Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis). The Authoring API and OpenAPI surface and the `[McpTool]` subset are projected from the catalog, and CLI verbs are curated wrappers plus the generic `aronia op`/`aronia ops`. Both MCP servers hand-register `whoami`, `describe_schema`, and `preview_link` (stdio additionally `upload_asset`, `schema_status`, `schema_plan`, and `codegen`), and projected operations exclude `NoAgents` operations. Agents can model content, write, translate, preview, and hand off finished work for review under the same domain rules as your team.
+Every action available to editors and developers is defined once as an **operation** in a [shared catalog](aronia:$apis). The Authoring API and OpenAPI surface and the `[McpTool]` subset are projected from the catalog, and CLI verbs are curated wrappers plus the generic `aronia op`/`aronia ops`. Both MCP servers also add hand-written `whoami`, `describe_schema`, and `preview_link`. The stdio server also adds `upload_asset`, `schema_status`, `schema_plan`, and `codegen`. Projected operations exclude `NoAgents` operations. Agents can model content, write, translate, preview, and hand off finished work for review under the same domain rules as your team.
 
 ## Three ways to work with an agent
 
@@ -16,7 +16,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 When remote assistants finish staging edits, they return clickable preview links using each site's preview address. That address is the site's origin, or `Aronia:Sites:{site}:PreviewUrl` when previews run elsewhere (see [Live preview](aronia:$preview)).
 
-For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the `[McpTool]` operations projected from the operation catalog, excluding `NoAgents` operations, plus the hand-registered tools above; the stdio server adds the development tools. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments, and the permission it needs.
+For local coding agents, `dotnet aronia mcp` also provides a stdio MCP server backed by the CLI's agent token. Both serve the `[McpTool]` operations projected from the operation catalog, excluding `NoAgents` operations, plus the hand-written tools above; the stdio server adds the development tools. [MCP tools](aronia:$mcp-tools) lists every tool, its arguments, and the permission it needs.
 
 ### The admin assistant
 
