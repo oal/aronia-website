@@ -105,7 +105,7 @@ steps:
             anchor: agents
             text:
               $markdown: |
-                The Authoring API/OpenAPI and the `[McpTool]` subset of MCP tools are projected from the operation catalog; CLI verbs are curated wrappers plus generic `aronia op`, and both MCP servers also hand-register composites. Agents go through the same validation checks and permission limits as your editors.
+                The Authoring API/OpenAPI and the McpTool subset of MCP tools are projected from the operation catalog; CLI verbs are curated wrappers plus generic aronia op, and both MCP servers also hand-register composites. Agents go through the same validation checks and permission limits as your editors.
 
                 Agents work in their own [changesets](aronia:$changesets), and in production they need a person's approval to publish.
 
@@ -130,7 +130,7 @@ steps:
                     - { key: locales, fields: { name: Languages, text: "Drafts and publishing per language, with fallbacks where a translation is missing", target: { kind: internal, ref: { $key: localization } } } }
                     - { key: members, fields: { name: Members-only content, text: "Keep a page, a section, a field, or a file for signed-in visitors or groups", target: { kind: internal, ref: { $key: visibility } } } }
                     - { key: history, fields: { name: History, text: "Every publish keeps a version, and any earlier one can be restored as a draft", target: { kind: internal, ref: { $key: changesets }, anchor: version-history } } }
-                    - { key: search, fields: { name: Search, text: "Full-text search for your site and the admin, and optional semantic search on PostgreSQL via `AddVectorSearch()` with pgvector and an embedding provider", target: { kind: internal, ref: { $key: search } } } }
+                    - { key: search, fields: { name: Search, text: "Full-text search for your site and the admin, and optional semantic search on PostgreSQL via AddVectorSearch() with pgvector and an embedding provider", target: { kind: internal, ref: { $key: search } } } }
               - key: building
                 fields:
                   title: For building
@@ -1220,7 +1220,7 @@ steps:
     fields:
       slug: apis
       heading: The two APIs
-      summary: "The Query API for reading published content on the query engine, the Authoring API for tools, and the operation catalog behind the Authoring API (and the `[McpTool]` subset / `aronia op`)."
+      summary: "The Query API for reading published content on the query engine, the Authoring API for tools, and the operation catalog behind the Authoring API (and the McpTool subset / aronia op)."
       group: "APIs and the host"
       atAGlance:
         $markdown: |
