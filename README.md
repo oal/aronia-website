@@ -13,7 +13,7 @@ dotnet tool restore
 dotnet aronia dev --pg-port 55532   # Postgres, the host on :5280 (the site, and the admin at /admin), and the seed
 ```
 
-The first run applies `seed/plan.yaml`; `dotnet aronia login` then `dotnet aronia seed` applies it again later (it
+The first run applies `seed/plan.yaml` to the empty database; later starts skip it when the database has content. `dotnet aronia login` then `dotnet aronia seed` applies it again later (it
 changes only what drifted). Under a coding agent, prefix CLI commands with `ARONIA_AGENT=0` to act as yourself.
 
 ## Layout

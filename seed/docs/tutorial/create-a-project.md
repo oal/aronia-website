@@ -38,7 +38,7 @@ dotnet tool restore
 ## Start the dev loop
 
 :::variant{for=headless}
-One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, starter content seeding, TypeScript codegen in watch mode, and the front-end dev server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, the starter seed when the database is empty, TypeScript codegen in watch mode, and the front-end dev server.
 
 ```sh
 dotnet aronia dev        # or: aspire run
@@ -48,7 +48,7 @@ The host listens on `http://localhost:5180`, with the admin UI at `/admin`. The 
 :::
 
 :::variant{for=razor}
-One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, and starter content seeding. The host renders the site itself, so there is no separate front-end server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, and the starter seed when the database is empty. The host renders the site itself, so there is no separate front-end server.
 
 ```sh
 dotnet aronia dev        # or: aspire run

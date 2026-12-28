@@ -116,7 +116,7 @@ If publishing requires human approval, a plan with `publish: true` within the dr
 
 Apply it with `--no-publish` (or `publish: false`), then request a review of its changeset and have an approver publish it.
 
-`dotnet aronia seed` applies the project's seed plan and accepts the same `--no-publish`, `--files <dir>`, and `--skip-refused-files` options.
+`dotnet aronia seed` applies the project's seed plan and accepts the same `--no-publish`, `--files <dir>`, and `--skip-refused-files` options, plus `--if-empty` to skip when the database has any entries.
 
 ### Large imports
 
