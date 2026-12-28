@@ -69,7 +69,7 @@ Template projects restore NuGet packages with lockfiles, and CI runs in locked m
 
 Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns when the CLI's and host's versions differ, including the preview number (build metadata after `+` is ignored), and prints the fix for each issue. When the host is the older one, the fix says to update the host. When the CLI is older, the fix command updates it the way it was installed, as the project's local tool, a global tool, or the `aronia-cms` npm package.
 
-Other commands warn when the versions differ too. The stdio MCP server puts it in the `initialize` instructions once, and `dotnet aronia dev` prints the warnings it collects while seeding and writing the skill once.
+Other commands warn when the versions differ too, except `dotnet aronia codegen --from`, which doesn't sign in to the host. The stdio MCP server puts it in the `initialize` instructions once, and `dotnet aronia dev` prints the warnings it collects while seeding and writing the skill once.
 
 ## 5. Deploy the CMS host first
 
