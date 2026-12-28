@@ -96,7 +96,7 @@ Content types are plain C# records, so three ordinary C# tools let several types
 
 #### Abstract base records
 
-An abstract base record shares fields across types. A content type inherits every field property of its base records at any depth, along with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, and so on). The base record's fields come first, followed by the derived type's own fields. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type itself. Declare each field once in the chain; do not redeclare a base record's field in a derived record.
+An abstract base record shares fields across types. A content type inherits every field property of its base records at any depth, along with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, and so on). The base record's fields come first, followed by the derived type's own fields. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type itself. A derived record can override or redeclare a base field, keeping its place in the order and being read from the most derived declaration. An `override` inherits the attributes it doesn't repeat, and a repeated attribute replaces the base's; a `new` declaration counts only its own attributes. An override without an initializer records the C# default of a new instance, because an overriding auto-property has a backing field of its own.
 
 ```csharp
 public abstract record Content : IEntry
