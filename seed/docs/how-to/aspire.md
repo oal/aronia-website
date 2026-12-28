@@ -49,7 +49,7 @@ builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOptions { Codeg
 | `cms-db` | Its database, `aronia`, passed to the host as `ConnectionStrings:aronia`. |
 | `cms` | The host project. It waits for the database and becomes ready when `/health/ready` responds. |
 | `cms-tools` | `dotnet tool restore` in the project root, so the seed and codegen tasks find the local `aronia` tool. Omitted when `Cli` is set, or when `Seed` and `Codegen` are both off. |
-| `cms-seed` | `aronia seed --if-empty`, run once the host is ready: it applies the plan only when the database has no entries. |
+| `cms-seed` | `aronia seed --if-empty --text`, run once the host is ready: it applies the plan only when the database has no entries. |
 | `cms-codegen` | `aronia codegen --watch`, which rewrites the front end's `aronia.gen.ts` when the model changes. |
 
 When using [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` in `aronia.json`), `cms-postgres` and `cms-db` are omitted and no container starts. The host opens its database file directly.
@@ -59,7 +59,7 @@ When using [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` i
 - `Aronia:Authoring:DevelopmentToken`: a development token starting with `aru_dev_`, regenerated on every run. The seed task uses it, while the CLI signs in directly as the local developer over loopback.
 - `Aronia:Media:BaseUrl`: set to the host's endpoint so asset URLs are absolute and a front end on another port can load them.
 
-The seed task runs from the project root on each start with `ARONIA_AGENT=0` and `--if-empty`. It applies the plan configured under `seed` in `aronia.json` only when the database has no entries; deleted entries count as entries, so deleting everything on purpose doesn't bring the starter content back. When the database has content, the task skips the seed and leaves local edits alone. To apply the plan again, run `dotnet aronia seed` (with `--if-empty` to skip when the database has content).
+The seed task runs from the project root on each start with `ARONIA_AGENT=0` and `--if-empty`. It applies the plan configured under `seed` in `aronia.json` only when the database has no entries; deleted entries count as entries, so deleting everything on purpose doesn't bring the starter content back. When the database has content, the task skips the seed, says so in its log with the command that applies the plan, and leaves local edits alone. To apply the plan again, run `dotnet aronia seed` (with `--if-empty` to skip when the database has content).
 
 ### Options
 
