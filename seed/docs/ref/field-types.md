@@ -46,7 +46,7 @@ A shared entry is served on every site, so a required reference on it must targe
 
 Nullable types (`string?`, `int?`, `Ref<T>?`) are optional and default to `null`.
 
-Non-nullable optional fields need a default that the manifest can record, or the build fails with `ARN0012`. Numbers default to `0`, `bool` defaults to `false`, and enums default to the member with value `0`. Other types require a constant initializer (`= "draft"`, `= 10`, `= string.Empty`), `= RichText.Empty` for rich text, `= []` for a list, or `= new()` for a plain object whose fields all have defaults. Dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default, so declare them `required` or nullable.
+Non-nullable optional fields need a default that the manifest can record, or the build fails with `ARN0012`. Numbers default to `0`, `bool` defaults to `false`, and enums default to the member with value `0`. Other types require a constant initializer (`= "draft"`, `= 10`, `= string.Empty`), `= RichText.Empty` for rich text, `= []` for a list, or `= new()` for a plain object whose fields all have defaults. Dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default, so declare them `required` or nullable. A field whose getter doesn't return its own backing field or only `base.X` has no readable default: give it `[Default(…)]` or write it as an auto-property (`ARN0045`). A positional list cannot take `[Default(…)]`: write it as an ordinary property with an initializer.
 
 Lists are never `null`. Declare `Refs<T>`, `Components<T>`, and primitive lists as non-nullable with `= []`, or mark them `required` to require at least one item. A list of plain objects cannot be `required`.
 
@@ -228,7 +228,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 | `ARN0009` | Error | Unsupported page route pattern. See [Pages and routes](aronia:$routes). |
 | `ARN0010` | Error | `[LeafPage]` also declares `[ChildTypes<…>]`, or a non-tree page declares tree rules. |
 | `ARN0011` | Error | Type does not implement its attribute's interface, has more than one of `[Page]`, `[Entry]`, `[Component]`, and `[Asset]`, implements `ITerm<T>` without `[Entry]`, or declares `AssetBlob` incorrectly. |
-| `ARN0012` | Error | Optional field has no recordable default: mark it `required`, make it nullable, or add a constant initializer. |
+| `ARN0012` | Error | Optional field has no recordable default: mark it `required`, make it nullable, give it a constant initializer, or add `[Default(…)]` if its getter returns only `base.X`. |
 | `ARN0013` | Error | Constraint does not apply to the field's kind, `[Unique]` is inside a component or plain object, or `[Pattern]` has an invalid regular expression. |
 | `ARN0014` | Error | `[Title]` is on a non-text field, on more than one field, or on a property that is not a field (computed or get-only). |
 | `ARN0015` | Error | Field uses a reserved key: `slug` on a page, `id` on an entry type or standalone component, or `parent` on a term type. |
