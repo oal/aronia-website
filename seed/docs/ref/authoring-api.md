@@ -140,9 +140,15 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 
 `limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
-`entries.find` also takes `select`: a comma-separated list of top-level field keys, or `*` for all of them. Each summary then carries `fields` with exactly the values `entries.get` returns for that entry, in the summary's `locale`, with the same `changeset` and actor. Selected `[PersonalData]` fields left out for the actor are named in `withheld`, only for the selected keys, as `entries.get` names them. Without `select` there is no `fields` or `withheld`. Nested selections, per-type selections, image presets and reference expansion are `usage`/`badSelect`, as is a key none of the asked types has. A key only some asked types have is absent from the others' `fields`. `select` with `deleted` or `status: deleted` is `usage`/`badInput`, since `entries.get` does not read deleted entries either.
+### Returning fields with `entries.find`
 
-All of a page's selected fields and reference stubs are read in bulk. A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, always at least one, and ends there with `next`. A page's selected fields are capped at 4,000,000 characters of JSON too: the entry that passes the cap is the page's last, at least one entry is always returned, and `next` continues after the last entry given, so no entry is skipped or repeated in any sort. The CLI passes `--select`, and both MCP servers' `find_entries` tools take `select` as well.
+`entries.find` takes `select`: a comma-separated list of top-level field keys, or `*` for all. Each summary then carries `fields` with exactly the values `entries.get` returns for that entry, in the summary's `locale`, `changeset` and actor. Without `select` there is no `fields` or `withheld`. Selected `[PersonalData]` fields left out are named in `withheld`, only for the selected keys.
+
+Nested selections, per-type selections, image presets and reference expansion are `usage`/`badSelect`, as is a key none of the asked types has. A key only some asked types have is absent from the others' `fields`. `select` with `deleted` or `status: deleted` is `usage`/`badInput`, since `entries.get` does not read deleted entries either.
+
+All of a page's selected fields and reference stubs are read in bulk. A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, always at least one, and ends there with `next`.
+
+A page's selected fields are capped at 4,000,000 characters of JSON too: the entry that passes the cap is the page's last, at least one entry is always returned, and `next` continues after the last entry given, so no entry is skipped or repeated in any sort. The CLI passes `--select`, and both MCP servers' `find_entries` tools take `select` as well.
 
 ## Field patches
 
