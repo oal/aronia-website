@@ -232,7 +232,7 @@ Reads an entry in a locale from the shared draft or a changeset, returning the i
 
 ### `where_used`
 
-The entries that reference an entry (`direction: "in"`), or the ones it references (`"out"`), from the reference index, each with its summary. Deleted entries are omitted.
+The entries that reference an entry (`direction: "in"`), or the ones it references (`"out"`), from the reference index, each with its summary. Deleted entries are omitted. An unpublished entry or language variant still shows the references from its last published version in the fields its draft does not change.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
