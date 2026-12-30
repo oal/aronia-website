@@ -106,12 +106,17 @@ These environment variables change that:
 | `ARONIA_TEST_PGVECTOR_IMAGE` | The pgvector image (default `docker.io/pgvector/pgvector:pg18`). |
 | `ARONIA_TEST_HOST_NETWORK` | `1` or `true` enables host-network mode; any other non-empty value disables it. Unset or empty falls back to Podman-socket detection on Linux. |
 | `ARONIA_TEST_LOG` | A file the hosts append their warnings and errors to, to find the cause of a test's `500`. |
+| `ARONIA_TEST_START_TIMEOUT` | Seconds to wait for a test server or test container to start, retries included (default `180`, at most 49 days). |
 
 The pgvector server is a second shared server, started only when a test requests `server: await AroniaPostgres.GetVectorAsync()`. The default shared server remains plain PostgreSQL.
+
+Starting a test server has a limit of 3 minutes, retries included. When it times out, the failure message says what was started and the ways on: `TESTCONTAINERS_RYUK_DISABLED=true`, `ARONIA_TEST_POSTGRES` or `ARONIA_TEST_PGVECTOR` with a server of your own, and `log_driver = "k8s-file"` under `[containers]` in `containers.conf` on Podman. After one shared server start times out, other tests waiting for that server fail at once with the same message instead of waiting again.
 
 ### Podman
 
 With no `DOCKER_HOST` and no `/var/run/docker.sock`, `Aronia.Testing` uses the rootless Podman socket at `$XDG_RUNTIME_DIR/podman/podman.sock` (when it exists), setting `DOCKER_HOST` to it. With that socket, unless `ARONIA_TEST_HOST_NETWORK` says otherwise, the container runs on the host's network and listens on a free port of `127.0.0.1`, because rootless Podman's published ports stall mid-sized query results for about 40 ms. Testcontainers' reaper (Ryuk) works with rootless Podman; if it misbehaves on a machine, set `TESTCONTAINERS_RYUK_DISABLED=true`. The shared server is still removed when the test process exits.
+
+If a container start hangs, the 3-minute limit fails the test and names the ways on. As well as `TESTCONTAINERS_RYUK_DISABLED=true`, you can run a Postgres server of your own with `ARONIA_TEST_POSTGRES` (and `ARONIA_TEST_PGVECTOR` for the pgvector server), or set `log_driver = "k8s-file"` under `[containers]` in `containers.conf` and restart Podman's service. Raise the limit with `ARONIA_TEST_START_TIMEOUT` when the first start has to download the images.
 
 If your tests start their own containers, call `ContainerRuntime.Configure()` first, so they find Podman the same way.
 
