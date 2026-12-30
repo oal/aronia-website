@@ -124,3 +124,9 @@ Outlines and synchronized scrolling need a current version of the site's preview
 ### Several sites
 
 Each page opens at its own site's preview address, so a changeset that touches two sites compares each page on the site it belongs to. A site with no preview address in this environment shows **No preview for** that site in place of the pages, with its field changes still shown in the text view. **Recently published** on Home follows the site chosen in the site switcher.
+
+## In the shared draft
+
+When you open an entry in the shared draft, a note above it says when changes to it, or its taking down (in one language or the whole entry), wait for approval, are approved, or are scheduled. It names the changeset and links to its review page.
+
+The note covers every unfinished changeset. It reads the changes from the `changes` list of `drafts.list`, so a takedown recorded in a waiting, approved or later scheduled changeset shows too.
