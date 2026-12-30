@@ -54,6 +54,25 @@ Each handler tracks its own cursor in the event log, so a slow or failing handle
 
 You can configure the event-handler loop under `Aronia:EventHandlers` in [Configuration](aronia:$configuration). Its settings are `Enabled`, `Interval` (how often it checks for events when nothing wakes it, 5 seconds by default), `BatchSize` (100, clamped to 1–1000), and `SlowAfter` (5 seconds).
 
+## Event types from modules
+
+A module can register event types of its own with `cms.AddEventTypes(…)` and emit them in the transaction it writes in. Handlers match them like core events, with exact names (`form.submitted`), prefixes (`form.*`), or `*`:
+
+```csharp
+builder.AddAronia(cms => cms
+    .AddEventTypes(new ModuleEventType("form.submitted", EventRetention.Audit, "Form submitted", "Skjema sendt inn"))
+    .AddEventHandler<OnFormSubmitted>());
+
+public sealed class OnFormSubmitted : IEventHandler
+{
+    public static EventHandlerDefinition Definition => new("forms.submitted", ["form.submitted"]);
+
+    public Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct) => Task.CompletedTask;
+}
+```
+
+See [Event types from modules](aronia:$events#event-types-from-modules) for the naming rules, how to emit one, and `events.types`.
+
 ## Where a handler starts
 
 A handler gets its cursor the first time a host that declares it starts. With `StartAt = HandlerStart.End` (the default), it starts at the end of the log and handles only events from then on.

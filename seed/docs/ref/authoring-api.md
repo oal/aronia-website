@@ -170,6 +170,8 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
 | `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
 
+A renamed field's earlier key names the field when it is an entry type's own top-level field, and the value is saved under its current key. Fields inside objects and components need their current key.
+
 In `set`, rich-text fields accept a document, `{ "$markdown": "…" }`, or `{ "$html": "…" }`, references accept an entry ID, and lists are replaced in full.
 
 :::callout{tone=warning title="replacePart resets omitted fields to defaults"}
@@ -322,13 +324,14 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
-| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. |
+| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type, with `publishUntilFailed=true|false` to filter by a failed takedown at an end time. |
 | `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
 | `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
 | `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
-| `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. |
+| `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. `publishUntil` sets when the published entry stops being published (see [Publish until](aronia:$content-model#publish-until)). |
+| `POST /entries/{entry}/publish-until` | `entries.setPublishUntil` | `content:publish` | Set when an entry, or chosen locales, stops being published, or cancel it with `publishUntil: null`. Recorded in a changeset as a `publishUntil` change, or applied now through publishing. |
 | `POST /entries/{entry}/unpublish` | `entries.unpublish` | `content:publish` | Unpublish an entry, or some of its variants. |
 | `POST /entries/{entry}/move` | `entries.move` | `content:publish` | Move a tree page to another parent or among its siblings. |
 | `POST /entries/{entry}/delete` | `entries.delete` | `content:delete` | Delete an entry: unpublish every part and mark it deleted. |
@@ -483,6 +486,7 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 | `POST /sync/pull` | `sync.pull` | `content:publish` | Pull the next page of content from a configured source environment. A waiting unseen changeset returns `conflict`/`syncChangesetWaiting` without contacting the source or writing; an ended one is settled as bookkeeping and the pull continues. |
 | `POST /sync/push` | `sync.push` | `content:write` | Receive a page of another environment's change feed into a sync changeset. A waiting unseen changeset returns `conflict`/`syncChangesetWaiting` on a page or finish with nothing written; an ended one is settled as bookkeeping and the push continues. |
 | `POST /sync/files` | `sync.fetchFiles` | `content:write` | Fetch the next page of files that still fall through to a sync source and are still used by their asset (`source`, `after`, `limit` 1 to 100, default 20). |
+| `GET /system/has-entries` | `system.hasEntries` | `content:write` | Whether the database has any entry, whatever the caller's rights: deleted entries, drafts, entries created in a changeset and entries of other sites included. `dotnet aronia dev` and `dotnet aronia seed --if-empty` read it. |
 | `GET /status` | `system.status` | `content:read` | Returns the host's health, as `aronia doctor` reads it. Includes storage findings in `storage` (on SQLite: backups, file size, and disk space) and, in `redirects`, up to 50 published manual redirects of sites the actor may read whose `from` path contains a query or fragment, with `redirectsTruncated` when there are more. |
 | `POST /environment/adopt` | `environment.adopt` | `admin` | Make a database restored from another environment this one's. |
 | `POST /system/reset` | `system.reset` | `admin` | Delete all content, keeping the schema, sites, users, and tokens. |
@@ -664,6 +668,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. A scheduled changeset whose sites the caller doesn't read is named only by its due time and the kind of failure. |
 | `entryDeleted` | The entry is deleted, so its drafts can't be published. | Restore it first. |
 | `referenceRestricted` | A required reference points to an entry fewer readers can read than the referrer, so some would get null where the type promises a value. | Make the referenced entry at least as visible as the referrer, narrow the referrer, or make the reference optional. |
+| `publishUntilConflict` | The change would make an end time impossible: something that stays published longer needs an entry that ends sooner. | Change the end times so what is needed stays live while it is needed, or remove the reference. |
+| `publishUntilPassed` | The entry's end time has already passed, so it would not stay published. | Publish with a later `publishUntil`, or cancel the end time first with `entries.setPublishUntil`. |
 | `crossSite` | A reference crosses sites in a way the model doesn't allow. | Create the entry in the referenced entry's site (set `site`), or reference an entry of the same site or a shared entry. |
 | `mountNotLive` | A collection's route needs its mount page, live in the locale. | Publish the settings singleton's page reference first. |
 | `mountInUse` | The mount would disappear while routes below it are live. | Move or unpublish the pages below it first. |

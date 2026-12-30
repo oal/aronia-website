@@ -96,7 +96,7 @@ Content types are plain C# records, so three ordinary C# tools let several types
 
 #### Abstract base records
 
-An abstract base record shares fields across types. A content type inherits every field property of its base records at any depth, along with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, and so on). The base record's fields come first, followed by the derived type's own fields. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type itself. Declare each field once in the chain; do not redeclare a base record's field in a derived record.
+An abstract base record shares fields across types. A content type inherits every field property of its base records at any depth, along with their attributes (`[Title]`, `[MaxLength]`, `[Localized]`, and so on). The base record's fields come first, followed by the derived type's own fields. The base has no `[Page]`, `[Entry]`, or `[Component]` attribute and is not a content type itself. A derived record can override or redeclare a base field, keeping its place in the order and being read from the most derived declaration. An `override` of a field inherits the attributes it doesn't repeat, and a repeated attribute replaces the base's except `[RenamedFrom]`, which adds earlier keys; a `new` field counts only its own attributes and warns (`ARN0050`) when it drops `[Visibility]`, `[RequiresPermission<…>]`, or `[PersonalData]`. A derived declaration that isn't a field can't hide or override a base field (`ARN0051`). A field's default follows its getter. A getter that returns its own backing field (`get;`, `get => field;`, `get { return field; }`) records its initializer, else the C# default, and its own or an inherited `[Default(…)]` must agree (`ARN0045`). A getter that returns only `base.X` records the base declaration's default by the same rules through every level, ignores this property's initializer, and compares only its own `[Default(…)]` with that default (`ARN0045`); if the base's default can't be read, its own `[Default(…)]` is accepted unchecked, and without one `ARN0012` asks for it. Any other getter ignores its initializer and an inherited `[Default(…)]`, records its own `[Default(…)]` unchecked, and is an error (`ARN0045`) without one. Any property, override or not, with any other getter on a list of plain objects, `Refs`, or `Components` is refused (`ARN0045`, with or without a base field or initializer): write it as an auto-property with `= []`, or return `base.X` only when the nearest base field is concrete, has the same type, and its default is readable. Any `[Default(…)]` on those lists is `ARN0045`: remove it and write `= []`, or an auto-property with `= []` when another getter is involved. Other kinds that can't take `[Default(…)]`, such as single plain objects, rich text, and dates, keep the base's default if it has one, and required or nullable fields record no default without one. A field declared without source, as in a library, keeps its effective `[Default(…)]` or else the C# default, which for a list is an empty list, with no new error; a positional record parameter returns its own backing field, and a partial property takes its getter from the implementation part and its initializer from either part. A positional scalar `[Default(…)]` is `ARN0045` only when it differs from the C# default, asking for an ordinary property with an initializer; `[Default(…)]` on a positional list of plain objects, `Refs`, or `Components` asks for an ordinary property with `= []` (`ARN0045`). A constructor's assignment to a stored field isn't recorded in the manifest: a site constructor that assigns one warns (`ARN0052`), including a base record's constructor in the same compilation and base arguments passed to positional primary-constructor fields.
 
 ```csharp
 public abstract record Content : IEntry
@@ -130,6 +130,29 @@ public interface ITeaser : IEntry
 // Declare the base above as `Content : ITeaser`, and Article and Author both implement it.
 ```
 
+## Content types from packages
+
+A NuGet package can bring entry and component types into a site's model. The package marks its assembly with a prefix:
+
+```csharp
+[assembly: ContentPackage("form")]
+```
+
+The site names the package in its model, can limit its entry types to some sites, and can leave component types out:
+
+```csharp
+[ContentModel(Include = typeof(IFormInput), Except = [typeof(EmailInput)])]
+[AllowedIn(typeof(FormEntry), typeof(MainSite), typeof(DocsSite))]
+public sealed partial class SiteModel : IContentModel;
+```
+
+- `Include` names any public type of the package. The generator reads the named assemblies' content types, and the plain objects and enums they use, from metadata together with the site's own types. It writes one manifest for the whole model, so schema plans, GraphQL, typed reads, and generated TypeScript treat package types as any other.
+- `Except` leaves package component types out. A field naming a left-out type directly is an error (`ARN0048`), and an interface field loses it from its list.
+- `[AllowedIn(typeof(T), typeof(Site)…)]` on the model class limits a package entry type to the named sites; without it every site allows it. (A site's own type uses `[AllowedIn<TSite>]` instead.) Existing entries in another site stay stored and served until they are unpublished or deleted.
+- A package can ship labels in `Labels.{language}.resx` files, and sets `<AroniaContentPackage>true</AroniaContentPackage>` in its project so they are packed (`ARN0049` warns when it has labels and does not). The site's own label for a key wins, key by key and language by language.
+- A package's own build accepts only public entry and component types (no page types), public auto-property fields with constant or `= []` defaults, and no declared constructors. Its type keys start with the prefix it declares, or the prefix followed by an uppercase letter. The [field types reference](aronia:$field-types) lists the rules and diagnostics.
+- A package update is an ordinary schema plan: renames, retirements, and removals follow the same rules as the site's own types, and what removes stored content is refused until it is allowed. `Aronia.Testing`'s `ContentPackageReleases.Compare` plans a released manifest against the current one and reports changes a site plan cannot safely apply.
+
 ## Pages
 
 A **page** is an entry with a URL route. Page types implement `IPage<T>` and use the `[Page]` attribute:
@@ -148,6 +171,20 @@ Every field on a content type is either **localized** (one value per locale) or 
 An entry has one **invariant part** and one **variant** for each locale in which it has been written. Each part has its own published version, shared draft, and [changeset drafts](aronia:$changesets), so publishing the Norwegian variant of a page does not touch the English one. An entry is live in a locale when its invariant part is published and, if the type has localized fields, its variant in that locale is also published. Sites declare fallback chains with `[Fallback]`, which apply when content is read.
 
 [Localization](aronia:$localization) covers sites and locales, localizing components, adding a locale to an entry, publishing and translating variants, and what reads return when content is missing in a locale.
+
+### Publish until
+
+An entry can stop being published at a time, for the whole entry or for chosen languages. This is not a scheduled changeset: the end time belongs to what is published, is approved with it, and is kept by later publishes.
+
+- Set it with `publishUntil` in `entries.publish`, or separately with `entries.setPublishUntil` (the `set_publish_until` MCP tool, or `dotnet aronia op entries.setPublishUntil`). `publishUntil: null` cancels it; `locales` chooses the languages (none means the whole entry, its invariant part).
+- An entry's end time is the invariant part's; a language ends at the earlier of its own end time and the entry's. Later publishes keep the time, taking a part down clears it, and versions do not hold it.
+- Changing or setting it needs `content.publish` and the approval a publish needs, and makes no version. In a changeset it is recorded as a `publishUntil` change applied when the changeset publishes; without one it applies now through the publishing pipeline. It is part of a changeset's content hash and of a confirm token's state only when it is set.
+- A time is refused (`referenced`, `liveChildren`, `mountInUse`) if the unpublish would be refused then: live content requires the entry, the page has live children, or something is mounted on it. A later publish that would make an end time impossible is refused with `publishUntilConflict`, and a time that has already passed when it would publish is refused with `publishUntilPassed`. A scheduled changeset may be refused with `breaksScheduled` if the time would make it stale.
+- When the time comes, the host takes the part down as the system actor, with no changeset. A change emits `entry.publishUntilChanged` and a failed takedown emits `entry.publishUntilFailed`. `entries.get` returns `sys.publishUntil` (the effective time for the locale read), `sys.publishUntilEntry`, `sys.publishUntilLocale`, `sys.publishUntilFailed` and `sys.publishUntilChanged`; `entries.find` summaries carry the same times and the failed problem, and filter with `publishUntilFailed=true|false`.
+- Pages below a page are not taken down with it; give each page a time of its own.
+- Sync carries the time with published state, and restored mode takes entries down as it does scheduled changesets.
+
+The full rules are in Aronia's [content model specification](https://github.com/oal/aronia/blob/main/docs/spec/03-content-model.md#publish-until).
 
 ## Components
 
@@ -171,6 +208,35 @@ public sealed partial record Hero : ISection
 Codegen emits a TypeScript discriminated union on `type`, so a front end's `switch` over sections is exhaustively type-checked (see [Front ends](aronia:$front-ends)).
 
 Each component instance has a stable **key**, which is a short ID preserved across reorders and versions. Edits, diffs, plans, and preview markers address components by key (`sections[k:hero].headline`) instead of array index, so they stay pointed at the right item even when the list is reordered. Concurrent edits to the same list field still conflict at the field level. Per-component merging is not supported yet.
+
+### Matched lists
+
+A localized component list can keep the same items in every language while their texts are translated, such as a form's inputs or a list of questions and answers. Mark the localized `Components<T>` field with `[Matched]`, and mark item fields that stay the same in every language with `[Invariant]`:
+
+```csharp
+[Page("form"), Localized]
+public sealed partial record Form : IPage<Form>
+{
+    [Title] public required string Heading { get; init; }
+
+    [Matched]
+    public Components<IFormInput> Inputs { get; init; } = [];
+}
+
+public interface IFormInput : IComponent;
+
+public sealed partial record EmailInput : IFormInput
+{
+    [Invariant] public string Key { get; init; } = "email";
+    public string Label { get; init; } = "";
+}
+```
+
+- Item keys and their order stay the same in every language. Each language still keeps its own whole list in its own variant and publishes it separately, so what is live can differ until each language is translated and published.
+- An item field marked `[Invariant]` keeps the same value in every language. `[Invariant]` on a nested list, single component, or plain object inside a matched item makes that whole value invariant, texts included. Nested component and plain-object lists inside a matched item are matched too; components in rich text are not.
+- A write that changes the items or an invariant item field carries the change into the entry's other languages' drafts, saving a draft in each (`entry.draftSaved` per language, with `otherLocales` in the result). The write needs the right to change every one of those languages. A grant limited to one language can change texts only. Removing an item also removes other languages' texts in it, after a checkpoint of each.
+- Turning `[Matched]` on for a field in use is refused by the schema plan as `unsupported`, because existing languages may differ; put it on a new field and move the content there. Turning it off is an ordinary field change. `entries.alignList` and admin editing are not built yet.
+- `[Matched]` is allowed only on a localized `Components<T>` field of a page, entry, asset, or standalone component (`ARN0046` otherwise). An `[Invariant]` item field outside any matched list has no effect and warns (`ARN0047`).
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 

@@ -1,5 +1,7 @@
 Every write in Aronia lands in a draft before going live. Aronia supports two drafting models: the **shared draft** and **changesets**.
 
+An entry's end time is not a changeset: it is set with the entry's published state. See [Publish until](aronia:$content-model#publish-until).
+
 ## The shared draft
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It fits quick, everyday updates.

@@ -29,7 +29,7 @@ A project made with `dotnet new aronia` sets the version in three places. Update
 In `Directory.Packages.props`, every Aronia package takes its version from one property:
 
 ```xml
-<AroniaVersion>0.1.0-preview.24</AroniaVersion>
+<AroniaVersion>0.1.0-preview.25</AroniaVersion>
 ```
 
 ### The CLI
@@ -37,7 +37,7 @@ In `Directory.Packages.props`, every Aronia package takes its version from one p
 The CLI is a local tool pinned in `.config/dotnet-tools.json`. Update it with:
 
 ```sh
-dotnet tool update --local aronia.cli --version 0.1.0-preview.24
+dotnet tool update --local aronia.cli --version 0.1.0-preview.25
 ```
 
 ### npm packages
@@ -45,7 +45,7 @@ dotnet tool update --local aronia.cli --version 0.1.0-preview.24
 If you have a JavaScript front end, install every `@aronia-cms/*` package listed in `package.json` at the same exact version, for example:
 
 ```sh
-npm install --save-exact @aronia-cms/client@0.1.0-preview.24 @aronia-cms/preview@0.1.0-preview.24 @aronia-cms/react@0.1.0-preview.24 @aronia-cms/richtext@0.1.0-preview.24 @aronia-cms/tanstack-start@0.1.0-preview.24
+npm install --save-exact @aronia-cms/client@0.1.0-preview.25 @aronia-cms/preview@0.1.0-preview.25 @aronia-cms/react@0.1.0-preview.25 @aronia-cms/richtext@0.1.0-preview.25 @aronia-cms/tanstack-start@0.1.0-preview.25
 ```
 
 Include `@aronia-cms/testing` and `aronia-cms` (the CLI for JavaScript projects) if you use them. See the [JavaScript packages reference](aronia:$js-client) for the full list.
@@ -67,7 +67,9 @@ Template projects restore NuGet packages with lockfiles, and CI runs in locked m
 4. **Refresh the agent skill**, if you use one. The skill is generated from the host's operation catalog, which can change between versions. Run `dotnet aronia skill install` for a project-level skill, or add `--user` for the copy in your home folder. Existing copies with local edits are kept unless you pass `--force`.
 5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
 
-Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns if the CLI's and host's major and minor versions differ, and prints a fix where one is known.
+Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest and `aronia.gen.ts` when a model project is configured, and the skill only when one is installed, warns when the CLI's and host's versions differ, including the preview number (build metadata after `+` is ignored), and prints the fix for each issue. When the host is the older one, the fix says to update the host. When the CLI is older, the fix command updates it the way it was installed, as the project's local tool, a global tool, or the `aronia-cms` npm package.
+
+Other commands warn when the versions differ too, except `dotnet aronia codegen --from`, which doesn't sign in to the host. The stdio MCP server puts it in the `initialize` instructions once, and `dotnet aronia dev` prints the warnings it collects while seeding and writing the skill once.
 
 ## 5. Deploy the CMS host first
 

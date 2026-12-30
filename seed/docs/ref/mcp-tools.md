@@ -44,6 +44,8 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
+The `initialize` instructions include a version difference, and the connection warnings known when the server starts, such as a removed setting in `aronia.json`. The version warning comes first.
+
 `--env` (or `ARONIA_ENV`) also takes the host's URL directly. When its tools are first listed or called, the server gets the host's operation catalog. It may use a per-host cache on disk, validated against the host's catalog hash and a recorded SHA-256. It fetches `GET /api/authoring/v1/operations` only on a cache miss. It keeps the catalog in memory until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
 
 To run it from a `.mcp.json` next to `aronia.json`:

@@ -1,4 +1,4 @@
-Projects created with `dotnet new aronia` include an Aspire AppHost alongside the CMS host. Running `aspire run` starts the same local stack as `dotnet aronia dev` (PostgreSQL with a persistent volume, the host, seeding, codegen, and the front end) using resources from `Aronia.Aspire.Hosting`, with logs, traces, and metrics shown in the Aspire dashboard. That is the default PostgreSQL project with a front end: SQLite projects have no PostgreSQL container, and Razor or headless projects have no front end. This guide shows how to run the AppHost, customize its resources, and wire up front ends or additional services.
+Projects created with `dotnet new aronia` include an Aspire AppHost alongside the CMS host. Running `aspire run` starts the same local stack as `dotnet aronia dev` (PostgreSQL with a persistent volume, the host, seeding an empty database, codegen, and the front end) using resources from `Aronia.Aspire.Hosting`, with logs, traces, and metrics shown in the Aspire dashboard. That is the default PostgreSQL project with a front end: SQLite projects have no PostgreSQL container, and Razor or headless projects have no front end. This guide shows how to run the AppHost, customize its resources, and wire up front ends or additional services.
 
 This guide uses the project from [Create a project](aronia:$create-a-project), named `Example`. Substitute your own project names where needed.
 
@@ -31,7 +31,7 @@ builder.AddViteApp("web", "../web")
 builder.Build().Run();
 ```
 
-With Astro, the front end uses `builder.AddJavaScriptApp("web", "../web").WithNpm(install: true).WithHttpEndpoint(port: aronia.WebPort, env: "PORT")`, followed by the same `WithAronia` call. For a Razor site or a headless API without a front end, no front end is registered and codegen is turned off because no TypeScript types need to be generated; the host is still registered, and seeding still runs (with `cms-tools` when `Cli` is unset):
+With Astro, the front end uses `builder.AddJavaScriptApp("web", "../web").WithNpm(install: true).WithHttpEndpoint(port: aronia.WebPort, env: "PORT")`, followed by the same `WithAronia` call. For a Razor site or a headless API without a front end, no front end is registered and codegen is turned off because no TypeScript types need to be generated; the host is still registered, and seeding still runs when the database is empty (with `cms-tools` when `Cli` is unset):
 
 ```csharp
 builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOptions { Codegen = false });
@@ -49,7 +49,7 @@ builder.AddAronia<Projects.Example_Cms>("cms", new AroniaResourceOptions { Codeg
 | `cms-db` | Its database, `aronia`, passed to the host as `ConnectionStrings:aronia`. |
 | `cms` | The host project. It waits for the database and becomes ready when `/health/ready` responds. |
 | `cms-tools` | `dotnet tool restore` in the project root, so the seed and codegen tasks find the local `aronia` tool. Omitted when `Cli` is set, or when `Seed` and `Codegen` are both off. |
-| `cms-seed` | `aronia seed`, run once the host is ready. |
+| `cms-seed` | `aronia seed --if-empty --text`, run once the host is ready: it applies the plan only when the database has no entries. |
 | `cms-codegen` | `aronia codegen --watch`, which rewrites the front end's `aronia.gen.ts` when the model changes. |
 
 When using [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` in `aronia.json`), `cms-postgres` and `cms-db` are omitted and no container starts. The host opens its database file directly.
@@ -59,7 +59,7 @@ When using [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` i
 - `Aronia:Authoring:DevelopmentToken`: a development token starting with `aru_dev_`, regenerated on every run. The seed task uses it, while the CLI signs in directly as the local developer over loopback.
 - `Aronia:Media:BaseUrl`: set to the host's endpoint so asset URLs are absolute and a front end on another port can load them.
 
-The seed task runs from the project root on each start with `ARONIA_AGENT=0`. It applies the plan configured under `seed` in `aronia.json` via `plans.apply`, updating only drifted items and leaving other content untouched. You can also run `dotnet aronia seed` manually without restarting.
+The seed task runs from the project root on each start with `ARONIA_AGENT=0` and `--if-empty`. It applies the plan configured under `seed` in `aronia.json` only when the database has no entries; deleted entries count as entries, so deleting everything on purpose doesn't bring the starter content back. When the database has content, the task skips the seed, says so in its log with the command that applies the plan, and leaves local edits alone. To apply the plan again, run `dotnet aronia seed` (with `--if-empty` to skip when the database has content).
 
 ### Options
 
@@ -69,7 +69,7 @@ Pass `AroniaResourceOptions` to customize what `AddAronia` adds:
 |---|---|---|
 | `ProjectRoot` | The AppHost's parent folder | Where `aronia.json`, the seed plan, and the local tool manifest are located. |
 | `PostgresTag` | `18` | The `postgres` image tag. Aronia needs PostgreSQL 18 or later. |
-| `Seed` | `true` | Apply the seed plan once the host is ready. |
+| `Seed` | `true` | Apply the seed plan once the host is ready, only when the database is empty. |
 | `Codegen` | `true` | Run `aronia codegen --watch`. |
 | `Cli` | The local tool | The `aronia` executable used by seed and codegen (absolute or relative to the project root, such as a CLI built from source). Without it, they run `dotnet aronia` after `dotnet tool restore`. |
 
@@ -204,7 +204,7 @@ Both tools read the same `aronia.json` and start the same stack, so either works
 | Output | The Aspire dashboard: logs, traces, and metrics per resource | One terminal, with each process's lines prefixed (`[host]`, `[web]`) |
 
 :::callout{tone=warning title="Aspire and dotnet aronia dev use separate PostgreSQL volumes"}
-Because `aspire run` and `dotnet aronia dev` store PostgreSQL data in separate volumes, content created in one does not appear in the other (though seed content appears in both). With SQLite storage, both tools open the host's local database file directly, so run only one at a time.
+Because `aspire run` and `dotnet aronia dev` store PostgreSQL data in separate volumes, content created in one does not appear in the other (though each fresh volume is seeded separately). With SQLite storage, both tools open the host's local database file directly, so run only one at a time.
 :::
 
 Press Ctrl+C to stop either tool without deleting its volume.

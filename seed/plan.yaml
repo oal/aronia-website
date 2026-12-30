@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.24
+            templateVersion: 0.1.0-preview.25
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.24, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.25, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -3853,6 +3853,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-25
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-25
+      version: 0.1.0-preview.25
+      releasedOn: 2026-12-30
+      headline: Content packages, matched lists, and publishing until a time
+      summary: "Bring content types from NuGet packages into a site's model, keep a list's items in step across languages, and take entries down at a time you set. The release also cuts allocations across the host. Stop older hosts before you upgrade."
+      highlights:
+        - key: content-packages
+          fields:
+            area: Content model
+            title: Content types from packages
+            text:
+              $markdown: |
+                A NuGet package can bring entry and component types into a site's model, with labels, site limits, and component exclusions.
+            link: { kind: internal, ref: { $key: content-model }, anchor: content-types-from-packages }
+            linkLabel: Content types from packages
+        - key: matched-lists
+          fields:
+            area: Languages
+            title: Matched lists
+            text:
+              $markdown: |
+                Mark a localized component list `[Matched]` and item fields `[Invariant]` to keep the same items in every language while their texts are translated.
+            link: { kind: internal, ref: { $key: content-model }, anchor: matched-lists }
+            linkLabel: Matched lists
+        - key: publish-until
+          fields:
+            area: Publishing
+            title: Publish until a time
+            text:
+              $markdown: |
+                `entries.publish` and `entries.setPublishUntil` set when an entry or language stops being published, kept with the published entry.
+            link: { kind: internal, ref: { $key: content-model }, anchor: publish-until }
+            linkLabel: Publish until
+      body: { $markdown: "@changelog/0.1.0-preview.25.md" }
 
   - create: release
     key: release-0-1-0-preview-24

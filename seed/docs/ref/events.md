@@ -20,7 +20,7 @@ Each event in the log is an `EventRecord` in namespace `Aronia.Events`:
 
 An event handler receives a `LoggedEvent`, which holds the record in `e.Event` along with its log position (`Position`, `TxId`). Call `e.Payload<T>()` to read the payload as one of the record types below, `e.Payload(jsonTypeInfo)` to read it with a custom source-generated context, or access `e.Event.Payload` as a raw `JsonObject`.
 
-Payloads are a public contract. New members may be added over time, while existing members are never renamed or removed. Consumers should ignore unknown members.
+Payloads are a public contract. New members may be added over time, while existing members are never renamed or removed. Consumers should ignore unknown members. An event's payload is refused when emitted if a property is given twice or the payload nests deeper than 32 levels.
 
 ## Event types
 
@@ -40,6 +40,8 @@ The Document column shows which document a delivery includes when its webhook ha
 | `entry.draftRebased` | A publish changed the published version under a draft: fields it set to the draft's values left the draft, fields it changed otherwise got conflict markers. It also fires when only the draft's view changed, with empty `dropped`/`conflicts`. | Draft | Draft | `DraftRebasedPayload` |
 | `entry.moved` | A tree page moved in its draft (no routes yet), or a published move with no parts published. When parts are published, the move is reported in the `entry.published` payload instead. | Audit | Published | `EntryMovedPayload` |
 | `entry.visibilityChanged` | An entry's own or effective visibility changed. A page's change also emits one for each descendant whose effective visibility changed. | Audit | Published | `EntryVisibilityChangedPayload` |
+| `entry.publishUntilChanged` | An entry's end time changed, or was cleared. | Audit | Published | `EntryPublishUntilChangedPayload` |
+| `entry.publishUntilFailed` | The worker could not take the entry down at its end time. The entry stays live and keeps its time. | Audit | None | `EntryPublishUntilFailedPayload` |
 | `entry.checkpointSaved` | An explicit save (or a review request) copied a part's draft to a checkpoint. | Draft | Draft | `CheckpointSavedPayload` |
 | `entry.draftDiscarded` | A part's draft was thrown away (kept as a checkpoint). | Draft | None | `DraftDiscardedPayload` |
 | `draft.leaseTakenOver` | Someone took over the edit lease on a part from another editor. | Draft | None | `LeaseTakenOverPayload` |
@@ -52,7 +54,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `changeset.updated` | Its title or description changed. | Audit | None | `ChangesetPayload` |
 | `changeset.entryAdded` | Parts of an entry were forked into the changeset. | Audit | Draft | `ChangesetEntryPayload` |
 | `changeset.entryRemoved` | Parts of an entry (or the whole entry) were removed from the changeset. | Audit | None | `ChangesetEntryPayload` |
-| `changeset.changeAdded` | A structural change (a move, unpublish, delete, restore, or visibility change) was recorded in the changeset. A create in a changeset emits `entry.created`, not this event. | Audit | Draft | `ChangesetChangePayload` |
+| `changeset.changeAdded` | A structural change (a move, unpublish, delete, restore, visibility or publish-until change) was recorded in the changeset. A create in a changeset emits `entry.created`, not this event. | Audit | Draft | `ChangesetChangePayload` |
 | `changeset.scheduled` | It was scheduled to publish. | Audit | None | `ChangesetPayload` |
 | `changeset.unscheduled` | Its schedule was removed. | Audit | None | `ChangesetPayload` |
 | `changeset.published` | It was published. | Audit | None | `ChangesetPublishedPayload` |
@@ -119,6 +121,8 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `DraftRebasedPayload` | `locale`, `revision`, `dropped` (fields removed from the draft), `conflicts` (fields given conflict markers), `viewChanged` |
 | `EntryMovedPayload` | `type`, `site`, `parent` (`null` for a root), `routes`, `moved` |
 | `EntryVisibilityChangedPayload` | `type`, `site`, `visibility` (entry's own: `["public"]`, `["signedIn"]`, or group names), `effective` (requirements that must all hold, each a list of names any one of which admits a reader; `[]` for public), `previous` (the effective visibility it was last live with, in the same shape as `effective`, or `null` when it never was live) |
+| `EntryPublishUntilChangedPayload` | `type`, `site`, `parts` (each `{ locale, publishUntil }`, `locale` `null` for the invariant part, `publishUntil` `null` when cleared) |
+| `EntryPublishUntilFailedPayload` | `type`, `site`, `locales` (the parts that could not be taken down), `code`, `reason` |
 | `CheckpointSavedPayload` | `locale`, `version`, `number`, `reason`, `note` |
 | `DraftDiscardedPayload` | `locale`, `changedFields`, `checkpoint` (checkpoint holding the discarded draft) |
 | `LeaseTakenOverPayload` | `locale`, `from` (previous lease holder), `since`. The event's `actor` is the new holder. |
@@ -129,7 +133,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 |---|---|---|
 | `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
 | `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal), `revision` (the entry revision the added drafts were written at; `null` on removal) |
-| `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`move`, `unpublish`, `delete`, `restore`, `visibility`), `locale` |
+| `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`move`, `unpublish`, `delete`, `restore`, `visibility`, `publishUntil`), `locale` |
 | `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
 | `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
 | `ChangesetReviewPayload` | `Aronia.Operations.Changesets` | `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner` |
@@ -164,6 +168,27 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `UserRecoveryLinkPayload` | `Aronia.Operations.Users` | `user`, `delivery` (`email` or `link`), `expiresAt` |
 
 Deleting a user replaces their ID with a pseudonym in the `actor` of their events and in payloads that reference them.
+
+## Event types from modules
+
+A module (any code registering with `AddAronia`) can register its own event types with `cms.AddEventTypes(…)`. Each type has a name, a retention class, and labels in English and Norwegian:
+
+```csharp
+cms.AddEventTypes(new ModuleEventType(
+    "form.submitted", EventRetention.Audit, "Form submitted", "Skjema sendt inn"));
+```
+
+A module type's name is lower-case letters, optionally followed by a dot and letters, such as `form.submitted`. It cannot use one of the core's event areas (the part before the dot of its built-in event types, such as `entry`, `changeset`, `user` or `content`), so `entry.*` keeps matching only entry events. The host refuses to start when a type is registered twice, takes a core name, uses a core area, has an invalid name, or lacks a label.
+
+Registered types appear in `events.types` (`dotnet aronia webhooks events`), and webhook patterns such as `form.*` and `*` match them. Module event types have no document and are not entry events, so `include: document`, `where`, and `select` do not apply to them.
+
+From an operation, emit the type in the operation's transaction with `OperationContext.Emit`:
+
+```csharp
+ctx.Emit(FormEvents.Submitted, null, payload, FormJsonContext.Default.FormSubmittedPayload);
+```
+
+A module's endpoint, job, or event handler emits it in the transaction it writes in with `EventCatalog.AppendAsync` or `EventCatalog.Record`, passing its own source-generated `JsonTypeInfo`. Emitting an unregistered type throws. A host without the module still consumes events of its types from the log, so rolling deploys and site-only hosts do not lose them.
 
 ## How filters match
 

@@ -2,7 +2,7 @@
   "ARN0001": {
     "severity": "Error",
     "title": "Unsupported field type",
-    "meaning": "Unsupported property type, nullable list, list with nullable items, or a required or nullable list of plain objects.",
+    "meaning": "Unsupported property type, nullable list, or list with nullable items.",
     "message": "The property '{0}' has type '{1}', which isn't a supported field type{2}"
   },
   "ARN0002": {
@@ -56,8 +56,8 @@
   "ARN0012": {
     "severity": "Error",
     "title": "Field has no representable default",
-    "meaning": "Optional field has no recordable default: mark it required, make it nullable, or add a constant initializer.",
-    "message": "The property '{0}' is optional but has no default the manifest can record: mark it 'required', make it nullable, or give it a constant initializer"
+    "meaning": "Optional field has no recordable default: mark it required, make it nullable, give it a constant initializer, add [Default(…)] if its getter returns only base.X, or write = [] as an auto-property for a list of plain objects, Refs<T>, or Components<T>.",
+    "message": "The property '{0}' is optional but has no default the manifest can record: {1}"
   },
   "ARN0013": {
     "severity": "Error",
@@ -123,7 +123,7 @@
     "severity": "Warning",
     "title": "JsonElement field",
     "meaning": "A field uses JsonElement.",
-    "message": "The field '{0}' is a JsonElement: an escape hatch with no schema, validation or typed front-end shape. Prefer a plain record."
+    "message": "The field '{0}'{1} is a JsonElement: an escape hatch with no schema, validation or typed front-end shape. Prefer a plain record."
   },
   "ARN0024": {
     "severity": "Error",
@@ -239,40 +239,100 @@
     "meaning": "Invalid StartingContent<T> declaration: unsupported expression or selector, disallowed or duplicate field, constraint violation, disallowed component type, nesting over 16 levels, Markdown over 200,000 characters, or placement on a non-standalone component or plain object. See Starting content.",
     "message": "The starting content of '{0}' is invalid: {1}"
   },
+  "ARN0043": {
+    "severity": "Error",
+    "title": "Invalid content model include",
+    "meaning": "[ContentModel] has no Include, Include isn't a named type such as typeof(T[]), the included type or a containing type isn't public, its assembly has no [assembly: ContentPackage] attribute, or that package declares an invalid prefix.",
+    "message": "[ContentModel(Include = typeof({0}))] doesn't work: {1}"
+  },
+  "ARN0044": {
+    "severity": "Error",
+    "title": "Content package error",
+    "meaning": "Content package error: a package type, member or constructor isn't public or is in a non-public containing type; a package type is a page, declares starting content, has a computed value with [Visibility], is generic or nested in a generic type, or implements IContentModel; a package declares a [VisibilityGroup] or [Site], or its type declares [AllowedIn<T>]; a key lacks the package prefix; a stored field isn't a public auto-property of the package, is inherited from another assembly, is redeclared, is abstract, has an accessor body or is partial; a checked type or package base declares an instance or primary constructor; a record has positional parameters that aren't properties; a field initializer isn't an accepted form, doesn't match what the site records or [Default], or a list lacks = [] or the values [Default] names; a site uses a package type outside the checked scope, redeclares or hides a property of a package base, or declares a field on an out-of-scope package type; a struct is used as a field; an error in a package's type reaches the site; or a package warning keeps its severity.",
+    "message": "'{0}' in assembly '{1}': {2}"
+  },
+  "ARN0045": {
+    "severity": "Error",
+    "title": "Default attribute doesn't fit the field",
+    "meaning": "[Default] doesn't fit the field: a value of the wrong kind, a required or nullable field with a default, a list of plain objects, Refs<T> or Components<T> with a [Default] or a getter other than its own backing field or base.X, a positional value that differs from the C# default (or any positional list of those three kinds), a null value or null array, a site type's constant initializer (constant collections included) or C# default without one differing from [Default], a backing-field getter whose own or inherited [Default] differs from its initializer or C# default, a base.X getter whose own [Default] differs from a base declaration's readable default, or any other getter without its own [Default].",
+    "message": "[Default] doesn't fit the field '{0}': {1}"
+  },
+  "ARN0046": {
+    "severity": "Error",
+    "title": "Matched attribute doesn't apply",
+    "meaning": "[Matched] doesn't apply: on a field that isn't a localized Components<T> field, on a type whose entries have no languages, or inside a component or plain object type that is only ever embedded.",
+    "message": "[Matched] on '{0}' doesn't apply: {1}"
+  },
+  "ARN0047": {
+    "severity": "Warning",
+    "title": "An invariant item field is outside a matched list",
+    "meaning": "[Invariant] on an item field does nothing: a site's own component or plain object type is not an item of any matched list anywhere in the model. A type used in a matched list somewhere is not warned about, even when it is also used in an ordinary list. Never reported in a package's own build or about a type that comes from a package.",
+    "message": "[Invariant] on '{0}' does nothing outside a matched list: {1}"
+  },
+  "ARN0048": {
+    "severity": "Error",
+    "title": "Invalid content package setting",
+    "meaning": "Content package setting error: [AllowedIn(typeof(T), typeof(Site)…)] on the model class names no site, a component type, a type that isn't an included package's content type, or a site type not declared with [Site]; [ContentModel(Except = […])] names a type that isn't a component type, a type from an assembly that isn't a content package, a type from a package the model doesn't include, or a type that isn't public; a field names a left-out component type directly; leaving out component types leaves an interface field with no component types; or the non-generic [AllowedIn] is on a content type or site instead of the model class.",
+    "message": "{0} doesn't apply: {1}"
+  },
+  "ARN0049": {
+    "severity": "Warning",
+    "title": "Content package labels aren't packed",
+    "meaning": "A package with Labels..resx files doesn't set <AroniaContentPackage>true</AroniaContentPackage> in its project, so its labels aren't packed.",
+    "message": "Content package '{0}' ships label files, but the project doesn't set AroniaContentPackage=true, so they won't be packed: add <AroniaContentPackage>true</AroniaContentPackage> to the package's project"
+  },
+  "ARN0050": {
+    "severity": "Warning",
+    "title": "A new field drops a base field's rule",
+    "meaning": "A new field hides a base field's [Visibility], [RequiresPermission<…>], or [PersonalData] without repeating it. Repeat the attribute with the same or another value, or add ARN0050 to NoWarn in the model project if losing the rule is meant.",
+    "message": "The field '{0}' hides '{1}.{2}', which has the attribute [{3}], but doesn't repeat it: repeat [{3}], or add ARN0050 to NoWarn in the model project if losing it is meant"
+  },
+  "ARN0051": {
+    "severity": "Error",
+    "title": "A derived declaration hides a base field",
+    "meaning": "A derived declaration that isn't a field hides or overrides a base field (a get-only override, a new, or a non-public or static new declaration). A field must be a public property with a getter and an init or set accessor, and the field is kept.",
+    "message": "'{0}' hides or overrides the field '{1}' from a base type, but isn't a field itself: a field must be a public property with a getter and an init or set accessor"
+  },
+  "ARN0052": {
+    "severity": "Warning",
+    "title": "A constructor assigns a stored field",
+    "meaning": "A site type's constructor assigns a stored field, its own or an inherited one, with a value other than the manifest default. This includes a base record's constructor in the same compilation and base arguments passed to positional primary-constructor fields. A required field has no default, and an assignment that can't be told apart from a list or plain object's default doesn't warn. Add ARN0052 to NoWarn in the model project if a constructor value is meant.",
+    "message": "A constructor of '{0}' assigns the stored field '{1}.{2}', which the manifest doesn't record: give the field an initializer matching what a new instance holds, or add ARN0052 to NoWarn in the model project if a constructor value is meant"
+  },
   "ARN0101": {
     "severity": "Error",
     "title": "Operation has no handler",
-    "meaning": "An [Operation] has no IOperationHandler implementation.",
+    "meaning": "An operation has no handler.",
     "message": "The operation '{0}' ({1}) has no IOperationHandler implementation"
   },
   "ARN0102": {
     "severity": "Error",
     "title": "Operation has more than one handler",
-    "meaning": "An operation type has more than one IOperationHandler implementation.",
+    "meaning": "An operation has more than one handler.",
     "message": "The operation type '{0}' has more than one handler"
   },
   "ARN0103": {
     "severity": "Error",
     "title": "Two operations share a name",
-    "meaning": "Two operations declare the same name.",
+    "meaning": "Two operations share a name.",
     "message": "The operation name '{0}' is used more than once"
   },
   "ARN0104": {
     "severity": "Error",
     "title": "Operation doesn't implement IOperation<TResult>",
-    "meaning": "A type has [Operation] but doesn't implement IOperation<TResult>.",
+    "meaning": "An [Operation] class does not implement IOperation<TResult>.",
     "message": "'{0}' has [Operation] but doesn't implement IOperation<TResult>"
   },
   "ARN0105": {
     "severity": "Error",
     "title": "Operation doesn't name its effect and scope",
-    "meaning": "The operation doesn't name its Effect and Scope on [Operation]. Use Scope = Scopes.None when whoever is signed in may run it.",
+    "meaning": "An operation does not name its effect and scope.",
     "message": "The operation '{0}' doesn't name its {1}: set {2} on [Operation] (Scope = Scopes.None where whoever is signed in may run it)"
   },
   "ARN0106": {
     "severity": "Warning",
     "title": "An operation that writes asks for no permission",
-    "meaning": "The operation writes but names no permission, and its scope implies none. Add Permissions or implement IRequiresPermissions if it is meant for everyone.",
+    "meaning": "An operation writes but asks for no permission.",
     "message": "The operation '{0}' writes but asks its caller for no permission, and its scope '{1}' implies none: everyone who can sign in may run it, whatever their role. Add Permissions to [Operation] (or implement IRequiresPermissions), or silence this warning if it is meant for everyone."
   }
 }

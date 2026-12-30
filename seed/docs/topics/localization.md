@@ -78,10 +78,10 @@ A page's built-in `slug` follows its type: it is localized on a `[Localized]` pa
 
 ### Components, objects, and lists
 
-A component embedded in an entry belongs to the field that holds it, so it is localized or invariant as a whole with that field. The attributes don't apply inside it:
+A component embedded in an entry belongs to the field that holds it, so it is localized or invariant as a whole with that field:
 
 - `[Localized]` on a component type that isn't `Standalone` is refused (`ARN0021`). Localize the field that holds the component instead.
-- `[Localized]` and `[Invariant]` on the fields of a component type or a plain object are refused for the same reason.
+- `[Localized]` on the fields of a component type or a plain object is refused for the same reason (`ARN0021`). `[Invariant]` on such a field is an invariant item field: it stays the same in every language of a [matched list](aronia:$content-model#matched-lists), and does nothing outside one (`ARN0047`).
 
 ```csharp
 [Page("landing"), Localized]
@@ -99,7 +99,26 @@ public sealed partial record Landing : IPage<Landing>
 }
 ```
 
-The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it. When a list's structure should be shared but its text translated, there is no mixed setting: choose a localized list, or reference entries whose own fields are localized.
+The same goes for a plain object (`SeoMeta`), a list of plain objects, and a list of primitives: the field's localization covers everything in it.
+
+When a list's items should stay the same in every language while their texts are translated, mark it `[Matched]`:
+
+```csharp
+[Page("form"), Localized]
+public sealed partial record Form : IPage<Form>
+{
+    [Matched]
+    public Components<IFormInput> Inputs { get; init; } = [];
+}
+
+public sealed partial record EmailInput : IFormInput
+{
+    [Invariant] public string Key { get; init; } = "email";
+    public string Label { get; init; } = "";
+}
+```
+
+A matched list keeps the same items in the same order in every language, and a write to its items or an `[Invariant]` item field carries the change into the other languages' drafts. See [Matched lists](aronia:$content-model#matched-lists).
 
 A standalone component type (`[Component("banner", Standalone = true)]`) can live as its own entry, so it takes `[Localized]` and `[Invariant]` like an entry type. A shared component placed on a page resolves in the requested locale's reading chain through its own variants, even when the page itself came from a fallback locale.
 
