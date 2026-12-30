@@ -318,8 +318,6 @@
       Documentation last changed #day.display("[day padding:none] [month repr:long] [year]").
 
       The text is licensed under #link("https://creativecommons.org/licenses/by-sa/4.0/")[CC BY-SA 4.0]: you may copy and adapt it, crediting Aronia and sharing your version under the same license.
-
-      Set in Figtree, Source Serif 4, and JetBrains Mono with Typst.
     ]
   }
   contents()
