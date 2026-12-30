@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The website's code colors, darkened for a light page. -->
+<plist version="1.0"><dict>
+<key>name</key><string>Aronia light</string>
+<key>settings</key><array>
+<dict><key>settings</key><dict><key>foreground</key><string>#1b1838</string><key>background</key><string>#f5f5fc</string></dict></dict>
+<dict><key>scope</key><string>comment, punctuation.definition.comment</string><key>settings</key><dict><key>foreground</key><string>#6b6e93</string></dict></dict>
+<dict><key>scope</key><string>keyword, storage.modifier, storage.type, constant.language, entity.name.tag, punctuation.definition.tag</string><key>settings</key><dict><key>foreground</key><string>#a81f63</string></dict></dict>
+<dict><key>scope</key><string>keyword.operator, storage.type.function.arrow, punctuation</string><key>settings</key><dict><key>foreground</key><string>#4b4773</string></dict></dict>
+<dict><key>scope</key><string>entity.name.type, entity.name.class, entity.other.inherited-class, support.type, support.class, entity.name.function, support.function, variable.function, entity.other.attribute-name, meta.mapping.key string, entity.name.tag.yaml, support.type.property-name</string><key>settings</key><dict><key>foreground</key><string>#5a3fc0</string></dict></dict>
+<dict><key>scope</key><string>string, punctuation.definition.string</string><key>settings</key><dict><key>foreground</key><string>#1c7048</string></dict></dict>
+<dict><key>scope</key><string>constant.numeric, constant.character.escape</string><key>settings</key><dict><key>foreground</key><string>#9a5400</string></dict></dict>
+</array></dict></plist>

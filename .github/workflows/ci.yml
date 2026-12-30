@@ -55,8 +55,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: astral-sh/setup-uv@v6
       - run: dotnet tool restore
-      - run: dotnet build AroniaSite.Cms $BUILD_PROPS
+      # With the book, as the deploy builds it: docs the book can't show fail here. The crawl below follows the link to it.
+      - run: dotnet build AroniaSite.Cms $BUILD_PROPS -p:BuildBook=true
       - name: Start the host
         run: |
           nohup dotnet run --project AroniaSite.Cms --no-build --no-launch-profile --urls http://localhost:5280 > host.log 2>&1 &
@@ -68,6 +70,8 @@ jobs:
           exit 1
       # The seed refuses a key link to a key it doesn't know, so this checks the page links too.
       - run: dotnet aronia seed -e http://localhost:5280 --text
+      - name: The docs link to the book
+        run: curl -sf http://localhost:5280/docs | grep -q 'href="/aronia-book.pdf"'
       - run: python3 scripts/check-links.py http://localhost:5280
       - if: failure()
         run: cat host.log

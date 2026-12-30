@@ -12,3 +12,5 @@ web/
 # Built from AroniaSite.Cms/frontend/ by esbuild during build (see AroniaSite.Cms.csproj).
 AroniaSite.Cms/wwwroot/scripts/*.js
 AroniaSite.Cms/wwwroot/styles/*.css
+# The docs as a PDF, built with -p:BuildBook=true.
+AroniaSite.Cms/wwwroot/aronia-book.pdf

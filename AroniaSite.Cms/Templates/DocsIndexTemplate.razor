@@ -5,6 +5,7 @@
    with a tab per front end, then screenshots. *@
 @using Aronia.Content
 @inherits PageTemplate<DocsIndex>
+@inject IWebHostEnvironment Environment
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
 <div class="docs-index">
@@ -12,6 +13,10 @@
     @if (Entry.Intro is not null)
     {
         <p class="lede" @attributes="Edit(d => d.Intro)">@Entry.Intro</p>
+    }
+    @if (_book is { } book)
+    {
+        <p class="docs-book"><a href="/@BookFile" download>Download the docs as a book</a> <span>PDF, @book</span></p>
     }
     @if (_topics.Count > 0 || _quickstart)
     {
@@ -103,6 +108,12 @@
 
     private bool _quickstart;
 
+    /// <summary>The docs as a PDF, which only a build with <c>-p:BuildBook=true</c> has (book/README.md).</summary>
+    private const string BookFile = "aronia-book.pdf";
+
+    /// <summary>The book's size, such as "15 MB", or null when this build has no book.</summary>
+    private string? _book;
+
     /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
     private IReadOnlyList<DocsNode> _kinds = [];
 
@@ -112,6 +123,8 @@
     protected override async Task OnInitializedAsync()
     {
         _quickstart = !Entry.Quickstart.IsEmpty;
+        var book = Environment.WebRootFileProvider.GetFileInfo(BookFile);
+        _book = book.Exists ? FormattableString.Invariant($"{book.Length / 1e6:0} MB") : null;
         // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
         _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
