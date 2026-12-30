@@ -175,7 +175,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`; `null` or `0` removes it) between every read through this client and every client made from it. Reads past it fail at once with `DeadlineError` (`unavailable`/`deadline`) without starting; a read already waiting stops waiting at it, while a shared in-flight GET goes on for the others. When a caller gives up on a shared read or a kept `site()` answer at its deadline, new callers no longer join it, while those already waiting keep it. Keeps the token, visitor, stega and tag collector. The framework adapters set a page view's deadline this way. |
 | `forSite(site)` | Reads `site` in every query that names none, passes it to a GraphQL document's `$site`, and narrows the client's entry, route, and breadcrumb locale types to `site`'s locales. Keeps the token, visitor, stega, and tag collector. Throws a `TypeError` if `site` is not in the schema. The adapters bind each request's client this way. |
 
-`client.forgetReads()` forgets this client's GETs in flight and its kept `site()`/`sites()` answers, so callers after it start new reads instead of joining old ones. The exported `forgetReads()` does the same for every client made by `createClient`. Callers already waiting keep their answers.
+`client.forgetReads()` forgets this client's GETs in flight and makes its kept `site()`/`sites()` answers stale, so callers after it start new reads instead of joining old ones. The last good `site()` answer stays as the fallback for a refresh that fails or runs out of time. The exported `forgetReads()` does the same for every client made by `createClient`. Callers already waiting keep their answers.
 
 `siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
 
@@ -277,7 +277,7 @@ Handles incoming [revalidation webhooks](aronia:$webhooks) and checks Standard W
 
 `purge` receives the tags and the payload so you can purge an in-process cache, a CDN's purge-by-tag API, or both. `secret` is the webhook's `whsec_…` value.
 
-An app that wires `createTagCache` and `handleRevalidate` itself must call the exported `forgetReads()` from `@aronia-cms/client` in `purge` before `cache.purge(tags)`. Otherwise a render that starts after the purge can join a read that began before it, and the page cache can store the old content under a ticket from after the purge. The adapters do this in their revalidate endpoint. `forgetReads()` forgets every client's GETs in flight; those already waiting still get their answers.
+An app that wires `createTagCache` and `handleRevalidate` itself must call the exported `forgetReads()` from `@aronia-cms/client` in `purge` before `cache.purge(tags)`. Otherwise a render that starts after the purge can join a read that began before it, and the page cache can store the old content under a ticket from after the purge. The adapters do this in their revalidate endpoint. `forgetReads()` forgets every client's GETs in flight and makes kept `site()`/`sites()` answers stale while keeping their last good answer as the fallback; those already waiting still get their answers.
 
 ### Page cache
 
