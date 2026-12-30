@@ -24,4 +24,4 @@ Opening an asset opens it in the editor like any other entry. You can edit the f
 
 ## Where used
 
-"Where used" lives in the asset editor's Details tab, showing the current layer: published and shared-draft references, plus those in the changeset you're working in. Use it as guidance before replacing or deleting an asset. The list itself does not block either, but deleting an asset is refused while published content requires it.
+"Where used" lives in the asset editor's Details tab, showing the current layer: published references, shared-draft references, and those in the changeset you're working in. An unpublished entry or language variant still shows the references from its last published version in the fields its draft does not change. Use it as guidance before replacing or deleting an asset. The list itself does not block either, but deleting an asset is refused while published content requires it.
