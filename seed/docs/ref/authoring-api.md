@@ -350,7 +350,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `GET /entries/{entry}/drafts` | `drafts.list` | `content:read` | List an entry's drafts in every layer. |
+| `GET /entries/{entry}/drafts` | `drafts.list` | `content:read` | List an entry's drafts in every layer, and the changes unfinished changesets record about it without a draft (`changes`). Each change has `changeset`, `locale` (`null` for the whole entry) and `kind`: `move`, `unpublish`, `delete`, `restore`, `visibility` or `publishUntil`. |
 | `POST /entries/{entry}/drafts/discard` | `drafts.discard` | `content:write` | Throw away a draft in a layer, keeping a checkpoint of it. |
 | `POST /entries/{entry}/checkpoints` | `drafts.checkpoint` | `content:write` | Save a checkpoint of a draft. |
 | `POST /entries/{entry}/conflicts` | `drafts.resolveConflicts` | `content:write` | Resolve conflict markers: keep yours, take theirs, or set a value. |
