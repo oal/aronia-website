@@ -5,7 +5,7 @@
 #   "typst==0.15.2",
 #   "markdown-it-py==3.0.0",
 #   "pyyaml==6.0.2",
-#   "pillow>=11,<13",
+#   "pillow==12.0.0",
 # ]
 # ///
 """Builds the Aronia book, a PDF of the website's docs: `uv run book/build.py`.
@@ -49,6 +49,12 @@ PARTS = ["topics", "how-to", "reference"]
 
 # Text that is only true on the website, by file. The build stops when one no longer matches, so none goes stale.
 REWRITES = {
+    "topics/admin.md": [
+        (
+            "Hover over a number to see what it refers to, or expand a screenshot for a closer look.",
+            "The numbers on a screenshot are those of the list under it.",
+        ),
+    ],
     "tutorial/index.md": [
         (
             "Where steps differ, use the tabs to pick your front end. Your choice carries across every page.",
@@ -143,10 +149,10 @@ def by_group(pages: list[Page]) -> list[Page]:
 
 
 def url_of(page: Page, pages: dict[str, Page]) -> str:
-    path = [page.slug]
-    while page.parent in pages:
-        page = pages[page.parent]
+    path = []
+    while page.parent in pages:  # The front page has no parent, and its slug isn't in any address.
         path.insert(0, page.slug)
+        page = pages[page.parent]
     return f"{SITE}/{'/'.join(path)}"
 
 
@@ -158,7 +164,9 @@ def string(text: str) -> str:
 
 
 def prose(text: str) -> str:
-    """Text as Typst markup. Quotes stay as they are, for Typst to make curly."""
+    """Text as Typst markup. Quotes stay as they are, for Typst to make curly, but for the apostrophe in ".NET 10's", which it would
+    take for the sign for feet."""
+    text = re.sub(r"(?<=\d)'(?=[A-Za-z])", "\u2019", text)
     text = re.sub(r"([\\#$*_`<>@\[\]~=/+\-])", r"\\\1", text)
     return re.sub(r"^(\d+)([.)])", r"\1\\\2", text)
 
@@ -316,7 +324,7 @@ class Converter:
         slug = slugify(text_of(node))
         count = self.used.get(slug, 0)
         self.used[slug] = count + 1
-        slug = f"{slug}-{count}" if count else slug
+        slug = f"{slug}-{count + 1}" if count else slug  # As on the website: the second is -2.
         self.page.anchors.add(slug)
         # A part is level 1 and a chapter level 2; in a page's text the first level is ##.
         level = max(int(node.tag[1]), 2) + 1
@@ -332,6 +340,7 @@ class Converter:
         return out
 
     def span(self, node: SyntaxTreeNode) -> str:
+        """A run of text. A call ends with a semicolon, or Typst would take one in the text after it as its end."""
         match node.type:
             case "text":
                 return prose(node.content)
@@ -342,11 +351,11 @@ class Converter:
             case "hardbreak":
                 return " \\\n"
             case "strong":
-                return f"#strong[{self.inline(node)}]"
+                return f"#strong[{self.inline(node)}];"
             case "em":
-                return f"#emph[{self.inline(node)}]"
+                return f"#emph[{self.inline(node)}];"
             case "s":
-                return f"#strike[{self.inline(node)}]"
+                return f"#strike[{self.inline(node)}];"
             case "link":
                 return self.link(str(node.attrs.get("href", "")), self.inline(node))
             case _:
@@ -360,17 +369,17 @@ class Converter:
         elif href.startswith("#"):
             anchor = href[1:]
         else:
-            return f"#link({string(SITE + href if href.startswith('/') else href)})[{body}]"
+            return f"#link({string(SITE + href if href.startswith('/') else href)})[{body}];"
         page = self.pages.get(key)
         if page is None:
             warn(f"{self.page.key}: a link to {key}, which is not a docs page")
             return body
         if key not in self.included:
-            return f"#link({string(url_of(page, self.pages) + (f'#{anchor}' if anchor else ''))})[{body}]"
+            return f"#link({string(url_of(page, self.pages) + (f'#{anchor}' if anchor else ''))})[{body}];"
         if anchor and anchor not in page.anchors:
             warn(f"{self.page.key}: a link to {key}#{anchor}, which has no such heading")
             anchor = ""
-        return f"#link(<{label(key, anchor)}>)[{body}]"
+        return f"#link(<{label(key, anchor)}>)[{body}];"
 
     def code(self, text: str, language: str) -> str:
         if language == "mermaid":
@@ -605,6 +614,10 @@ def main() -> None:
     shutil.rmtree(BUILD / "pictures", ignore_errors=True)
     BUILD.mkdir(exist_ok=True)
     write_book(version, day)
+    for problem in problems:
+        print(f"Warning: {problem}")
+    if problems and options.strict:  # Before the PDF is written, so that a failed build leaves none for the site to serve.
+        sys.exit("The docs have text or links the book can't show (above).")
 
     options.output.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -613,11 +626,7 @@ def main() -> None:
                       ignore_system_fonts=True, timestamp=int(datetime.datetime(day.year, day.month, day.day, tzinfo=datetime.UTC).timestamp()))
     except typst.TypstError as error:
         sys.exit(f"Typst: {error}\n{getattr(error, 'diagnostic', '') or ''}")
-    for problem in problems:
-        print(f"Warning: {problem}")
     print(f"{options.output} ({options.output.stat().st_size / 1e6:.1f} MB, {time.monotonic() - started:.0f} s)")
-    if problems and options.strict:
-        sys.exit(1)
 
 
 if __name__ == "__main__":

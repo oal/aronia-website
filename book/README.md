@@ -19,9 +19,10 @@ Other builds don't have the book, unless an earlier one left the file there. Git
 
 - The quickstart and the tutorial, then the topic guides, the how-to guides and the reference, in the order and groups of the
   website's navigation. A docs page added to `seed/plan.yaml` under one of these is in the next build.
+- The text of the index pages of the topic guides, how-to guides and reference is left out: a part's first page lists its chapters.
 - The comparisons, the release notes and the blog are left out. Links to them go to the website.
 - The version on the cover is `AroniaVersion` in `Directory.Packages.props`. The date is that of the last commit to the docs, so
-  the same commit gives the same PDF.
+  the same commit gives the same PDF. In a shallow clone it is the date of the commit checked out.
 - Every front end's variant of a step is shown, under the front end's name.
 - The admin screenshots are those of the `Aronia.Admin.Demo` package at the site's version, from the NuGet cache or nuget.org.
 
