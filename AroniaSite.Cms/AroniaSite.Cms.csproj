@@ -39,6 +39,15 @@
       <FileWrites Include="@(FrontendScript->'$(MSBuildProjectDirectory)/wwwroot/scripts/%(Filename)%(Extension)');@(FrontendStyle->'$(MSBuildProjectDirectory)/wwwroot/styles/%(Filename)%(Extension)')" />
     </ItemGroup>
   </Target>
+  <!-- The docs as a PDF (book/README.md), which the docs' front page links to when it is there. Off by default: it needs uv and takes
+       about 20 seconds. The deploy and CI build with -p:BuildBook=true. -->
+  <Target Name="BuildBook" Condition="'$(BuildBook)' == 'true'" BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <Exec Command="uv run &quot;$(MSBuildProjectDirectory)/../book/build.py&quot; --strict --output &quot;$(MSBuildProjectDirectory)/wwwroot/aronia-book.pdf&quot;" />
+    <ItemGroup>
+      <Content Remove="wwwroot/aronia-book.pdf" />
+      <Content Include="wwwroot/aronia-book.pdf" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <!-- The TextMate grammars the docs' code blocks are highlighted with (Highlighting/Grammars/README.md). -->
     <EmbeddedResource Include="Highlighting/Grammars/*.tmLanguage.json" LogicalName="Grammars/%(Filename)%(Extension)" />

@@ -1,6 +1,7 @@
 **/bin/
 **/obj/
 AroniaSite.Cms/data/
+AroniaSite.Cms/wwwroot/aronia-book.pdf
 .git/
 .claude/
 .impeccable/
