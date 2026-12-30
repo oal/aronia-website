@@ -140,6 +140,10 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 
 `limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
 
+`entries.find` also takes `select`: a comma-separated list of top-level field keys, or `*` for all of them. Each summary then carries `fields` with exactly the values `entries.get` returns for that entry, in the summary's `locale`, with the same `changeset` and actor. Without `select` there is no `fields`. Nested selections, per-type selections, image presets and reference expansion are `usage`/`badSelect`, as is a key none of the asked types has. A key only some asked types have is absent from the others' `fields`. `select` with `deleted` or `status: deleted` is `usage`/`badInput`, since `entries.get` does not read deleted entries either.
+
+All of a page's selected fields are read in bulk. A page's selected fields are capped at 4,000,000 characters of JSON: the entry that passes the cap is the page's last, at least one entry is always returned, and `next` continues after the last entry given, so no entry is skipped or repeated in any sort. The CLI passes `--select`, and both MCP servers' `find_entries` tools take `select` as well.
+
 ## Field patches
 
 `PATCH /entries/{entry}` (`entries.update`) updates fields of an entry's draft:
@@ -320,7 +324,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
-| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. |
+| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type. With `select`, each summary also has its `fields`, as `entries.get` returns them. |
 | `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
 | `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |

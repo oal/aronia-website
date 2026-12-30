@@ -187,7 +187,7 @@ The permissions map from a token's scopes: `content:read` grants `content.read`,
 
 ### `find_entries`
 
-Lists entries as the Authoring API sees them, drafts included, newest first. Each item is a summary (ID, title, status and status per locale, URL, locales, last edit, scheduled publish). Read full fields with `get_entry`.
+Lists entries as the Authoring API sees them, drafts included, newest first. Each item is a summary (ID, title, status and status per locale, URL, locales, last edit, scheduled publish). Pass `select` to add each item's `fields`, with the same values `get_entry` returns for that entry in the summary's locale and changeset. Long rich text in `fields` is shortened as `get_entry` shortens it (over 2,000 characters of JSON becomes `{ "$truncated": true, "length", "preview" }`). Read full fields with `get_entry`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -203,6 +203,9 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 | `sort` | string | No | `createdAt`, `updatedAt`, or `title`, with a leading `-` for descending. Default `-createdAt`. |
 | `limit` | integer | No | 1 to 100. Default 20. |
 | `cursor` | string | No | The previous page's `next`. |
+| `select` | string | No | Top-level field keys, comma-separated, or `*` for all. Adds `fields` to each item, as `get_entry` returns them. Nested selections, per-type selections and reference expansion are `badSelect`. Cannot be used with `deleted` or `status: "deleted"` (`badInput`). |
+
+A page's selected fields are capped at 4,000,000 characters of JSON. The entry that passes the cap is the page's last, at least one entry is always returned, and `cursor` continues after the last entry given, so every sort walks each entry once.
 
 ### `search`
 
