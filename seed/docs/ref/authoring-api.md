@@ -208,7 +208,7 @@ When an operation changes published content, is destructive or external, or requ
 
 - The token is bound to the actor, the operation, and the input. Another call, an expired token, or an unknown token returns `usage`/`badConfirmToken`.
 - It is bound to the state the dry run saw. If that state has changed, the call returns `409` `conflict`/`approvalStale` and requires a new dry run.
-- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`, and so does a second call with the token made while the first was still running.
+- It works once. Repeating the confirmed call returns the first call's result with `Aronia-Repeated: true`, and so does a second call with the token made while the first was still running. If the call named an entry by path or URL, repeating it as you sent it works even when the first call took the path away, or another page has taken it since.
 
 ### External operations
 
