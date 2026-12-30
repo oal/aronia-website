@@ -219,7 +219,21 @@ Applying a plan into an existing open changeset (using `changeset.id`) returns a
 
 The warning includes `count` (the total) and `entries` (the first 10 IDs), and its message lists each entry by type and ID only. Run `dotnet aronia cs show <id>` to inspect the changeset with titles you have access to, and `dotnet aronia op changesets.removeEntry changeset=<id> entry=<entry>` to remove an entry. A dry run returns the same warning, and a chunked run reports it once at the end.
 
-Editing a plan to fix a failed step creates a different plan, so applying it starts a new run in a new changeset while the failed run's changeset still holds the entries it created. Either abandon that changeset first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset>, title: <title> }`. Otherwise a `create` step for one of those entries fails with `entryInAnotherChangeset`, which names the changeset in its `changeset` field.
+### Replacing a failed run's changeset
+
+Editing a plan to fix a failed step creates a different plan. When the failed or cancelled `plans.apply` run's changeset is untouched plan output of the same actor, applying the corrected plan abandons that changeset first and applies from step 0 in its own new changeset. A key or field you removed is therefore not published.
+
+The changeset is untouched when all of these hold:
+
+- It is still open at version 1.
+- Its only author is that actor.
+- It has no live lease and no saved version.
+- No queued or running run names it.
+- Nobody edited it after the run failed.
+
+If the changeset was edited, or is otherwise not replaceable, the apply is refused with `entryInAnotherChangeset`, which names the changeset in its `changeset` field. Either abandon it first (`dotnet aronia cs abandon`, which removes every entry created in it), or target it at the top of the fixed plan with `changeset: { id: <changeset>, title: <title> }`.
+
+A failed run that is refused with a problem and wrote nothing deletes the empty changeset it made, with a `changeset.abandoned` event. The changeset stays when recording the failure is refused (for example, the actor was disabled or its token was revoked), and for a cancelled run, a run given up as `runInterrupted`, or an unexpected internal error; applying the same plan again resumes it.
 
 ### Dry runs on large plans
 

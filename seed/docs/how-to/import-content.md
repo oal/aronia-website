@@ -124,6 +124,8 @@ Apply it with `--no-publish` (or `publish: false`), then request a review of its
 
 A plan with more steps than `Aronia:Plans:DryRunStepLimit` (500 by default) cannot be dry-run: a dry run fails with `usage`/`notSupported`, except an agent's dry run of a publishing plan (see below). Applying it starts a resumable run in chunks of 100 steps (`Aronia:Plans:ChunkSize`) and publishes atomically at the end. Pass `--no-wait` to return the run immediately instead of following it. If the run fails or is canceled, apply the same plan again to resume from its last checkpoint, as long as its changeset is still open; a published or abandoned changeset starts a new one.
 
+If you correct the plan instead, the failed run's untouched changeset is abandoned and the corrected plan applies from step 0 in a new changeset. A changeset someone edited is refused with `entryInAnotherChangeset`; abandon it or apply into it with `changeset.id`.
+
 To check a large import before publishing, run `dotnet aronia apply import/plan.yaml --check` first. It has no transaction or dry-run limit, up to `Aronia:Plans:CheckStepLimit` (50,000 steps by default), and a work budget of 1,000,000 JSON nodes plus 20 times the plan's own nodes for walked and copied values. Over the step limit or budget it stops with `usage`/`tooComplex`, so split the plan (or raise the host limit). `--dry-run` helps only when the step count is within `Aronia:Plans:DryRunStepLimit` (e.g. a budget-only refusal); over `CheckStepLimit`, `--dry-run` cannot rescue it.
 
 Then apply with `--no-publish`, validate its changeset, review the preview, and publish. An agent's dry run of a publishing plan over the limit applies nothing and returns a `notDryRun` warning with the step count; use `--no-publish` to stage the plan instead.
@@ -152,7 +154,7 @@ If an earlier apply left an open changeset and you want the fixed plan to write 
 changeset: { id: 6f1d2c3b-4a5e-4f70-8a9b-0c1d2e3f4a5b }
 ```
 
-Otherwise, running the command again starts a new changeset. Any `create` step for an entry that exists only in the open changeset is refused with `entryInAnotherChangeset` and names that changeset.
+Otherwise, running the command again starts a new changeset, unless the open changeset is untouched plan output of a failed or cancelled run by the same actor: then the fixed plan abandons it first and applies from step 0 in a new changeset. Any `create` step for an entry that exists only in an open changeset that cannot be replaced is refused with `entryInAnotherChangeset` and names that changeset.
 
 ### Change a key
 
