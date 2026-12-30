@@ -205,7 +205,7 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 | `cursor` | string | No | The previous page's `next`. |
 | `select` | string | No | Top-level field keys, comma-separated, or `*` for all. Adds `fields` to each item, as `get_entry` returns them. Nested selections, per-type selections and reference expansion are `badSelect`. Cannot be used with `deleted` or `status: "deleted"` (`badInput`). |
 
-A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, always at least one, and ends there. Its selected fields are capped at 4,000,000 characters of JSON too. The entry that passes either cap is the page's last, at least one entry is always returned, and `cursor` continues after the last entry given, so every sort walks each entry once.
+A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, and whose shared components do too, always at least one, and ends there. Its selected fields are capped at 4,000,000 characters of JSON too. The entry that passes that cap is the page's last, at least one entry is always returned, and `cursor` continues after the last entry given, so every sort walks each entry once.
 
 ### `search`
 

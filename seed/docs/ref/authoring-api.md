@@ -146,7 +146,7 @@ Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is
 
 Nested selections, per-type selections, image presets and reference expansion are `usage`/`badSelect`, as is a key none of the asked types has. A key only some asked types have is absent from the others' `fields`. `select` with `deleted` or `status: deleted` is `usage`/`badInput`, since `entries.get` does not read deleted entries either.
 
-All of a page's selected fields and reference stubs are read in bulk. A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, always at least one, and ends there with `next`.
+All of a page's selected fields and reference stubs are read in bulk. A page loads only the leading entries whose stored drafts in the layers read and published versions fit 4,000,000 characters of JSON, and whose shared components do too, always at least one, and ends there with `next`.
 
 A page's selected fields are capped at 4,000,000 characters of JSON too: the entry that passes the cap is the page's last, at least one entry is always returned, and `next` continues after the last entry given, so no entry is skipped or repeated in any sort. The CLI passes `--select`, and both MCP servers' `find_entries` tools take `select` as well.
 
