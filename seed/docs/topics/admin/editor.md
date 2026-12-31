@@ -45,7 +45,7 @@ In a request, the check covers the whole request and lists this entry's problems
 
 1. Choose **Publish…** in the bar. This entry is ticked. Your other unpublished edits are listed under it, then those of others, with their names.
 2. Tick what should go out together. A picture or file that isn't on the site yet follows the entry that needs it.
-3. Read what the dialog says about each one. An entry with a problem stops the publish until you untick it. What will be missing on the site is named above the buttons. So are new pictures without a description. That is a reminder and never stops you. Write the [alt text](aronia:$admin-media#alt-text-and-focal-points) if the picture means something to the page.
+3. Read what the dialog says about each one. An entry with a problem stops the publish until you untick it. What will be missing on the site is named above the buttons. So are new pictures without a description. That is a reminder and never stops you. Write the [alt text](aronia:$admin-media#alt-text-and-focal-points) if the picture means something to the page, or mark it decorative if it does not.
 4. Publish. What you ticked goes live together, or nothing does.
 
 **Schedule…** in the same dialog moves what you ticked into a request that goes live at the time you choose.

@@ -394,7 +394,7 @@ In `changesets.compare`, each entry includes `kind` (`changed`, `created`, `dele
 
 Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first, and the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Personal data is withheld from every problem.
 
-Dry runs that publish or schedule, `entries.validate`, and `changesets.validate` also warn with `pictureWithoutText` when a part going live shows a new picture that has no `alt` in that locale, and no text of its own beside it, such as `heroAlt` for `hero`. The warning has the `entry`, the `path` of the reference, the `locales`, and the picture as `target`. It never refuses anything, and a real publish doesn't repeat it.
+Dry runs that publish or schedule, `entries.validate`, and `changesets.validate` also warn with `pictureWithoutText` when a part going live shows a new picture that is not marked `decorative`, has no `alt` in that locale, and has no text of its own beside it, such as `heroAlt` for `hero`. The warning has the `entry`, the `path` of the reference, the `locales`, and the picture as `target`. It never refuses anything, and a real publish doesn't repeat it.
 
 `changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 
