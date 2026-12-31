@@ -249,7 +249,7 @@ When a selector reads a subset of fields, the host parses only the selected fiel
 
 A filter or sort the engine would refuse, such as on a field without `[Filterable]` or `[Sortable]` or on a misspelled system field, fails the build (`ARN0038`) instead of failing on every read.
 
-Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to make the last word also match by prefix, unless the text ends in a space, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `After`, and `ToPageAsync()` to page through the hits. Search takes the same filters as a listing: `.Where(...)`, `.WhereIn(...)`, `.WhereContains(...)`, `.WhereExists(...)`, and `.Include(...)`. The filter runs before ranking, so excluded entries do not crowd out matches.
+Searching works the same way. `Search<T>(text)` takes web-search syntax (words, `"phrases"`, `or`, `-word`). Chain `.AsYouType()` to make the last word also match by prefix, unless ending in a space, `.WithSnippets()` to populate each hit's `Snippet` (`Matches` and `Section`, the heading above the first match), and `Take` (1 to 50, default 20), `Skip`, `After`, `WithTotal`, and `ToPageAsync()` to page through the hits. `Skip(n)` is not allowed with `After`. `.WithTotal()` fills `Total` and `TotalKind` (`SearchTotalKind`). Search takes the same filters as a listing: `.Where(...)`, `.WhereIn(...)`, `.WhereContains(...)`, `.WhereExists(...)`, and `.Include(...)`. The filter runs before ranking, so excluded entries do not crowd out matches.
 
 ```csharp
 var hits = await Site.Search<DocPage>(q).AsYouType().WithSnippets().Take(8).ToListAsync();

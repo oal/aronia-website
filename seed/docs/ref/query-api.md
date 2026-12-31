@@ -14,7 +14,7 @@ Code in the host reads through `SiteReader` instead of HTTP, with the same filte
 | `GET /sites/{site}/singletons/{type}` | `SingletonAsync<T>(key)` |
 | `GET /sites/{site}/tree` | `TreeAsync(root, depth, limit, after)` |
 | `GET /sites/{site}/resolve` | `ResolveAsync(path)` |
-| `GET /search` with `where`, `prefix`, `snippet` | `Search<T>(q)` with the same filters, `.AsYouType()`, `.WithSnippets()` |
+| `GET /search` with `where`, `prefix`, `snippet`, `offset`, `count=exact` | `Search<T>(q)` with the same filters, `.AsYouType()`, `.Skip(n)`, `.WithSnippets()`, `.WithTotal()` |
 | `GET /entries/counts` | `.CountByAsync(p => p.Field)` |
 
 `GET /batch` has no single call; start the reads and await them together with `Task.WhenAll`. The change feed, routes, and asset endpoints stay HTTP. To join published content with your own tables in one SQL statement, use the [EF Core bridge](aronia:$ef-core) instead of `SiteReader`.
@@ -109,7 +109,7 @@ Cursors are the default and the best choice for "load more", exports and reading
 - An `offset` past the end returns `items: []` and `next: null`, with the real `total` when asked. The response still has `next`, so a cursor can continue from any page.
 - `offset` and `cursor` cannot be combined (even `offset=0`); that is refused with `usage`/`badInput` at `/offset`. An empty cursor counts as absent.
 - The largest offset is `Aronia:Query:MaxOffset` (`10 000` by default). A larger one returns `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond it, continue with `next` as `cursor`.
-- Cache tags and `ETag` rules do not change with an offset. Trees, routes, the change feed and search keep cursors only.
+- Cache tags and `ETag` rules do not change with an offset. Trees, routes and the change feed keep cursors only. Search uses the same offset rules, with its own `total`/`totalKind` (see [Search](#search)). See [Lists in pages](aronia:$headless#lists-in-pages) and [typed queries in Razor](aronia:$razor-sites#typed-queries) for complete examples.
 
 ### Filtering (`where`)
 
@@ -181,7 +181,7 @@ A cursor read before a test environment reset, or before the database was restor
 
 ## Search
 
-`GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first.
+`GET /api/query/v1/search?site=main&q=changesets&snippet=true` searches published content in a single locale without fallback. It returns `{ "items": [ … ], "next": … }` ranked best match first, plus `total` and `totalKind` when `count=exact` is asked for.
 
 | Parameter | Description |
 |---|---|
@@ -189,8 +189,18 @@ A cursor read before a test environment reset, or before the database was restor
 | `prefix` | Full-text only. Pass `prefix=true` for search-as-you-type prefix matching on the last term, when `q` does not end in a space or quote, the term has at least two letters or digits, and it is outside a phrase and not a `-word` or `or` term. |
 | `type` | Restrict results to one or more comma-separated content types. |
 | `where` | Filter using [listing `where` syntax](#filtering-where), such as `where[ancestor]=<id>` or `where[publishedOn][gte]=2026-01-01`. |
+| `offset` | Skip this many hits, from `0` to `Aronia:Query:MaxOffset` (`10000` by default). Not with `cursor`. The rules are the [listing's](#paging). |
+| `count` | Pass `count=exact` to include `total` and `totalKind` (adds a count query). |
 | `mode` | `fts` (default), `semantic`, or `hybrid` (reciprocal-rank fusion of full-text and vector similarity). `semantic` and `hybrid` need `AddVectorSearch()` in `Aronia.Search.Vector`, PostgreSQL with pgvector, an embedding provider, model, and dimensions. Without the package or a ready index they return `notSupported`. Only exhausted query-embedding budgets on a ready vector host fall back to `fts` (`Aronia-Search-Fallback: fts`). |
 | `snippet` | Pass `snippet=true` to attach `meta.snippet` to each item: `{ "text", "matches": [{ "start", "end" }] }` (UTF-16 offsets), plus `section` only when the match is in a rich-text field with a heading above it; `meta.snippet` is `null` when the hit has no snippet. |
+
+With `count=exact`, `total` is the number of hits a reader can page through and `totalKind` says how complete it is:
+
+- `exact`: every match is counted.
+- `moreThan`: there are more matches than `total` (full text ranks at most the newest 1,000), so write "more than 1 000 results".
+- `ranked`: `total` is how many documents were ranked, not how many match. Semantic and hybrid search use this (at most `Candidates`, 200, or 1,200 for hybrid's fused lists).
+
+An offset past the ranked hits returns `items: []`, `next: null` and the real total when asked. When a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an offset page can repeat or miss hits from the page before; follow `next` to avoid that. `count` is allowed with `cursor` and returns the same total on every page.
 
 ### What gets indexed
 
@@ -322,7 +332,7 @@ Aronia estimates request cost before reading any data and refuses requests over 
 | A batch `routes` sub-query | Its `limit`, or the default page size when none is given. |
 | What each entry expands | The expanded entry's own cost for each reference, link, asset, list-valued plain object, or component field, times 10 in a list. Stubs cost nothing. |
 | A count (`counts`, `count=exact`, or GraphQL's `totalCount`) | 2,000. `counts` also costs the number of values it may return. |
-| A search | 1,000. |
+| A search | 1,000. A search's `count=exact` adds 1,000; its `offset` costs nothing. |
 | A page of a tree | 500. |
 
 To bring a request under the budget, lower `limit`, expand fewer lists, or move counts to a request of their own.
