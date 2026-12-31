@@ -206,7 +206,7 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 
 ### `search`
 
-Full-text search over the shared drafts (or a changeset's view), drafts and unpublished entries included, best match first. Each match has the entry's summary, the locale it matched in, whether the matched document is a draft, its rank, and a snippet with the matches marked. Draft writes become searchable after the search indexer's next pass. See [Search](aronia:$search).
+Full-text search over the shared drafts (or a changeset's view), drafts and unpublished entries included, titles first, best match first. Words that are all stop words in a language are looked for in titles there. Each match has the entry's summary, the locale it matched in, whether the matched document is a draft, its rank, and a snippet with the matches marked. Draft writes become searchable after the search indexer's next pass. See [Search](aronia:$search).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
