@@ -464,10 +464,10 @@ Changesets, most recently updated first.
 | `owner` | string | No | Only those this actor owns: `me`, or an actor's ID. |
 | `author` | string | No | Only those this actor wrote to, directly or through an agent: `me`, or an actor's ID. |
 | `authorClient` | string | No | Only those written to through this client, such as `aronia-assistant`: by the `author` when one is named, else by anyone. |
-| `awaitingMyReview` | boolean | No | Only those in review that you can approve and didn't write to. |
+| `awaitingMyReview` | boolean | No | Only those in review that you can approve and didn't write to. One call looks at at most 200 changesets, so a page may be short or empty; keep following `next` until it is `null`. Agents always get an empty list. |
 | `sort` | string | No | `-updatedAt` (the default) or `publishAt`: only those with a publish time, soonest first. |
 | `limit` | integer | No | 1 to 200. Default 50. |
-| `after` | string | No | The previous page's `next`. |
+| `after` | string | No | The previous page's `next`; keep following it until it is `null`, since a page can be empty when `awaitingMyReview` is set. |
 | `site` | string | No | Only those that touch an entry of this site. Shared entries belong to no site, so a changeset of shared entries alone matches none. |
 
 ### `get_changeset`
