@@ -198,7 +198,7 @@ A changeset whose entries are all in sites a grant cannot read behaves as an unk
 - Entry history omits checkpoints and events from unseen changesets, and requesting an unseen checkpoint directly returns an unknown version error.
 - `sync.sources` omits an unseen pending changeset. `sync.pull`, `sync.push`, and finishing refuse a waiting unseen changeset with `conflict`/`syncChangesetWaiting`, and settle an ended one as bookkeeping before continuing.
 - `migrations.run` omits an unseen changeset from its already-applied response.
-- Stored run results omit unseen changesets. When a run's own changeset is unseen, its result keeps counts, booleans, codes, and step outcomes, and any problem keeps only code, reason, title, and cause. A stored problem about another unseen changeset (on a run or a failed changeset) is reduced the same way.
+- Stored run results omit unseen changesets. When a run's own changeset is unseen, its result keeps counts, booleans, codes, and step outcomes without entry IDs, keys, types, or titles, and any problem keeps only code, reason, title, and cause. A stored problem about another unseen changeset (on a run or a failed changeset) is reduced the same way.
 
 #### Other limit rules
 

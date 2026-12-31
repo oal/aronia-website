@@ -101,8 +101,8 @@ The response matches the format of a [plan](aronia:$plans) run:
 {
   "changeset": "6f1d…",
   "steps": [
-    { "index": 0, "action": "set", "entry": "0b6f…", "outcome": "updated" },
-    { "index": 1, "action": "set", "entry": "0b6f…", "outcome": "updated" }
+    { "index": 0, "action": "set", "entry": "0b6f…", "outcome": "updated", "type": "article", "key": null, "title": "A guide" },
+    { "index": 1, "action": "set", "entry": "0b6f…", "outcome": "updated", "type": "article", "key": null, "title": "A guide" }
   ],
   "published": false,
   "dryRun": false,
