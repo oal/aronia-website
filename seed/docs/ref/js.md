@@ -681,7 +681,7 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
 | `path` | `/__aronia/form` | The address the endpoint is mounted at. |
 
-The visitor's address is Astro's `clientAddress`, sent in `Aronia-Visitor-Address` for the rate limit and a spam check only, and never from a request header. Visitor groups come from the middleware's `visitor` hook. The service token and the CMS address are `forms.token` or `ARONIA_FORMS_TOKEN`, and the client's `baseUrl` or `ARONIA_URL`.
+The visitor's address is Astro's `clientAddress`, sent in `Aronia-Visitor-Address` for the rate limit and a spam check only, and never from a request header. Visitor groups come from the middleware's `visitor` hook. The service token is `forms.token` or `ARONIA_FORMS_TOKEN`. The CMS is the middleware's `baseUrl`, else the client's `baseUrl`, which in the starter reads `ARONIA_URL`.
 
 Development means a dev server: Vite's `import.meta.env.DEV`, else `NODE_ENV=development`. Vitest sets `import.meta.env.DEV`, so tests get no default page cache. Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
@@ -993,6 +993,8 @@ Outside development, leaving `cache` at its default without a revalidation secre
 | `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
 | `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
 | `path` | `/__aronia/form` | The address the endpoint is mounted at. |
+
+The service token is `forms.token` or `ARONIA_FORMS_TOKEN`. The CMS is the handler's `baseUrl`, else `ARONIA_URL`.
 
 #### `contentSecurity`
 

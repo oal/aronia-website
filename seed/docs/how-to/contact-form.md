@@ -8,7 +8,9 @@ Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aron
 
 ## 1. Create the form
 
-In a new project, the **Form** type appears after the site has the forms package ([steps 2 to 4](#2-add-the-packages)). In the admin, create an entry of the type **Form**. Give it a title, and add its inputs with the **Add** button. When a list allows several input types, the button says **Add** and its menu names the types. Every input needs a label, and a choice needs at least one option. Write the text on the send button. Write a message to show after sending, or choose a page on the same site to go to.
+In a new project, the **Form** type appears after the site has the forms package ([steps 2 to 4](#2-add-the-packages)).
+
+In the admin, create an entry of the type **Form**. Give it a title, and add its inputs with the **Add** button. When a list allows several input types, the button says **Add** and its menu names the types. Every input except rich text needs a label, and a choice needs at least one option. A form needs at least one input that asks for an answer, so rich text alone is not enough. Write the text on the send button. Write a message to show after sending, or choose a page on the same site to go to.
 
 ### Create the form from the page
 
@@ -16,9 +18,9 @@ You can create the form from the page it will be on. Open the page in the admin,
 
 The field is marked `[RequiresTargetLanguage]`, so the new form gets every language the page has. The language you are editing is created first, and the other languages are added empty. The dialog says which languages it gets, for example "Languages: English and Norwegian Bokmål."
 
-Fill in the form and click **Done** to pick it. If a language cannot be added, the dialog names it, and the form is still created and picked. You can add the language later in the form's language menu.
+Fill in the form and click **Done** to pick it. If a language cannot be added, the dialog names it. The form is created without that language. Click **Done** to pick it, and add the language later in the form's language menu.
 
-A form created on its own offers a choice of the site's languages when the site has more than one and a `[RequiresTargetLanguage]` field can point to a form. It starts with the site's default language. Select at least one language.
+A form created on its own offers a choice of the site's languages when the site has more than one and a `[RequiresTargetLanguage]` field can point to a form. It starts with the language the Form list is filtered on, else the site's default language. Select at least one language.
 
 ### Languages of a form
 
@@ -90,6 +92,8 @@ public sealed partial record ContactPage : IPage<ContactPage>
 
 `[RequiresTargetLanguage]` refuses to publish the page in a language the form does not have. The page can still be published while the form is not live. It then shows no form. A form belongs to one site, so the page and the form are in the same site.
 
+The TypeScript types for the front end, such as `FormEntry` and `Locale`, come from `dotnet aronia codegen`. `aronia dev` runs codegen by itself when the model changes.
+
 ## 4. Add forms to the host
 
 Call `AddRazorForms()` in `Program.cs` of a Razor site. It adds both packages:
@@ -147,7 +151,7 @@ The form comes without styles on every front end. Its elements have classes to s
 | `aronia-form-protection` | The hidden honeypot wrapper |
 
 :::callout{tone=warning title="Name your proxy"}
-The host accepts 10 posts per minute from one visitor's address by default, outside development. Behind a reverse proxy, every visitor has the proxy's address until you [configure `Aronia:ForwardedHeaders`](aronia:$deploy), so all of them share that limit.
+The host accepts 10 posts per minute from one visitor's address by default, outside development. Behind a reverse proxy, every visitor has the proxy's address until the site trusts the proxy, so all of them share that limit. On a Razor site, configure [`Aronia:ForwardedHeaders`](aronia:$deploy). On TanStack Start, `visitorAddress` returns the address with `getRequestIP()`. On Astro, `clientAddress` needs the adapter's proxy trust and the public host in `security.allowedDomains` ([below](#keep-astro-s-origin-check-on)).
 :::
 
 ### On a Razor site
@@ -226,7 +230,7 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
    export default createServerEntry({ fetch: (request) => aronia(request, (r) => handler.fetch(r)) });
    ```
 
-   `visitorAddress` has no default. Return the visitor's address from the request, after the proxies the site trusts, and never from a header the visitor sent. The endpoint uses it for the rate limit and a spam check only. The token is `forms.token` or `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is `ARONIA_URL` or the handler's `baseUrl`. The site is `forms.site`, else the handler's `site`, else `main`; in preview it is the preview's site. `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it further. Without `forms`, the site has no forms endpoint.
+   `visitorAddress` has no default. Return the visitor's address from the request, after the proxies the site trusts, and never from a header the visitor sent. The endpoint uses it for the rate limit and a spam check only. The token is `forms.token` or `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is the handler's `baseUrl`, else `ARONIA_URL`. The site is `forms.site`, else the handler's `site`, else `main`; in preview it is the preview's site. `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it further. Without `forms`, the site has no forms endpoint.
 
 2. Read the form whole and its state in server functions, for example in `src/server/forms.ts`:
 
@@ -302,7 +306,7 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
 
    `value` is the form read whole. A reference stub, a draft, or `null` draws nothing. `page` is the path a plain post goes back to. `locale` defaults to the form entry's locale, `page` defaults to `/`, `instance` defaults to `0`, and `preview` defaults to `false`.
 
-To change one input's markup, pass a component under its input type with `components`. The component gets `field` and `context`:
+To change one input's markup, pass a component under its input type with `components`. The component gets `field` and `context`, and the form draws the error text under it:
 
 ```tsx
 // src/components/EmailInput.tsx
@@ -334,32 +338,56 @@ export function EmailInput({ field }: FormInputComponentProps) {
 <Form value={form} locale={entry.locale} page={page.route.path} state={state} components={{ formEmailInput: EmailInput }} />
 ```
 
-To replace the whole form, pass `children`, as a node or a function of the form's context:
+To replace the whole form, pass `children`, as a node or a function of the form's context. A replacement draws its own error summary, each input's error, the try-again notice, and the sent message, from `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent` and `context.sentMessage`:
 
 ```tsx
 <Form value={form} locale={entry.locale} page={page.route.path} state={state}>
   {(context) => (
-    <form {...context.formAttributes}>
-      {context.hiddenFields.map((hidden) => (
-        <input key={hidden.name} type="hidden" name={hidden.name} value={hidden.value} />
-      ))}
-      {context.honeypot}
-      <div {...context.fieldAttributes("email")}>
-        <label htmlFor={context.idOf("email")}>{context.labelOf("email")}</label>
-        <input
-          id={context.idOf("email")}
-          name={context.nameOf("email")}
-          type="email"
-          defaultValue={context.answerOf("email")[0] ?? ""}
-        />
-      </div>
-      <button type="submit">{context.submitText}</button>
-    </form>
+    context.sent ? (
+      <p className="aronia-form-sent" role="status" tabIndex={-1} autoFocus>{context.sentMessage}</p>
+    ) : (
+      <form {...context.formAttributes}>
+        {context.hiddenFields.map((hidden) => (
+          <input key={hidden.name} type="hidden" name={hidden.name} value={hidden.value} />
+        ))}
+        {context.honeypot}
+        {context.notice ? (
+          <p className="aronia-form-notice" role="alert" tabIndex={-1} autoFocus>{context.tryAgainText}</p>
+        ) : null}
+        {context.problems.length > 0 ? (
+          <div id={context.summaryId} className="aronia-form-errors" role="alert" tabIndex={-1} autoFocus>
+            <p>{context.errorSummaryText}</p>
+            <ul>
+              {context.problems.map((problem) => (
+                <li key={problem.key}>
+                  <a href={`#${problem.inputId}`}>{problem.message}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div {...context.fieldAttributes("email")}>
+          <label htmlFor={context.idOf("email")}>{context.labelOf("email")}</label>
+          <input
+            id={context.idOf("email")}
+            name={context.nameOf("email")}
+            type="email"
+            defaultValue={context.answerOf("email")[0] ?? ""}
+            aria-invalid={context.problemOf("email") === null ? undefined : "true"}
+            aria-describedby={context.problemOf("email") === null ? undefined : context.errorIdOf("email")}
+          />
+          {context.problemOf("email") !== null ? (
+            <p id={context.errorIdOf("email")} className="aronia-form-error">{context.problemOf("email")}</p>
+          ) : null}
+        </div>
+        <button type="submit">{context.submitText}</button>
+      </form>
+    )
   )}
 </Form>
 ```
 
-Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The script needs them. The form draws the error text under your component. `renderRichText` draws a rich text input's text, and `messages` adds or changes visitor messages.
+Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The script needs them. `renderRichText` draws a rich text input's text, and `messages` adds or changes visitor messages.
 
 ### On an Astro site
 
@@ -374,7 +402,7 @@ Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The scr
    });
    ```
 
-   `forms: {}` mounts `POST /__aronia/form` with the defaults. The service token is `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is `ARONIA_URL` or the client's `baseUrl`. The site is the middleware's `site`, else `main`; in preview it is the preview's site. The visitor's address is Astro's `clientAddress`, never a request header. `forms.token`, `forms.site`, `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. Without `forms`, the site has no forms endpoint.
+   `forms: {}` mounts `POST /__aronia/form` with the defaults. The service token is `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is the middleware's `baseUrl`, else the client's `baseUrl`, which in the starter reads `ARONIA_URL`. The site is the middleware's `site`, else `main`; in preview it is the preview's site. The visitor's address is Astro's `clientAddress`, never a request header. `forms.token`, `forms.site`, `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. Without `forms`, the site has no forms endpoint.
 
 2. In the catch-all page, select the form whole and draw it with `<Form>` from `@aronia-cms/forms/astro`:
 
@@ -396,7 +424,7 @@ Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The scr
 
    `value` is the form read whole. A reference stub, a draft, or `null` draws nothing. The form's locale must match the page's language, since a fallback does not count. `<Form>` reads the post's state from the request itself, including a sent message after a plain post. To pass the state yourself, read `formStateOf(Astro.request, formId, instance)` from `@aronia-cms/astro` or `@aronia-cms/forms/server` and pass it as `state`.
 
-To change one input's markup, pass an Astro component under its input type with `components`. The component gets `field` and `context`:
+To change one input's markup, pass an Astro component under its input type with `components`. The component gets `field` and `context`, and the form draws the error text under it:
 
 ```astro
 ---
@@ -435,7 +463,7 @@ const { field } = Astro.props;
 />
 ```
 
-To replace the whole form, pass `form`, an Astro component that gets `context`:
+To replace the whole form, pass `form`, an Astro component that gets `context`. A replacement draws its own error summary, each input's error, the try-again notice, and the sent message, from `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent` and `context.sentMessage`:
 
 ```astro
 ---
@@ -448,28 +476,55 @@ interface Props {
 
 const { context } = Astro.props;
 ---
-<form
-  method="post"
-  action={context.formAttributes.action}
-  class={context.formAttributes.className}
-  novalidate
-  data-aronia-form=""
-  data-aronia-endpoint={context.formAttributes["data-aronia-endpoint"]}
-  data-aronia-try-again={context.formAttributes["data-aronia-try-again"]}
-  data-aronia-cannot-send={context.formAttributes["data-aronia-cannot-send"]}
-  data-aronia-summary={context.formAttributes["data-aronia-summary"]}
-  data-aronia-summary-id={context.formAttributes["data-aronia-summary-id"]}
->
-  {context.hiddenFields.map((hidden) => <input type="hidden" name={hidden.name} value={hidden.value} />)}
-  <div class="aronia-form-protection" hidden aria-hidden="true">
-    <input type="text" name="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  </div>
-  <div {...context.fieldAttributes("email")}>
-    <label for={context.idOf("email")}>{context.labelOf("email")}</label>
-    <input id={context.idOf("email")} name={context.nameOf("email")} type="email" value={context.answerOf("email")[0] ?? ""} />
-  </div>
-  <button type="submit">{context.submitText}</button>
-</form>
+{context.sent ? (
+  <p class="aronia-form-sent" role="status" tabindex="-1" autofocus>{context.sentMessage}</p>
+) : (
+  <form
+    method="post"
+    action={context.formAttributes.action}
+    class={context.formAttributes.className}
+    novalidate
+    data-aronia-form=""
+    data-aronia-endpoint={context.formAttributes["data-aronia-endpoint"]}
+    data-aronia-try-again={context.formAttributes["data-aronia-try-again"]}
+    data-aronia-cannot-send={context.formAttributes["data-aronia-cannot-send"]}
+    data-aronia-summary={context.formAttributes["data-aronia-summary"]}
+    data-aronia-summary-id={context.formAttributes["data-aronia-summary-id"]}
+  >
+    {context.hiddenFields.map((hidden) => <input type="hidden" name={hidden.name} value={hidden.value} />)}
+    <div class="aronia-form-protection" hidden aria-hidden="true">
+      <input type="text" name="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    </div>
+    {context.notice ? (
+      <p class="aronia-form-notice" role="alert" tabindex="-1" autofocus>{context.tryAgainText}</p>
+    ) : null}
+    {context.problems.length > 0 ? (
+      <div id={context.summaryId} class="aronia-form-errors" role="alert" tabindex="-1" autofocus>
+        <p>{context.errorSummaryText}</p>
+        <ul>
+          {context.problems.map((problem) => (
+            <li><a href={`#${problem.inputId}`}>{problem.message}</a></li>
+          ))}
+        </ul>
+      </div>
+    ) : null}
+    <div {...context.fieldAttributes("email")}>
+      <label for={context.idOf("email")}>{context.labelOf("email")}</label>
+      <input
+        id={context.idOf("email")}
+        name={context.nameOf("email")}
+        type="email"
+        value={context.answerOf("email")[0] ?? ""}
+        aria-invalid={context.problemOf("email") === null ? undefined : "true"}
+        aria-describedby={context.problemOf("email") === null ? undefined : context.errorIdOf("email")}
+      />
+      {context.problemOf("email") !== null ? (
+        <p id={context.errorIdOf("email")} class="aronia-form-error">{context.problemOf("email")}</p>
+      ) : null}
+    </div>
+    <button type="submit">{context.submitText}</button>
+  </form>
+)}
 ```
 
 ```astro
@@ -550,10 +605,11 @@ On Astro, after a plain post with problems, the browser's address stays at `/__a
 
 ### Error messages
 
-The server checks every answer against the form as it is published now. The visitor gets the errors beside the inputs, with their answers kept. Nothing is stored until every answer is accepted. A malformed post, a form that is no longer there, or a body over 256 KiB shows that the form could not be sent. Too many posts in a minute, or a CMS that did not answer, shows the try again notice and keeps the answers.
+The server checks every answer against the form as it is published now. The visitor gets the errors beside the inputs, with their answers kept. Nothing is stored until every answer is accepted. Too many posts in a minute, or a CMS that did not answer, shows the try again notice and keeps the answers.
 
-- With JavaScript, a `422` answer lists the problems in a summary before the inputs, writes each error beside its input, and keeps the answers. The summary takes focus.
-- Without JavaScript, the server draws the posted page again with status `422`, the errors, the answers and the summary. On TanStack Start and Astro, that render is `no-store` and stays out of the page cache. A `429` without JavaScript gets the posted page again when the site's page rate limit allows it, and a bare `429` otherwise.
+- With JavaScript, a `422` answer lists the problems in a summary before the inputs, writes each error beside its input, and keeps the answers. The summary takes focus. A malformed post, a form that is no longer there, or a body over 256 KiB shows that the form could not be sent for `400`, `404` or `413`.
+- Without JavaScript, the server draws the posted page again with status `422`, the errors, the answers and the summary. On TanStack Start and Astro, that render is `no-store` and stays out of the page cache.
+- Without JavaScript, a malformed post, a bad media type, a form that is no longer there, or a body over 256 KiB gets a bare `400`, `415`, `404` or `413`, with no page. A `429` or `503` draws the posted page again with the try-again notice and the answers kept, or gets that bare status when the page cannot be drawn. On Razor, a `429` is read under the `query` rate limit, so a page limit that refuses it also gives a bare `429`.
 
 English and Norwegian messages are built in. To add another language or change a text, see [Add messages in another language](#add-messages-in-another-language).
 
