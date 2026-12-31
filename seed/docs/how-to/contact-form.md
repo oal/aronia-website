@@ -12,17 +12,17 @@ In a new project, the **Form** type appears after the site has the forms package
 
 ### Create the form from the page
 
-You can create the form from the page it will be on. Open the page in the admin, click **Choose** in its form field, and click **Create new…** in the picker.
+You can create the form from the page it will be on. Open the page in the admin, click **Choose…** in its form field, and click **Create new…** in the picker.
 
-The field is marked `[RequiresTargetLanguage]`, so the new form gets every language the page has. The language you are editing is created first, and the other languages are added empty. The dialog says which languages it gets, for example "It gets these languages: English and Norwegian Bokmål."
+The field is marked `[RequiresTargetLanguage]`, so the new form gets every language the page has. The language you are editing is created first, and the other languages are added empty. The dialog says which languages it gets, for example "Languages: English and Norwegian Bokmål."
 
 Fill in the form and click **Done** to pick it. If a language cannot be added, the dialog names it, and the form is still created and picked. You can add the language later in the form's language menu.
 
-A form created on its own offers a choice of the site's languages when the site has more than one and a `[RequiresTargetLanguage]` field can point to a form. It starts with the site's default language. Choose at least one language.
+A form created on its own offers a choice of the site's languages when the site has more than one and a `[RequiresTargetLanguage]` field can point to a form. It starts with the site's default language. Select at least one language.
 
 ### Languages of a form
 
-With `[RequiresTargetLanguage]` on the page's form field, a page cannot be published in a language its form does not have. When publishing is refused for this, the dialog says "A language is missing" and names the form and the language, for example "Contact form has no text in Norwegian Bokmål yet."
+With `[RequiresTargetLanguage]` on the page's form field, a page cannot be published in a language its form does not have. When publishing is refused for this, the dialog says "Missing language" and names the form and the language, for example "Contact form doesn't have content in Norwegian Bokmål yet."
 
 The dialog offers the hint "Add the language, then publish." beside a button such as **Add Norwegian Bokmål to Contact form**. The button adds the language to the form in the same layer, shared draft or changeset, and offers to open the form there. Without the right to change the form in that language, the dialog says why and shows no button.
 
@@ -219,13 +219,7 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
    const aronia = aroniaHandler({
      forms: {
        // The visitor's address for the form's rate limit only: the connection's, after the proxies the site trusts.
-       visitorAddress: (request) => {
-         try {
-           return getRequestIP() ?? (request as Request & { ip?: string }).ip ?? null;
-         } catch {
-           return (request as Request & { ip?: string }).ip ?? null;
-         }
-       },
+       visitorAddress: (request) => getRequestIP() ?? null,
      },
    });
 
