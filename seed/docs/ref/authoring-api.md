@@ -174,6 +174,12 @@ With `awaitingMyReview`, a page may hold fewer than `limit` items, or none: one 
 | `ops` | Applies list item operations in order after `set`: `insert` (appends to the end if `after` and `before` are omitted), `move`, and `remove` by key. A list counts as one field for merging and conflict detection. |
 | `locale` | Names the target locale for localized fields (defaults to the site's default locale). Invariant fields in the same patch still write to the invariant part. Writing to a locale the entry does not yet have creates that variant. See [Localization](aronia:$localization). |
 | `baseRevision` | Revision last read by the caller [from the write target](#write-targets) (also accepted via `If-Match: "7"`). If the draft moved on since, the patch still applies unless a field it touches also changed, in which case it returns `409` `conflict`/`fieldConflict` with both values in `fields`. |
+| `restoreTexts` | For a matched-list undo: each other language changed mapped to the version holding its texts, or `null` when none was lost. Only items or objects the undo brings back take values from that version, by key and type; other nodes keep their current values. A dry run's IDs are placeholders. |
+| `undoneRevision` | For a matched-list undo: the entry revision of the write being undone. Used with `restoreTexts` so a language added after that write still gets the items back, and a language changed since still warns `textsKept`, even when `baseRevision` is newer. |
+
+For a matched list, the `undo` of a write names each changed language's version in `restoreTexts` and the undone write's revision in `undoneRevision`. Sending it back puts the items, their order, shared values, and every language's texts back in one write and one revision. Only items or objects the undo brings back take values from the named version, and a refusal names the language it is about.
+
+A version of another language of the same entry is `badInput`. A version that is gone, not the entry's, not visible, or unreadable brings the items back without text and warns `textsNotRestored`. Later changes in other languages stay and warn `textsKept`; a language added since the undone write gets the items too. The same undo applies to `components.extract` and `components.inline`.
 
 A renamed field's earlier key names the field when it is an entry type's own top-level field, and the value is saved under its current key. Fields inside objects and components need their current key.
 
