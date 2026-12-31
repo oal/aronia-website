@@ -53,6 +53,8 @@ The filter runs before candidates are chosen (the newest 1,000 full-text matches
 
 Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
+To find part of a text rather than ranked whole-word matches, use the `containsText` filter in `where` (see the [Query API](aronia:$query-api)). It ignores case and Unicode composition, combines with other filters and sorts, and reads every entry of the type, so it suits small and medium catalogs.
+
 Two optional query parameters control matching and excerpts:
 
 - `prefix=true` (`prefix: true` in GraphQL) enables search-as-you-type prefix matching on the last term.
