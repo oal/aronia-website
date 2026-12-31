@@ -143,6 +143,8 @@ A stored result omits any changeset the caller cannot see, and a stored problem 
 
 Paged list endpoints return `{ "items": [ … ], "next": … }`, where `next` is `null` on the last page, except the statistics list endpoints (`statistics.pages`, `statistics.searches`, `statistics.missing`), whose results carry a `cursor` field instead of `next`. To fetch the next page, pass `next` back unchanged with the same query parameters as `cursor`, or as `after` for `changesets.list`, `clients.list`, `connections.list`, `graphql.listDocuments`, and `users.list`. `changesets.diff` pages its entries the same way.
 
+With `awaitingMyReview`, a page may hold fewer than `limit` items, or none: one call looks at no more than 200 changesets. Keep following `next` until it is `null`; an empty page with a `next` is not the end.
+
 `tokens.list` and `runs.list` are unpaged: they accept `limit` (default 50, max 500) and `all` (`all=true` lists everyone's, with `tokens.manage` for `tokens.list` and `audit.read` for `runs.list`) and always return `next: null`. Other list endpoints return no `next`.
 
 `limit` sets the page size up to the maximum in the operation's schema (`100` for `entries.find`, for example). A cursor that was altered or belongs to another query returns `usage`/`badCursor`. `entries.find` cursors from before a title sort key version return `badInput`.
@@ -367,7 +369,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
-| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (`aronia-assistant` for the [admin assistant](aronia:$admin-assistant)), or `site` (matching drafts, structural changes, or entry versions). Each item lists affected `sites` (`[]` for shared entries only). Site-limited grants omit changesets in unreadable sites before paging. |
+| `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (`aronia-assistant` for the assistant), `awaitingMyReview` (at most 200 looked at per call; see [Paging](#paging)), or `site` (matching drafts, structural changes, or entry versions). Each item has affected `sites` (`[]` for shared entries only). Site-limited grants omit changesets in unreadable sites before paging. |
 | `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset's state, version, content hash, `mayRename` (boolean for an actor with any limited grant while open for writes; `null` otherwise), entries, and `sites`. Returns `not_found`/`changeset` if all entries belong to unreadable sites. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Edit a changeset's title or description. Requires the owner or `content:write` in one of its sites. A visible changeset the caller cannot rename returns `refused`/`missingPermission`. |
 | `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |

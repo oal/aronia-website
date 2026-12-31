@@ -5,7 +5,7 @@ The changeset list, Home, and the working-in switch follow the core's visibility
 **Edit title and description** appears when the changeset can still be changed (open, in review, or approved) and your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites; a changeset with only shared, no-site entries needs an unlimited-site write grant, unless you own it.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
-1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync).
+1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync). When many requests are outside your grants, "Waiting for your review" may need you to choose **Show more** to reach requests you can approve.
 2. **New changeset:** start one, then work in it from the working-in bar.
 3. **The list:** each changeset's state, who wrote in it, and when it last changed.
 :::
