@@ -184,6 +184,10 @@ An entry can stop being published at a time, for the whole entry or for chosen l
 - Pages below a page are not taken down with it; give each page a time of its own.
 - Sync carries the time with published state, and restored mode takes entries down as it does scheduled changesets.
 
+:::callout{tone=note title="Unpublishing one language"}
+Unpublishing one language that leaves the entry live in another is refused with `publishUntilConflict` if something that requires the entry would then outlive it through language fallback.
+:::
+
 The full rules are in Aronia's [content model specification](https://github.com/oal/aronia/blob/main/docs/spec/03-content-model.md#publish-until).
 
 ## Components
