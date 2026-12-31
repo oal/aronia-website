@@ -144,6 +144,63 @@
     });
   }
 
+  // The docs' inline screenshots (Components/Docs/InlineImageView.razor): a click on the picture, or its Expand
+  // button, opens it larger in a dialog with its caption under it and a close button on the corner. No browser
+  // window: these are screenshots of an app, not of a web page. In the admin's preview a click may edit the picture,
+  // so there only the button expands it.
+  const pictures = document.querySelectorAll('.blog-inline-figure');
+  if (pictures.length) {
+    const sizes = '(min-width: 1320px) 1200px, 94vw';
+    const dialog = document.createElement('dialog');
+    dialog.className = 'blog-inline-dialog';
+    dialog.innerHTML = '<div class="blog-inline-shot"><div class="blog-inline-stage"></div>' +
+      '<button type="button" class="blog-inline-close" aria-label="Close the screenshot">' +
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></button></div>' +
+      '<p class="blog-inline-dialog-caption"></p>';
+    document.body.append(dialog);
+    const stage = dialog.querySelector('.blog-inline-stage');
+    const caption = dialog.querySelector('.blog-inline-dialog-caption');
+    dialog.querySelector('.blog-inline-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    pictures.forEach((figure) => {
+      const frame = figure.querySelector('.blog-media-frame'), img = figure.querySelector('img');
+      if (!frame || !img) return;
+      const text = figure.querySelector('.blog-inline-caption')?.textContent?.trim() ?? '';
+      const open = () => {
+        const source = img.closest('picture') ? img.closest('picture').cloneNode(true) : img.cloneNode(true);
+        source.querySelectorAll('source').forEach((s) => s.setAttribute('sizes', sizes));
+        const large = source.matches('img') ? source : source.querySelector('img');
+        if (!large) return;
+        large.setAttribute('sizes', sizes);
+        large.setAttribute('loading', 'eager');
+        // The page's picture shows until the larger file is here.
+        large.style.background = `url("${img.currentSrc}") 0 0 / 100% 100%`;
+        stage.replaceChildren(source);
+        caption.textContent = text;
+        caption.hidden = !text;
+        dialog.setAttribute('aria-label', img.alt || 'Screenshot');
+        dialog.showModal();
+      };
+      const expand = document.createElement('button');
+      expand.type = 'button';
+      expand.className = 'admin-shot-button blog-inline-expand';
+      expand.innerHTML = '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1 8.5 5.5M5.5 13H1V8.5M1 13l4.5-4.5"/></svg>Expand';
+      expand.setAttribute('aria-label', 'Expand the screenshot');
+      expand.addEventListener('click', open);
+      let notes = figure.querySelector('figcaption');
+      if (!notes) {
+        notes = document.createElement('figcaption');
+        figure.append(notes);
+      }
+      notes.append(expand);
+      if (!figure.hasAttribute('data-preview')) {
+        frame.classList.add('expands');
+        frame.addEventListener('click', open);
+      }
+    });
+  }
+
   // The hero's demo (Components/Sections/AgentRequestDemo.razor): the reply and the changeset arrive once when it comes
   // into view (site.css hides them from the first paint, under html.js), and the commands the agent ran open on request.
   document.querySelectorAll('[data-request]').forEach((request) => {
