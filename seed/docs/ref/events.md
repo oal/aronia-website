@@ -1,6 +1,18 @@
 Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists every event type, its payload, filter matching rules, and webhook delivery bodies, headers, and signatures.
 
-`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's name, document source, and English label. With `--json`, the operation also carries each type's retention class, whether it is an entry event, and its Norwegian label.
+`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's name, document source, and English label. With `--json`, the operation also carries each type's retention class, whether it is an entry event, and its Norwegian label. `events.types` needs only the `admin` scope; its names, labels and retention classes are documentation.
+
+## Reading the log
+
+\`events.list\` (\`GET /events\`, \`dotnet aronia events\`, and the admin's **System → Events**) reads the log newest first, one page at a time. It needs the \`admin\` scope and \`audit.read\`.
+
+\`\`\`sh
+dotnet aronia events --type entry.published --actor me --since 2026-01-01T00:00:00Z --limit 20
+\`\`\`
+
+Filters: \`type\` (an exact name, \`prefix.*\`, or \`*\`), \`actor\` (an actor id or \`me\`), \`client\`, \`entry\`, \`changeset\`, and \`since\` (inclusive). \`limit\` is 1 to 100 (default 20); pass the previous reply's \`next\` as \`cursor\`. Each item has \`id\`, \`type\`, \`retention\`, \`entry\`, \`changeset\`, \`actor\`, \`at\` and \`payload\`.
+
+A site-limited reader sees only events of changesets they can see and of entries in the sites they read (shared entries included); platform events naming neither are shown. Filtering happens in SQL before paging, so pages stay full. For a limited reader, entries they cannot read in a \`changeset.published\` payload keep only \`entry\` and \`type\`, and their places are dropped from \`changeset.failed\`. Legacy \`detail\` text in \`changeset.failed\` is removed for every reader.
 
 ## The event record
 
@@ -134,8 +146,8 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `ChangesetPayload` | `Aronia.Events` | `title`, `kind` (`named`, `agent`, `migration`, `sync`), `state`, `version`, `publishAt`, `owner` (owning actor and client). An agent's changeset has an empty title. |
 | `ChangesetEntryPayload` | `Aronia.Events` | `entry`, `parts` (locales, `null` for the invariant part), `from` (`published` or `shared`, what the parts were forked from; `null` on removal), `revision` (the entry revision the added drafts were written at; `null` on removal) |
 | `ChangesetChangePayload` | `Aronia.Events` | `entry`, `kind` (`move`, `unpublish`, `delete`, `restore`, `visibility`, `publishUntil`), `locale` |
-| `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. |
-| `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries. |
+| `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. In `events.list`, entries a limited reader cannot read are reduced to `entry` and `type`. |
+| `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries and from `events.list` for every reader; in `events.list`, places of entries a limited reader cannot read are dropped. |
 | `ChangesetReviewPayload` | `Aronia.Operations.Changesets` | `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner` |
 
 ### Schema, environment and system payloads

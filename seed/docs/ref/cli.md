@@ -356,6 +356,21 @@ Make a database restored from another environment this one's (environment.adopt)
 
 The database's environment identity beside the host's, and whether it runs in restored mode (system.status).
 
+## `aronia events`
+
+The event log, newest first, a page at a time (events.list): what happened on the host, who did it, when and its payload. Filter by type, actor, client, entry, changeset or since a time.
+
+| Option | Description |
+|---|---|
+| `--type` `<type>` | An event type, prefix.* or * (for example entry.published, entry.* or *). |
+| `--actor` `<id>` | An actor's id, or me for the signed-in actor. |
+| `--client` `<name>` | The client the event came through, such as aronia-assistant. |
+| `--entry` `<id>` | Only events naming this entry. |
+| `--changeset`, `-c` `<id>` | Only events naming this changeset. |
+| `--since` `<time>` | Only events at this time or later (ISO 8601, such as 2026-01-01T00:00:00Z). |
+| `--limit` `<n>` | How many per page (1 to 100, default 20). |
+| `--cursor` `<cursor>` | The next page: the next of the page before. |
+
 ## `aronia export [ref…]`
 
 Export entries as a plan folder (plan.yaml, and published assets' files in files/): name entries by id, path or URL; each becomes a step that creates it by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there). With --into, write them into an existing plan instead.
@@ -386,6 +401,8 @@ Find entries (entries.find): by type, site, title text, status, locale, editor a
 | `--sort` `<key>` | createdAt, updatedAt (the last edit) or title (in the language's alphabet); a leading - for descending (default -createdAt). |
 | `--limit` `<n>` | How many per page (1 to 100, default 20). |
 | `--cursor` `<cursor>` | The next page: meta.next of the previous one. |
+| `--select`, `-s` `<fields>` | Only these fields in each summary (comma-separated), or * for all, as entries.get returns them. |
+| `--full` | Return long rich-text fields whole in JSON output (they are shortened to a preview otherwise). |
 
 ## `aronia get <ref>`
 
@@ -593,11 +610,12 @@ List the host's operations (GET /operations) with their effect and summary, or d
 
 ## `aronia publish <ref>`
 
-Publish an entry's shared draft (entries.publish), or some locales of it. Confirmed first.
+Publish an entry's shared draft (entries.publish), or some locales of it, alone or with other entries. Confirmed first.
 
 | Option | Description |
 |---|---|
 | `--locale`, `-l` `<locale>` | Only these locales' variants (repeat it for several). |
+| `--with` `<entry>` | Another entry whose shared draft goes live in the same transaction (repeat it for several): all of them go live or none does. |
 | `--dry-run` | Run it and roll it back: show what would happen, keep nothing, and get a confirm token. |
 | `--confirm` `<token>` | The confirm token from a --dry-run of the same command (publishing and destructive commands need one when not asked on a terminal). |
 | `--idempotency-key` `<key>` | Repeating the call with the same key returns the first result instead of acting twice. |
@@ -635,7 +653,7 @@ List a site's redirects (redirects.list): those people made, by address, then th
 
 ## `aronia refs <ref>`
 
-Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, and the target changeset's drafts).
+Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, the target changeset's drafts, and an unpublished part's last published version where its draft doesn't change the field).
 
 | Option | Description |
 |---|---|
@@ -671,6 +689,7 @@ Write an earlier version's values into a draft in the current write target (entr
 
 | Option | Description |
 |---|---|
+| `--with` `<version>` | The version of the entry's other part (a language's beside the shared fields') to restore in the same write. |
 | `--field`, `-f` `<field>` | Only these fields (repeat it for several). |
 | `--changeset`, `-c` `<id>` | Write to (or read through) this changeset instead of the current target. |
 | `--shared` | Write to the shared draft, even when the current target is a changeset or an agent runs the CLI. |
@@ -719,7 +738,7 @@ Whether the host has applied the code's schema, and what a schema apply would do
 
 ## `aronia search <words>`
 
-Search entries' text (entries.search), drafts and unpublished entries included, best match first, with a snippet of each.
+Search entries' text (entries.search), drafts and unpublished entries included, those whose title matches first, with a snippet of each.
 
 | Option | Description |
 |---|---|
@@ -999,7 +1018,7 @@ Register a webhook (webhooks.create): its URL, the events it gets and its filter
 |---|---|
 | `--url` `<url>` | Where deliveries are posted (https outside development). Required. |
 | `--kind` `<kind>` | events (the default) or revalidate (the cache tags of each publish). |
-| `--event` `<type>` | An event type it gets: entry.published, entry.* or *; aronia webhooks events lists them (repeat it for several). |
+| `--event` `<type>` | An event type it gets: entry.published, entry.* or *; `aronia webhooks events` lists them (repeat it for several). |
 | `--site` `<site>` | Only events about this site (repeat it for several). |
 | `--type` `<type>` | Only events about entries of this content type (repeat it for several). |
 | `--locale` `<locale>` | Only events in this locale (repeat it for several). |
@@ -1017,7 +1036,7 @@ A webhook's recent deliveries: state, attempts, the last response (webhooks.deli
 
 ## `aronia webhooks events`
 
-The event types a webhook can get: each one's label, retention and the document its deliveries carry with --include document (events.types).
+The event types a webhook can get: each one's label, retention and the document its deliveries carry with --include document (events.types). The event log is `aronia events`.
 
 ## `aronia webhooks ls`
 
@@ -1041,7 +1060,7 @@ Change a webhook (webhooks.update): only the options given change.
 |---|---|
 | `--url` `<url>` | Where deliveries are posted (https outside development). |
 | `--kind` `<kind>` | events (the default) or revalidate (the cache tags of each publish). |
-| `--event` `<type>` | An event type it gets: entry.published, entry.* or *; aronia webhooks events lists them (repeat it for several). |
+| `--event` `<type>` | An event type it gets: entry.published, entry.* or *; `aronia webhooks events` lists them (repeat it for several). |
 | `--site` `<site>` | Only events about this site (repeat it for several). |
 | `--type` `<type>` | Only events about entries of this content type (repeat it for several). |
 | `--locale` `<locale>` | Only events in this locale (repeat it for several). |

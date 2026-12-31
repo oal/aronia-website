@@ -464,7 +464,8 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 | `POST /webhooks/{webhook}/test` | `webhooks.test` | `admin` | Send a signed `webhook.test` message now. |
 | `GET /webhooks/{webhook}/deliveries` | `webhooks.deliveries` | `admin` | List a webhook's deliveries. |
 | `POST /webhooks/deliveries/{delivery}/redeliver` | `webhooks.redeliver` | `admin` | Send a delivery again with the same message ID. |
-| `GET /events/types` | `events.types` | `admin` | List every event type. |
+| `GET /events` | `events.list` | `admin` | The event log, newest first, paged. Filter by `type` (exact name, `prefix.*`, or `*`), `actor` (id or `me`), `client`, `entry`, `changeset`, or `since` a time. Needs `audit.read`. A site-limited reader gets unseen changesets and entries of other sites left out before paging. |
+| `GET /events/types` | `events.types` | `admin` | List every event type. Needs only the `admin` scope: names, labels and retention classes are documentation. |
 | `GET /handlers` | `handlers.list` | `admin` | List the [event handlers](aronia:$event-handlers) with their events, kinds, filters, cursors, and lag. |
 | `GET /handlers/failures` | `handlers.failures` | `admin` | List the events handlers failed on. |
 | `POST /handlers/{handler}/replay` | `handlers.replay` | `admin` | Replay a handler's parked events. |
