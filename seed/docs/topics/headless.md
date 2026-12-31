@@ -16,7 +16,7 @@ dotnet new aronia -n Example --frontend tanstack   # the default
 dotnet new aronia -n Example --frontend astro
 ```
 
-Add `--starter blog` to either for a finished blog, with cursor paging, search, a feed, and a component inside rich text to copy from.
+Add `--starter blog` to either for a finished blog, with numbered pages, search, a feed, and a component inside rich text to copy from.
 
 The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed when the database is empty. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, set with `--web-port` when scaffolding), and the host runs on port 5180 (set with `--cms-port` when scaffolding).
 
@@ -277,6 +277,42 @@ export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 React's `RichText` requires the `components` prop whenever the field allows components, with an entry per allowed type.
 
 For reads beyond the main page (such as a menu or a listing), wrap them in `withRequest(cms, (client, preview) => …)` inside a server function so their cache tags are included on the page.
+
+## Lists in pages
+
+A list pages either with cursors or with numbered pages. Cursors are the default for "load more", exports and reading every entry: follow `next`. Numbered pages use `offset` with `count: "exact"`: `offset` is how many entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10 000` by default), and `total` is the match count. Entries can move between pages when content changes between two reads. The [Query API reference](aronia:$query-api#paging) has the exact rules.
+
+In Astro, read the list in the page frontmatter so a 404 still goes through `aroniaMiddleware` and keeps the list's cache tags:
+
+```ts
+// src/pages/[...path].astro (frontmatter)
+const raw = Astro.url.searchParams.get("page") ?? "1";
+const page = /^[1-9][0-9]{0,4}$/.test(raw) ? Number(raw) : null;
+if (page === null) return new Response(null, { status: 404 });
+const size = 9;
+const list = await Astro.locals.aronia.client.entries("post", {
+  offset: (page - 1) * size, limit: size, count: "exact", sort: "-publishedOn",
+});
+if (page > 1 && list.items.length === 0) return new Response(null, { status: 404 });
+const canonical = page === 1 ? undefined : `?page=${page}`;
+```
+
+In TanStack Start, keep `page` as a raw string in `validateSearch`, validate it in the server function inside `withRequest`, and throw `notFound()` for an invalid or past-the-end page:
+
+```ts
+// src/server/page.ts (inside withRequest)
+const raw = page ?? "1";
+if (!/^[1-9][0-9]{0,4}$/.test(raw)) throw notFound();
+const number = Number(raw);
+const size = 9;
+const list = await client.entries("post", {
+  offset: (number - 1) * size, limit: size, count: "exact", sort: "-publishedOn",
+});
+if (number > 1 && list.items.length === 0) throw notFound();
+const canonical = number === 1 ? undefined : `?page=${number}`;
+```
+
+Check that the offset fits `Aronia:Query:MaxOffset` before calling the operation, or the API refuses it with `usage`/`badInput`. Use `canonicalUrl(page, { canonical })` (Astro) or the `canonical` option of your head helper for each page's canonical URL, and add the page number to the title. The pager should link page 1 without `?page=1`, mark the current page with `aria-current="page"`, and shorten long gaps with `…`. The blog starter's `web-shared/src/paging.ts` and `AroniaStarter.Cms/Paging.cs` hold these rules.
 
 ## Menus around a page
 
