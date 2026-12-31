@@ -278,8 +278,8 @@ steps:
         - key: extending
           fields:
             title: Extending the host
-            text: React to events with handlers, jobs, and webhooks, add search and statistics, and sync environments.
-            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: statistics }, { $key: add-statistics }, { $key: sync } ]
+            text: React to events with handlers, jobs, and webhooks, add search, forms, and statistics, and sync environments.
+            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: forms }, { $key: add-a-form }, { $key: pass-on-form-submissions }, { $key: statistics }, { $key: add-statistics }, { $key: sync } ]
         - key: running
           fields:
             title: Running Aronia
@@ -940,6 +940,62 @@ steps:
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
+    key: add-a-form
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: contact-form
+      heading: Add a contact form
+      summary: "Let editors build forms in the admin, show them on a Razor site, and read what visitors send."
+      group: "Develop"
+      atAGlance:
+        $markdown: |
+          Editors build the form in the admin, and your page template draws it with `<FormView>`. It works on Razor sites, with and without JavaScript.
+
+          - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#5-give-someone-access-to-the-submissions).
+          - [Email](#7-send-submissions-by-email) is optional, and needs an SMTP server.
+          - Behind a reverse proxy, configure `Aronia:ForwardedHeaders` first. Otherwise all visitors share one limit on how often they can post.
+      body: { $markdown: "@docs/how-to/contact-form.md" }
+
+  - create: docPage
+    key: add-a-form-input
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: form-input
+      heading: Add your own form input
+      summary: "Write an input for the forms editors build, with a check of the answer and a view that draws it."
+      group: "Develop"
+      atAGlance:
+        $markdown: |
+          An input is a C# record that implements `IFormInput`, and a Razor view that inherits `FormInputView<T>`.
+
+          - [Check the answer](#2-check-the-answer) in the record. The check runs on the server for every submission.
+          - Mark `Required` and `Name` with `[Invariant]`, or the host does not start.
+      body: { $markdown: "@docs/how-to/form-input.md" }
+
+  - create: docPage
+    key: pass-on-form-submissions
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: form-submissions
+      heading: Pass form submissions on
+      summary: "Send each form submission to another system, with a job in the host or with a webhook."
+      group: "Develop"
+      atAGlance:
+        $markdown: |
+          The event `form.submitted` says that a form was sent. It has ids and no answers. Your code reads the answers with `forms.getSubmission`.
+
+          - [A job in the host](#with-a-job-in-the-host) needs a grant for `system:{job name}`.
+          - [A webhook's receiver](#with-a-webhook) needs a service token with the scope `forms:read`.
+          - The event is not sent for suspected spam.
+      body: { $markdown: "@docs/how-to/form-submissions.md" }
+
+  - create: docPage
     key: add-statistics
     site: main
     parent: { $key: how-to }
@@ -1546,6 +1602,25 @@ steps:
           - [Semantic and hybrid search](#semantic-and-hybrid-vector-search) chunk the title and `[Searchable]` fields into an HNSW index (up to 2,000 dimensions), except personal-data fields, a personal-data title, and fields with a visibility. They rebuild the index automatically on startup of a host with the CMS when you change `Model` or `Dimensions`.
           - If a replica's query-embedding budget is exhausted (rate or concurrency), [vector fallback](#how-vector-indexing-and-fallback-work) drops back to full-text search instead of failing: with `Aronia-Search-Fallback: fts` on REST and batch, or a `searchFallback` warning in GraphQL `extensions.warnings`, while provider errors return `503` on REST (GraphQL reports them in `errors` with HTTP 200).
       body: { $markdown: "@docs/topics/search.md" }
+
+  - create: docPage
+    key: forms
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: forms
+      heading: Forms
+      summary: "How forms from editors work: what is checked and stored, how spam is handled, who can read submissions, and how long they are kept."
+      group: "APIs and the host"
+      atAGlance:
+        $markdown: |
+          A form is an entry that editors build and pages refer to. Visitors send it on the site, and the CMS checks and stores the answers.
+
+          - [Submissions are deleted](#how-long-submissions-are-kept) after 30 days unless the form or the host says otherwise.
+          - [Reading them](#who-can-read-submissions) takes a permission that no built-in role has.
+          - [Suspected spam](#spam) is kept apart for up to 7 days, and causes no email or event.
+      body: { $markdown: "@docs/topics/forms.md" }
 
   - create: docPage
     key: statistics

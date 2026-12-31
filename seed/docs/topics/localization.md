@@ -170,6 +170,8 @@ It remembers the compare locale last used in this tab and reuses it when the edi
 
 Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. A component embedded in rich text gets no translation aside. Invariant fields are not repeated.
 
+In a [matched list](aronia:$content-model#matched-lists), such as a form's inputs, adding or moving an item does the same in every language. An empty text shows what another language has as a hint, and the language menu marks a language with missing texts. Removing an item asks first when another language has text in it. When you publish, the languages that are ready are ticked, and the others say what is missing. Asking for approval or scheduling takes every language with a draft along, and the request's page offers to take an incomplete one out again.
+
 To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.
 
 ## Fallback

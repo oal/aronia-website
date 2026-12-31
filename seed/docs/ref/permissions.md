@@ -236,7 +236,7 @@ Who can ask for which scopes:
 
 | Client | Scopes |
 |---|---|
-| The admin, in a browser session | `Scopes.Default`: every scope except `statistics:collect`, `forms:submit`, and `forms:read` (forms scopes are granted only by naming them on a token/client). |
+| The admin, in a browser session | `Scopes.Default`: every scope except `statistics:collect`, `forms:submit`, and `forms:read` (forms scopes are granted only by naming them on a token/client). It includes `admin`, so a person whose role has `forms.readSubmissions` can open the inbox. |
 | `aronia login` | `content:read`, `content:write`, `content:publish`, `content:delete`, and `schema:apply`. `--admin` adds `admin`, offered only to a user whose grants go beyond content. |
 | Other OAuth clients (remote MCP hosts) | `content:read`, `content:write`, `content:publish`, and `content:delete` only; `content:read` and `content:write` when they ask for none. The consent page offers only the scopes the user's grants allow. |
 | Personal access tokens (`aronia token create --scope`) | Any scope the creating token includes (asking for another is refused with `missingScope`); when none is given, the creating token's scopes filtered to `Scopes.Default` (excluding `statistics:collect`, `forms:submit`, and `forms:read`; a `*` token yields `Scopes.Default`). Forms scopes are granted only by naming them. |

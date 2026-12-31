@@ -11,14 +11,14 @@ The window has three parts, in the same place on every page:
 - The **bar** at the foot says where you are and where your edits go. It also has the main action, such as **Publish…**.
 
 :::adminShot{shot=home pins="sections workingIn search"}
-1. **Panel:** its tabs are Site, Today, and Assistant. Its foot leads to Statistics, People, System, and your own settings.
+1. **Panel:** its tabs are Site, Today, and Assistant. Its foot leads to Forms (when the host has the forms package), Statistics, People, System, and your own settings.
 2. **Edits go to:** choose whether your edits go to the draft or into a request.
 3. **Site tab:** the box that finds anything, and the site's pages.
 :::
 
 `/admin` opens the site's first page. On your first visit, the panel shows **Today**. After that, it shows the tab you left, and stays open or closed as you left it. In a window narrower than 1180 px, and on a phone, it lies over the page until you pick something.
 
-You see only what your role lets you use. The **Assistant** tab needs a host with [the assistant](aronia:$admin-assistant). [Statistics](aronia:$admin-statistics) needs its module. [People](aronia:$admin-people) needs `users.manage` or `tokens.manage`. [System](aronia:$admin-system) needs `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.
+You see only what your role lets you use. The **Assistant** tab needs a host with [the assistant](aronia:$admin-assistant). [Forms](aronia:$forms) needs the forms package. [Statistics](aronia:$admin-statistics) needs its module. [People](aronia:$admin-people) needs `users.manage` or `tokens.manage`. [System](aronia:$admin-system) needs `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.
 
 Press `F6` to go from the panel to the page, the bar, and the drawer with an entry's fields when it is open, and `Shift+F6` to go back.
 

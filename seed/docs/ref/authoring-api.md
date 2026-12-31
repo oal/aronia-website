@@ -526,6 +526,26 @@ All endpoints except `statistics.findings` and `statistics.dismiss` accept `days
 
 `POST /statistics/collect` accepts count batches from front-end servers. It is not a catalog operation and is omitted from the OpenAPI document; the front-end adapters call it automatically.
 
+### Forms
+
+Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise these endpoints return `404`. Agents can run `forms.list` only. The other operations require `forms.readSubmissions`.
+
+| Method and path | Operation | Scope | Purpose |
+|---|---|---|---|
+| `GET /forms` | `forms.list` | `content:read` | The forms with their number of submissions, unhandled submissions, and spam. `access` says what the caller can open of each: `none`, `locales`, or `whole`. A deleted form is listed while it has submissions. |
+| `GET /forms/{form}/submissions` | `forms.listSubmissions` | `forms:read` | A form's submissions, newest first, each with a summary of its first answers. Filter with `spam` and `handled`. `limit` is 1 to 100 (default 20). |
+| `GET /forms/{form}/submissions/{submission}` | `forms.getSubmission` | `forms:read` | One submission with every answer and the labels as they were. |
+| `GET /forms/{form}/submissions/export` | `forms.exportSubmissions` | `forms:read` | The submissions as a CSV file. Filter with `spam`. |
+| `POST /forms/{form}/submissions/handled` | `forms.setHandled` | `forms:read` | Mark up to 1,000 submissions as handled, or take it back with `handled: false`. |
+| `POST /forms/{form}/submissions/spam` | `forms.setSpam` | `forms:read` | Move up to 1,000 submissions into spam, or out of it with `spam: false`. |
+| `POST /forms/{form}/submissions/delete` | `forms.deleteSubmissions` | `forms:read` | Delete up to 1,000 submissions for good. A dry run returns a confirm token, which the admin and the CLI send. |
+| `GET /forms/{form}/recipients` | `forms.getRecipients` | `forms:read` | The email addresses that get the form's submissions. |
+| `PUT /forms/{form}/recipients` | `forms.setRecipients` | `forms:read` | Replace the addresses (at most 50). With `expected`, the list you read, the call returns `conflict` if someone has changed it since. |
+
+A caller limited to some languages cannot export a form's submissions or read and change its recipients.
+
+`POST /forms/submit` accepts a visitor's submission from a site's server, with a service token that has the scope `forms:submit`. It is not a catalog operation; `Aronia.Forms.Razor` calls it from a site-only host.
+
 ## Reasons
 
 Every reason, by code, as the catalog documents it. Some belong to the Query API or GraphQL only.
