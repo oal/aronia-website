@@ -16,6 +16,8 @@ A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A s
 
 A page's slug follows its title until you edit it, while the entry is unpublished. Once the entry is published, editing the title does not move the slug. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
 
+A date or time that doesn't exist or is incomplete is not saved either; when you leave the field, it says what to enter (for example after typing 31 April). This applies to every date and time field, including the event log's **From** date filter.
+
 ## Check for problems
 
 The **Problems** panel validates the entry's changeset (or runs a publish dry run on the shared draft). In a changeset, **Check for problems** validates the whole changeset and lists this entry's problems. Field-level problems link to their field and show a locale when the problem names one, navigating to that locale when needed. Problems about the entry as a whole are listed without a field link. If this entry is valid but other entries in the changeset have problems, the panel links to the changeset instead of showing a clean check.
