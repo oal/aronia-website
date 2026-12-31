@@ -16,7 +16,7 @@ An operation's description contains:
 
 - `name`, `summary`, `scope`, and `permissions`
 - `effect` (`read`, `write`, `publish`, `destructive`, or `external`)
-- Flags: `idempotent`, `dryRun`, `destructive`, and `longRunning`
+- Flags: `idempotent`, `dryRun`, `destructive`, `longRunning`, and `file` (true when the answer is a file, as for `uploads.file`)
 - `http`: `method`, `path`, and `successStatus`
 - `input` and `result` as JSON Schema
 - `examples`
@@ -29,6 +29,7 @@ The OpenAPI document includes `x-aronia-effect`, `x-aronia-scope`, `x-aronia-per
 dotnet aronia ops                                 # the catalog
 dotnet aronia ops entries.update                  # one operation's input schema
 dotnet aronia op entries.update --input '{…}'     # run any operation
+dotnet aronia op uploads.file sha256=… --output hero.jpg   # save an operation's file answer
 ```
 
 ## Authentication
@@ -90,6 +91,8 @@ If-Match: "7"
 ### Responses
 
 A successful request returns the operation's success status (`200`, or `201` with a `Location` header when creating a resource) and a JSON body. Responses include `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Catalog operations, `GET /meta`, and `POST /auth/local` also send `Cache-Control: no-store`. `GET /operations`, `GET /operations/{name}`, and `GET /openapi.json` do not. The exception is `uploads.file`, which sends the file's private cache header and a `sandbox` policy.
+
+An operation with `file: true` in the catalog answers with the file itself in its own media type, not JSON. `dotnet aronia op` saves it with `--output <path>` or streams it to redirected standard output; the catalog's `result` schema describes only what non-file surfaces receive.
 
 | Header | When |
 |---|---|

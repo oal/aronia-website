@@ -59,6 +59,20 @@ The filter runs before candidates are chosen (the newest 1,000 full-text matches
 
 Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
+Search pages with cursors by default: follow `next`. For numbered pages, pass `offset` with `count=exact` (see [Paging](aronia:$query-api#paging)). The answer then has `total` and `totalKind`:
+
+- `exact`: every match is counted.
+- `moreThan`: there are more than 1,000 matches (full text ranks at most the newest 1,000), so `total` is 1,000: show "more than 1 000 results".
+- `ranked`: semantic and hybrid search return how many documents were ranked, not how many match.
+
+For example, page 2 with 20 results per page:
+
+```http
+GET /api/query/v1/search?site=main&locale=en&q=hiking&limit=20&offset=20&count=exact
+```
+
+An offset past the ranked hits returns an empty list and, when asked, the real total. If a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an offset page can repeat or miss hits from the page before; following `next` avoids that.
+
 To find part of a text rather than ranked whole-word matches, use the `containsText` filter in `where` (see the [Query API](aronia:$query-api)). It ignores case and Unicode composition, combines with other filters and sorts, and reads every entry of the type, so it suits small and medium catalogs.
 
 Two optional query parameters control matching and excerpts:
