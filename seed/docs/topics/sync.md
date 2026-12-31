@@ -35,6 +35,10 @@ If the target modified an entry since the last sync, Aronia flags it as a confli
 
 Entries new to the target keep the date they were first published at the source so listings sorted by `publishedAt` match in both environments. This requires the `content.backdate` permission on the target without grant limits (the local developer has it; `admin` does not). Without `content.backdate`, copied entries are dated when they publish on the target. The same rule applies to `push`.
 
+:::callout{tone=note title="Entries with no published language"}
+An entry with no published language at the source arrives the same way: its shared fields are published and no language is. A new page like this sits at the top level of the target's tree until a language is published at the source, then moves to its place. The same applies to `push`.
+:::
+
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 
 When the source is going away (for example, when you [move a site to another database](aronia:$sqlite)), run `dotnet aronia sync files --from production` to fetch every remaining file at once. It fetches only files still used by an asset, reports fetched and failed files, and counts what remains across every source; running it again retries only what is left.
