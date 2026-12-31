@@ -24,7 +24,7 @@ A host that calls `AddAssistant()` provides an agent directly in the admin for e
 
 ## CLI output contract and exit codes
 
-When stdout is not a terminal, or when you pass `--json`, every CLI command returns a single JSON object with `ok`, `data`, and `meta`. On failure, it also includes `error` with `code`, `reason`, `message`, `hint`, and an optional machine-executable `fix`:
+When stdout is not a terminal, or when you pass `--json`, every CLI command returns a single JSON object with `ok`, `data`, and `meta`. On failure, it also includes `error` with `code`, `reason`, `message`, `hint`, and an optional machine-executable `fix`. Redirected stdout and stderr are UTF-8 without a byte order mark, and redirected stdin is read as UTF-8; a terminal keeps its own encoding:
 
 | Exit code | Problem `code` | Meaning |
 |---|---|---|
