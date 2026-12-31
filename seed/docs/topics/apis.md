@@ -12,7 +12,7 @@ A preview token that names a stack overlays its drafts for preview sessions, inc
 
 ## The Authoring API
 
-The **Authoring API** (`/api/authoring/v1`) backs every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [MCP](aronia:$agents), and your own scripts. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on). From that catalog, Aronia generates HTTP routes and an OpenAPI 3.1 document (`/api/authoring/v1/openapi.json`), and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands.
+The **Authoring API** (`/api/authoring/v1`) backs every tool that creates, edits, reviews, or publishes content: the admin UI, the [CLI](aronia:$cli), [Aronia DevTools](aronia:$devtools), [MCP](aronia:$agents), and your own scripts. Every action is defined once in an **operation catalog** (`entries.create`, `changesets.publish`, `plans.apply`, and so on). From that catalog, Aronia generates HTTP routes and an OpenAPI 3.1 document (`/api/authoring/v1/openapi.json`), and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands.
 
 Catalog operations marked as MCP tools become MCP tools on both servers. The remote MCP server also adds hand-written `whoami`, `describe_schema`, and `preview_link` tools. The CLI's stdio server adds `whoami`, `describe_schema`, `preview_link`, `upload_asset`, `schema_status`, `schema_plan`, and `codegen` beside the catalog ones. The rest of the CLI is hand-written commands over the same operations. Enforcing a rule once in the catalog enforces it everywhere.
 

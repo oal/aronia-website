@@ -1,4 +1,4 @@
-Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), except previews, which read through the Query API under a preview token. Every click goes through the same permissions, validation, and approval checks.
+Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), except previews, which read through the Query API under a preview token. Every click goes through the same permissions, validation, and approval checks. Developers can use [Aronia DevTools](aronia:$devtools) against the same Authoring API from the desktop.
 
 The screenshots in these pages come from the admin running on demonstration content and are recaptured with every Aronia release. Hover over a number to see what it refers to, or expand a screenshot for a closer look.
 
