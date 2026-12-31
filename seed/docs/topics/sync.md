@@ -37,7 +37,7 @@ Pulled changes land in a sync [changeset](aronia:$changesets) and publish when c
 A page may move under a parent that the same sync changeset creates: the new parent and the moved page arrive together and publish together. The same applies to `push`.
 :::
 
-If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
+If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. A pull and a push with the same environment share what was last synced, so content written by one direction isn't reported as changed by the other. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
 
 :::callout{tone=note title="References to deleted entries"}
 If an entry refers to one that is deleted in the target, sync keeps the reference. An optional reference reads as `null` until the entry is restored. An entry whose required reference is deleted there is left out and reported as `invalid`.
