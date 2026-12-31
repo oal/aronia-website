@@ -519,7 +519,7 @@ All endpoints except `statistics.findings` and `statistics.dismiss` accept `days
 
 ### Forms
 
-Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise these endpoints return `404`. Every operation but `forms.list` requires `forms.readSubmissions`, and agents cannot run it.
+Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise these endpoints return `404`. Agents can run `forms.list` only. The other operations require `forms.readSubmissions`.
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
@@ -529,7 +529,7 @@ Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise the
 | `GET /forms/{form}/submissions/export` | `forms.exportSubmissions` | `forms:read` | The submissions as a CSV file. Filter with `spam`. |
 | `POST /forms/{form}/submissions/handled` | `forms.setHandled` | `forms:read` | Mark up to 1,000 submissions as handled, or take it back with `handled: false`. |
 | `POST /forms/{form}/submissions/spam` | `forms.setSpam` | `forms:read` | Move up to 1,000 submissions into spam, or out of it with `spam: false`. |
-| `POST /forms/{form}/submissions/delete` | `forms.deleteSubmissions` | `forms:read` | Delete up to 1,000 submissions for good. Needs a confirm token. |
+| `POST /forms/{form}/submissions/delete` | `forms.deleteSubmissions` | `forms:read` | Delete up to 1,000 submissions for good. A dry run returns a confirm token, which the admin and the CLI send. |
 | `GET /forms/{form}/recipients` | `forms.getRecipients` | `forms:read` | The email addresses that get the form's submissions. |
 | `PUT /forms/{form}/recipients` | `forms.setRecipients` | `forms:read` | Replace the addresses (at most 50). With `expected`, the list you read, the call returns `conflict` if someone has changed it since. |
 

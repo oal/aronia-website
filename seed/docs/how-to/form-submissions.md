@@ -112,13 +112,14 @@ curl https://cms.example.com/api/authoring/v1/forms/{form}/submissions/{submissi
   -H "Authorization: Bearer ars_..."
 ```
 
-It needs a service token with the scope `forms:read` and a role that has the permission. Whoever creates the token must hold the permission too:
+It needs a service token with the scope `forms:read` and a role that has the permission, such as the `formsReader` role above. You must have the permission yourself, for every site and language, to create the token:
 
 ```sh
+dotnet aronia login --admin --env production
 dotnet aronia op tokens.create kind=service name="Contacts" scopes='["forms:read"]' roles='["formsReader"]' --env production
 ```
 
-The token can read, change, and delete the submissions of every form. Store it like a password.
+The token can read and delete the submissions of every form, and change who gets them by email. Store it like a password.
 
 ## Check that it works
 
@@ -126,4 +127,4 @@ The token can read, change, and delete the submissions of every form. Store it l
 2. Run `dotnet aronia jobs show register.sendContact`, or look under **System** in the admin. The latest run has succeeded.
 3. For a webhook, look at its deliveries under **System**.
 
-If the run failed with `missingPermission`, the job's role or grant is missing. If it failed with `not_found`, the submission was deleted before the job ran.
+If the run's error says that `forms.getSubmission` needs the permission `forms.readSubmissions`, the job's role or grant is missing. If it says that there is no such submission, the submission was deleted before the job ran, or the job's grant does not cover the form's site.

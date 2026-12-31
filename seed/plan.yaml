@@ -279,7 +279,7 @@ steps:
           fields:
             title: Extending the host
             text: React to events with handlers, jobs, and webhooks, add search, forms, and statistics, and sync environments.
-            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: forms }, { $key: add-a-form }, { $key: add-a-form-input }, { $key: pass-on-form-submissions }, { $key: statistics }, { $key: add-statistics }, { $key: sync } ]
+            links: [ { $key: event-handlers }, { $key: jobs }, { $key: webhooks }, { $key: events }, { $key: search }, { $key: semantic-search }, { $key: forms }, { $key: add-a-form }, { $key: pass-on-form-submissions }, { $key: statistics }, { $key: add-statistics }, { $key: sync } ]
         - key: running
           fields:
             title: Running Aronia
@@ -953,9 +953,9 @@ steps:
         $markdown: |
           Editors build the form in the admin, and your page template draws it with `<FormView>`. It works on Razor sites, with and without JavaScript.
 
-          - Submissions are in the admin under **Forms**. No role can read them until you [give someone access](#5-give-someone-access-to-the-submissions).
+          - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#5-give-someone-access-to-the-submissions).
           - [Email](#7-send-submissions-by-email) is optional, and needs an SMTP server.
-          - Behind a reverse proxy, configure `Aronia:ForwardedHeaders` first. Otherwise all visitors share one limit of 10 posts per minute.
+          - Behind a reverse proxy, configure `Aronia:ForwardedHeaders` first. Otherwise all visitors share one limit on how often they can post.
       body: { $markdown: "@docs/how-to/contact-form.md" }
 
   - create: docPage

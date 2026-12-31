@@ -28,7 +28,7 @@ public sealed partial record OrderNumberInput : IFormInput
     {
         if (answer.IsEmpty)
         {
-            return Required ? context.Messages.Required : null;
+            return null;
         }
         if (answer.Text is not { } text || !OrderNumber().IsMatch(text.Trim()))
         {
@@ -62,7 +62,7 @@ You can add properties of your own, such as a prefix or a limit that the editor 
 `Check` returns a message for the visitor, or `null` when the answer is fine. It runs on the server for every submission, before anything is stored.
 
 - `answer.Text` is the answer when the visitor sent one value. `answer.Values` has all of them.
-- `answer.IsEmpty` is true when nothing was filled in. Check `Required` yourself, as the example does.
+- `answer.IsEmpty` is true when nothing was filled in. The package has already refused an empty answer to a required input, so here it means that the visitor left out an optional one.
 - `context.Locale` is the visitor's language, and `context.Messages` has the built-in messages in it.
 
 :::callout{tone=warning title="The answer is text from a stranger"}

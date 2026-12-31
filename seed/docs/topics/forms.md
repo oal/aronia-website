@@ -25,23 +25,23 @@ The inputs are a [matched list](aronia:$content-model#matched-lists). Every lang
 
 A site can [add inputs of its own](aronia:$add-a-form-input).
 
-A form that is not live shows nothing on the page. To close a form at a given time, set when the form is unpublished, as for [any other entry](aronia:$content-model#publish-until).
+A form that is not live shows nothing on the published page. To close a form at a given time, set when the form is unpublished, as for [any other entry](aronia:$content-model#publish-until).
 
 ## What happens when a visitor sends
 
 ```mermaid
 sequenceDiagram
     accTitle: How a submission is handled
-    accDescr: The browser posts the form to the site. The site passes it to the CMS, which checks and stores it and answers. After that the CMS sends the email and the event.
+    accDescr: The browser posts the form to the site. The site passes it to the CMS, which checks and stores it, writes the event, and answers. Then it sends the email.
     participant B as Browser
     participant S as Site
     participant C as CMS
     B->>S: Post the form
     S->>C: Pass it on
-    C->>C: Check and store
+    C->>C: Check, store, write event
     C-->>S: Sent, or problems
     S-->>B: Message or errors
-    C->>C: Email and event
+    C->>C: Send the email
 ```
 
 The form posts to the site's own address, `/__aronia/form`. On a host with both the site and the CMS, the rest happens in the same process.
@@ -60,9 +60,9 @@ Each form has a hidden field that people do not see. A post that fills it in is 
 builder.Services.AddScoped<IFormSpamCheck, MySpamCheck>();
 ```
 
-Suspected spam is stored, but causes no email and no event. The visitor gets the same answer as for any other submission. In the admin it is under **Spam**. When someone chooses **Not spam**, the submission moves to the inbox, and its email and event are sent then.
+Suspected spam is stored, but causes no email and no event. The visitor gets the same answer as for any other submission. In the admin it is under **Spam**. When someone chooses **Not spam**, the submission moves to the inbox and is kept for the usual time. Its email and event are sent then, unless they were sent before someone marked it as spam.
 
-A visitor's address is limited to 10 posts per minute by default. The address is not stored.
+One visitor's address can post 10 times per minute by default, outside development. The address is not stored.
 
 ## The inbox
 
@@ -78,17 +78,17 @@ Reading takes the permission [`forms.readSubmissions`](aronia:$permissions#expli
 
 Someone without the permission still sees the forms and how many submissions they have.
 
-A grant can be limited to a site or to a language. Someone who may read one language only cannot export the form's submissions or see its recipients.
+A grant can be limited to a site or to a language. Someone who may read one language only cannot export the form's submissions, and does not see its recipients or how many submissions it has.
 
 ## How long submissions are kept
 
 Submissions are deleted after 30 days. The host can change that with `Aronia:Forms:DefaultRetentionDays`, and an editor can set the number of days for each form, up to `Aronia:Forms:MaxRetentionDays` (365 by default).
 
-Suspected spam is deleted after 7 days, or earlier if the form keeps submissions for a shorter time.
+Suspected spam is deleted 7 days after it was received or marked as spam, or earlier if the submission's usual time is up before that.
 
-The time is set when a submission is received. Changing the form's number of days later applies to new submissions only.
+The usual time is set when a submission is received. Changing the form's number of days later applies to new submissions only.
 
-If someone deletes a form, its submissions stay in the inbox until their time is up.
+If someone deletes a form, its submissions stay in the inbox until their time is up. Emails that are waiting are still sent.
 
 ## Email
 
@@ -96,7 +96,7 @@ A form can have up to 50 recipients. Each gets an email of their own, in the lan
 
 The addresses are not part of the form's content. They are set under **Recipients** in the inbox and take effect at once, without publishing.
 
-An email that fails is tried 8 times over about an hour. After that, the submission shows in the inbox that its email failed. The submission itself is not affected.
+An email that fails is tried 8 times over about an hour. After that, the inbox shows that the email failed. If the host has no email sender, the inbox shows it at once. The submission itself is not affected.
 
 A mail server that accepts a message and then stops answering can cause a recipient to get the same email more than once.
 

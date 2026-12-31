@@ -29,7 +29,7 @@ Reference `Aronia.Forms` from the model project, and `Aronia.Forms.Razor` from t
 
 ## 2. Add forms to the content model
 
-Name the package in your model, and give a page type a field that refers to a form:
+Name the package on your model class, which is `StarterModel` in a project from the template. Then give a page type a field that refers to a form:
 
 ```csharp
 using Aronia;
@@ -102,7 +102,7 @@ The form comes without styles. Its elements have classes to style:
 | `aronia-form-preview` | The note in a preview that nothing is sent |
 
 :::callout{tone=warning title="Name your proxy"}
-The host accepts 10 posts per minute from one address by default. Behind a reverse proxy, every visitor has the proxy's address until you [configure `Aronia:ForwardedHeaders`](aronia:$deploy), so all of them share that limit.
+The host accepts 10 posts per minute from one visitor's address by default. Behind a reverse proxy, every visitor has the proxy's address until you [configure `Aronia:ForwardedHeaders`](aronia:$deploy), so all of them share that limit.
 :::
 
 ## 5. Give someone access to the submissions
@@ -114,6 +114,7 @@ No built-in role can read submissions, and that includes `admin`. Add `forms.rea
   "Aronia": {
     "Access": {
       "Roles": {
+        "admin": ["*", "forms.readSubmissions"],
         "formsReader": ["content.read", "forms.readSubmissions"]
       }
     }
@@ -121,13 +122,15 @@ No built-in role can read submissions, and that includes `admin`. Add `forms.rea
 }
 ```
 
-Restart the host and give the role to the people who answer submissions, under **People** in the admin. They can hold it together with another role, such as `editor`.
+This also gives the permission to administrators, because only someone who has it can give it to others. If your administrators should not read submissions, leave out the `admin` line and [give `formsReader` in the configuration](aronia:$permissions#grants) instead.
+
+Restart the host. Then give `formsReader` to the people who answer submissions, under **People** in the admin. They can hold it together with another role, such as `editor`.
 
 The permission covers reading, exporting, and deleting submissions, and changing who gets them by email. In local development, the local developer already has it.
 
 ## 6. Create the form
 
-In the admin, create an entry of the type **Form**. Give it a title, add its inputs, and write the text on the send button. Then write a message to show after sending, or choose a page to go to.
+In the admin, create an entry of the type **Form**. Give it a title, add its inputs, and write the text on the send button. Every input needs a label, and a choice needs at least one option. Then write a message to show after sending, or choose a page to go to.
 
 Open the page and choose the form in its form field. Publish both.
 

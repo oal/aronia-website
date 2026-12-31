@@ -5,7 +5,7 @@ The screenshots in these pages come from the admin running on demonstration cont
 ## Finding your way around
 
 :::adminShot{shot=home pins="sections workingIn search"}
-1. **Sections:** Home, Content, Assets, Changesets, [Statistics](aronia:$admin-statistics) (when the host has the module), [Forms](aronia:$forms#the-inbox) (when the host has the forms package), People, System, and Settings. The other sections always show; Statistics and Forms appear only when the host has them, People only with the `users.manage` permission, and System only with `webhooks.manage`, `jobs.run`, or `handlers.manage`.
+1. **Sections:** Home, Content, Assets, Changesets, [Forms](aronia:$forms#the-inbox) (when the host has the forms package), [Statistics](aronia:$admin-statistics) (when the host has the module), People, System, and Settings. The other sections always show; Forms and Statistics appear only when the host has them, People only with the `users.manage` permission, and System only with `webhooks.manage`, `jobs.run`, or `handlers.manage`.
 2. **Working-in bar:** choose whether your edits go to the **shared draft**, into an **open** [changeset](aronia:$changesets) (the switch lists up to 50 open ones), or into a new changeset when you may create one.
 3. **Search:** search entries in the current site and layer, including shared entries (`Ctrl+K`, or `⌘K` on a Mac). Under **All sites**, search covers every site.
 :::
