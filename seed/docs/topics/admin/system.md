@@ -28,9 +28,17 @@ Monitor each [event handler](aronia:$event-handlers)'s events, kinds, cursor lag
 
 ## Events
 
-The **Events** tab, shown to users with `audit.read`, reads the event log, newest first, 20 events at a time with **Show more**. Filters for type, actor, client, entry, request and since time are in the panel, and stay in the address. The type picker offers each event group's prefix and its individual event types. Each row shows the event type and retention, the actor with its client, links to the entry and the request, and the **Payload**.
+The **Events** tab, shown to users with `audit.read`, reads the event log, newest first, 20 events at a time with **Show more**. Each event is a row with what happened, who did it, and when, and links to the entry and the request. Press an event to open it. It then shows the event type's own name, how long it is kept, the exact time, and the payload. Several can be open at once.
 
-A site-limited reader sees only events of changesets they can see and of entries in the sites they read; platform events naming neither are shown. For a limited reader, entries they cannot read in a `changeset.published` payload keep only their id and type, and `changeset.failed` drops their places.
+The filters are in the panel, and stay in the address:
+
+- **Type:** one event type, or all of a group. The admin names the events of a request in its own words, such as "Request published". The CLI and the API call the same event `changeset.published`.
+- **Who:** `me`, or a person's id.
+- **Through:** the client it was done through, such as `aronia-assistant`.
+- **Entry id** and **Request id**.
+- **From:** a date. The log starts when that day begins in your time zone.
+
+A site-limited reader sees only events of requests they can see and of entries in the sites they read; platform events naming neither are shown. For a limited reader, entries they cannot read in a `changeset.published` payload keep only their id and type, and `changeset.failed` drops their places.
 
 ## Sites
 

@@ -334,7 +334,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
 | `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
 | `POST /entries/approvers` | `entries.approvers` | `content:write` | Who could approve these entries' unpublished edits: up to three `names`, the `count` of people besides you, and whether `you` can. `null` when there is nothing to approve. |
-| `POST /entries/{entry}/validate` | `entries.validate` | `content:read` | Validate what publishing the entry's shared drafts would put on the site, without publishing. It doesn't say who may publish. |
+| `POST /entries/{entry}/validate` | `entries.validate` | `content:read` | Validate what publishing the entry's shared drafts would put on the site, without publishing. `with` names up to 100 more entries to judge together with it, as `entries.publish` would publish them. It doesn't say who may publish. |
 | `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. `with` names other entries to publish in the same transaction. `publishUntil` sets when the published entry stops being published (see [Publish until](aronia:$content-model#publish-until)). |
 | `POST /entries/{entry}/publish-until` | `entries.setPublishUntil` | `content:publish` | Set when an entry, or chosen locales, stops being published, or cancel it with `publishUntil: null`. Recorded in a changeset as a `publishUntil` change, or applied now through publishing. |
 | `POST /entries/{entry}/unpublish` | `entries.unpublish` | `content:publish` | Unpublish an entry, or some of its variants. |
@@ -391,6 +391,8 @@ In `changesets.compare`, each entry includes `kind` (`changed`, `created`, `dele
 `changesets.validate` returns every problem from the first failing validation phase instead of stopping at the first error. Each item in `problems` pairs the problem with its `entry` (or `null`); the list is capped at 100 items, while `problemCount` holds the total.
 
 Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first, and the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Personal data is withheld from every problem.
+
+Dry runs that publish or schedule, `entries.validate`, and `changesets.validate` also warn with `pictureWithoutText` when a part going live shows a new picture that has no `alt` in that locale, and no text of its own beside it, such as `heroAlt` for `hero`. The warning has the `entry`, the `path` of the reference, the `locales`, and the picture as `target`. It never refuses anything, and a real publish doesn't repeat it.
 
 `changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 

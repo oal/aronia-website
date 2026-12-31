@@ -20,7 +20,7 @@ The bar has the entry's language, whether your edits are saved, **All fields**, 
 The main action is the next thing to do:
 
 - **2 to decide** leads to a text that you and someone else both changed.
-- **3 things to fix** leads to a field with a problem.
+- **3 to fix** leads to a field with a problem.
 - **Publish…** or **Ask for approval…** opens the publish dialog.
 
 When there is nothing to do, the bar says so, or says that the entry waits for approval, is approved, or is scheduled.
@@ -43,7 +43,7 @@ In a request, the check covers the whole request and lists this entry's problems
 
 1. Choose **Publish…** in the bar. This entry is ticked. Your other unpublished edits are listed under it, then those of others, with their names.
 2. Tick what should go out together. A picture or file that isn't on the site yet follows the entry that needs it.
-3. Read what the dialog says about each one. An entry with a problem stops the publish until you untick it. What will be missing on the site is named above the buttons.
+3. Read what the dialog says about each one. An entry with a problem stops the publish until you untick it. What will be missing on the site is named above the buttons. So are new pictures without a description. That is a reminder and never stops you. Write the [alt text](aronia:$admin-media#alt-text-and-focal-points) if the picture means something to the page.
 4. Publish. What you ticked goes live together, or nothing does.
 
 **Schedule…** in the same dialog moves what you ticked into a request that goes live at the time you choose.
@@ -52,7 +52,7 @@ While you work in a request, the main action publishes the request instead. See 
 
 ### Ask for approval
 
-Where a person must approve first, the button reads **Ask for approval…**. The dialog names up to three people who can approve, and says how many others there are. If nobody can, it says that too.
+Where a person must approve first, the button reads **Ask for approval…**. The dialog names up to three people who can approve, and says how many others there are. If nobody can, it says that too. It also reminds you of new pictures without a description.
 
 What you tick moves into a request that waits for approval. You stay on the page, and a strip over the bar says who it waits for. You can go on editing this entry in the request. If the request was already approved, a change means that it has to be approved again. If you open another entry and edit it, those edits go to the draft, not to the request.
 

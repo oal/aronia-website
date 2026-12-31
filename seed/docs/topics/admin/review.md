@@ -68,6 +68,8 @@ Link titles and addresses are those the request gives them, so pages it creates 
 
 A reference to something that won't be on the site is named too. It doesn't stop the request, but the reference won't show.
 
+New pictures without a description are named here too, and in the dialogs to ask for approval and to publish. That is a reminder. It never stops the request.
+
 Someone may publish an entry while your request also changes it. If both changed the same field, the field has a conflict. Open the entry and choose what to keep. The request can't be published before that.
 
 ## Compare on the pages

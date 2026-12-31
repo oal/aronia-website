@@ -500,7 +500,7 @@ A changeset: its state, row version, content hash, and every entry it changes, w
 
 ### `validate_changeset`
 
-Validate the changeset's whole future published state as publishing would, without publishing: field rules, conflicts, publishing order, required references, uniqueness, routes, and scheduled changesets.
+Validate the changeset's whole future published state as publishing would, without publishing: field rules, conflicts, publishing order, required references, uniqueness, routes, and scheduled changesets. The warning `pictureWithoutText` names a new picture without alt text. It stops nothing.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
