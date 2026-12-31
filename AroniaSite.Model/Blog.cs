@@ -38,25 +38,25 @@ public sealed partial record BlogIndex : IPage<BlogIndex>
 /// A long-form article on the blog. Lives under the blog page in the page tree ("/blog/one-operation-catalog") and is
 /// listed by date. Supports an optional cover image and inline images, callouts, diagrams, and admin screenshots in its body.
 /// </summary>
-[Page("blogPost"), Localized, ParentTypes<BlogIndex>, LeafPage, Display("Blog post", Description = "A long-form article on the blog.")]
+[Page("blogPost"), Localized, WriteMode, ParentTypes<BlogIndex>, LeafPage, Display("Blog post", Description = "A long-form article on the blog.")]
 public sealed partial record BlogPost : IPage<BlogPost>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
     public required string Heading { get; init; }
 
-    [Invariant, Filterable, Sortable, Display("Published on")]
+    [Invariant, Filterable, Sortable, Display("Published on", Group = "Details")]
     public required DateOnly PublishedOn { get; init; }
 
-    [Invariant, Display("Author", Description = "Who wrote the post.")]
+    [Invariant, Display("Author", Description = "Who wrote the post.", Group = "Details")]
     public Ref<Author>? Author { get; init; }
 
     [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: on the blog page, in search engines, and in link previews.")]
     public string? Summary { get; init; }
 
-    [Display("Cover image", Description = "Optional. Shown in a 16:10 frame on the blog page and at the top of the post.")]
+    [Display("Cover image", Description = "Optional. Shown in a 16:10 frame on the blog page and at the top of the post.", Group = "Details")]
     public Asset<Aronia.Assets.Image>? Cover { get; init; }
 
-    [MaxLength(200), Display("Cover caption", Description = "Optional caption shown under the cover image on the post page.")]
+    [MaxLength(200), Display("Cover caption", Description = "Optional caption shown under the cover image on the post page.", Group = "Details")]
     public string? CoverCaption { get; init; }
 
     [Searchable(SearchWeight.C), Display("Text")]

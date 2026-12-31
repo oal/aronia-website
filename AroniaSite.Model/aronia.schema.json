@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:24e651c8301b5290d87d047988ddb567a045bf445fe8758dbd0059a4a4c1020d",
+  "hash": "sha256:9a3f2437db844f70f7c7fe756daf01cfa247187ead745feb745b4baca5e89821",
   "sites": [
     {
       "id": "main",
@@ -449,6 +449,7 @@
       "leaf": true,
       "label": "Blog post",
       "description": "A long-form article on the blog.",
+      "writeMode": true,
       "fields": [
         {
           "key": "slug",
@@ -487,7 +488,8 @@
           "builtIn": false,
           "filterable": true,
           "sortable": true,
-          "label": "Published on"
+          "label": "Published on",
+          "group": "Details"
         },
         {
           "key": "author",
@@ -501,7 +503,8 @@
           "builtIn": false,
           "targets": ["author"],
           "label": "Author",
-          "description": "Who wrote the post."
+          "description": "Who wrote the post.",
+          "group": "Details"
         },
         {
           "key": "summary",
@@ -532,7 +535,8 @@
           "builtIn": false,
           "targets": ["image"],
           "label": "Cover image",
-          "description": "Optional. Shown in a 16:10 frame on the blog page and at the top of the post."
+          "description": "Optional. Shown in a 16:10 frame on the blog page and at the top of the post.",
+          "group": "Details"
         },
         {
           "key": "coverCaption",
@@ -547,7 +551,8 @@
           },
           "builtIn": false,
           "label": "Cover caption",
-          "description": "Optional caption shown under the cover image on the post page."
+          "description": "Optional caption shown under the cover image on the post page.",
+          "group": "Details"
         },
         {
           "key": "body",
