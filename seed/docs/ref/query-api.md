@@ -8,7 +8,7 @@ Code in the host reads through `SiteReader` instead of HTTP, with the same filte
 
 | HTTP | `SiteReader` |
 |---|---|
-| `GET /entries` with `type`, `where`, `sort`, `limit`, `cursor`, `count=exact` | `Query<T>()` with `.Where(...)`, `.OrderBy(...)`, `.Take(n)`, `.After(cursor)`, `.WithTotal()` |
+| `GET /entries` with `type`, `where`, `sort`, `limit`, `offset`, `cursor`, `count=exact` | `Query<T>()` with `.Where(...)`, `.OrderBy(...)`, `.Take(n)`, `.Skip(n)`, `.After(cursor)`, `.WithTotal()` |
 | `select=heading,authors{name}` | `.Select(...)` and `.Include("Author")` |
 | `GET /entries/{id}` | `EntryAsync<T>(id)` |
 | `GET /sites/{site}/singletons/{type}` | `SingletonAsync<T>(key)` |
@@ -88,8 +88,9 @@ GET /api/query/v1/entries?site=main&type=post&sort=-publishedOn&limit=3&select=h
 | `locale` | Site's default locale | Locale to read. With a fallback chain, the listing also includes entries that exist only in a later locale of the chain, served in that fallback locale (indicated by their `locale` field). Add `where[locale]=nb` to keep only entries with content in `nb` itself. |
 | `sort` | `-publishedAt` | System fields (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`) and `[Sortable]` fields, with a leading `-` for descending order. See [Sorting](#sorting). |
 | `limit` | `50` | Number of items to return, from `1` to `500`. |
+| `offset` | `0` | Number of entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10000` by default). Not with `cursor`. See [Paging](#paging). |
 | `cursor` | none | Pagination cursor from a previous response's `next` field (`{ "items": [ … ], "next": "<cursor>" \| null }`). |
-| `count` | none | Pass `count=exact` to include `total` (adds a count query). |
+| `count` | none | Pass `count=exact` to include `total` (adds a count query; it counts every match, ignoring `offset`). |
 
 ### Sorting
 
@@ -99,6 +100,16 @@ A sort name uses the content field when it is `[Sortable]` with the same kind in
 - **Range filter differences:** `where` compares stored values rather than sort keys, so a range filter and a sort can disagree (for example, on `Å`).
 - **Cursors and ties:** a cursor from a sort that uses sort keys is bound to the key version; a cursor from another version returns `badCursor`. Entry ID breaks ties.
 - **Publish timestamps:** `publishedAt` and `firstPublishedAt` record when the entry was published, except for imported content that kept its original publish date (see [Plans](aronia:$plans)). To pick up new content, follow the change feed instead of polling `where[publishedAt][gt]=…`.
+
+### Paging
+
+Cursors are the default and the best choice for "load more", exports and reading everything: follow `next` to continue exactly after the last row returned. `offset` with `count=exact` (typed reads `WithTotal()`, GraphQL `totalCount`) builds numbered pages such as "page 3 of 24".
+
+- `offset` skips that many entries in the same order as a cursor walk, with the entry id last as the tie-breaker. Pages of an unchanged listing never overlap or leave a gap; when content changes between two reads, entries can move to another page.
+- An `offset` past the end returns `items: []` and `next: null`, with the real `total` when asked. The response still has `next`, so a cursor can continue from any page.
+- `offset` and `cursor` cannot be combined (even `offset=0`); that is refused with `usage`/`badInput` at `/offset`. An empty cursor counts as absent.
+- The largest offset is `Aronia:Query:MaxOffset` (`10 000` by default). A larger one returns `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond it, continue with `next` as `cursor`.
+- Cache tags and `ETag` rules do not change with an offset. Trees, routes, the change feed and search keep cursors only.
 
 ### Filtering (`where`)
 
@@ -306,6 +317,7 @@ Aronia estimates request cost before reading any data and refuses requests over 
 | What | Cost |
 |---|---|
 | Entries a query may return | 1 each: the `limit` of a listing, search, or tree, or the default page size when none is given. |
+| `offset` | One tenth of the offset, rounded down: `10 000` costs `1 000`. |
 | A single read (`resolve`, `entry`, `singleton`) | 1 each. |
 | A batch `routes` sub-query | Its `limit`, or the default page size when none is given. |
 | What each entry expands | The expanded entry's own cost for each reference, link, asset, list-valued plain object, or component field, times 10 in a list. Stubs cost nothing. |

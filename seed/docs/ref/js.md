@@ -98,7 +98,7 @@ Every method accepts the query's options alongside the request options: `signal`
 |---|---|---|
 | `resolve(path, { site, locale, select })` | `{ kind: "entry", entry, route, breadcrumbs }`, `{ kind: "redirect", location, status, locale }`, or `{ kind: "gone", locale }` | What is published at a path. Redirects are returned rather than followed, and paths declared gone (`410`) return `gone` so the front end can answer `410` with its not-found page. Missing paths throw `AroniaError` with code `not_found`. `locale` is required on a host-per-locale site. |
 | `resolveUrl(url, { select })` | The same | Resolves a full URL; the host picks the site by its hostnames. An unknown host throws `not_found` with reason `host`. |
-| `entries(type, { site, locale, where, sort, limit, cursor, select, count })` | `{ items, next, total? }` | Lists one type, or several in one sort and cursor (`["article", "news"]`). `where` and `sort` accept `[Filterable]`, `[Sortable]`, and system fields; `sort` takes up to four keys (`-` for descending), with titles and `[Sortable]` text in [language order](aronia:$query-api). `limit` is 1 to 500 (default 50). `count: "exact"` adds `total`. |
+| `entries(type, { site, locale, where, sort, limit, offset, cursor, select, count })` | `{ items, next, total? }` | Lists one type, or several in one sort and cursor (`["article", "news"]`). `where` and `sort` accept `[Filterable]`, `[Sortable]`, and system fields; `sort` takes up to four keys (`-` for descending), with titles and `[Sortable]` text in [language order](aronia:$query-api). `limit` is 1 to 500 (default 50). `count: "exact"` adds `total`. |
 | `counts(type, by, { site, locale, where, limit })` | `{ items, more }` | How many entries have each value of one `[Filterable]` field, largest first: `cms.counts("post", "tags")`. Each item is `{ value, count }`; a reference's value is a stub with its title and URL. |
 | `entry(id, { site, type, locale, select })` | The entry | `type`, when known, types the result and the selection. |
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
@@ -110,7 +110,9 @@ Every method accepts the query's options alongside the request options: `signal`
 | `sites()` | `{ items }` | The served sites the request can read, cached the same way. |
 | `batch(queries)` | Each name's result or problem, and `meta.cacheTags` | Up to 10 named queries from `q` in one round trip. A failed sub-query holds its problem: test it with `isProblem`, or `unwrap` it to throw. |
 | `graphql(document, variables?, options?)` | `{ data, errors, cacheTags }` | See [GraphQL](#graphql). |
-| `pages(query)` | `AsyncIterable` of pages | Every page of a paged query (`entries`, `search`, `routes`, `tree`), following `next`. |
+| `pages(query)` | `AsyncIterable` of pages | Every page of a paged query (`entries`, `search`, `routes`, `tree`), following `next`. For `entries`, it drops `offset` once it sets `cursor` for the next page. |
+
+For `entries`, `offset` skips that many entries, up to `Aronia:Query:MaxOffset` (10,000 by default), and cannot be combined with `cursor`. `count: "exact"` still counts every match, ignoring `offset`.
 
 The [Query API reference](aronia:$query-api) describes the parameters, `select`, and `where` in full. A typed `select` is an object of `true` and nested selections, compiled to the compact syntax with its keys sorted, so equal selections give equal URLs:
 
