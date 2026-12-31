@@ -59,7 +59,7 @@ If it expires, answer **Decline** first.
 | Read entry and site statistics, what people search for, and suggested improvements | |
 | List redirects and check where an address leads | |
 
-It never has more permissions than you. If you can't edit an entry, neither can the assistant, and it explains why the action was refused. If a colleague has the same entry open, your host configuration determines whether the assistant warns about it or is blocked, just like any other editor. Your own open form does not block it.
+It never has more permissions than you. If you can't edit an entry, neither can the assistant, and it explains why the action was refused. If a colleague has the same entry open, your host configuration determines whether the assistant warns about it or is blocked, just like any other editor. Your own open form does not block it. A successful write shows the assistant as present on the entry for a minute, with your name, `aronia-assistant`, and the request's changeset.
 
 ## Point at something on the page
 

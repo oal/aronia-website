@@ -114,7 +114,7 @@ The page on the stage shows the draft, or the request you work in. Text you type
 
 ## Autosave and history
 
-Edits save by themselves as you write, as field-level patches. The bar says **Saved**, **Saving…**, or **Not saved**. What couldn't be sent is kept in the browser tab and sent again when the connection is back.
+Edits save by themselves as you write, as field-level patches. The bar says **Saved**, **Saving…**, or **Not saved**. What couldn't be sent is kept in the browser tab and sent again when the connection is back. With live updates on, open forms and history read again when someone else saves; see [Editing together](aronia:$admin-together#live-updates) for the fallback when it is off.
 
 If you and someone else change the same text, neither is overwritten. **2 to decide** in the bar leads to them, and you choose **Keep mine**, **Take theirs**, or **Keep both**. The one you don't choose goes to the history.
 
@@ -122,15 +122,13 @@ If you and someone else change the same text, neither is overwritten. **2 to dec
 
 Pick a version to see it on the stage, with what differs from the draft marked. A version that has no page to show lists the differences as text. **Bring back** restores all of it or one field into what you are editing, and publishes nothing. **Undo** takes that back.
 
-## Edit leases
+## Editing with others
 
-While you edit an entry, the admin holds a renewable edit lease so teammates can see who is editing it. Looking at a page in Browse takes no lease. Leases renew every 30 seconds and expire after 2 minutes.
+While you edit an entry, the admin reports that you are there and claims each field you change. Open screens, including the entry's history and requests, read again when someone saves. Looking at a page in Browse claims nothing.
 
-If someone else is editing, you can read the entry, and **Take over** lets you write. They see that you did. Words they hadn't saved go to the history.
+A field someone else has claimed is read-only, with their name and **Take over**, while the other fields stay editable. Whole-part edit leases still cover structural actions, API clients, and agents, and are advisory by default (`Aronia:Leases:Blocking` makes them blocking).
 
-:::callout{tone=note title="Leases do not lock by default"}
-By default, leases are advisory: anyone can take over, which is recorded in the event log, and the CLI and agents get a warning when they write. To refuse such writes, set `Aronia:Leases:Blocking`.
-:::
+[Editing together](aronia:$admin-together) covers presence, field claims, live updates, edit leases, and the settings for them.
 
 ## How the form is made
 

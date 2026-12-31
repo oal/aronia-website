@@ -2,7 +2,7 @@ Aronia binds configuration from ASP.NET Core's standard providers (`appsettings.
 
 Before mapping any endpoint surface (`MapAronia()`, or a standalone `MapAroniaAuthoring()`, `MapAroniaHealth()`, `MapAroniaQuery()`, or `MapAroniaMcp()`), the host runs its startup options validators (hosting, media, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and any module's `IValidateOptions<T>` registered with `ValidateOnStart()`). A module takes part by registering `IValidateOptions<T>` and calling `ValidateOnStart()` on its options.
 
-Failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example. The host logs it as one critical message without a stack trace and exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally.
+Failures are gathered into one `AroniaStartupException`, one failure per line naming the setting(s), often with an example. The host logs it as one critical message without a stack trace and exits non-zero. Settings bound manually rather than through startup validators (such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Live`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks`) are not part of this report. A valid configuration continues normally.
 
 ## Core host (`Aronia`)
 
@@ -314,7 +314,8 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:Sync` | `PushFrom` lists environments that can push here, by name or database ID. Required for non-development senders; with it empty, `development` senders are still accepted. `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (private or loopback addresses need `AllowPrivateNetworks` outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as applied plans). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
-| `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). |
+| `Aronia:Live` | `Enabled` (`true`), `StreamsPerToken` (`4`), `Streams` (`200`), `PresenceInterval` (`15s`), `PresenceLifetime` (`45s`), `AgentPresence` (`60s`). `StreamsPerToken` and `Streams` must be at least 1, `PresenceInterval` and `AgentPresence` positive, and `PresenceLifetime` at least `PresenceInterval`. `Enabled: false` turns off presence and the live stream; field claims stay on. |
+| `Aronia:Leases` | `RenewInterval` (`30s`), `Lifetime` (`2m`), `Blocking` (`false`, advisory by default). Field claims use the same renewal interval and lifetime. |
 | `Aronia:RichText` | `MaxNodes` (`50000` rich-text nodes per entry part). |
 
 ## Webhooks (`Aronia:Webhooks`)

@@ -76,7 +76,7 @@ dotnet aronia schema plan --json
 
 ## What the step removes
 
-- The site's entries, along with their drafts, versions, checkpoints, parts, published and draft documents, routes, draft routes, route history, placements, drafted places, leases, find keys, reference index, redirects, search documents, and sync bookkeeping, plus vector chunks when vector search is enabled.
+- The site's entries, along with their drafts, versions, checkpoints, parts, published and draft documents, routes, draft routes, route history, placements, drafted places, leases, presence, find keys, reference index, redirects, search documents, and sync bookkeeping, plus vector chunks when vector search is enabled.
 - Their drafts and changes in changesets still under way, and the history rows finished changesets kept of them. Those changesets keep any changes to other sites and shared entries, and lose any existing approval just as after a content edit. Abandon any changeset left empty.
 - Read and preview tokens for the site, which are revoked along with any tokens derived from them.
 - Grants limited to the site or to a page in it.

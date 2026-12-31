@@ -56,6 +56,8 @@ If `aronia.json` lives in a subfolder of a git repository and no skill exists at
 
 By default, agent edits land in the agent's own [changeset](aronia:$changesets). They do not touch the shared draft or live content.
 
+An agent's successful write also shows it as present on the entry for a minute, with the person's name, the client's name, and the changeset, for up to the first 50 entries an operation writes. `presence.report` and `presence.leave` refuse agents (`agentNotAllowed`). When an agent changes a field someone has claimed, the result carries a `leasedBy` warning, or is refused with `draftLeased` when `Aronia:Leases:Blocking` is enabled. See [Editing together](aronia:$admin-together).
+
 In a piped, JSON, or agent run whose dry run issues a confirm token, publishing and destructive commands exit with code `6` instead of running immediately. The response includes the dry-run result and a `fix` command with `--confirm <token>`. A dry run issuing no token runs the command instead, and an interactive human is prompted instead of getting exit code `6`. An agent shows the dry run to the user and passes `--confirm` only after they agree.
 
 Publishing can [require approval](aronia:$review-and-publish) with a fresh passkey check and an optional second reviewer. By default, agent clients require approval to publish in production. Human editors can publish agent changesets directly unless `Aronia:Approvals:AgentChangesets` is enabled.

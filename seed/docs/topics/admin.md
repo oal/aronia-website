@@ -89,6 +89,7 @@ Your picture at the panel's foot opens **Settings** and **Sign out**. Settings h
 
 - [Pages and entries](aronia:$admin-content): the page tree, lists, and redirects.
 - [The entry editor](aronia:$admin-editor): writing, saving, publishing, and history.
+- [Editing together](aronia:$admin-together): presence, field claims, live updates, and edit leases.
 - [Browse and edit on the page](aronia:$admin-preview): work on the site's own page.
 - [Requests and review](aronia:$admin-review): ask for approval, review, and schedule.
 - [The media library](aronia:$admin-media): pictures and files.

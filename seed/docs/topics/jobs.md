@@ -236,7 +236,7 @@ Aronia declares its maintenance as jobs, listed by `dotnet aronia jobs ls` along
 
 | Job | Schedule | What it does |
 |---|---|---|
-| `retention.expired` | `5m` | Removes expired idempotency keys, confirm tokens, sign-in leftovers, and lapsed edit leases. |
+| `retention.expired` | `5m` | Removes expired idempotency keys, confirm tokens, sign-in leftovers, lapsed edit leases, and presence. |
 | `retention.prune` | `30 3 * * *` | Applies the retention table: draft-class events, webhook deliveries, job runs, and expired redirects. |
 | `versions.prune` | `15 3 * * *` | Removes draft checkpoints past their retention (90 days by default), keeping the last checkpoint before each publish (a published version's parent) and a part's newest version; published versions are kept forever. Destructive. |
 | `previews.pruneOverlays` | `45 3 * * *` | Removes stored version overlays no preview token needs any more. |

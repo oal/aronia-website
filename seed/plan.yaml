@@ -254,7 +254,7 @@ steps:
           fields:
             title: Editing and review
             text: Work in the admin UI, stage changes in drafts and changesets, preview them, manage media, and publish safely.
-            links: [ { $key: admin }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: admin-statistics }, { $key: changesets }, { $key: work-a-changeset }, { $key: import-content }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
+            links: [ { $key: admin }, { $key: admin-together }, { $key: write-mode }, { $key: admin-assistant }, { $key: admin-preview }, { $key: admin-statistics }, { $key: changesets }, { $key: work-a-changeset }, { $key: import-content }, { $key: preview }, { $key: media }, { $key: review-and-publish } ]
         - key: agents
           fields:
             title: Agents
@@ -1100,7 +1100,7 @@ steps:
         $markdown: |
           Field writes land in a draft before going live, stored as a patch of only the fields you changed. Use the shared draft for quick single-entry edits, and a changeset to preview and publish multi-entry work as one atomic transaction.
 
-          - Editing an entry in the admin acquires a renewable [edit lease](#the-shared-draft) (advisory by default; set `Aronia:Leases:Blocking: true` to block concurrent editors).
+          - Editing an entry in the admin shows [who is present and claims each field](aronia:$admin-together) as it changes; whole-part edit leases are advisory by default (set `Aronia:Leases:Blocking: true` to block concurrent editors).
           - Because drafts store [field-level patches](#field-level-patches), edits to different top-level fields on the same entry merge cleanly on publish, while edits to the same field pause with a conflict marker.
           - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed`, `abandoned`; `publishing` is listed by the API but never entered: a publish goes straight to `published`); any edit to an `approved` changeset drops its approval back to `in_review`.
           - Agent writes default to an [isolated changeset](#isolated-changesets-for-agents), and by default an agent client requires human approval with a step-up check to publish in `production` (set `Aronia:Approvals:AgentChangesets: true` to require approval even when a human publishes it).
@@ -1378,7 +1378,7 @@ steps:
     fields:
       slug: admin
       heading: The admin UI
-      summary: "The editorial interface at /admin, part by part: the page tree, editing on the page, requests and review, media, People, Statistics, and System."
+      summary: "The editorial interface at /admin, part by part: the page tree, editing on the page, editing together, requests and review, media, People, Statistics, and System."
       group: "Editing"
       atAGlance:
         $markdown: |
@@ -1419,7 +1419,7 @@ steps:
     fields:
       slug: editor
       heading: The entry editor
-      summary: "Edit on the page or in a form from your content model, then publish, schedule, or ask for approval. With write mode, autosave, history, and edit leases."
+      summary: "Edit on the page or in a form from your content model, then publish, schedule, or ask for approval. With write mode, autosave, history, live presence, field claims, and edit leases."
       atAGlance:
         $markdown: |
           An entry opens on its page, with [the form](#the-form) beside it when you want every field. Types marked `[WriteMode]` are edited as one document.
@@ -1429,8 +1429,28 @@ steps:
           - [Ask for approval](#ask-for-approval) names who can approve. [Publish](#publish) and Schedule can also [take a page off the site at a time](#take-a-page-off-the-site-at-a-time), for each language.
           - When an entry is scheduled, [update what is scheduled](#update-what-is-scheduled) to take newer edits with it.
           - Type `/` in rich text to [insert headings, tables, or embedded components](#typing-and-adding-anywhere).
-          - Changes [autosave](#autosave-and-history), and [edit leases](#edit-leases) tell teammates who is editing.
+          - Changes [autosave](#autosave-and-history), and [editing together](#editing-with-others) shows who is here, updates open screens, and claims the field you change.
       body: { $markdown: "@docs/topics/admin/editor.md" }
+
+  - create: docPage
+    key: admin-together
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: together
+      heading: Editing together
+      summary: "Presence, field claims, live updates, and edit leases: how people and agents work in one entry at the same time."
+      atAGlance:
+        $markdown: |
+          People and agents can edit the same entry at once.
+
+          - The [page tree, lists, and editor](#presence) show who has an entry open in an editing form, and which agents wrote to it in the last minute.
+          - Open screens [read again when something changes](#live-updates) over one stream shared across a browser's tabs; without it they fall back to their own refresh timers.
+          - A field you change is [claimed for you](#field-claims). Someone else sees it read-only, with your name and **Take over**, while the other fields stay editable.
+          - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and are advisory unless `Aronia:Leases:Blocking` is `true`.
+          - `Aronia:Live:Enabled: false` turns off presence and live updates ([Settings](#settings)); field claims stay on.
+      body: { $markdown: "@docs/topics/admin/together.md" }
 
   - create: docPage
     key: admin-preview
@@ -2352,13 +2372,13 @@ steps:
             title: Editor presence and governance
             aronia:
               $markdown: |
-                **[Built-in admin](aronia:$admin-editor).** [Live preview with click-to-edit](aronia:$preview) (stega marks), typed section lists, rich text, and a [media library](aronia:$admin-media).
+                **[Built-in admin](aronia:$admin-editor).** [Live preview with click-to-edit](aronia:$preview) (stega marks), [live presence, field claims and live updates](aronia:$admin-together), typed section lists, rich text, and a [media library](aronia:$admin-media).
             other:
               $markdown: |
                 **Collaborative web app.** Presence, comments, tasks, rich text, and Markdown, plus Contentful Studio visual page assembly on Enterprise-compatible plans.
             matters:
               $markdown: |
-                Matters if you need live presence, in-editor comments and tasks, or a design-canvas page assembler.
+                Matters if you need in-editor comments and tasks or a design-canvas page assembler; Aronia has live presence but no in-editor comments or tasks.
         - key: marketplace
           fields:
             title: Marketplace and listed prices
@@ -3140,7 +3160,7 @@ steps:
           - Content lives in a [hosted JSON document store](#how-sanity-works) with no PostgreSQL or SQLite option.
           - Each document has [one draft](#editing-drafts-and-review), Content Releases group versions, and Workflows are in early access.
           - [Hosted MCP patches](#agents-cli-and-mcp) target drafts or releases, or live content directly when `liveEdit` is enabled.
-          - Sanity includes [real-time multiplayer editing](#difference-2) and a plugin marketplace, while Aronia uses advisory edit leases and has no marketplace.
+          - Sanity includes [real-time multiplayer editing](#difference-2) and a plugin marketplace, while Aronia has live presence, field claims and live updates, and has no marketplace.
       otherCms: "Sanity"
       checkedOn: "2026-12-26"
       facts:
@@ -3216,7 +3236,7 @@ steps:
             title: Editing with other people
             aronia:
               $markdown: |
-                **Edit leases.** Advisory by default on the shared draft, paired with [field-level merge](aronia:$changesets) on publish.
+                **Presence, field claims and live updates.** Open forms show who is there, each edited field is claimed by its writer, and open screens update from a server-sent hint stream. Whole-part edit leases are advisory by default, paired with [field-level merge](aronia:$changesets) on publish. Co-editing inside one formatted text is not supported.
             other:
               $markdown: |
                 **Real-time multiplayer editing.** Presence is included on Free; comments and tasks require Growth or Enterprise.
@@ -3855,7 +3875,7 @@ steps:
       group: "The host"
       atAGlance:
         $markdown: |
-          Host settings bind from ASP.NET Core providers (`appsettings.json`, `__`-separated environment variables, and user secrets) under `Aronia`. Startup validators check core sections before mapping endpoints and stop the host with one `AroniaStartupException` listing every invalid setting among the `ValidateOnStart`-registered sections (host, media, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and other modules' registered validators); manually bound sections such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks` are not part of that report.
+          Host settings bind from ASP.NET Core providers (`appsettings.json`, `__`-separated environment variables, and user secrets) under `Aronia`. Startup validators check core sections before mapping endpoints and stop the host with one `AroniaStartupException` listing every invalid setting among the `ValidateOnStart`-registered sections (host, media, identity, admin, assistant, statistics, rate limits, forwarded headers, site origins, and other modules' registered validators); manually bound sections such as `Aronia:Query`, `Aronia:Cache`, `Aronia:Live`, `Aronia:Leases`, `Aronia:RichText`, and `Aronia:Webhooks` are not part of that report.
 
           - Outside `development`, [`Aronia:Identity:Issuer`](#identity-and-oauth-aronia-identity) is required (except on a site-only host), [rate limits](#reverse-proxy-and-rate-limits) turn on by default, and `production` by default requires human approval for `agent` publishes under [`Aronia:Approvals`](#access-and-approvals-aronia-access-aronia-approvals).
           - Site hostnames, aliases, and preview URLs belong in [`Aronia:Sites:{site}`](#sites-aronia-sites-site), not in `aronia.json` or the database; typos, duplicate hostnames, or removed `Admin:PreviewUrl` / `Mcp:PreviewUrl` keys fail startup.
