@@ -45,7 +45,7 @@ When you can compare on pages (a site has a preview address and you may run `pre
 Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded. When four-eyes approval is on, an author, including through an agent, is refused before anything is recorded. Approving also requires a person in a live, session-bound first-party session.
 
 :::callout{tone=warning title="Any edit after approval drops it"}
-Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**.
+Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**. Setting, changing or cancelling an end time counts as an edit, and when the request is approved the end time dialog says so before you make the change.
 :::
 
 ## Compare on the pages
