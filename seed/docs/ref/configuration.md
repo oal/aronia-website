@@ -310,6 +310,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
 | `Aronia:Assistant` | Admin assistant configuration; see [Admin assistant](#admin-assistant-aronia-assistant). |
 | `Aronia:Statistics` | Statistics configuration; see [Statistics](#statistics-aronia-statistics). |
+| `Aronia:Forms` | Forms configuration; see [Forms](#forms-aronia-forms). |
 | `Aronia:Sync` | `PushFrom` lists environments that can push here, by name or database ID. Required for non-development senders; with it empty, `development` senders are still accepted. `Sources:{name}:{Url, Token, ReadToken, AllowPrivateNetworks}` (private or loopback addresses need `AllowPrivateNetworks` outside `development`), `PageSize` (`100`, max `500`), `RequireScrub` (`true` outside `development`), `Timeout` (`30s`), `MaxResponseBytes` (`64 MiB`; larger pages fail the step). |
 | `Aronia:Retention` | `DraftEvents` (`90d`), `DraftCheckpoints` (`90d`), `WebhookDeliveries` (`30d`), `JobRuns` (`30d`), `Runs` (`30d`: finished runs of long operations, such as applied plans). |
 | `Aronia:History` | `AutosaveInterval` (`10m`; `0` disables autosave checkpoints). |
@@ -422,6 +423,19 @@ Read by `Aronia.Statistics` (`AddStatistics()`); see [Turn on statistics](aronia
 | `Forward:Token` | `null` | Service token with the `statistics:collect` scope for a site-only host. |
 
 Astro and TanStack Start front ends read the token from `ARONIA_STATISTICS_TOKEN` and the CMS origin from `ARONIA_URL`.
+
+## Forms (`Aronia:Forms`)
+
+Read by `Aronia.Forms` (`AddForms()`) and `Aronia.Forms.Razor` (`AddRazorForms()`); see [Add a contact form](aronia:$add-a-form). An out-of-range value prevents the host from starting.
+
+| Key | Default | Purpose |
+|---|---|---|
+| `DefaultRetentionDays` | `30` | Days a submission is kept when the form does not set its own number (at least `1`, at most `MaxRetentionDays`). |
+| `MaxRetentionDays` | `365` | Most days a form can keep its submissions (`1` to `3650`). A form that asks for more gets this. |
+| `EmailLinkOnly` | `false` | Sends recipients a link to the inbox without the answers. Requires `Aronia:Admin:Origin`. |
+| `Forward:Url` | `null` | CMS origin a [site-only host](aronia:$site-only-hosts) sends submissions to. Setting this on a CMS host stops startup. |
+| `Forward:Token` | `null` | Service token with the `forms:submit` scope for a site-only host. Required with `Forward:Url`. |
+| `Forward:Timeout` | `00:00:10` | How long a site-only host waits for the CMS (at most 10 seconds). |
 
 ## Project configuration (`aronia.json`) and CLI variables
 

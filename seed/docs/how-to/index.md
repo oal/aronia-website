@@ -29,6 +29,7 @@ How-to guides give step-by-step instructions for specific tasks. They assume you
 - [Add likes and other counters](aronia:$likes-and-counters) in your own table, without creating a new version on every change
 - [Add semantic search](aronia:$semantic-search) (PostgreSQL only)
 - [Add the admin assistant](aronia:$add-assistant)
+- [Add a contact form](aronia:$add-a-form) that editors build in the admin, [add your own form input](aronia:$add-a-form-input), or [pass form submissions on](aronia:$pass-on-form-submissions) to another system
 - [Turn on statistics](aronia:$add-statistics) to track page views, searches, missing pages, and bot fetches
 - [Sign image URLs](aronia:$signed-image-urls)
 - [Backfill or reshape content](aronia:$content-migrations) with a content migration

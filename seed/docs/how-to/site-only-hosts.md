@@ -89,6 +89,8 @@ However, the host must configure a Razor site: running with `Aronia:Roles=site` 
 
 Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview pane and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
 
+If your site has [forms](aronia:$add-a-form#on-site-only-hosts) or [statistics](aronia:$add-statistics#razor-on-site-only-hosts), the site-only host also needs a token to send submissions and counts to the CMS host.
+
 ## 3. Share the keys
 
 Both kinds of host sign and verify the same tokens and cookies, so they need the same keys.

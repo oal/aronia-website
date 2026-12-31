@@ -56,16 +56,16 @@ You can configure the event-handler loop under `Aronia:EventHandlers` in [Config
 
 ## Event types from modules
 
-A module can register event types of its own with `cms.AddEventTypes(…)` and emit them in the transaction it writes in. Handlers match them like core events, with exact names (`form.submitted`), prefixes (`form.*`), or `*`:
+A module can register event types of its own with `cms.AddEventTypes(…)` and emit them in the transaction it writes in. Handlers match them like core events, with exact names (`order.placed`), prefixes (`order.*`), or `*`:
 
 ```csharp
 builder.AddAronia(cms => cms
-    .AddEventTypes(new ModuleEventType("form.submitted", EventRetention.Audit, "Form submitted", "Skjema sendt inn"))
-    .AddEventHandler<OnFormSubmitted>());
+    .AddEventTypes(new ModuleEventType("order.placed", EventRetention.Audit, "Order placed", "Bestilling mottatt"))
+    .AddEventHandler<OnOrderPlaced>());
 
-public sealed class OnFormSubmitted : IEventHandler
+public sealed class OnOrderPlaced : IEventHandler
 {
-    public static EventHandlerDefinition Definition => new("forms.submitted", ["form.submitted"]);
+    public static EventHandlerDefinition Definition => new("orders.placed", ["order.placed"]);
 
     public Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct) => Task.CompletedTask;
 }

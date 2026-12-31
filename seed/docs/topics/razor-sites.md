@@ -383,7 +383,7 @@ Templates and component views have `ShareImageOf` as a member; other components 
 
 ## Forms
 
-A form is an ordinary endpoint of your app. Return its page with `SitePageResult<TComponent>`, which renders a component in the site's document and layout:
+For a form that editors build in the admin, such as a contact form, see [Add a contact form](aronia:$add-a-form). A form that your own code acts on is an ordinary endpoint of your app. Return its page with `SitePageResult<TComponent>`, which renders a component in the site's document and layout:
 
 ```razor
 @using Microsoft.AspNetCore.Components.Forms

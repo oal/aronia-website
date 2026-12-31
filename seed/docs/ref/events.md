@@ -116,6 +116,17 @@ The Document column shows which document a delivery includes when its webhook ha
 
 None of these payloads contain secrets.
 
+### Forms
+
+Emitted when [`Aronia.Forms`](aronia:$forms) is registered.
+
+| Type | Emitted when | Retention | Payload |
+|---|---|---|---|
+| `form.submitted` | A visitor's submission was received, or moved out of spam for the first time. | Audit | `FormSubmittedPayload`: `submission`, `form`, `site`, `locale` |
+| `form.recipientsChanged` | A form's email recipients changed. | Audit | `FormRecipientsChangedPayload`: `form`, `site`, `count` |
+
+Neither holds an answer or an email address. Read the answers with `forms.getSubmission` (see [Pass form submissions on](aronia:$pass-on-form-submissions)).
+
 ## Payloads
 
 Fields are listed by their JSON names; the C# records use the same names in PascalCase. A `locale` of `null` on a part means the invariant part (fields that are not localized). Every record below is read with `e.Payload<T>()` (all are in the source-generated JSON context) in the namespace listed for each; only a caller-defined type needs the `Payload(jsonTypeInfo)` overload.
@@ -187,17 +198,17 @@ A module (any code registering with `AddAronia`) can register its own event type
 
 ```csharp
 cms.AddEventTypes(new ModuleEventType(
-    "form.submitted", EventRetention.Audit, "Form submitted", "Skjema sendt inn"));
+    "order.placed", EventRetention.Audit, "Order placed", "Bestilling mottatt"));
 ```
 
-A module type's name is lower-case letters, optionally followed by a dot and letters, such as `form.submitted`. It cannot use one of the core's event areas (the part before the dot of its built-in event types, such as `entry`, `changeset`, `user` or `content`), so `entry.*` keeps matching only entry events. The host refuses to start when a type is registered twice, takes a core name, uses a core area, has an invalid name, or lacks a label.
+A module type's name is lower-case letters, optionally followed by a dot and letters, such as `order.placed`. It cannot use one of the core's event areas (the part before the dot of its built-in event types, such as `entry`, `changeset`, `user` or `content`), so `entry.*` keeps matching only entry events. The host refuses to start when a type is registered twice, takes a core name, uses a core area, has an invalid name, or lacks a label.
 
-Registered types appear in `events.types` (`dotnet aronia webhooks events`), and webhook patterns such as `form.*` and `*` match them. Module event types have no document and are not entry events, so `include: document`, `where`, and `select` do not apply to them.
+Registered types appear in `events.types` (`dotnet aronia webhooks events`), and webhook patterns such as `order.*` and `*` match them. Module event types have no document and are not entry events, so `include: document`, `where`, and `select` do not apply to them.
 
 From an operation, emit the type in the operation's transaction with `OperationContext.Emit`:
 
 ```csharp
-ctx.Emit(FormEvents.Submitted, null, payload, FormJsonContext.Default.FormSubmittedPayload);
+ctx.Emit(OrderEvents.Placed, null, payload, OrderJsonContext.Default.OrderPlacedPayload);
 ```
 
 A module's endpoint, job, or event handler emits it in the transaction it writes in with `EventCatalog.AppendAsync` or `EventCatalog.Record`, passing its own source-generated `JsonTypeInfo`. Emitting an unregistered type throws. A host without the module still consumes events of its types from the log, so rolling deploys and site-only hosts do not lose them.
