@@ -10,8 +10,8 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, and Markdown in both directions. | `@aronia-cms/richtext` | Nothing |
 | `@aronia-cms/preview` | Preview without a framework: the preview routes, stega marks, editable attributes, the bridge, and the overlay. | `@aronia-cms/preview` | `@aronia-cms/client` |
 | `@aronia-cms/react` | React components and hooks for components, rich text, images, templates, and preview. | `@aronia-cms/react` | `react` 19 or later |
-| `@aronia-cms/forms` | Forms that editors build: the framework-free contract of `POST /__aronia/form` and unstyled, accessible React components that draw a form. | `@aronia-cms/forms`, `@aronia-cms/forms/react` | `@aronia-cms/richtext`; `react` 19 or later for the React entry (an optional peer) |
-| `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components, and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/integration`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `FieldHint.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `AroniaStatistics.astro`, `SearchStatistics.astro`, `SeoHead.astro`) | `astro` 7 or later |
+| `@aronia-cms/forms` | Forms that editors build: the framework-free contract of `POST /__aronia/form`, React and Astro components that draw a form, and the server request scope. | `@aronia-cms/forms`, `@aronia-cms/forms/react`, `@aronia-cms/forms/server`, `@aronia-cms/forms/astro` | `@aronia-cms/richtext`; `react` 19 or later for the React entry (an optional peer); `astro` 7 or later for the Astro entry |
+| `@aronia-cms/astro` | The Astro adapter: middleware (preview, revalidation, forms), page resolution, templates, components, and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/integration`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `FieldHint.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `AroniaStatistics.astro`, `SearchStatistics.astro`, `SeoHead.astro`) | `astro` 7 or later |
 | `@aronia-cms/tanstack-start` | The TanStack Start adapter: the client-safe half re-exports `@aronia-cms/react` and `@aronia-cms/forms/react`; the server half mounts preview, revalidation, forms, and the page cache. | `@aronia-cms/tanstack-start`, `@aronia-cms/tanstack-start/server` | `react` 19, `@tanstack/react-router`, and `@tanstack/react-start` 1.160 or later |
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
 | `aronia-cms` | The `aronia` CLI for JavaScript projects (`npx aronia-cms`). | The `aronia` binary | Node 18 or later |
@@ -82,7 +82,6 @@ Entry, route, and breadcrumb locales are typed from the schema's sites. Call `fo
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. A timeout is not retried, also in a static build or the Astro content layer loader, which use the same client. |
 | `retries` | `1` | How often a GET is retried after a network failure (a refused or dropped connection, not a timeout) or a `502`, `503`, or `504`, waiting 100 ms, then 200 ms, and so on, within `deadlineMs`. A POST is never retried. |
-| `forms` | none | Mounts `POST /__aronia/form` for [forms](aronia:$add-a-form#on-a-tanstack-start-site). Requires `forms.visitorAddress(request)`. The token is `forms.token` or `ARONIA_FORMS_TOKEN`; `forms.site`, `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. See [`@aronia-cms/forms`](#aronia-cms-forms). |
 | `deadlineMs` | none | The most a read may take in all, in milliseconds, from when it is sent to its answer: every attempt and every retry, and a slow body too. When it runs out the read throws a `DeadlineError` (`unavailable`, reason `deadline`, status `0`) and late reads fail at once instead of starting. `0` means no limit; a value too large for a timer is capped to about 24.8 days. The framework adapters set one deadline for each page view (10 000 ms by default); when it runs out during a `site()` or `sites()` refresh and a good answer is within its day, that answer is returned, and a late answer fills the entry unless a newer read has answered. `feed()` is not limited by it. |
 | `headers` | `{}` | Extra request headers. |
 | `cacheTagHeader` | `Cache-Tag` | The response header the host sends cache tags in (`Aronia:Cache:TagHeader`: `Cache-Tag`, or `Surrogate-Key` for Fastly). Tags are also read from the body's `meta.cacheTags`. |
@@ -651,6 +650,7 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | The client's `baseUrl` | The host's base URL, for the preview check and stream. |
+| `forms` | none | Mounts `POST /__aronia/form` for [forms](aronia:$add-a-form#on-an-astro-site). `{}` uses the defaults. See [Forms middleware options](#forms-middleware-options). Without it, the site has no forms endpoint. |
 | `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). A prerendered page reads this site, else the client's own. |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret (`whsec_…`). Without one, the revalidate endpoint returns `404`. |
@@ -668,6 +668,20 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
 | `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: the site read, the resolve, the page's own reads, the site's own endpoint reads, and the error page Astro renders for it all share it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting, and an error page's reads start nothing new. The answer is a `500` with `500.astro`, `Cache-Control: no-store` (also for a signed-in visitor's error page), never kept by the page cache, with the security headers. `0` turns it off; a value too large for a timer is capped. An endpoint that needs longer calls `Astro.locals.aronia.client.withDeadline(null)`. In development a cold start's first compile counts too. The `visitor` hook is always asked, also with a preview cookie; any answer to a request carrying one is never public (`private, no-store` in a valid preview, at least `private, max-age=0` otherwise). A throwing `visitor` hook renders the 500 page, no-store, with the security headers, never the cached public page. Prerendered pages, preview routes and stream, statistics and change feeds are not limited. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check and stream. |
+
+#### Forms middleware options
+
+`aroniaMiddleware(cms, { forms: { ... } })` takes:
+
+| Option | Default | What it does |
+|---|---|---|
+| `site` | The middleware's `site`, else `main`; the preview's site in preview | The site to submit as, or `(request, previewToken) => string \| Promise<string>`. |
+| `token` | `ARONIA_FORMS_TOKEN` | The service token with the scope `forms:submit`, or a function that returns it. |
+| `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
+| `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
+| `path` | `/__aronia/form` | The address the endpoint is mounted at. |
+
+The visitor's address is Astro's `clientAddress`, sent in `Aronia-Visitor-Address` for the rate limit and a spam check only, and never from a request header. Visitor groups come from the middleware's `visitor` hook. The service token and the CMS address are `forms.token` or `ARONIA_FORMS_TOKEN`, and the client's `baseUrl` or `ARONIA_URL`.
 
 Development means a dev server: Vite's `import.meta.env.DEV`, else `NODE_ENV=development`. Vitest sets `import.meta.env.DEV`, so tests get no default page cache. Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
@@ -787,7 +801,7 @@ An Astro component view can call `pageOf(Astro.locals)` to read the current page
 
 In preview, text fields on the entry carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs `stegaClean`. Pass needed values as props to components that hydrate in the browser.
 
-The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`. It also exports `richTextSegments`, the function `RichText.astro` is built from, and the types `PageResult`, `ResolvedPage`, `PageContext`, `AroniaHead`, `AroniaHeadImage`, `RichTextSegment`, `RichTextNodes`, `RichTextComponentProps`, `RichTextComponents`, `TagCache`, `PreviewSession`, `StegaSegment`, `Edit`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `PageHead`, `AroniaMiddlewareOptions`, `Visitor`, `Editable`, `ComponentViewProps`, `ComponentViewExtras`, `ComponentViews`, `AroniaLocals`, `Shell`, `ShellContext`, and `ShellQueries`.
+The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`, and from `@aronia-cms/forms/server`: `bypassesPageCacheForForm`, `currentFormPost`, and `formStateOf`, with the types `FormContext`, `FormPost`, and `FormState` from `@aronia-cms/forms`. It also exports `richTextSegments`, the function `RichText.astro` is built from, and the types `PageResult`, `ResolvedPage`, `PageContext`, `AroniaHead`, `AroniaHeadImage`, `RichTextSegment`, `RichTextNodes`, `RichTextComponentProps`, `RichTextComponents`, `TagCache`, `PreviewSession`, `StegaSegment`, `Edit`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `PageHead`, `AroniaMiddlewareOptions`, `FormsMiddlewareOptions`, `Visitor`, `Editable`, `ComponentViewProps`, `ComponentViewExtras`, `ComponentViews`, `AroniaLocals`, `Shell`, `ShellContext`, and `ShellQueries`.
 
 ### Content layer loader
 
@@ -812,14 +826,47 @@ npm install @aronia-cms/forms
 
 Draws and sends the forms editors build. [Add a contact form](aronia:$add-a-form) sets up the content model and the CMS, and [Forms](aronia:$forms) explains what is stored.
 
-The root entry is framework-free:
+| Entry | For |
+|---|---|
+| `@aronia-cms/forms` | The framework-free contract of `POST /__aronia/form`, the endpoint handler, the sent cookie and the visitor messages. |
+| `@aronia-cms/forms/react` | `<Form>` for React, which `@aronia-cms/tanstack-start` re-exports. |
+| `@aronia-cms/forms/server` | The server request scope for server-rendered front ends such as Astro. |
+| `@aronia-cms/forms/astro` | `<Form>` for Astro. |
 
-- `readSubmission` and `parseSubmission` read a JSON body or an `application/x-www-form-urlencoded` one, within the contract's limits (256 KiB, field lengths, answer keys), and give the answers as lists of texts. A refusal throws `FormBodyError` with status `400`, `413`, or `415`, with a message that never repeats a posted value.
-- `isSameOriginPost` checks the same-origin rule: a sent `Sec-Fetch-Site` must be `same-origin`; else a sent `Origin` must name the request's host or the first `X-Forwarded-Host`; with neither, it is a non-browser client and is allowed.
-- `sentCookieHeader`, `sentCookieValue`, `showsSentMessage`, `bypassesFormCache`, and `withParameter` handle the minute-long `aronia_form_sent` cookie (holding only `<formId>:<instance>`) and the `aronia_form` query parameter.
-- `messagesFor`, `formatMessage`, `ENGLISH_MESSAGES`, and `NORWEGIAN_MESSAGES` give the visitor's messages. English and Norwegian are built in; pass extra locales or changed texts to add them.
-- `createFormEndpoint` is the handler for `POST /__aronia/form`. It checks the origin, reads the body, sends the submission to the CMS's `/api/authoring/v1/forms/submit` with the service token, the visitor's address from the function the site gives and the visitor's groups, waits at most 10 seconds, and answers JSON for a fetch or a `303` or the posted page again for a plain form post.
-- `enhanceForms` is the script that sends a `form[data-aronia-form]` in place as JSON.
+### Root entry
+
+- `parseSubmission(body, contentType, options)` and `readSubmission(request, options)` read a JSON body or, with `forms: true`, an `application/x-www-form-urlencoded` body, within the contract's limits (256 KiB, field lengths, answer keys), and return a `FormSubmissionBody` (`id`, `form`, `site`, `locale`, `page`, `instance`, `answers`, `hidden`, `previewToken`). The options `forms`, `requireSite` and `requireId` are all `false` by default. A refusal throws a `FormBodyError` with `status` `400`, `413` or `415`, a `detail`, and a message that never repeats a posted value.
+- `isSameOriginPost(url, headers)` checks the same-origin rule: a sent `Sec-Fetch-Site` must be `same-origin`; else a sent `Origin` must name the request's host or the first `X-Forwarded-Host`; with neither, it is a non-browser client and is allowed. `withParameter(path, name, value)` sets one query parameter on a local path.
+- The sent cookie and query parameter are `SENT_COOKIE` (`aronia_form_sent`, `SENT_COOKIE_MAX_AGE` is `60` seconds) and `SENT_QUERY` (`aronia_form`). `sentCookieValue`, `sentCookieHeader`, `cookiesOf`, `hasSentCookie`, `sentCookieMatches`, `hasSentQuery`, `bypassesFormCache`, `showsSentMessage`, `normalizeInstance` and `newSentQueryValue` read and write them.
+- `messagesFor(locale, extra?)` and `formatMessage(template, ...args)` give the visitor's messages. `ENGLISH_MESSAGES` and `NORWEGIAN_MESSAGES` are built in; `extra` is a `FormMessagesInput`, an object by locale with partial `FormMessages`. A locale falls back one subtag at a time, then to English; `no` and `nn` use the Norwegian messages.
+- `mediaTypeOf`, `isJsonContentType`, `hasUnusableCharacters`, `isUsableText`, `pageText` and `newSubmissionId` are the body helpers: the media type of a content type, whether text holds NUL or an unpaired surrogate, the page address trimmed for spam checks, and a new submission UUID.
+- `isLocalPath(value)` says whether a text is a same-origin path: one leading `/`, no `//`, backslash, control character or dot segment (also `%2e`). `safeRedirectPath(value)` returns the path when it is local and at most 2048 characters, else `/`.
+- `jsonAnswer(status, value, extra?)` and `emptyAnswer(status, extra?)` write a JSON or empty answer with `no-store` and the site's protective headers. `asciiLocation(location)` encodes a `Location` header as ASCII.
+- `createFormEndpoint(options)` is the handler for `POST /__aronia/form`, documented below.
+- `enhanceForms()` attaches the submit listener that sends every `form[data-aronia-form]` in place as JSON. `sendForm(form)` sends one form, and `collectAnswers(form)` reads its `answers[<key>]` fields.
+#### Constants and types
+
+- Constants: `MAX_BODY_BYTES` (`256 * 1024`), `MAX_SITE_LENGTH` (`100`), `MAX_LOCALE_LENGTH` (`100`), `MAX_HIDDEN_LENGTH` (`10000`), `MAX_PREVIEW_TOKEN_LENGTH` (`1000`), `MAX_INSTANCE_LENGTH` (`100`), `MAX_KEY_LENGTH` (`200`), `MAX_PAGE_LENGTH` (`2048`), `FORM_ENDPOINT` (`/__aronia/form`), `HONEYPOT_ATTRIBUTES`, `CMS_SUBMIT_PATH` (`/api/authoring/v1/forms/submit`), `VISITOR_ADDRESS_HEADER` (`Aronia-Visitor-Address`), `VISITOR_GROUPS_HEADER` (`Aronia-Visitor-Groups`) and `MAX_CMS_TIMEOUT_MS` (`10000`).
+- Form data helpers: `createFormContext(form, options)`, `isLiveForm`, `INPUT_TYPES` (`shortText`, `longText`, `email`, `phone`, `number`, `date`, `choice`, `multipleChoice`, `checkbox` and `richText`, each mapped to its `form…Input` type key), `isChoice`, `isMultipleChoice`, `isCheckbox`, `isRichText`, `isAnswerInput`, `optionsOf`, `summaryIdOf`, `summaryItemText`, `inputIdOf`, `answerValues`, `answerChecked` and `autocompleteFor`.
+- Types: `FormEntry`, `FormFields`, `FormInput`, `FormInputFields`, `FormOption`, `FormContext`, `FormField`, `FormOptions`, `FormState`, `FormPost`, `FormAnswers`, `FormProblem`, `FormAttributes`, `FieldAttributes`, `HoneypotAttributes`, `FormMessages`, `FormMessagesInput`, `FormSubmissionBody`, `ParseSubmissionOptions`, `FormEndpointOptions`, `FormOutcome` and `HeaderLookup`.
+
+#### `createFormEndpoint` options
+
+| Option | Default | What it does |
+|---|---|---|
+| `cmsUrl` | (required) | The CMS's origin, or its whole submit URL, or a function that returns it. |
+| `token` | (required) | The service token with the scope `forms:submit`, or a function that returns it. |
+| `visitorAddress` | (required) | `(request) => address \| null \| undefined`. Used for the rate limit and a spam check only. `createFormEndpoint` throws a `TypeError` without it. |
+| `site` | `main` | The site to submit as, or a function of `(request, previewToken)`. |
+| `fetch` | The global `fetch` | A `fetch` implementation. |
+| `visitorGroups` | none | `(request) => groups \| null \| undefined`: the visitor's visibility groups from the site's own sign-in, sent in `Aronia-Visitor-Groups`. |
+| `previewToken` | none | `(request) => token \| { token, site } \| null \| undefined`: the preview the site resolved for this post. |
+| `renderPage` | none | `(request, post) => Response \| Promise<Response>` draws the posted page again for a plain post that needs it (`422`, `429` or `503`). |
+| `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
+| `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
+| `path` | `/__aronia/form` | The address the endpoint answers at. |
+| `tagHeader` | `Cache-Tag` | The response header a drawn-again page's cache tags are in, removed from the answer. |
+| `beforeRead` | none | `(request) => boolean \| Promise<boolean>` refuses a post before its body is read when it returns true, with `429`. |
 
 ### `@aronia-cms/forms/react`
 
@@ -829,13 +876,64 @@ import { Form } from "@aronia-cms/forms/react";
 <Form value={form} locale={locale} page={page} preview={preview} state={state} />
 ```
 
-- `value` is the form entry read whole. A stub, a draft, or `null` draws nothing, so a form that is not live draws nothing.
-- `state` is what the page shows after a post: `answers`, `problems`, `notice`, or `sent`, read on the server. On TanStack Start, read it with `formStateOf(formId, instance)` from `@aronia-cms/tanstack-start/server`.
-- `instance` numbers the copies of one form on a page (`0`, `1`, …). Give each copy its own `instance` and read its state with the same one. Input ids include the form's id, its instance, and the input's place.
-- `components` replaces the markup of one input's type (`components={{ formEmailInput: MyEmailInput }}`). `children` (a node or a function of the `FormContext`) replaces the whole form.
-- `messages` adds languages or changes the visitor's texts by locale. `renderRichText` draws a rich text input's text.
-- The markup is unstyled and accessible, with labels, required indicators, `aria-describedby`, `aria-invalid`, an error summary before the inputs that takes focus, errors beside each input, and a honeypot out of the way of screen readers and keyboards. Its classes include `aronia-form`, `aronia-form-form`, `aronia-form-field`, `aronia-form-required`, `aronia-form-help`, `aronia-form-error`, `aronia-form-errors`, `aronia-form-notice`, `aronia-form-sent`, `aronia-form-preview`, and `aronia-form-protection`.
-- Without JavaScript the form posts normally. With it, the shared script sends it in place and shows the message, the errors, or the try-again notice without loading the page again.
+`value` is the form entry read whole. A stub, a draft, or `null` draws nothing, so a form that is not live draws nothing.
+
+| Prop | Default | What it does |
+|---|---|---|
+| `value` | none | The form entry, or a reference stub or `null`. Only a form read whole and live is drawn. |
+| `locale` | The form entry's locale | The language of the form and the visitor's messages. |
+| `page` | `/` | The form's page, the path a plain post goes back to. |
+| `instance` | `0` | Which copy of the form on the page: `0`, `1`, … up to `999`. |
+| `preview` | `false` | Whether the form is drawn in a preview. It says so and stores nothing. |
+| `state` | none | Kept answers, problems, notice or sent message: `{ instance?, answers?, problems?, notice?, sent?, sentMessage? }`. A state naming another instance is ignored. A later `null` for the same form, copy, page and language keeps the state before it. |
+| `messages` | English and Norwegian built in | Extra messages by locale, or a function of the locale. |
+| `endpoint` | `/__aronia/form` | The address a form posts to. |
+| `className` | none | An extra class on the wrapper around the form. |
+| `components` | none | Replaces the markup of one input type: `{ formEmailInput: MyEmailInput }`. The component gets `{ field, context }` (`FormInputComponentProps`). |
+| `children` | none | Replaces the whole form: a node or a function of `ReactFormContext`, which includes `honeypot` as a React node. |
+| `renderRichText` | The rich text's HTML, from `@aronia-cms/richtext` | Draws a rich text input's text. |
+
+It also exports `FORM_ENDPOINT`, `createFormContext`, `enhanceForms` and the types `FormEntry`, `FormField`, `FormInput`, `FormMessages`, `FormMessagesInput`, `FormState`, `FormDataContext`, `ReactFormContext`, `FormContext`, `FormInputComponentProps`, `FormInputComponents` and `FormProps`.
+
+A custom input gets `field` (a `FormField`) and `context` (a `FormContext`). `FormField` has `input`, `key`, `index`, `id`, `name`, `label`, `helpText`, `helpId`, `required`, `requiredText`, `error`, `errorId`, `describedBy`, `values`, `text`, `checked`, `invalid`, `autocomplete`, and `options`. `FormContext` has `form`, `formId`, `instance`, `locale`, `page`, `preview`, `sent`, `sentMessage`, `notice`, `messages`, `previewText`, `errorSummaryText`, `tryAgainText`, `cannotSendText`, `requiredText`, `submitText`, `endpoint`, `inputs`, `fields`, `problems`, `answers`, `hiddenFields`, `formAttributes`, `honeypot`, `summaryId`, `labelOf`, `idOf`, `errorIdOf`, `helpIdOf`, `nameOf`, `answerOf`, `problemOf`, `fieldAttributes`, and `fieldOf`. `ReactFormContext` is the same with `honeypot` as a React node. `FormOptions` holds `locale`, `page`, `instance`, `preview`, `state`, `messages` and `endpoint` for `createFormContext`.
+
+The markup is unstyled and accessible, with labels, required indicators, `aria-describedby`, `aria-invalid`, an error summary before the inputs that takes focus, errors beside each input, and a honeypot out of the way of screen readers and keyboards. Its classes include `aronia-form`, `aronia-form-form`, `aronia-form-field`, `aronia-form-required`, `aronia-form-help`, `aronia-form-error`, `aronia-form-errors`, `aronia-form-notice`, `aronia-form-sent`, `aronia-form-preview`, `aronia-form-choices`, `aronia-form-choice`, `aronia-form-text` and `aronia-form-protection`. Without JavaScript the form posts normally. With it, the shared script sends it in place and shows the message, the errors, or the try-again notice without loading the page again.
+
+### `@aronia-cms/forms/server`
+
+For server-rendered front ends such as Astro:
+
+- `withFormRequestScope(post, run, request?)` runs `run` in a fresh scope holding the post being drawn (or `null`) and the request the visitor sent (or `null`). `currentFormPost()` and `currentFormRequest()` read it.
+- `formStateOf(request, formId, instance = 0)` returns the state of one form copy on the page being rendered: the problems, kept answers or notice of a plain post, or the sent state when the request has both the sent cookie and the `aronia_form` query parameter. It returns `null` on an ordinary page.
+- `bypassesPageCacheForForm(request)` says whether the request must stay out of the page cache and be `no-store`: it carries the sent cookie or the form's query parameter.
+- `warnOnDuplicateForm(formId, instance = 0)` notes one drawn copy in the request scope and, in development, warns once when two copies share a form id and instance. It returns whether it warned.
+- `isDevelopment()` says whether this is a development server, from `NODE_ENV`, then Vite's `import.meta.env.DEV`.
+- Types: `FormRequest`, `FormRequestScope`, `FormPost`, `FormState`.
+
+### `@aronia-cms/forms/astro`
+
+```astro
+---
+import Form from "@aronia-cms/forms/astro";
+---
+<Form value={form} locale="en" page="/contact" preview={false} />
+```
+
+| Prop | Default | What it does |
+|---|---|---|
+| `value` | none | The form entry read whole. A stub, a draft, or `null` draws nothing. |
+| `locale` | The form entry's locale | The language of the form and the visitor's messages. |
+| `page` | `/` | The form's page, the path a plain post goes back to. |
+| `instance` | `0` | Which copy of the form on the page: `0`, `1`, … up to `999`. Give each copy of one form its own. Two copies with the same form id and instance warn once in development. |
+| `preview` | `false` | Whether the form is drawn in a preview. |
+| `state` | Read from the request | Kept answers, problems, notice or sent message. Left out, the component reads it from the request's form scope or from the sent cookie and the `aronia_form` query parameter. A prerendered page has none. |
+| `messages` | English and Norwegian built in | Extra messages by locale, or a function of the locale. |
+| `endpoint` | `/__aronia/form` | The address a form posts to. |
+| `class` | none | An extra class on the wrapper around the form. |
+| `components` | none | Replaces the markup of one input type: `{ formEmailInput: MyEmailInput }`. The component gets `field` and `context`. |
+| `form` | none | Replaces the whole form with an Astro component that gets `context`. |
+
+The component's external module calls `enhanceForms()` and puts the posted page's address back after a plain post's `422`, `429` or `503` page. Astro bundles the script, so no inline script is needed. Put a form on a page rendered on demand: a prerendered page cannot be drawn again, so without JavaScript a post with problems answers `422` with an empty body and a sent form shows no message.
 
 ## `@aronia-cms/tanstack-start`
 
@@ -845,9 +943,9 @@ npm install @aronia-cms/tanstack-start @aronia-cms/client
 
 The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react`'s components and hooks (all except `PreviewBridge`, including `PageProvider` and `usePage`) and most of its types, except `RichTextMarks` and `RichTextNodes`, which are not re-exported, and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`.
 
-It re-exports `Form` and the form prop and context types from `@aronia-cms/forms/react`, and the form types `FormEntry`, `FormField`, `FormInput`, `FormMessages`, and `FormState` from `@aronia-cms/forms`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`.
+It re-exports `Form` and the types `FormProps`, `FormContext`, `FormInputComponentProps`, and `FormInputComponents` from `@aronia-cms/forms/react`, and the form types `FormEntry`, `FormField`, `FormInput`, `FormMessages`, and `FormState` from `@aronia-cms/forms`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`.
 
-`@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `LoadedPage`, `RequestOptions`, `TagCache`, and `ContentSecurity`.
+`@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `FormsHandlerOptions`, `LoadedPage`, `RequestOptions`, `TagCache`, and `ContentSecurity`.
 
 ### `aroniaHandler` options
 
@@ -865,6 +963,7 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | Option | Default | What it does |
 |---|---|---|
 | `baseUrl` | `ARONIA_URL`, else `http://localhost:5180` in development only | The host's base URL. Outside development, the server does not start without one. If your client gets its address another way, pass `cms.baseUrl`. |
+| `forms` | none | Mounts `POST /__aronia/form` for [forms](aronia:$add-a-form#on-a-tanstack-start-site). Requires `forms.visitorAddress(request)`, which has no default. The token is `forms.token` or `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`; the site is `forms.site`, else the handler's `site`, else `main`, or the preview's site in preview. `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. See [Forms handler options](#forms-handler-options). |
 | `contentSecurity` | none | What pages may load beyond the site itself, sent as their `Content-Security-Policy`. See [`contentSecurity`](#contentsecurity). |
 | `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret. Without one, the revalidate endpoint returns `404`. |
@@ -881,6 +980,19 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | `visitor` | none | `(request) => Visitor \| null \| undefined \| Promise<…>`: the signed-in visitor's groups, from the app's own sign-in, asked once per request before the cache, also with a preview cookie (a valid preview still reads its token's stack; the hook's answer is what the page reads as when the token is refused). A signed-in visitor's request neither reads from nor fills the shared page cache; its final answer is `private, max-age=0` unless already `private` or `no-store`, whatever the page's reads or the route's headers said, and an error answer is `no-store`. Its answer reaches `loadPage` and `withRequest` of that request unless they name a visitor themselves. If the hook throws, the answer is `500` with `no-store` and the security headers, never the cached public page. Without it, every request reads as a signed-out visitor. |
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
+
+#### Forms handler options
+
+`aroniaHandler({ forms: { ... } })` takes:
+
+| Option | Default | What it does |
+|---|---|---|
+| `visitorAddress` | (required) | `(request) => address \| null \| undefined \| Promise<…>`. The visitor's address for the rate limit and a spam check only, from the request after the proxies the site trusts, never from a header the visitor sent. Without it, `aroniaHandler` throws a `TypeError`. |
+| `site` | The handler's `site`, else `main`; the preview's site in preview | The site to submit as, or `(request, previewToken) => string \| Promise<string>`. |
+| `token` | `ARONIA_FORMS_TOKEN` | The service token with the scope `forms:submit`, or a function that returns it. |
+| `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
+| `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
+| `path` | `/__aronia/form` | The address the endpoint is mounted at. |
 
 #### `contentSecurity`
 
@@ -910,7 +1022,7 @@ The handler lists the router's scripts by hash and removes the nonce from the HT
 - `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
 
-`@aronia-cms/tanstack-start/server` also exports `formStateOf(formId, instance)`, the state of one form copy on the page being rendered after a plain post or a `303` (null on an ordinary page), and `currentFormPost()` and `bypassesPageCacheForForm(request)` with the types `FormContext`, `FormPost`, and `FormState`.
+`@aronia-cms/tanstack-start/server` also exports `formStateOf(formId, instance = 0)`, the state of one form copy on the page being rendered after a plain post or a `303` (null on an ordinary page), `currentFormPost()`, and `bypassesPageCacheForForm(request)`, with the types `FormContext`, `FormPost`, and `FormState`.
 
 TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.
 
