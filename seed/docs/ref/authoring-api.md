@@ -433,6 +433,9 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 | `POST /uploads` | `uploads.create` | `content:write` | Upload a file as `multipart/form-data`, one part named `file`. |
 | `GET /uploads/{sha256}` | `uploads.get` | `content:read` | Read an uploaded blob's metadata by its SHA-256. |
 | `GET /uploads/{sha256}/file` | `uploads.file` | `content:read` | An uploaded file, or an image transform within the unsigned policy. |
+| `GET /uploads/{sha256}/link` | `uploads.link` | `content:read` | A short-lived signed address for one uploaded file, usable without a bearer token. Returns `{ url, expiresAt }`. |
+
+`uploads.link` needs the `content:read` scope and the `content.read` permission. Its `url` is `/api/authoring/v1/uploads/{sha256}/content?access=…`, usable without a bearer token with `GET` and `HEAD`, including `Range` (`206`, `416`, `If-Range`), until the end of the hour after it was made (at most two hours). The signature is checked before the blob row is read: missing, altered or expired access is `403` `refused`/`signatureRequired`, and an unknown blob is `404` `not_found`/`blob`. Transform parameters are ignored. The content endpoint is rate-limited under the Query policy. Signing out does not end an address already given.
 
 ### Access, tokens, and users
 

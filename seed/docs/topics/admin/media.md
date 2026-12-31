@@ -23,6 +23,15 @@ Open a file to see it large on the stage, with its fields in the drawer beside i
 3. **The main action:** says that there is nothing to publish, or publishes your edits.
 :::
 
+## Video and audio
+
+Opening a video or audio file shows it on the stage with the browser's own controls. Nothing starts by itself.
+
+- **Seeking:** works in long files. The player asks `uploads.link` for a short-lived signed address, and the content endpoint answers `Range` requests with `206 Partial Content`.
+- **An unsupported format:** says so and offers **Download**. A video with no picture (sound only, or a codec the browser cannot show) keeps its controls and adds a note with **Download**.
+- **Leaving view:** the player pauses when it leaves view or the stage is hidden.
+- **The signed address:** works until the end of the next hour, for that one file only. Signing out does not end an address already given.
+
 ## Choose a picture for a field
 
 **Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use picture** in the bar. You can upload a file there too. Write the alt text beside the picture. It belongs to the picture, so it shows everywhere the picture is used, and the admin says in how many places that is.
