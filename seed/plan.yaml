@@ -269,7 +269,7 @@ steps:
           fields:
             title: The APIs
             text: Query published content on websites and from your own EF Core code, and drive authoring from tools.
-            links: [ { $key: apis }, { $key: query-api }, { $key: graphql }, { $key: authoring-api }, { $key: ef-core }, { $key: likes-and-counters }, { $key: read-content-in-dotnet } ]
+            links: [ { $key: apis }, { $key: query-api }, { $key: graphql }, { $key: authoring-api }, { $key: ef-core }, { $key: likes-and-counters }, { $key: read-content-in-dotnet }, { $key: devtools }, { $key: run-devtools } ]
         - key: access
           fields:
             title: Access and security
@@ -705,6 +705,18 @@ steps:
           - The test host runs only the `web` role by default, so trigger [scheduled publishing](#control-time-and-scheduled-publishing), [event handlers and jobs](#run-event-handlers-and-jobs), and search indexing directly in tests.
           - For JavaScript front ends, [end-to-end tests with `@aronia-cms/testing`](#end-to-end-tests-with-aronia-cms-testing) by default use `ARONIA_URL` and `ARONIA_TOKEN` to give each worker its own previewed changeset, and a published sandbox when one is configured and first used.
       body: { $markdown: "@docs/how-to/testing.md" }
+
+  - create: docPage
+    key: run-devtools
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: run-devtools
+      heading: Run Aronia DevTools
+      summary: "Build and run the Aronia DevTools desktop app against your Aronia environments or its built-in demo content."
+      group: "Develop"
+      body: { $markdown: "@docs/how-to/run-devtools.md" }
 
   - create: docPage
     key: ef-core
@@ -1662,6 +1674,83 @@ steps:
           - Outside `development`, `Aronia:Sync:RequireScrub` is on by default so [personal data is scrubbed](#scrubbing-personal-data-personaldata) on the source before leaving the host, unless you disable it and grant `sync.readPersonalData`.
           - [Restoring a production backup](#restoring-production-databases-safely) into a non-`production` environment automatically enters restored mode and pauses outbound work until you run `dotnet aronia env adopt`; a production host whose stamp differs also enters restored mode, but its outbound work stays on. The pause covers jobs, webhooks, email, embeddings, sync's blob fall-through, the admin assistant, statistics counting, `sync pull` refusal, and `sync files`. Event handlers pause too, except handlers marked `RunsWhenRestored`.
       body: { $markdown: "@docs/topics/sync.md" }
+
+  # The Aronia DevTools screenshots. Each id is UUIDv5(namespace, "asset:<sha256>"), the id `$asset` gives the same file.
+  - create: image
+    key: devtools-grid
+    id: 96ace2fb-d742-567c-9ae4-e3738d6c7103
+    fields:
+      blob: { $blob: "@files/devtools-grid.webp" }
+      alt: "The Content place in Aronia DevTools: a type sidebar, a query line filtering articles by status, words and 'library', and a grid with facet counts, histograms and highlighted matches."
+  - create: image
+    key: devtools-editing
+    id: d31791e8-3ef4-5b1f-ade9-85d216597215
+    fields:
+      blob: { $blob: "@files/devtools-editing.webp" }
+      alt: "An article open in the drawer beside the grid in Aronia DevTools, with its heading being edited, a save button that says Save in DevTools edits, and a status bar showing 1 entry not saved."
+  - create: image
+    key: devtools-find
+    id: 16366a82-2313-535b-b63a-f23919f54bce
+    fields:
+      blob: { $blob: "@files/devtools-find.webp" }
+      alt: "The Find an entry dialog over the grid in Aronia DevTools, listing three matches for 'harbour' with their title, type, locale, status, address or id, and matching text."
+  - create: image
+    key: devtools-changeset-work
+    id: 66ef5bc9-1385-5269-ae8c-64463dca6ccb
+    fields:
+      blob: { $blob: "@files/devtools-changeset-work.webp" }
+      alt: "The article grid in Aronia DevTools shown as the changeset 'Winter opening hours' has it, with 'changed here' and 'unpublished here' labels, and a drawer comparing the draft heading with the published one."
+  - create: image
+    key: devtools-operation
+    id: 306d4147-1f08-56a0-8b06-c92833203a7c
+    fields:
+      blob: { $blob: "@files/devtools-operation.webp" }
+      alt: "The generated entries.create form in Aronia DevTools, with type, site, locale and fields filled in, the changeset cs-1000 chosen, parent left null, and a Check button."
+  - create: image
+    key: devtools-review
+    id: 7a789689-95a7-5d57-84ba-5951acc03e1e
+    fields:
+      blob: { $blob: "@files/devtools-review.webp" }
+      alt: "The dry-run review for entries.update on the local development host in Aronia DevTools, listing the fields before and after, the target and the draft, with Run it and Change the input buttons."
+  - create: image
+    key: devtools-production
+    id: 6b75f7fd-7dff-59b0-9f9c-2df8702d592f
+    fields:
+      blob: { $blob: "@files/devtools-production.webp" }
+      alt: "The Content place in Aronia DevTools on a production host, whose name and 'production' label sit inside a red frame."
+  - create: image
+    key: devtools-project
+    id: 3ec1add2-f902-52fe-90f8-1a5d9226fe5d
+    fields:
+      blob: { $blob: "@files/devtools-project.webp" }
+      alt: "The Project place in Aronia DevTools showing a running example project, its host and site addresses, and a scrolling log with warnings and an error."
+  - create: image
+    key: devtools-push
+    id: 0077109a-bbd0-51c6-a49f-04759829cd6d
+    fields:
+      blob: { $blob: "@files/devtools-push.webp" }
+      alt: "A push from staging to local reviewed in Aronia DevTools before it runs: entries left out, entries to send, a warning about what the check cannot show, and a Push button."
+
+  - create: docPage
+    key: devtools
+    site: main
+    parent: { $key: topics }
+    locale: en
+    fields:
+      slug: devtools
+      heading: Aronia DevTools
+      summary: "A desktop app for looking through a running Aronia host, editing fields in a changeset, and running its operations."
+      group: "APIs and the host"
+      atAGlance:
+        $markdown: |
+          Aronia DevTools is for developers who build and run an Aronia site. It reads and edits content through the Authoring API with the same sign-ins and permissions as the `aronia` CLI.
+
+          - Run it from source with `dotnet run -c Release --project src/DevTools`, or add `--demo` for made-up content without a network. [Run Aronia DevTools](aronia:$run-devtools) lists the flags.
+          - The [Content place](#find-your-way-around-the-window) shows each type's entries, with a query line, facet counts, a drawer and a page tree. It reads at most 20,000 entries of a type.
+          - Saves go into a changeset as drafts, never straight to live content. Operations that write run only after a dry-run review; an operation that reads answers at once.
+          - Production has a red frame and asks for its name before a write. Development and test hosts on this machine ask less.
+          - The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0, with no downloads yet.
+      body: { $markdown: "@docs/topics/devtools.md" }
 
   - create: docPage
     key: reference

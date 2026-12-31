@@ -27,6 +27,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import uuid
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -140,6 +141,27 @@ def read_pages() -> dict[str, Page]:
         if page.parent in pages:
             pages[page.parent].children.append(page)
     return pages
+
+
+def read_images() -> dict[str, tuple[Path, str]]:
+    """The image assets in the plan, by id: the file a `blogImage` directive names and its alt text."""
+    plan = yaml.safe_load((SEED / "plan.yaml").read_text(encoding="utf-8"))
+    namespace = uuid.UUID(plan["namespace"])
+    images: dict[str, tuple[Path, str]] = {}
+    for step in plan["steps"]:
+        fields = step.get("fields") or {}
+        if step.get("create") != "image" or not isinstance(fields.get("blob"), dict):
+            continue
+        if not (file := fields["blob"].get("$blob")):
+            continue
+        if (given := step.get("id")) is not None:
+            id = str(given)
+        elif (key := step.get("key")) is not None:
+            id = str(uuid.uuid5(namespace, key))
+        else:
+            continue
+        images[id] = (SEED / file[1:], fields.get("alt") or "")
+    return images
 
 
 def by_group(pages: list[Page]) -> list[Page]:
@@ -260,8 +282,8 @@ class Converter:
     """Writes one page's Markdown as Typst. Run it over every page once before keeping what it writes, so that a link can
     find the headings of the pages after it."""
 
-    def __init__(self, pages: dict[str, Page], included: set[str], shots: "Shots"):
-        self.pages, self.included, self.shots = pages, included, shots
+    def __init__(self, pages: dict[str, Page], included: set[str], shots: "Shots", images: dict[str, tuple[Path, str]]):
+        self.pages, self.included, self.shots, self.images = pages, included, shots, images
         self.page: Page
         self.used: dict[str, int] = {}
         self.diagrams = 0
@@ -284,6 +306,8 @@ class Converter:
                     out.append(f"#variant([{front_end}])[\n{self.markdown(body)}\n]")
                 case "adminShot":
                     out.append(self.shots.view(attributes["shot"], attributes.get("pins", ""), self.markdown(body)))
+                case "blogImage":
+                    out.append(self.image(attributes.get("picture", ""), attributes.get("caption", "")))
                 case _:
                     warn(f"{self.page.key}: the book has no design for :::{name}, so only its text is shown")
                     out.append(self.markdown(body))
@@ -380,6 +404,14 @@ class Converter:
             warn(f"{self.page.key}: a link to {key}#{anchor}, which has no such heading")
             anchor = ""
         return f"#link(<{label(key, anchor)}>)[{body}];"
+
+    def image(self, target: str, caption: str) -> str:
+        if target not in self.images:
+            warn(f"{self.page.key}: the book has no picture for asset {target}")
+            return self.markdown(caption)
+        source, alt = self.images[target]
+        path = picture(source, f"doc-{source.stem}", 1600)
+        return f"#shot({string(path)}, alt: {string(alt)}, pins: ())[{prose(caption)}]"
 
     def code(self, text: str, language: str) -> str:
         if language == "mermaid":
@@ -564,7 +596,7 @@ def write_book(version: str, day: datetime.date) -> None:
     chapters = [page for _, _, _, listed in parts for page in listed]
     included = {"docs", *PARTS, *(page.key for page in chapters)}
     included |= {child.key for page in chapters if page.key != "tutorial" for child in page.children}
-    converter = Converter(pages, included, Shots(version))
+    converter = Converter(pages, included, Shots(version), read_images())
 
     def chapter(page: Page, sub: bool = False) -> str:
         body = converter.convert(page, page.body)

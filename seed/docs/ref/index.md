@@ -4,6 +4,7 @@ Reference pages document Aronia's APIs, tools, configuration, and content model.
 
 - [CLI](aronia:$cli)
 - [MCP tools](aronia:$mcp-tools) called by agents
+- [Aronia DevTools](aronia:$devtools) for a desktop view of a host
 
 ## APIs
 
