@@ -205,6 +205,14 @@ When a plan has more steps than `Aronia:Plans:DryRunStepLimit` (default 500), Ar
 
 Steps can be in any order: a page's step can come before its parent's. If a page depends on a chain of more than 100 parents that all come later in the plan, Aronia refuses the plan with `tooComplex`, so put parents first in very deep trees.
 
+Each step in a plan's answer names the entry it touched: `index`, `action`, `entry`, `outcome`, and, when known, `type`, `key` (when the plan gives one) and `title` (the title listings show, read after all steps and before publishing). `title` is `null` when the entry's type is unknown, its site is not readable, or the title is personal data the caller may not see. `dotnet aronia apply --dry-run` prints one line per changed step, for example:
+
+```text
+  3: delete article 'Old news' (old-news) 0b6f8a1c-5b26-4a0e-9d3a-1c2b3d4e5f60 deleted
+```
+
+A plan large enough to run in chunks lists no steps in its answer or result: it reports outcome counts and its changeset.
+
 ### Incomplete-field warnings
 
 Applying a plan without publishing also warns about fields left incomplete. After all steps run, Aronia checks the final state of each entry and locale the plan touched and reports every `requiredMissing` and publish-time field validation problem in the final state, pointing to `/steps/{index}{pointer}` on the last step that wrote that entry and locale. If a later step fills the field, no warning is emitted. Publishing plans skip these warnings because publish validation already rejects incomplete content.

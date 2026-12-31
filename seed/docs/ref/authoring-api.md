@@ -137,7 +137,7 @@ A plan large enough to run as a [run](#long-running-operations) deletes the chan
 
 Poll `GET /runs/{run}` for its state (`queued`, `running`, `succeeded`, `failed`, `cancelled`), progress, and result. Stop it with `POST /runs/{run}/cancel`. `jobs.run` also returns `202`; poll `jobs.getRun`.
 
-A stored result omits any changeset the caller cannot see, and a stored problem about one keeps only its code, reason, title, and cause without the changeset's ID, title, owner, or time. A run's visibility follows its own changeset (`changeset` in its input, or the one its result names): when unseen, any stored problem keeps only code, reason, title, and cause, and the stored result keeps counts, booleans, codes, and step outcomes without the changeset or its entries' IDs and keys.
+A stored result omits any changeset the caller cannot see, and a stored problem about one keeps only its code, reason, title, and cause without the changeset's ID, title, owner, or time. A run's visibility follows its own changeset (`changeset` in its input, or the one its result names): when unseen, any stored problem keeps only code, reason, title, and cause, and the stored result keeps counts, booleans, codes, and step outcomes without the changeset or its entries' IDs, keys, types, or titles.
 
 ### Paging
 
@@ -399,7 +399,7 @@ Within an entry, all field problems are returned together, and route problems ar
 | `GET /schema/plan` | `schema.plan` | `content:read` | The steps applying the code's manifest would take. A site's removal names the scheduled changesets the caller sees, counts the unseen ones without naming them, and leaves unseen changesets out of `removal.changesets`. |
 | `POST /schema/plan/approve` | `schema.approve` | `schema:apply` | Approve the schema plan as it is; only a person. |
 | `POST /schema/apply` | `schema.apply` | `schema:apply` | Apply the schema plan. |
-| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset and publish if requested. Non-publishing plans warn on incomplete entries; unnamed entries in a target changeset warn `unnamedEntries`; conflicting `$asset` values for one file warn `assetValueConflict` (last wins). An unreadable `changeset.id` returns `not_found`/`changeset`. |
+| `POST /plans/apply` | `plans.apply` | `content:write` | Apply a [plan](aronia:$plans) into one changeset and publish if requested. Each step has `index`, `action`, `entry`, `outcome`, and when known `type`, `key` and `title`. Non-publishing plans warn on incomplete entries; unnamed entries in a target changeset warn `unnamedEntries`; conflicting `$asset` values for one file warn `assetValueConflict` (last wins). An unreadable `changeset.id` returns `not_found`/`changeset`. |
 | `POST /plans/check` | `plans.check` | `content:read` | Check a [plan](aronia:$plans) without applying it. Writes nothing, takes no locks, emits no events, and returns `valid`, `problems`, `warnings`, `notChecked`, `unresolvedKeys`, and `unresolvedKeyCount`. |
 | `POST /migrations/{migration}/run` | `migrations.run` | `content:write` | Run a registered content migration. When already applied, `alreadyApplied` names its changeset only if the caller can see it. |
 | `GET /runs` | `runs.list` | `content:read` | List the caller's runs. Stored results and problems follow changeset visibility: an unseen changeset omits changeset and entry details and reduces problems to code, reason, title, and cause. |
