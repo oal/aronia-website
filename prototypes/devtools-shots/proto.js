@@ -60,8 +60,15 @@
     const expand = () => {
       if (direction === 'c') {
         figure.classList.toggle('is-expanded');
+        if (figure.classList.contains('is-expanded')) {
+          figure.style.left = '0px';
+          const rect = figure.getBoundingClientRect();
+          figure.style.left = `${(window.innerWidth - rect.width) / 2 - rect.left}px`;
+          figure.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else {
+          figure.style.left = '';
+        }
         setFigureButtons();
-        if (figure.classList.contains('is-expanded')) figure.scrollIntoView({ block: 'center', behavior: 'instant' });
       } else {
         openDialog(figure);
       }

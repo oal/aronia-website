@@ -16,8 +16,4 @@ The buttons in the top bar (or `#a`, `#b`, `#c` in the URL) switch between three
 
 The screenshots are in `shots/`: `page-inline.png` shows the page state, and `option-a-framed-lightbox.png`, `option-b-full-screen-viewer.png` and `option-c-inline-zoom.png` show the expanded state of each direction.
 
-For a production version:
-
-- Give `InlineImageView.razor` an expand button, a clickable picture, and the dialog markup. The admin screenshots (`AdminShotView.razor`, the `.admin-shot` block in `frontend/scripts/site.js`, and the `.admin-shot-dialog` rules in `frontend/styles/docs.css`) already have the open, close, Escape, backdrop, and focus behavior to reuse.
-- Keep the picture's existing `srcset` and `sizes` on the page. In the dialog, set `sizes` for the large picture so the browser picks the largest source, as the admin's dialog does.
-- Leave out the `.admin-shot-window` browser frame, its dots, and its address field: DevTools is a desktop app, not a web page. The dialog should hold only the picture, its caption, and the close control.
+The production version follows direction A. `InlineImageView.razor` renders the caption span and the preview flag, `frontend/scripts/site.js` adds the Expand button and the shared dialog, and `frontend/styles/docs.css` styles the lightbox. It keeps the picture's existing `srcset` and `sizes` on the page and sets `sizes` for the larger dialog picture. It leaves out the `.admin-shot-window` browser frame, its dots and its address field, because DevTools is a desktop app, not a web page.
