@@ -26,7 +26,7 @@
   "ARN0007": {
     "severity": "Error",
     "title": "Field kind can't be indexed",
-    "meaning": "[Filterable] or [Sortable] is on a field whose kind has no index (or inside a component or plain object), or [Searchable] is on a field that can't hold text. Only text, slug, and rich-text fields can be searched.",
+    "meaning": "[Filterable] or [Sortable] is on a field whose kind has no index (or inside a component or plain object), or [Searchable] is on a field that can't hold text or a reference. Searchable fields are text, slug, rich-text, Ref<T>, and Refs<T>; assets are refused because an asset's title is often its file name.",
     "message": "'{0}' can't be [{1}]: {2}"
   },
   "ARN0008": {

@@ -74,6 +74,10 @@ A field with a visibility must be nullable or a list, and can't be the title or 
 
 A restricted field is never indexed for full-text or vector search, regardless of `[Searchable]`, and neither are any components or plain objects nested below it. That prevents search from matching a public entry on a hidden value.
 
+### Searchable references
+
+A referenced entry's title is indexed for search only when the referrer's effective visibility implies the target's. A restricted target is left out for every reader, members included. Until the indexer's next pass, a target that was just restricted can still be what finds an entry; the target itself is hidden at once.
+
 When a field gains or loses a visibility and any searchable field at or below it is affected (in the old or new schema, including one inside a component or plain object it holds, or a component's or plain object's own field), applying the schema plan drops the search documents and vector chunks of every entry type that can hold it before the indexers rebuild them.
 
 An admitted reader who filters, sorts, or counts by a field with a visibility gets a `private, max-age=0` response, because which entries appear and their order depend on a value not every reader gets. A query that reads, filters, sorts, and counts by public fields only stays publicly cacheable when read without a token, except on a private site, where a tokenless anonymous read is personal too. A read with a token is `private, max-age=0` regardless of the fields used.
@@ -131,7 +135,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 | Surface | Behavior |
 |---|---|
-| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed. |
+| Search | Full-text and semantic search on the Query API return only what the reader can access. Fields with a visibility, and everything below them, are not indexed. A referenced title is indexed only when the referrer's visibility implies the target's. |
 | Sitemaps | `Aronia.Razor`'s `sitemap.xml` reads as an anonymous visitor, so it lists public pages only. Build a headless sitemap from the routes listing the same way, with the client from an adapter, or with `withVisitor(null)` on your own client that has a read token. |
 | Caching | Successful Query API content responses read with a token are `Cache-Control: private, max-age=0` with `Vary: Authorization` (and `Aronia-Visitor-Groups` when sent), so a shared cache does not keep them. Responses read without a token hold public content only, except on a private site. |
 | Webhooks | Webhooks read as an authoring actor and see everything. Each entry event that names an entry includes its effective `visibility` (null when the entry's row is gone), and a webhook with `visibility: public` sends only IDs for entries the public can't read. See [Webhooks](aronia:$webhooks). |

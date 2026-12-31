@@ -174,7 +174,7 @@ A cursor read before a test environment reset, or before the database was restor
 
 | Parameter | Description |
 |---|---|
-| `q` | Web-search query (words, `"phrases"`, `or`, `-word`; 1–256 characters) over entry titles and `[Searchable]` fields. |
+| `q` | Web-search query (words, `"phrases"`, `or`, `-word`; 1–256 characters) over entry titles, `[Searchable]` fields, and the titles of their searchable references. |
 | `prefix` | Full-text only. Pass `prefix=true` for search-as-you-type prefix matching on the last term, when `q` does not end in a space or quote, the term has at least two letters or digits, and it is outside a phrase and not a `-word` or `or` term. |
 | `type` | Restrict results to one or more comma-separated content types. |
 | `where` | Filter using [listing `where` syntax](#filtering-where), such as `where[ancestor]=<id>` or `where[publishedOn][gte]=2026-01-01`. |
@@ -188,6 +188,12 @@ A cursor read before a test environment reset, or before the database was restor
 - **Visibility and permissions:** fields with a `[Visibility]`, nested fields inside a component or plain object that ask for a permission, and anything nested below them are excluded. An entry's own `[Searchable]` field that asks for an edit permission is still indexed.
 - **Personal data:** full-text indexing and Query API reads index searchable personal fields (`personal: true`), so the entry can be found and personal values can appear in snippets. The vector indexer uses `personal: false`, so personal fields (and a title that is a personal field's text) are never embedded or sent to an embedding provider, and only the full-text side of `hybrid` can find an entry by personal text. Withholding applies to authoring `entries.search`, not to the Query API.
 - **Size limit:** nested components and plain objects contribute at most 100,000 characters per entry, cut in document order.
+
+#### Reference titles
+
+- **What is indexed:** a `[Searchable]` `Ref<T>` or `Refs<T>` indexes the published title of its target, one level deep only, in the reader's locale by its fallback chain. Assets are refused at build time, shared components are not followed, and a self-reference is skipped. Each entry keeps at most 1,000 referenced titles and 10,000 characters of them, in document order. Referenced titles are not in snippets or embeddings: a hit found only by one shows the start of the entry's own text with no matches, and hybrid search finds it through full text.
+- **Visibility:** a referenced title is indexed only when the referrer's effective visibility implies the target's, so a restricted target is omitted for every reader, members included. Until the next indexer pass, a just-restricted target can still find an entry.
+- **Keeping current:** a target's new title, first publish, unpublish, delete, restore, visibility change, or a move above it refreshes its referrers. A target that only moves (its title unchanged) rewrites no referrer. Draft referrers are refreshed too.
 
 ### Filtering, ranking, and snippets
 
