@@ -37,7 +37,15 @@ A page may move under a parent that the same sync changeset creates: the new par
 
 If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
 
+:::callout{tone=note title="References to deleted entries"}
+If an entry refers to one that is deleted in the target, sync keeps the reference. An optional reference reads as `null` until the entry is restored. An entry whose required reference is deleted there is left out and reported as `invalid`.
+:::
+
 Entries new to the target keep the date they were first published at the source so listings sorted by `publishedAt` match in both environments. This requires the `content.backdate` permission on the target without grant limits (the local developer has it; `admin` does not). Without `content.backdate`, copied entries are dated when they publish on the target. The same rule applies to `push`.
+
+:::callout{tone=note title="Entries with no published language"}
+An entry with no published language at the source arrives the same way: its shared fields are published and no language is. A new page like this sits at the top level of the target's tree until a language is published at the source, then moves to its place. The same applies to `push`.
+:::
 
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 
@@ -68,6 +76,8 @@ As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push fr
 Missing asset blobs are uploaded first. The source environment reads each file through the Authoring API, so public and restricted files follow the same path and no signed URL appears in the output. If a file cannot be read by the token or no longer exists, the push stops and reports why.
 
 A `development` target is the only one a finished push may publish directly, and only when the actor has `content.publish` and no approval is required (or one already covers the changeset); otherwise it waits for approval like any other target. Non-development targets (staging, production, test) never publish on finish. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, sync refuses with `syncChangesetWaiting`; someone who reads those sites must publish or abandon the pending changeset first, then sync again.
+
+References to entries deleted in the target follow the same rule as pulling: sync keeps them. An optional one reads as `null` until the entry is restored, and an entry whose required reference is deleted there is left out and reported as `invalid`.
 
 ## Scrubbing personal data (`[PersonalData]`)
 
