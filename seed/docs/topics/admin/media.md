@@ -17,6 +17,8 @@ The list view keeps a small thumbnail beside each file's details for raster imag
 
 Open a file to see it large on the stage, with its fields in the drawer beside it. You can edit the fields its type declares: for example, a built-in image has localized alt text and caption, video and audio have title and caption, and files have title and description. Set the **focal point** on a raster image so cover crops keep the subject in frame.
 
+If a picture is only decoration, tick **Decorative picture** in its fields, or beside its alt text when it is used in a field. A decorative picture needs no description: the publish reminder skips it, and front ends render it with `alt=""`, so any alt text it still has is not read out.
+
 :::adminShot{shot=asset pins="altText focal publish"}
 1. **Alt text:** describes the image for people who can't see it, in each language.
 2. **Focal point:** drag it (or use the arrow keys) to the part of the raster image that must stay in cover crops.
@@ -34,7 +36,7 @@ Opening a video or audio file shows it on the stage with the browser's own contr
 
 ## Choose a picture for a field
 
-**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use picture** in the bar. You can upload a file there too. Write the alt text beside the picture. It belongs to the picture, so it shows everywhere the picture is used, and the admin says in how many places that is.
+**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use picture** in the bar. You can upload a file there too. Write the alt text beside the picture, or tick **Decorative picture** if it is only decoration. Both belong to the picture, so they apply everywhere the picture is used, and the admin says in how many places that is.
 
 A field whose picture or file was deleted says so, and offers another.
 

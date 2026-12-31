@@ -68,7 +68,7 @@ Validation checks the same projected published state that publishing does, in th
 
 Plain-text output prints one line per problem, naming the entry's ID (and its type when that can be resolved) or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`.
 
-A warning `pictureWithoutText` names a new picture without alt text. It is a reminder and stops nothing.
+A warning `pictureWithoutText` names a new picture without alt text that is not marked decorative. It is a reminder and stops nothing.
 
 `dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`.
 

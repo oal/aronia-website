@@ -2,7 +2,9 @@ Assets in Aronia are full content entries with binary files stored as immutable,
 
 ## Asset types
 
-Aronia includes four built-in asset types in the `Aronia.Assets` namespace: `Image`, `Video`, `Audio`, and `File`. They are added to your schema manifest automatically whenever a content field references one (such as `Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata: `Image` has `Alt` and `Caption`; `Video` and `Audio` have `Title` and `Caption`; `File` has `Title` and `Description`.
+Aronia includes four built-in asset types in the `Aronia.Assets` namespace: `Image`, `Video`, `Audio`, and `File`. They are added to your schema manifest automatically whenever a content field references one (such as `Asset<Aronia.Assets.Image>` or `Asset<IImage>`). Each includes an invariant `Blob` field alongside localized metadata: `Image` has an invariant `Decorative` boolean plus localized `Alt` and `Caption`; `Video` and `Audio` have `Title` and `Caption`; `File` has `Title` and `Description`.
+
+Mark a picture decorative when it is only decoration: the publish reminder skips it, and front ends render `alt=""` by default (an explicit `alt` in a template still wins). A decorative asset's asset stub has `decorative: true`, and its share image has no `alt`.
 
 You can also declare custom asset types by applying `[Asset("key")]` and implementing `IImage`, `IVideo`, `IAudio`, or `IFile` when you need extra metadata such as photographer credits or licensing terms:
 
@@ -49,7 +51,7 @@ With both sides set, `Fit` controls how the image fits the box. `Cover` crops it
 
 Request presets inline via `select` (`hero:card:wide`) on the [Query API](aronia:$query-api), or pass them to Razor's `<Picture>` component (`Preset="card"`) and the JavaScript `<Image>` components. In JavaScript, `presetsOf(schema)` from `@aronia-cms/client` returns every preset by name once, so `const presets = presetsOf(schema)` and `<Image preset={presets.card} … />` are typed, with an unknown name a compile error. The Astro and React `Image` components take `pictureClass` and `pictureClassName` for the `<picture>`; `class` or `className` stays on the `<img>`. SVG and other files the host doesn't transform render as a plain `<img>` with no `<picture>`, so neither class has a `<picture>` to style.
 
-For link previews, `shareImageOf(asset, preset?)` builds a page's share image in JPEG (or PNG when the preset allows PNG but not JPEG) with its alt text and rendered size. It returns `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. Without a preset, it uses the largest valid width bucket up to 1200, capped by the source width.
+For link previews, `shareImageOf(asset, preset?)` builds a page's share image in JPEG (or PNG when the preset allows PNG but not JPEG) with its alt text (unless the picture is decorative) and rendered size. It returns `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG. Without a preset, it uses the largest valid width bucket up to 1200, capped by the source width.
 
 Pass the result to a template's `head` as `image`; the head helpers write the Open Graph and Twitter card tags (see [Headless front ends](aronia:$headless)). In Razor, `<PageHead Image="@ShareImageOf(Entry.Hero, "card")" />` does the same (see [Razor sites](aronia:$razor-sites)).
 

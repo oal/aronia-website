@@ -283,7 +283,7 @@ Every reference across every published version and each draft's changed fields i
 
 An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `File`) or a custom asset type. A custom asset type is marked with `[Asset("key")]`, implements `IImage`, `IVideo`, `IAudio`, or `IFile`, and has one `[Invariant] AssetBlob? Blob` property.
 
-An asset's binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself is invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
+An asset's binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself, and an image's decorative mark, are invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
 ## Validation rules come from code
 

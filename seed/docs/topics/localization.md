@@ -74,7 +74,7 @@ public sealed partial record Product : IEntry
 
 A page's built-in `slug` follows its type: it is localized on a `[Localized]` page type and invariant otherwise. A page type without `[Localized]` has the same slug in every locale.
 
-`[Localized]` goes on entry, page, and asset types and on standalone component types. The built-in asset types (`Image`, `Video`, `Audio`, and `File`) are localized, with an invariant `Blob`. The file is the same in every locale while alt text and captions are translated. The built-in `Menu` is localized too, with an invariant `Key`.
+`[Localized]` goes on entry, page, and asset types and on standalone component types. The built-in asset types (`Image`, `Video`, `Audio`, and `File`) are localized, with an invariant `Blob` (and an invariant `Decorative` boolean on `Image`). The file is the same in every locale while alt text and captions are translated. The built-in `Menu` is localized too, with an invariant `Key`.
 
 ### Components, objects, and lists
 
