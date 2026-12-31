@@ -108,6 +108,8 @@ Changed parts are outlined, solid after and dashed before. The site can set the 
 
 The bar counts all the changes in the request, such as **Change 2 of 5**. Use the arrow buttons, or press **J** for the next and **K** for the previous. The keys do nothing while you type or a dialog is open.
 
+The pages follow the change you are on: both sides are shown in that change's language. If the language isn't on the site yet, such as a request that only adds a translation, it shows as a new page and **Live now** has nothing rather than showing another language's page.
+
 ### Pages that use an entry
 
 An entry such as an author can show on several pages. The panel lists them under the entry. Choose one to see the change there.
