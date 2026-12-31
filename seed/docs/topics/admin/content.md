@@ -15,7 +15,7 @@ The tree shows the site's pages, including the ones that aren't published. While
 
 Choose a page to open it on the stage. A level with many pages shows the first 40, those with edits, and the open one. Its last row, such as **All 214**, opens the level [as a list](#entry-lists).
 
-**Organise** opens the same tree on the stage, with a column for languages, whether each page is on the site, and who has it open. Use it for larger moves, and to find and restore deleted pages.
+**Organize** opens the same tree on the stage, with a column for languages, whether each page is on the site, and who has it open. Use it for larger moves, and to find and restore deleted pages.
 
 ### Make a page
 
@@ -29,7 +29,7 @@ Drag a page, or choose **Move to…** in its menu. From the keyboard, `Alt+Up` a
 This is so when your edits go to the draft. The admin first shows which addresses change and asks you to confirm. In a request, the move happens when the request is published.
 :::
 
-Where a move needs approval, the admin offers **Move it in a new request**.
+Where a move needs approval, the admin offers **Move in a new request**.
 
 A page can't go under itself or one of the pages below it. In a request, that includes the pages the request's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still create a loop with your request's moves. For example, if your request moves page A under page B and someone then publishes B under A, you can't publish the request until you move A somewhere else in it.
 
@@ -55,7 +55,7 @@ You are told only about places you can read, so the dialog never promises that n
 
 ## Redirects
 
-**Redirects**, under **Also on the site**, lists every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, 308, or 410), and status. A 410 redirect says that the address is gone for good, so it has no target.
+**Redirects**, under **Also on this site**, lists every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, 308, or 410), and status. A 410 redirect says that the address is gone for good, so it has no target.
 
 Redirects recorded for moved pages are read-only and show how long Aronia keeps them. Manual redirects open in the entry editor when clicked, and you can publish them from their row when your edits go to the draft.
 
@@ -79,7 +79,7 @@ A draft or changed redirect that would answer at an address appears as waiting, 
 
 1. Click **New redirect**.
 2. Enter the old address. End it with `/*` to match everything under that prefix.
-3. Enter the destination URL, or click **Choose a page**. Redirects to a page keep working if that page moves later.
+3. Enter the destination URL, or click **Choose page**. Redirects to a page keep working if that page moves later.
 4. Choose the redirect type and create the redirect. With **410 Gone** there is no destination to enter: visitors get your not-found page.
 5. Publish it. In a request, the redirect goes live when the request is published.
 

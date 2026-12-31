@@ -90,7 +90,7 @@ dotnet aronia cs unschedule
 
 Unscheduling returns the changeset to `approved` if it still has a valid approval, or to `open` otherwise. A scheduled changeset that failed to publish can also be unscheduled, then fixed and rescheduled, or abandoned.
 
-### Update what is scheduled
+### Update a scheduled request
 
 A scheduled changeset takes no writes. To take newer edits from the shared draft into it, run `changesets.updateScheduled`:
 
@@ -100,7 +100,7 @@ dotnet aronia op changesets.updateScheduled changeset=<id> --dry-run
 
 It takes in the shared drafts of the changeset's entries where they differ, and schedules it again for the same time, in one transaction. The shared draft's changed fields win. `entries` limits it to some entries. By default it takes in only the parts the changeset already has, and `locales` names others. The dry run says which fields are taken in and which are replaced. Where approval is required, the changeset goes to `in_review` and keeps the time as `wantedPublishAt`. Schedule it again once it is approved.
 
-In the admin, open the entry and choose [Update what is scheduled…](aronia:$admin-editor#update-what-is-scheduled).
+In the admin, open the entry and choose [Update scheduled request…](aronia:$admin-editor#update-a-scheduled-request).
 
 ## Abandon a changeset
 

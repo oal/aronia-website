@@ -1,4 +1,4 @@
-**Media**, under **Also on the site** in the panel, is the library of images, video, audio, and documents. It shows the draft, or the request you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
+**Media**, under **Also on this site** in the panel, is the library of images, video, audio, and documents. It shows the draft, or the request you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
 
 :::adminShot{shot=media pins="upload filters view status"}
 1. **Upload files:** or drop files anywhere on the page, with upload and create permission. When the asset type is limited to several sites and no site is selected, the upload asks which site to use, and you can cancel there.
@@ -36,7 +36,7 @@ Opening a video or audio file shows it on the stage with the browser's own contr
 
 ## Choose a picture for a field
 
-**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use picture** in the bar. You can upload a file there too. Write the alt text beside the picture, or tick **Decorative picture** if it is only decoration. Both belong to the picture, so they apply everywhere the picture is used, and the admin says in how many places that is.
+**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use image** in the bar. You can upload a file there too. Write the alt text beside the picture, or tick **Decorative picture** if it is only decoration. Both belong to the picture, so they apply everywhere the picture is used, and the admin says in how many places that is.
 
 A field whose picture or file was deleted says so, and offers another.
 
