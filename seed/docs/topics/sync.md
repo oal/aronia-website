@@ -31,6 +31,8 @@ dotnet aronia sync pull --env staging --from production --scrub
 
 Pulled changes land in a sync [changeset](aronia:$changesets) and publish when complete, or wait for human approval if the target's approval policy requires it. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, sync refuses with `syncChangesetWaiting`; someone who reads those sites must publish or abandon the pending changeset first, then sync again.
 
+`sync.sources` reports `caughtUp: true` once the last sync read the source's feed to its end, and keeps it true after that changeset publishes; it is `false` while more pages remain, after an abandoned or failed changeset, when an empty changeset is removed, or after a reset.
+
 :::callout{tone=note title="New parents in sync"}
 A page may move under a parent that the same sync changeset creates: the new parent and the moved page arrive together and publish together. The same applies to `push`.
 :::
