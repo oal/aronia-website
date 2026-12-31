@@ -115,7 +115,7 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and what the system knows about it in `Id`, `Type`, `Locale`, `RequestedLocale`, `Title`, `Url`, `UrlLocale`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and `Document`.
 
-A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for a page with a cursor:
+A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for a page:
 
 ```razor
 @inherits PageTemplate<BlogIndex>
@@ -147,7 +147,7 @@ A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for
 }
 ```
 
-`Canonical` gives each older page its own canonical URL, so search engines don't treat it as a duplicate of the first.
+`Canonical` gives each older page its own canonical URL, so search engines don't treat it as a duplicate of the first. Use a cursor for "Older posts" paging, exports, and reading everything.
 
 Filters require every condition to hold. `.Where(p => p.Field, value)` checks equality, and `.Where(p => p.PublishedOn, Is.AtLeast, from)` accepts `Is.EqualTo`, `NotEqualTo`, `GreaterThan`, `AtLeast`, `LessThan`, `AtMost`, `StartingWith`, or `ContainingText`. `StartingWith` and `ContainingText` ignore case and Unicode composition; `EqualTo` stays exact. `.WhereIn(p => p.Field, values)` accepts up to 100 values, `.WhereContains(p => p.Tags, tag)` matches entries whose list holds every given value, and `.WhereExists(p => p.Image)` matches entries with a value (`false` for those without).
 
@@ -157,30 +157,65 @@ Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field 
 
 `Take(n)` reads 1 to 500 entries (50 by default). `Skip(n)` skips the first `n` matches, up to `Aronia:Query:MaxOffset` (10,000 by default); it cannot be combined with `.After(cursor)`. `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query; it ignores `Skip`.
 
-For numbered pages, combine `Skip`, `Take` and `WithTotal`:
+For numbered pages, combine `Skip`, `Take` and `WithTotal`. Validate the page value before any read, and return 404 for a value that isn't a positive whole number without leading zeros, or for a page past the end:
 
 ```razor
+<PageHead
+    Canonical="@(_page == 1 ? null : $"?page={_page}")"
+    Title="@(_page == 1 ? null : $"{Page!.Page.Title ?? Page!.Page.Id.ToString()}, page {_page}")" />
+@foreach (var post in _posts.Items)
+{
+    <h2><a href="@UrlOf(post)">@post.Entry.Heading</a></h2>
+}
+@if (_pages > 1)
+{
+    <nav class="wrap pager" aria-label="Pages">
+        @for (var n = 1; n <= _pages; n++)
+        {
+            if (n == _page)
+            {
+                <span aria-current="page">@n</span>
+            }
+            else
+            {
+                <a href="@(n == 1 ? Request.UrlOf(Page!.Page) : $"{Request.UrlOf(Page!.Page)}?page={n}")">@n</a>
+            }
+        }
+    </nav>
+}
+
 @code {
+    private const int Size = 20;
     private EntryPage<Post> _posts = null!;
+    private int _page = 1;
+    private int _pages = 1;
 
     protected override async Task OnInitializedAsync()
     {
-        var page = Math.Max(1, int.Parse(Request.HttpContext.Request.Query["page"].FirstOrDefault() ?? "1"));
-        const int size = 20;
+        var raw = Request.HttpContext.Request.Query["page"].FirstOrDefault() ?? "1";
+        if (raw.Length is < 1 or > 5 || raw[0] is < '1' or > '9' || raw.Any(c => c is < '0' or > '9')
+            || !int.TryParse(raw, out _page) || (_page - 1) * Size > 10_000)
+        {
+            NavigationManager.NotFound();
+            return;
+        }
         _posts = await Site.Query<Post>()
             .Where("parent", Page!.Page.Id)
             .OrderByDescending(p => p.PublishedOn)
-            .Skip((page - 1) * size)
-            .Take(size)
+            .Skip((_page - 1) * Size)
+            .Take(Size)
             .WithTotal()
             .ToPageAsync();
-        if (_posts.Items.Count == 0 && page > 1)
+        _pages = Math.Max(1, ((_posts.Total ?? 0) + Size - 1) / Size);
+        if (_page > 1 && _posts.Items.Count == 0)
         {
             NavigationManager.NotFound();
         }
     }
 }
 ```
+
+The blog starter's `PostPages.razor`, `AroniaStarter.Cms/Paging.cs` and `web-shared/src/paging.ts` implement these rules, including a pager shortened with `…` and `aria-current="page"` on the current page.
 
 `.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted. Pass a `limit` (1 to 500, default 50) to cap how many values come back. The filters hold; the sort, `Take`, `Skip`, `After`, and `Include` do not count.
 
@@ -290,7 +325,7 @@ Queries and reads name theirs as arguments: `Site.Query<Post>().Include("Author"
 | `<SiteStatistics />` | Place at the end of `<body>` in `App.razor`. Records page views and 404s on hosts with [statistics](aronia:$add-statistics) enabled. |
 | `<SearchStatistics Term Locale Results>` | Wraps search results, with `data-aronia-entry` on each item. Records the search term, result count, and clicked result. |
 
-On `<PageHead>`, `Canonical` replaces the page's own URL: `?after=…` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. Its child content adds extra tags such as additional Open Graph tags or a feed link.
+On `<PageHead>`, `Canonical` replaces the page's own URL: `?after=…` or `?page=2` for an older page of a paged list goes after the page's path, and a path or a whole URL works too. Its child content adds extra tags such as additional Open Graph tags or a feed link.
 
 `<Node>` is how these docs highlight code blocks, using a custom highlighting component (`CodeBlockView` here):
 

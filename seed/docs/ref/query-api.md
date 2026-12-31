@@ -109,7 +109,7 @@ Cursors are the default and the best choice for "load more", exports and reading
 - An `offset` past the end returns `items: []` and `next: null`, with the real `total` when asked. The response still has `next`, so a cursor can continue from any page.
 - `offset` and `cursor` cannot be combined (even `offset=0`); that is refused with `usage`/`badInput` at `/offset`. An empty cursor counts as absent.
 - The largest offset is `Aronia:Query:MaxOffset` (`10 000` by default). A larger one returns `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond it, continue with `next` as `cursor`.
-- Cache tags and `ETag` rules do not change with an offset. Trees, routes, the change feed and search keep cursors only.
+- Cache tags and `ETag` rules do not change with an offset. Trees, routes, the change feed and search keep cursors only. See [Lists in pages](aronia:$headless#lists-in-pages) and [typed queries in Razor](aronia:$razor-sites#typed-queries) for complete examples.
 
 ### Filtering (`where`)
 
