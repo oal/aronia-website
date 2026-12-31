@@ -1,4 +1,4 @@
-Use a changeset when edits span multiple entries and need to be previewed together and published atomically. This guide covers creating one, making edits, previewing, publishing or scheduling it, abandoning it, removing an entry from it, and inspecting version history. For why changesets exist and how their states and approvals work, see [Drafts and changesets](aronia:$changesets).
+Use a changeset when edits span multiple entries and need to be previewed together and published atomically. This guide covers creating one, making edits, previewing, publishing or scheduling it, abandoning it, removing an entry from it, and inspecting version history. The admin calls a changeset a **request**; see [Requests and review](aronia:$admin-review) for the same work there. For why changesets exist and how their states and approvals work, see [Drafts and changesets](aronia:$changesets).
 
 ## Prerequisites
 
@@ -88,6 +88,18 @@ dotnet aronia cs unschedule
 
 Unscheduling returns the changeset to `approved` if it still has a valid approval, or to `open` otherwise. A scheduled changeset that failed to publish can also be unscheduled, then fixed and rescheduled, or abandoned.
 
+### Update what is scheduled
+
+A scheduled changeset takes no writes. To take newer edits from the shared draft into it, run `changesets.updateScheduled`:
+
+```sh
+dotnet aronia op changesets.updateScheduled changeset=<id> --dry-run
+```
+
+It takes in the shared drafts of the changeset's entries where they differ, and schedules it again for the same time, in one transaction. The shared draft's changed fields win. `entries` limits it to some entries. By default it takes in only the parts the changeset already has, and `locales` names others. The dry run says which fields are taken in and which are replaced. Where approval is required, the changeset goes to `in_review` and keeps the time as `wantedPublishAt`. Schedule it again once it is approved.
+
+In the admin, open the entry and choose [Update what is scheduled…](aronia:$admin-editor#update-what-is-scheduled).
+
 ## Abandon a changeset
 
 :::callout{tone=warning title="Abandoning cannot be undone"}
@@ -101,7 +113,7 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 
 ## Remove an entry from a changeset
 
-`changesets.removeEntry` (the **Remove** action on a changeset's page in the admin) removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. With other `parts`, only those parts are discarded.
+`changesets.removeEntry` removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. Pass `move: true` to move the drafts into the shared draft instead of throwing them away. In the admin, **Remove** on the request's page keeps the edits as a draft unless you choose to throw them away. With other `parts`, only those parts are discarded.
 
 :::callout{tone=warning title="Removing a new entry deletes it"}
 If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. In that case, removal is refused if other drafts in the changeset reference it (`referenced`) or if pages created in the changeset sit under it (`draftedChildren`, which lists those pages). Only pages created in the changeset can sit under it: moving an existing page under a page created there is refused (`notAllowedChild`). Publish the parent first, or create the page under it in this changeset instead. Pages already under it can still be reordered there with `after` or `before`. Other removals discard only the named parts and are not refused on those grounds.

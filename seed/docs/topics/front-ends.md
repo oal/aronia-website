@@ -54,7 +54,7 @@ The project template scaffolds any of these setups:
 
 Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends. Its posts open in [write mode](aronia:$write-mode) in the admin.
 
-All three options support [live preview and click-to-edit](aronia:$preview). A preview link shows the site as its token names it. It can show a stack of changesets, optionally over the shared drafts. It can show published content only. It can show a published changeset's version overlay for one side. Clicking content in the admin's preview pane opens its field in the editor, and [full-screen preview](aronia:$admin-preview) lets editors change fields directly on the page.
+All three options support [live preview and click-to-edit](aronia:$preview). A preview link shows the site as its token names it. It can show a stack of changesets, optionally over the shared drafts. It can show published content only. It can show a published changeset's version overlay for one side. In the admin, editors [change fields directly on the page](aronia:$admin-preview).
 
 ## Typed end to end
 

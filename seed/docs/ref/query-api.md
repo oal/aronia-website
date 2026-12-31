@@ -273,7 +273,7 @@ A write can commit after one with a higher position, so a higher position does n
 
 ### Stega and empty-field hints
 
-Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview pane.
+Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview.
 
 Sending `Aronia-Hints: 1` alongside a preview token adds `sys.hints` to each shaped entry document. It is keyed `{entryId}:{path}` (no locale; a shared component uses its own entry and a path from its root) with `{ "label", "placeholder", "kind" }` (`text`, `richText`, `asset`, or `components`) for each selected field that is empty, readable by the reader, not `[Hidden]`, `[ReadOnly]`, or `[Retired]`, and declares a placeholder in `[Display]` or a labels file.
 

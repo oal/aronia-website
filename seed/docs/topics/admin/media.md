@@ -1,10 +1,10 @@
-**Assets** is the media library for images, video, audio, and documents, showing the shared draft, or the changeset you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
+**Media**, under **Also on the site** in the panel, is the library of images, video, audio, and documents. It shows the draft, or the request you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
 
 :::adminShot{shot=media pins="upload filters view status"}
-1. **Upload files:** or drop files anywhere on the page, with upload and create permission. When the asset type is limited to several sites and no site is selected, the upload asks which site to use before creating the entry, and you can cancel there. Read-only users see the library without them.
-2. **Filters:** by asset type (when the model has more than one), media, and status, or only what you edited, plus a Deleted filter and search by title or alt text.
+1. **Upload files:** or drop files anywhere on the page, with upload and create permission. When the asset type is limited to several sites and no site is selected, the upload asks which site to use, and you can cancel there.
+2. **Search and filters:** in the panel, by title or alt text, kind of file, status, and what you edited, plus **Deleted**.
 3. **Grid or list:** the list shows each file's dimensions and size when the file has them (a dash otherwise), and its last edit.
-4. **Status:** whether the asset is published, has unpublished changes, or is a draft.
+4. **Status:** whether the file is published, has unpublished changes, or is a draft.
 :::
 
 The list view keeps a small thumbnail beside each file's details for raster images. Other files show an icon with the file's extension instead:
@@ -15,13 +15,22 @@ The list view keeps a small thumbnail beside each file's details for raster imag
 
 ## Alt text and focal points
 
-Opening an asset opens it in the editor like any other entry. You can edit the fields its type declares: for example, a built-in image has localized alt text and caption, video and audio have title and caption, and files have title and description. Set its **focal point** on a raster image so cover crops keep the subject in frame.
+Open a file to see it large on the stage, with its fields in the drawer beside it. You can edit the fields its type declares: for example, a built-in image has localized alt text and caption, video and audio have title and caption, and files have title and description. Set the **focal point** on a raster image so cover crops keep the subject in frame.
 
-:::adminShot{shot=asset pins="altText focal"}
+:::adminShot{shot=asset pins="altText focal publish"}
 1. **Alt text:** describes the image for people who can't see it, in each language.
 2. **Focal point:** drag it (or use the arrow keys) to the part of the raster image that must stay in cover crops.
+3. **The main action:** says that there is nothing to publish, or publishes your edits.
 :::
+
+## Choose a picture for a field
+
+**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use picture** in the bar. You can upload a file there too. Write the alt text beside the picture. It belongs to the picture, so it shows everywhere the picture is used, and the admin says in how many places that is.
+
+A field whose picture or file was deleted says so, and offers another.
 
 ## Where used
 
-"Where used" lives in the asset editor's Details tab, showing the current layer: published and shared-draft references, plus those in the changeset you're working in. Use it as guidance before replacing or deleting an asset. The list itself does not block either, but deleting an asset is refused while published content requires it.
+**Where used**, in the drawer's **Details** tab, lists the entries that use the file: published ones and drafts, plus those in the request you're working in.
+
+Before you delete or unpublish a file, the admin says [where it is used and what happens there](aronia:$admin-content#unpublish-or-delete). Deleting is refused while published content requires the file.

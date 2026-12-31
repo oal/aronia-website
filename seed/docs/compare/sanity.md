@@ -20,7 +20,7 @@ Each document has at most one draft. Content Releases group changes into version
 
 Sanity Workflows use TypeScript definitions so people, agents, and apps trigger the same actions, though Workflows is in early access rather than stable.
 
-Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks) and [full-screen preview](aronia:$admin-preview). It uses a shared draft and isolated [changesets](aronia:$changesets) with field-level patches, so publishing applies only the fields a writer changed. Changesets preview together and publish atomically, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
+Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks) and [editing on the page](aronia:$admin-preview). It uses a shared draft and isolated [changesets](aronia:$changesets) with field-level patches, so publishing applies only the fields a writer changed. Changesets preview together and publish atomically, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 

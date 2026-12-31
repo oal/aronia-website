@@ -1,4 +1,4 @@
-`Aronia.Assistant` adds an AI agent to the admin. Editors request changes in plain language, and the assistant applies edits inside a changeset for review and publishing. This guide shows how to install `Aronia.Assistant`, configure a model provider, set usage limits, and test it. For the editor workflow, see [The assistant](aronia:$admin-assistant).
+`Aronia.Assistant` adds an AI agent to the admin. Editors request changes in plain language, and the assistant applies edits inside a changeset, which the admin calls a request, for review and publishing. This guide shows how to install `Aronia.Assistant`, configure a model provider, set usage limits, and test it. For the editor workflow, see [The assistant](aronia:$admin-assistant).
 
 The assistant runs inside your host and calls the model provider using an API key stored only on the host. If your team already uses an external AI tool, they can also connect it via [MCP](aronia:$agents); both work side by side. MCP needs its own setup: call `AddMcp()` from the `Aronia.Mcp` package in addition to `AddAssistant()`.
 
@@ -41,7 +41,7 @@ The assistant stays off until a model is configured.
 
 ## Choose a model
 
-You can name your model configurations freely. The entry named `default` is used unless a user picks another model from the panel when starting a conversation. If no model is named `default`, the first model by name is used.
+You can name your model configurations freely. The entry named `default` is used unless a user picks another model in the panel's **Assistant** tab when starting a conversation. If no model is named `default`, the first model by name is used.
 
 ### Anthropic
 

@@ -162,7 +162,7 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 6. Wire up preview and front-end revalidation
 
-Each site previews at its **preview address**, which defaults to its origin (`Aronia:Sites:{site}:Origin`) plus `/__aronia/preview?path=/#token={token}`. The admin preview pane, MCP preview links, `dotnet aronia cs preview`, and the assistant all open this URL. Set `Aronia:Sites:{site}:PreviewUrl` only if previews are served from a different address (see [Live preview](aronia:$preview)).
+Each site previews at its **preview address**, which defaults to its origin (`Aronia:Sites:{site}:Origin`) plus `/__aronia/preview?path=/#token={token}`. The admin preview, MCP preview links, `dotnet aronia cs preview`, and the assistant all open this URL. Set `Aronia:Sites:{site}:PreviewUrl` only if previews are served from a different address (see [Live preview](aronia:$preview)).
 
 - **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work on the host with no extra configuration because the site's origin is where previews run.
 - **Headless front end (Astro, TanStack Start, React):**

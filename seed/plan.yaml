@@ -27,8 +27,8 @@ steps:
               - key: tour-edit
                 fields:
                   scene: editor
-                  name: Edit beside the real page
-                  text: "Type in the form and watch the page change, or click the page to find the field. Changes save as you go, with full history."
+                  name: Edit on the real page
+                  text: "Click a text on the page and type. Open the form beside it for every other field. Changes save as you go, with full history."
                   target: { kind: internal, ref: { $key: admin-editor } }
               - key: tour-write
                 fields:
@@ -46,7 +46,7 @@ steps:
                 fields:
                   scene: review
                   name: Review a change
-                  text: "See every field before and after, then approve it, send it back, or publish. What agents write is reviewed here too."
+                  text: "See what changed, as text or on the page, then approve it, send it back, or publish. What agents write is reviewed here too."
                   target: { kind: internal, ref: { $key: admin-review } }
               - key: tour-release
                 fields:
@@ -461,7 +461,7 @@ steps:
           Site-only hosts apply only to `Aronia.Razor` sites on PostgreSQL; headless front ends are already separate processes, and SQLite runs in one process. Both hosts run from the same container image, with `Aronia:Roles=site` restricting what `MapAronia()` maps.
 
           - `site` cannot be combined with `web` or `worker`, and a site-only host performs no database writes or migrations. It can serve only once a CMS host has prepared the database and [created the signing keys](#3-share-the-keys); until then it answers 503. A missing Data Protection key only logs an error and breaks form antiforgery tokens and visitor sign-in. Pages still serve.
-          - Set `Aronia:Admin:Origin` on the site-only host so the admin preview pane can embed previews, and point both hosts at the same database and [blob store](#2-configure-the-site-only-host).
+          - Set `Aronia:Admin:Origin` on the site-only host so the admin can embed previews, and point both hosts at the same database and [blob store](#2-configure-the-site-only-host).
           - Probe `/__aronia/health/live` and `/__aronia/health/ready` instead of `/health/*`, which belong to the site on a [site-only host](#4-probe-the-right-health-endpoints).
           - [Deploy the CMS host first](#5-deploy-the-cms-host-first) when upgrading Aronia; site-only hosts keep no [in-memory page cache](#caching-across-replicas) by default, so purge your CDN via a `revalidate` webhook on publish (or shorten `s-maxage`).
       body: { $markdown: "@docs/how-to/site-only-hosts.md" }
@@ -1044,7 +1044,7 @@ steps:
         $markdown: |
           Field writes land in a draft before going live, stored as a patch of only the fields you changed. Use the shared draft for quick single-entry edits, and a changeset to preview and publish multi-entry work as one atomic transaction.
 
-          - Opening an entry in the admin acquires a renewable [edit lease](#the-shared-draft) (advisory by default; set `Aronia:Leases:Blocking: true` to block concurrent editors).
+          - Editing an entry in the admin acquires a renewable [edit lease](#the-shared-draft) (advisory by default; set `Aronia:Leases:Blocking: true` to block concurrent editors).
           - Because drafts store [field-level patches](#field-level-patches), edits to different top-level fields on the same entry merge cleanly on publish, while edits to the same field pause with a conflict marker.
           - Changesets move through explicit [lifecycle states](#changeset-lifecycle) (`open`, `in_review`, `approved`, `scheduled`, `publishing`, `published`, `failed`, `abandoned`; `publishing` is listed by the API but never entered: a publish goes straight to `published`); any edit to an `approved` changeset drops its approval back to `in_review`.
           - Agent writes default to an [isolated changeset](#isolated-changesets-for-agents), and by default an agent client requires human approval with a step-up check to publish in `production` (set `Aronia:Approvals:AgentChangesets: true` to require approval even when a human publishes it).
@@ -1322,14 +1322,16 @@ steps:
     fields:
       slug: admin
       heading: The admin UI
-      summary: "The editorial interface at /admin, part by part: pages, the entry editor, review, media, People, and System."
+      summary: "The editorial interface at /admin, part by part: the page tree, editing on the page, requests and review, media, People, Statistics, and System."
       group: "Editing"
       atAGlance:
         $markdown: |
           The admin UI (`cms.AddAdmin()`) runs on the same Authoring API as the CLI and MCP, except previews, which read through the Query API under a preview token, so every action enforces the same permissions, validation, and approval rules.
 
-          - When [finding your way around](#finding-your-way-around), Statistics, People and System appear only when your host and permissions allow them; the other sections always show. Choose the shared draft, an open changeset (up to 50 listed), or a new changeset when you may create one, in the working-in bar, and jump to entries with `Ctrl+K` (or `⌘K` on a Mac).
-          - On hosts with [several sites](#several-sites), the site switcher is stored per browser tab; under **All sites** (offered only to someone who can read more than one site), Content shows a card per readable site plus shared entries and assets.
+          - The [panel, the stage, and the bar](#finding-your-way-around) make up the whole admin: find something in the panel, see and edit it on the stage, and act on it from the bar.
+          - The admin has [its own words](#words-in-the-admin) for two things: a **request** is what the CLI and the APIs call a changeset, and the **draft** is the shared draft.
+          - Choose [where your edits go](#where-your-edits-go): the draft, or a request.
+          - On hosts with [several sites](#several-sites), the site switcher is in the panel.
           - For [languages and accessibility](#languages-and-accessibility), the UI ships in English and Norwegian Bokmål (`nb`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/topics/admin.md" }
 
@@ -1341,13 +1343,14 @@ steps:
     fields:
       slug: content
       heading: Pages and entries
-      summary: "Manage the page tree and content lists: nest pages, move them, and search for entries."
+      summary: "Find, make, move, unpublish, and delete pages and entries, and look after redirects."
       atAGlance:
         $markdown: |
-          Content organizes a site's pages in a hierarchy and groups every other entry type, asset type, site setting, and menu into its own list.
+          The panel's **Site** tab has a site's page tree, its other entries by type, its media, and its redirects.
 
-          - Moves in [the page tree](#the-page-tree) respect your model's parent/child rules; moving a published page updates the live site immediately in the shared draft, or on publish in a changeset.
-          - [Entry lists](#entry-lists) filter by status, locale, or **Edited by me**, and Aronia refuses to unpublish or delete an entry that published content still requires.
+          - Moves in [the page tree](#the-page-tree) follow your model's parent and child rules.
+          - [Entry lists](#entry-lists) show the entries of one type and can be filtered.
+          - The dialog to [unpublish or delete](#unpublish-or-delete) says where the entry is used. Aronia refuses when published content requires it.
           - [Redirects](#redirects) shows manual redirects alongside read-only redirects recorded for moved pages; [look up an address](#look-up-an-address) by typing a `/` path or full URL to trace where a visitor lands.
           - When you [add a redirect](#add-a-redirect), pointing it to a page keeps it working even if that page moves later.
       body: { $markdown: "@docs/topics/admin/content.md" }
@@ -1360,15 +1363,17 @@ steps:
     fields:
       slug: editor
       heading: The entry editor
-      summary: "Generated forms from your content model, rich text, live preview with click-to-edit, autosave, history, and edit leases."
+      summary: "Edit on the page or in a form from your content model, then publish, schedule, or ask for approval. With write mode, autosave, history, and edit leases."
       atAGlance:
         $markdown: |
-          Opening an entry shows a model-driven form with a live preview, or a single document view for types marked `[WriteMode]`.
+          An entry opens on its page, with [the form](#the-form) beside it when you want every field. Types marked `[WriteMode]` are edited as one document.
 
-          - Use [Check for problems](#check-for-problems) to validate the whole changeset (or dry-run the shared draft) and jump directly to field-level problems of this entry; whole-entry problems are listed without a field link, and a jump to another locale lands on the field.
-          - In [Write mode](#write-mode), ungrouped fields flow down the document while grouped fields, and built-in, computed, and retired fields even without a `Group`, sit as chips under the title; each editor can switch between Write and Canvas per type.
-          - Type `/` in rich text to insert headings, tables, or embedded components, and click a marked region (Alt-click on a link) in the [live preview](#live-preview-and-click-to-edit) to jump to its field.
-          - Changes [autosave](#autosave-and-history) as field-level patches with 10-minute-bucket checkpoints (by default), while [edit leases](#edit-leases) warn teammates by default or block concurrent edits when `Aronia:Leases:Blocking` is enabled.
+          - [The bar](#the-bar-and-its-main-action) shows one main action, the next step for the entry.
+          - Use [Check for problems](#check-for-problems) to find what would stop publishing.
+          - [Ask for approval](#ask-for-approval) names who can approve. [Publish](#publish) and Schedule can also [take a page off the site at a time](#take-a-page-off-the-site-at-a-time), for each language.
+          - When an entry is scheduled, [update what is scheduled](#update-what-is-scheduled) to take newer edits with it.
+          - Type `/` in rich text to [insert headings, tables, or embedded components](#typing-and-adding-anywhere).
+          - Changes [autosave](#autosave-and-history), and [edit leases](#edit-leases) tell teammates who is editing.
       body: { $markdown: "@docs/topics/admin/editor.md" }
 
   - create: docPage
@@ -1378,15 +1383,16 @@ steps:
     locale: en
     fields:
       slug: preview
-      heading: The full-screen preview
-      summary: "Preview the full site in the browser window: browse a changeset and edit text, images, links, and lists directly on the page."
+      heading: Browse and edit on the page
+      summary: "Browse the site as it will be, and edit text, images, links, and lists directly on the page."
       atAGlance:
         $markdown: |
-          Full-screen preview lets you browse the real site with a draft or changeset applied, keeping only a collapsible bar at the bottom of the window.
+          The stage shows your real site with the draft or a request applied, and you edit on it.
 
-          - [Open it](#open-it) from the editor, a changeset's page (any unpublished changeset), or the page tree; the URL keeps the site, draft, page, and language when there is one so you can reload or share it with a colleague who can sign in and may create preview tokens.
-          - Use [the bar](#the-bar) to switch desktop, tablet, and phone widths (not on a phone-width window, where the phone itself is the device), open the entry editor or, when the host has the assistant enabled and you may use it, the assistant, or collapse it while navigating links.
-          - To [edit on the page](#edit-on-the-page), on a computer double-click (or Enter / Alt-click) plain text to edit in place or open any other field with a region on the page (image, formatted text, link, list, number, date, …) over the page, while on a phone tap a field, then **Edit** in the bar to open it in a bottom drawer; older overlays without field-opening support open those other fields in the entry editor instead; edits save to the active draft. In a field opened over the page, **Undo changes** reverts only what you changed since opening the field.
+          - [Open it](#open-it) by choosing a page in the panel.
+          - [The modes](#the-modes) in the bar choose what a click does: Browse follows links, and Edit opens what you click.
+          - [Edit on the page](#edit-on-the-page): plain text is edited where it stands, and [other fields](#other-fields) open over the page.
+          - [How the page is shown](#how-the-page-is-shown) has the screen widths and the address to share.
           - It requires [live preview](#what-it-needs) on your site, which in-process Razor sites already include.
       body: { $markdown: "@docs/topics/admin/preview.md" }
 
@@ -1397,16 +1403,17 @@ steps:
     locale: en
     fields:
       slug: review
-      heading: Changesets and review
-      summary: "Browse changesets, review diffs, compare the pages before and after, and approve or publish changes."
+      heading: Requests and review
+      summary: "Ask for approval, review what a request changes, compare the pages before and after, and approve, publish, or schedule it."
       atAGlance:
         $markdown: |
-          An unpublished changeset has a review page with field diffs and validation checks, and side-by-side page comparisons in the Pages view where a site has a preview address, before you approve, reject, publish, or schedule it.
+          A request is a set of changes that are reviewed and published together. The CLI and the APIs call it a changeset.
 
-          - When [reviewing a changeset](#reviewing-a-changeset), approval requires step-up authentication (passkey or IdP MFA) and binds to the exact content hash, so any later edit invalidates it.
-          - In the Pages view, [Compare on the pages](#compare-on-the-pages) places before and after side by side with content-aligned scrolling and outlined changes (text-only entries default to Text and page, Text on narrow screens, and phones offer Text and Pages only), and works for [published changesets](#published-changesets) from Home too, where a site has a preview address and you may create preview tokens.
-          - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals, and clear automatically when that entry is edited, while the other ticks stay.
-          - Comparisons need a current preview package for outlines and synced scrolling, [do not show](#what-a-comparison-doesn-t-show) visibility changes, and do not outline title-only references.
+          - [Ask for approval](#ask-for-approval) from the entry or from the request.
+          - When you [review a request](#review-a-request), approval requires step-up authentication (passkey or IdP MFA) and holds for exactly the content you saw, so any later edit invalidates it.
+          - [Compare on the pages](#compare-on-the-pages) shows before and after with the changes outlined, for [published requests](#published-requests) too.
+          - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals.
+          - Comparisons need a current preview package for outlines and synced scrolling, and [do not show](#what-a-comparison-doesn-t-show) everything.
       body: { $markdown: "@docs/topics/admin/review.md" }
 
   - create: docPage
@@ -1417,14 +1424,14 @@ steps:
     fields:
       slug: assistant
       heading: The assistant
-      summary: "Request edits in plain language, point to elements on the page, and review the assistant's changes in a changeset."
+      summary: "Request edits in plain language, point to elements on the page, and review the assistant's changes in a request."
       atAGlance:
         $markdown: |
           The optional built-in assistant lets editors without an MCP client draft content changes from the admin panel, using only your own permissions.
 
-          - Nothing goes live automatically: on its first write it creates a changeset (or writes to one you pick beforehand) in [where its changes go](#where-its-changes-go), and it can never publish, approve, or write to the shared draft ([what it can and can't do](#what-it-can-and-can-t-do)).
+          - Nothing goes live automatically: on its first write it makes a request (or writes to one you pick beforehand) in [where its changes go](#where-its-changes-go), and it can never publish, approve, or write to the draft ([what it can and can't do](#what-it-can-and-can-t-do)).
           - Deletes, and moves that widen who can read a page, pause for your confirmation in [when it asks you first](#when-it-asks-you-first), with a 10-minute timeout.
-          - Use **Point** in preview to [point at something on the page](#point-at-something-on-the-page) so the assistant targets that exact field after saving your latest edits.
+          - Use **Point** to [point at something on the page](#point-at-something-on-the-page) so the assistant targets that exact field after saving your latest edits.
           - Under [privacy and limits](#privacy-and-limits), conversations live only in your browser tab, read content goes to your host's AI provider (excluding personal-data fields by default on a best-effort basis), and only one response runs at a time.
       body: { $markdown: "@docs/topics/admin/assistant.md" }
 
@@ -1447,7 +1454,7 @@ steps:
     fields:
       slug: people
       heading: People
-      summary: "Inviting teammates, roles, recovery links, and disabling or removing accounts."
+      summary: "Inviting teammates, roles, connected apps, recovery links, and disabling or removing accounts."
       body: { $markdown: "@docs/topics/admin/people.md" }
 
   - create: docPage
@@ -1458,13 +1465,13 @@ steps:
     fields:
       slug: statistics
       heading: Statistics
-      summary: "How to read views, searches, bot fetches, and actionable findings in the admin Statistics section."
+      summary: "How to read views, searches, bot fetches, and findings to act on in the admin."
       atAGlance:
         $markdown: |
           When the optional statistics module is installed, **Statistics** tracks per-site visitor views, searches, missing pages, and bot fetches by kind (AI kinds headlined in To do/Pages, search/other bots in Sources and missing-page detail), turning them into editorial tasks.
 
           - [To do](#to-do) highlights findings from the last 28 days (such as zero-result searches, 404s, and stale popular pages) with action buttons that, for some findings, start a create-page or create-redirect flow (when the viewer may create entries), while low-click-through and page findings open the results or the page for inspection; dismissed findings return if their count doubles or after 90 days.
-          - [Pages](#pages) covers every published page across 7, 28, or 90 days (including zero-view pages), and those metrics also appear in the editor's **Details** tab for published page/routed entries and, in unpublish or delete confirmations, only when the entry was viewed or fetched in the last 28 days.
+          - [Pages](#pages) covers every published page across 7, 28, or 90 days (including zero-view pages), and those metrics also appear in the drawer's **Details** tab when you edit an entry, for published page/routed entries and, in unpublish or delete confirmations, only when the entry was viewed or fetched in the last 28 days.
           - Under [what you can see](#what-you-can-see), every built-in role can view statistics, though roles scoped to part of a site only see the pages their grant covers and do not see site-wide tabs.
           - If counts suddenly drop to zero, check [when something looks wrong](#when-something-looks-wrong): the front end's service token was likely revoked and needs to be recreated by someone with `tokens.manage`.
       body: { $markdown: "@docs/topics/admin/statistics.md" }
@@ -1477,7 +1484,7 @@ steps:
     fields:
       slug: system
       heading: System
-      summary: "Webhooks and delivery logs, background jobs, and parked event-handler failures."
+      summary: "Webhooks and delivery logs, background jobs, parked event-handler failures, events, and sites."
       body: { $markdown: "@docs/topics/admin/system.md" }
 
   - create: docPage
@@ -2684,7 +2691,7 @@ steps:
             title: Visual editing, DAM and Commerce
             aronia:
               $markdown: |
-                **[Live preview and click-to-edit](aronia:$preview).** Editors assemble pages from typed sections ([content model](aronia:$content-model)) and edit directly on the page with stega marks and [full-screen preview](aronia:$admin-preview), without a standalone DAM, commerce product, or multi-tenant isolation.
+                **[Live preview and click-to-edit](aronia:$preview).** Editors assemble pages from typed sections ([content model](aronia:$content-model)) and edit directly on the page with stega marks and [editing on the page](aronia:$admin-preview), without a standalone DAM, commerce product, or multi-tenant isolation.
             other:
               $markdown: |
                 **Enterprise suite.** Visual Builder for grid/section page building, plus standalone DAM and Commerce Connect (self-hosted add-on) from the same vendor.
@@ -3757,7 +3764,7 @@ steps:
 
           - Keep [`@aronia-cms/client`](#aronia-cms-client) on the server so read tokens never reach a browser; pass the `schema` generated by `dotnet aronia codegen` to enable typed `select`, and omit `site` in multi-site apps so adapters bind each request with `forSite`.
           - Queries a batch can hold over `batchGetLimit` (4,000 characters) automatically fall back to a `POST` batch of one, which is not retried or cached by shared caches, and failed reads throw [`AroniaError`](#errors) (or `RestrictedError` for restricted content).
-          - In the admin's preview pane, text values carry invisible [stega marks](#stega) for click-to-edit; strip them with `stegaClean` before comparing text, slicing strings, or placing values in URLs or attributes.
+          - In the admin's preview, text values carry invisible [stega marks](#stega) for click-to-edit; strip them with `stegaClean` before comparing text, slicing strings, or placing values in URLs or attributes.
           - In [`@aronia-cms/astro`](#aronia-cms-astro) and [`@aronia-cms/tanstack-start`](#aronia-cms-tanstack-start), the built-in [page cache](#page-cache) turns on outside development only when a revalidate secret is configured (by default via `ARONIA_REVALIDATE_SECRET`); pass `cache: null` if a CDN caches pages instead.
       body: { $markdown: "@docs/ref/js.md" }
 

@@ -4,31 +4,94 @@ The screenshots in these pages come from the admin running on demonstration cont
 
 ## Finding your way around
 
+The window has three parts, in the same place on every page:
+
+- The **panel** on the left is where you pick what to work on.
+- The **stage** shows the thing itself: a page on the real site, a list, or a section such as People.
+- The **bar** at the foot says where you are and where your edits go. It also has the main action, such as **Publish…**.
+
 :::adminShot{shot=home pins="sections workingIn search"}
-1. **Sections:** Home, Content, Assets, Changesets, [Statistics](aronia:$admin-statistics) (when the host has the module), People, System, and Settings. The other sections always show; Statistics appears only when the host has the module, People only with the `users.manage` permission, and System only with `webhooks.manage`, `jobs.run`, or `handlers.manage`.
-2. **Working-in bar:** choose whether your edits go to the **shared draft**, into an **open** [changeset](aronia:$changesets) (the switch lists up to 50 open ones), or into a new changeset when you may create one.
-3. **Search:** search entries in the current site and layer, including shared entries (`Ctrl+K`, or `⌘K` on a Mac). Under **All sites**, search covers every site.
+1. **Panel:** its tabs are Site, Today, and Assistant. Its foot leads to Statistics, People, System, and your own settings.
+2. **Edits go to:** choose whether your edits go to the draft or into a request.
+3. **Site tab:** the box that finds anything, and the site's pages.
 :::
 
-**Home** shows what needs your attention: changesets waiting for your review, your own changesets in flight (open, in review, or approved), scheduled publishes, recent edits, open agent changesets, and, when the host has the Statistics module and is collecting findings and there are any, up to four findings worth a look.
+`/admin` opens the site's first page, with **Today** in the panel. The panel stays open or closed as you leave it. In a window narrower than 1180 px, and on a phone, it lies over the page until you pick something.
 
-The changesets waiting for your review appear only if you can approve, and **Recently published** only when a site has a preview address and you may create preview tokens. **Recently published** lists the most recently published changesets, each with **Compare** to see its pages before and after (see [Compare on the pages](aronia:$admin-review)).
+You see only what your role lets you use. The **Assistant** tab needs a host with [the assistant](aronia:$admin-assistant). [Statistics](aronia:$admin-statistics) needs its module. [People](aronia:$admin-people) needs `users.manage` or `tokens.manage`. [System](aronia:$admin-system) needs `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.
 
-### Several sites
+Press `F6` to go from the panel to the page and on to the bar, and `Shift+F6` to go back.
 
-When the host serves [more than one site](aronia:$sites), the site switcher lists each site by a label translated into the UI language, then by its untranslated label, falling back to its host, then its id, when no label is set. Users with access to more than one site also see **All sites**. The choice is kept per browser tab.
+### Find anything
+
+The box at the top of the **Site** tab finds pages, other entries, requests, people, and sections. Press `Ctrl+K`, or `⌘K` on a Mac, to go to it from anywhere.
+
+- Matches in a title come before matches in a text. Enter opens the best match.
+- Paste a path or a full URL to open the page at that address.
+- Before you type, it lists what you opened lately.
+- If nothing has all your words, it shows what has some of them.
+
+People show only if you may manage them.
+
+### Today
+
+**Today** lists what needs you now and what you were doing. A section with nothing in it is left out.
+
+| Section | What it lists |
+|---|---|
+| **Still on the site** | Pages that couldn't be taken off the site at their end time, if you may change that time. |
+| **Sent back to you** | Your work that an editor sent back, with their comment. |
+| **Waiting for you** | Requests you can approve. |
+| **With an editor** | Your own work that waits for approval or is approved, with the names of who can approve it. |
+| **Carry on writing** | Your unpublished edits and your open requests. |
+| **In progress**, **Scheduled**, **Published lately** | What you and others are working on, what goes live next, and what went live. |
+
+Below them are up to four [findings from Statistics](aronia:$admin-statistics#to-do), when the host has the module, and a link to all requests.
+
+## Words in the admin
+
+The admin uses two words of its own. The CLI, the API, and MCP use the other names for the same things.
+
+| In the admin | In the CLI, the API, and MCP | What it is |
+|---|---|---|
+| The draft | The shared draft | Unpublished edits that everyone who works on the site shares. |
+| A request | A changeset | Edits that are gathered to be approved, scheduled, or published together. |
+
+[Drafts and changesets](aronia:$changesets) explains how both work.
+
+## Where your edits go
+
+**Edits go to** in the bar says where your writing is saved. It starts at **Draft**. Choose an open request there, or **New request…** to make one. Everything you then change in that browser tab goes into the request, including moves and deletions. The bar gets a teal edge while you work in a request.
+
+When a request you work in is scheduled or published, the tab goes back to the draft. If someone else closes it, a notice over the bar says what happened and offers **Back to the draft**.
+
+## Several sites
+
+When the host serves [more than one site](aronia:$sites), the site switcher in the **Site** tab lists each site. A site is named by its label in the admin's language, else by its host, else by its id. If you can reach more than one site, you also see **All sites**. The choice is kept per browser tab.
 
 Each site shows its favicon, loaded from `/favicon.ico` on the site's origin (falling back to `/favicon.svg`). If neither exists, the admin shows the site's initials on a colored background.
 
-Home, the Changesets list, and search follow the selected site. Under **All sites**, all three cover every site the person can read. The media library, People, System, and an individual changeset's review page cover every site. Changesets can span sites, and the Changesets list names the sites each one touches.
+Today, the list of requests, and the search follow the selected site. Under **All sites**, they cover every site you can read. Media, People, System, and a request's own page always cover every site. A request can span sites, and the list names the sites each one touches.
 
-Pages, menus, and site settings belong to one site, so under **All sites**, **Content** shows a card per site instead of a page tree. Each card shows the site's root page, how many changesets touching it wait for review (shown as `20+` above twenty), and an **Open** button that switches the whole admin to that site. Beside the cards, **Content** lists only assets and types whose entries can be shared across sites, such as authors.
+Pages, menus, and site settings belong to one site. Under **All sites**, you choose a site from a card for each. The card shows the site's root page and how many requests wait for review. The panel then lists only media and the types whose entries can be shared across sites, such as authors.
 
-Creating an entry of a type limited with `[AllowedIn]` sends its site. The admin uses the only allowed site, the current site when the type is allowed there, or asks for the site in the create dialog when several are allowed and none is current, such as under **All sites**. A reference field's **Create new…** offers only types the entry can refer to.
+A new entry of a type limited with `[AllowedIn]` goes to the one site it can belong to. When there are several, it goes to the site you have chosen, or the admin asks. A reference field's **Create new…** offers only types the entry can refer to.
 
-The editor previews an entry at its own site's preview address. A shared entry, such as an author, previews through a page that uses it. If your grants do not cover shared entries, for example a grant limited to one site, shared entries open read-only as **Shared across sites**.
+An entry is previewed at its own site's preview address. A shared entry, such as an author, is previewed on a page that uses it. If your grants do not cover shared entries, for example a grant limited to one site, they open read-only as **Shared across sites**.
 
-The other pages in this section cover each part of the admin in turn: [pages and entries](aronia:$admin-content), [the entry editor](aronia:$admin-editor), [the media library](aronia:$admin-media), [people](aronia:$admin-people), and [system](aronia:$admin-system). Two pages cover tools outside the main sections: the [full-screen preview](aronia:$admin-preview) fills the window and lets you edit directly on the page, and [the assistant](aronia:$admin-assistant), when enabled on your host and you have the `assistant.use` permission, makes changes you describe in plain language.
+## Your settings
+
+Your picture at the panel's foot opens **Settings** and **Sign out**. Settings has your language, your passkeys, and the apps connected to your account. Your language applies to the admin, the sign-in pages, and the emails you get.
+
+## The rest of the admin
+
+- [Pages and entries](aronia:$admin-content): the page tree, lists, and redirects.
+- [The entry editor](aronia:$admin-editor): writing, saving, publishing, and history.
+- [Browse and edit on the page](aronia:$admin-preview): work on the site's own page.
+- [Requests and review](aronia:$admin-review): ask for approval, review, and schedule.
+- [The media library](aronia:$admin-media): pictures and files.
+- [People](aronia:$admin-people), [Statistics](aronia:$admin-statistics), and [System](aronia:$admin-system).
+- [The assistant](aronia:$admin-assistant): describe a change and let it do the work.
 
 ## Languages and accessibility
 

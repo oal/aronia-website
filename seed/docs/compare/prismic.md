@@ -14,7 +14,7 @@ Prismic includes revision history on every tier. Releases bundle up to 200 page 
 
 Only Publishers, Administrators, and Repository Owners can publish a release or add pages to a release that already has a scheduled date; Writers can add pages only to unscheduled releases. No formal multi-stage approval sequence is documented.
 
-Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks) and [full-screen preview](aronia:$admin-preview). It uses a shared draft and isolated [changesets](aronia:$changesets) that preview together and publish atomically with field-level merge. Scheduling and [human review](aronia:$admin-review) are built in, and approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
+Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks) and [editing on the page](aronia:$admin-preview). It uses a shared draft and isolated [changesets](aronia:$changesets) that preview together and publish atomically with field-level merge. Scheduling and [human review](aronia:$admin-review) are built in, and approval can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 
