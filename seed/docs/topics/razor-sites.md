@@ -149,7 +149,7 @@ A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for
 
 `Canonical` gives each older page its own canonical URL, so search engines don't treat it as a duplicate of the first.
 
-Filters require every condition to hold. `.Where(p => p.Field, value)` checks equality, and `.Where(p => p.PublishedOn, Is.AtLeast, from)` accepts `Is.EqualTo`, `NotEqualTo`, `GreaterThan`, `AtLeast`, `LessThan`, `AtMost`, or `StartingWith`. `.WhereIn(p => p.Field, values)` accepts up to 100 values, `.WhereContains(p => p.Tags, tag)` matches entries whose list holds every given value, and `.WhereExists(p => p.Image)` matches entries with a value (`false` for those without).
+Filters require every condition to hold. `.Where(p => p.Field, value)` checks equality, and `.Where(p => p.PublishedOn, Is.AtLeast, from)` accepts `Is.EqualTo`, `NotEqualTo`, `GreaterThan`, `AtLeast`, `LessThan`, `AtMost`, `StartingWith`, or `ContainingText`. `StartingWith` and `ContainingText` ignore case and Unicode composition; `EqualTo` stays exact. `.WhereIn(p => p.Field, values)` accepts up to 100 values, `.WhereContains(p => p.Tags, tag)` matches entries whose list holds every given value, and `.WhereExists(p => p.Image)` matches entries with a value (`false` for those without).
 
 System fields are named by key: `.Where("parent", id)` finds a page's children, `.Where("ancestor", id)` finds every page below it at any depth, and `.Where("publishedAt", Is.AtLeast, from)` compares a date. `.WhereIn("id", ids)` and `.WhereIn("parent", ids)` filter on IDs, while `.WhereIn("type", …)` and `.WhereIn("locale", …)` filter on names.
 

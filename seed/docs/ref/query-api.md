@@ -108,7 +108,11 @@ Filter by system fields (`id`, `type`, `parent`, `ancestor`, `publishedAt`, `upd
 GET /api/query/v1/entries?type=post&where[publishedOn][gte]=2026-01-01&where[tags][contains]=0195…
 ```
 
-Supported operators are `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not`, such as `where[or][0][type]=post`. If a content field shares a name with a system field, `where` always targets the content field without falling back to the system field, so that field must be `[Filterable]` in every queried type. Filtering on a non-filterable field returns a `400` usage error listing the allowed fields, omitting any shadowed system field from the hint.
+Supported operators are `eq`, `ne`, `in`, `nin`, `gt`, `gte`, `lt`, `lte`, `exists`, `contains`, `startsWith`, `containsText`, and `match` (at most 256 characters). Combine predicates with `and`, `or`, and `not`, such as `where[or][0][type]=post`. If a content field shares a name with a system field, `where` always targets the content field without falling back to the system field, so that field must be `[Filterable]` in every queried type. A non-filterable field returns a `400` usage error listing the allowed fields, omitting any shadowed system field from the hint.
+
+`startsWith` and `containsText` ignore case and Unicode composition (Unicode 16.0 simple case folding, then NFC). `Æ` matches `æ`, and composed and decomposed `é` match each other. Accents are not ignored: `cafe` does not find `Café`. `%`, `_` and backslash are ordinary characters, spaces are not trimmed, and a missing value never matches.
+
+`containsText` works on `[Filterable]` text and slug fields and takes 1 to 256 characters. An empty, null, non-string or NUL value is refused with `badInput`, and a list of texts is refused with `notFilterable`. Both operators read every entry of the type (there is no index), so they suit catalogs of up to some tens of thousands of entries; use [search](aronia:$search) when you want ranked or word-based matching.
 
 In JSON payloads (such as a batch query or a webhook's `where`), each value must match the field's type. Passing a number or boolean for a text, slug, or time field returns `badInput` with a pointer to the value. The `id` field accepts `eq`, `ne`, `in`, and `nin`, so `where[id][in]=…` reads up to 100 entries by ID.
 
