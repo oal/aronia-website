@@ -118,6 +118,8 @@ Edits save by themselves as you write, as field-level patches. The bar says **Sa
 
 If you and someone else change the same text, neither is overwritten. **2 to decide** in the bar leads to them, and you choose **Keep mine**, **Use theirs**, or **Keep both**. The one you don't choose goes to the history.
 
+Removing an item from a matched list, such as a form's inputs, shows a message with **Undo**. Undo puts the item back in every language in one save, with its text in each. Text changed later in other items stays, and the message says which changes were kept. If a language's saved version is gone, the item comes back there without text and the message says so. Closing the message, removing another item, or leaving the field ends it.
+
 **History** in the drawer has a row for each save or publish: who made it, when, and which fields it changed. Aronia keeps a version of the draft when the first write in a new 10-minute period arrives (the length is a [setting](aronia:$configuration)). It also keeps one when you choose **Save version**, ask for approval, or discard edits.
 
 Pick a version to see it on the stage, with what differs from the draft marked. A version that has no page to show lists the differences as text. **Restore** restores all of it or one field into what you are editing, and publishes nothing. **Undo** takes that back.

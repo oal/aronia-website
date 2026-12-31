@@ -174,6 +174,8 @@ Each value has a **Copy** button that sets it in the field being edited. It show
 
 In a [matched list](aronia:$content-model#matched-lists), such as a form's inputs, adding or moving an item does the same in every language. An empty text shows what another language has as a hint, and the language menu marks a language with missing texts. Removing an item asks first when another language has text in it.
 
+The removal's message has **Undo**, which puts the item and its text back in every language in one save. Text typed later in other items stays, and the message says which changes were kept. If a language's saved version is gone, the item comes back there without text and the message says so. Closing the message, removing another item, or leaving the field ends the chance to undo.
+
 When you publish a matched list, choose the languages as for any entry; each that isn't ready says what is missing. Asking for approval or scheduling takes every language with a draft along, names what is missing in any incomplete one, and the request's page offers to take it out again.
 
 To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.

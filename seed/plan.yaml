@@ -1400,7 +1400,7 @@ steps:
           - The admin has [its own words](#words-in-the-admin) for two things: a **request** is what the CLI and the APIs call a changeset, and the **draft** is the shared draft.
           - Choose [where your edits go](#where-your-edits-go): the draft, or a request.
           - On hosts with [several sites](#several-sites), the site switcher is in the panel.
-          - For [languages and accessibility](#languages-and-accessibility), the UI ships in English and Norwegian Bokmål (`nb`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
+          - For [languages and accessibility](#languages-and-accessibility), the UI ships in English, Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/topics/admin.md" }
 
   - create: docPage
@@ -4054,7 +4054,7 @@ steps:
       version: 0.1.0-preview.27
       releasedOn: 2026-12-31
       headline: Live editing together, chosen languages, and decorative pictures
-      summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, and play video and audio in the admin. Stop older hosts before you upgrade."
+      summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, play video and audio in the admin, and draw forms on Astro. Stop older hosts before you upgrade."
       highlights:
         - key: working-together
           fields:

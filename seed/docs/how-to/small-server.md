@@ -140,7 +140,7 @@ Without `PublishFor`, the published files run on any platform and aren't compile
 Template projects restore in locked mode when `ContinuousIntegrationBuild` is enabled. Because adding `RuntimeIdentifiers` updates the lockfile, run `dotnet restore` once locally and commit the updated `packages.lock.json`.
 
 :::callout{tone=warning title="Invariant globalization and localized host pages"}
-The host's built-in sign-in pages and emails support English and Norwegian. Under invariant globalization, .NET cannot construct the Norwegian culture, so leave `InvariantGlobalization` disabled if anyone uses the host in Norwegian. Razor pages also render in the host's culture under invariant globalization, since no locale's culture can be found.
+The host's built-in sign-in pages, admin, and emails support English, Norwegian Bokmål, Danish, Swedish, German, and French. Under invariant globalization, .NET cannot construct those cultures, so leave `InvariantGlobalization` disabled if anyone uses the host in a language other than English. Razor pages also render in the host's culture under invariant globalization, since no locale's culture can be found.
 :::
 
 If your front end runs outside the host, you can go further and [publish a native AOT host](aronia:$native-aot), which has no JIT compiler at all. It replaces ReadyToRun and doesn't support Razor sites.
