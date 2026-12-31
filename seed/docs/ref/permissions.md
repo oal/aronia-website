@@ -10,7 +10,7 @@ A user with no grants has no permissions, regardless of a token's scopes. A refu
 
 ## Permissions
 
-Every operation needs the permission its scope implies (`content:write` implies `content.write`, for example), plus any it declares, plus any its input implies. Operations under the `admin` scope imply no default permission and always declare one.
+Every operation needs the permission its scope implies (`content:write` implies `content.write`, for example), plus any it declares, plus any its input implies. Operations under the `admin` scope imply no default permission and declare one, except `events.types`, which needs only the `admin` scope because event names, labels and retention classes are public documentation.
 
 | Permission | What it gates |
 |---|---|
@@ -28,11 +28,11 @@ Every operation needs the permission its scope implies (`content:write` implies 
 | `users.manage` | `users.list`, `users.get`, `users.invite`, `users.recover`, `users.revokeInvitation`, `users.disable`, `users.enable`, and `users.delete`. Recovering, disabling, enabling, or deleting a user, or revoking their invitation, also needs every permission that user holds (except `assistant.use` and `statistics.read`, which never block acting on a user). |
 | `roles.manage` | `users.setRoles`, and `users.invite` with roles or grants. Giving or taking away a role also needs every permission the role grants (except `assistant.use` and `statistics.read`, which give no rights over content or people). |
 | `settings.manage` | `environment.adopt` (`aronia env adopt`), and with `content.delete`, `system.reset` (`aronia reset`). |
-| `webhooks.manage` | The `webhooks.*` operations and `events.types`. |
+| `webhooks.manage` | The `webhooks.*` operations. |
 | `jobs.run` | `jobs.list`, `jobs.get`, `jobs.getRun`, and `jobs.run`. |
 | `handlers.manage` | `handlers.list`, `handlers.failures`, `handlers.replay`, `handlers.skip`, and `handlers.forget`. |
 | `tokens.manage` | The `clients.*` operations (service clients), creating service and read tokens, listing other users' tokens and connections (`--all`), and revoking other users' tokens and connections. |
-| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), and all events of an entry in `entries.events` (by default, a caller sees only the entry's own events, its changesets' events, and their own events). `runs.cancel` cancels only the actor's own runs. |
+| `audit.read` | Other users' runs (`runs.list` with `all`, `runs.get`), all events of an entry in `entries.events`, and `events.list` (`GET /events`, `aronia events`, admin **System → Events**), which reads the whole log. Site-limited actors see only visible changesets' events and their sites' entries (shared entries included), plus platform events naming neither. `runs.cancel` cancels only the actor's own runs. |
 | `graphql.register` | `graphql.registerDocuments` and `graphql.listDocuments`: what a front end's deploy pipeline needs to register trusted documents. |
 | `sync.readPersonalData` | Reading `[PersonalData]` values unscrubbed from `sync.changes` where `Aronia:Sync:RequireScrub` is off. An [explicit permission](#explicit-permissions). |
 | `forms.readSubmissions` | Reading a form's submissions and recipients through the forms package's operations, covered by `forms:read`. An [explicit permission](#explicit-permissions). |
@@ -190,6 +190,8 @@ Shared entries (entries with no site, such as authors, tags, or shared component
 #### Changesets and site limits
 
 A changeset whose entries are all in sites a grant cannot read behaves as an unknown ID: operations naming it return `not_found`/`changeset`, and `changesets.list` omits it before paging. A changeset stays visible when it has no entries, holds an entry in a readable site, holds a shared entry, or when the actor owns or wrote to it. Published and abandoned changesets keep the sites they had when they ended, which populate `sites` and the `site` filter.
+
+`events.list` omits events of unseen changesets and of entries outside the reader's sites before paging. An event naming neither a changeset nor an entry is shown, because `audit.read` is a platform permission. An unknown or unseen id gives an empty page, never a 404.
 
 - `changesets.update` requires the changeset's owner or a grant with `content.write` in one of its sites. A non-owner needs a grant without a site limit to rename a changeset holding only shared entries; an empty changeset needs only the operation's permission. While a changeset accepts writes, `changesets.get` includes `mayRename` for an actor with any limited grant (not only a site limit).
 - `changesets.approve` requires read access to every site the changeset touches. Without it, the operation refuses with `missingPermission` before recording anything.

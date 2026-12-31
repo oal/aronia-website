@@ -1,4 +1,4 @@
-**System** shows how the site reaches other systems and the work it does in the background. Users with the corresponding permissions (`webhooks.manage`, `jobs.run`, `handlers.manage`) see its tabs.
+**System** shows how the site reaches other systems and the work it does in the background. Users with the corresponding permissions (`webhooks.manage`, `jobs.run`, `handlers.manage`, `audit.read`) see its tabs.
 
 ## Webhooks
 
@@ -25,3 +25,9 @@ See [Webhooks](aronia:$webhooks) for the payloads and signatures.
 :::
 
 Monitor each [event handler](aronia:$event-handlers)'s events, kinds, cursor lag, parked failures, replays, and skips.
+
+## Events
+
+The **Events** tab, shown to users with `audit.read`, reads the event log, newest first, 20 events at a time with **Load more**. Filters for type, actor, client, entry, changeset and since time stay in the address. The type picker offers each event group's prefix and its individual event types. Each row shows the event type and retention, the actor with its client, links to the entry and changeset (by the last 8 characters of their ids), and the payload under **Details**.
+
+A site-limited reader sees only events of changesets they can see and of entries in the sites they read; platform events naming neither are shown. For a limited reader, entries they cannot read in a `changeset.published` payload keep only their id and type, and `changeset.failed` drops their places.
