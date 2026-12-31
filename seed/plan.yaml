@@ -714,7 +714,7 @@ steps:
     fields:
       slug: run-devtools
       heading: Run Aronia DevTools
-      summary: "Build and run the Aronia DevTools desktop app against your Aronia environments or its built-in demo content."
+      summary: "Install and run the Aronia DevTools desktop app against your Aronia environments or its built-in demo content."
       group: "Develop"
       body: { $markdown: "@docs/how-to/run-devtools.md" }
 
@@ -1765,11 +1765,11 @@ steps:
         $markdown: |
           Aronia DevTools is for developers who build and run an Aronia site. It reads and edits content through the Authoring API with the same sign-ins and permissions as the `aronia` CLI.
 
-          - Run it from source with `dotnet run -c Release --project src/DevTools`, or add `--demo` for made-up content without a network. [Run Aronia DevTools](aronia:$run-devtools) lists the flags.
+          - Download a build for Windows, macOS or Linux from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1), or run it from source with `dotnet run -c Release --project src/DevTools`; add `-- --demo` for made-up content without a network. [Run Aronia DevTools](aronia:$run-devtools) lists the flags.
           - The [Content place](#find-your-way-around-the-window) shows each type's entries, with a query line, facet counts, a drawer and a page tree. It reads at most 20,000 entries of a type.
           - Saves go into a changeset as drafts, never straight to live content. Operations that write run only after a dry-run review; an operation that reads answers at once.
           - Production has a red frame and asks for its name before a write. Development and test hosts on this machine ask less.
-          - The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0, with no downloads yet.
+          - The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0.
       body: { $markdown: "@docs/topics/devtools.md" }
 
   - create: docPage

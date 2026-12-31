@@ -207,12 +207,29 @@ html.js .diagram:not([data-failed]) pre { animation: diagram-source 0s 2s backwa
 .callout :is(p, ul, ol) { margin: 0 0 10px; }
 .callout > :last-child { margin-bottom: 0; }
 
-/* Framed images (Components/Docs/InlineImageView.razor and blog covers): the Demo Frame vocabulary. */
+/* Framed images (Components/Docs/InlineImageView.razor and blog covers): the Demo Frame vocabulary. Inline
+   images also expand into a plain dialog (site.js): no browser window chrome, since they show an app. */
 .blog-media-frame { display: block; border-radius: 14px; padding: 10px; background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line), 0 32px 64px -32px rgb(0 0 0 / .85); }
 .blog-inline-figure { margin: 32px -48px; }
+.blog-inline-figure .blog-media-frame.expands { cursor: zoom-in; }
 .blog-inline-figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.blog-inline-figure figcaption { margin: 12px 4px 0; font-size: 14px; color: var(--ink-3); }
+.blog-inline-figure figcaption { display: flex; align-items: flex-start; gap: 14px; margin: 12px 4px 0; font-size: 14px; color: var(--ink-3); }
+.blog-inline-caption { flex: 1; min-width: 0; padding-top: 2px; }
+.blog-inline-expand { flex: none; margin-left: auto; }
+.blog-inline-dialog { width: fit-content; max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
+.blog-inline-dialog::backdrop { background: rgb(5 4 16 / .88); }
+.blog-inline-shot { position: relative; }
+.blog-inline-dialog img { display: block; width: auto; height: auto; max-width: min(1280px, 94vw); max-height: calc(100dvh - 128px); border-radius: 10px; box-shadow: 0 0 0 1px rgb(195 201 242 / .14), 0 36px 110px rgb(0 0 0 / .78); }
+.blog-inline-close { position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--night-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule), 0 10px 28px rgb(0 0 0 / .55); cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
+.blog-inline-close:hover { color: var(--night); background: var(--peri); }
+.blog-inline-dialog-caption { max-width: min(1280px, 94vw); margin: 15px 2px 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.blog-inline-dialog-caption[hidden] { display: none; }
 @media (max-width: 1000px) { .blog-inline-figure { margin: 28px 0; } }
+@media (max-width: 560px) {
+  .blog-inline-figure figcaption { flex-wrap: wrap; gap: 10px; }
+  .blog-inline-close { top: 6px; right: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .blog-inline-close { transition: none; } }
 
 /* Lists of guides: a link and its summary per row, between hairlines. */
 .doc-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }

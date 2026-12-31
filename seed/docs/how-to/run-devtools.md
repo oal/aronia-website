@@ -2,15 +2,15 @@ Aronia DevTools is a desktop app that connects to an Aronia host through the Aut
 
 ## Install it
 
-Download the file for your system from [the releases page](https://github.com/oal/aronia-devtools/releases). You don't need .NET to run it.
+Download the file for your system from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1), or from [the releases page](https://github.com/oal/aronia-devtools/releases) for newer builds. You don't need .NET to run it.
 
 | System | File | How to start it |
 |---|---|---|
-| Windows (x64) | `win-x64.zip` | Unpack it and start `aronia-devtools.exe` |
-| macOS 14 or later (Apple silicon) | `osx-arm64.zip` | Unpack it, move Aronia DevTools to Applications and open it |
-| Linux (x64) | `linux-x64.tar.gz` | Unpack it and start `aronia-devtools`. It needs glibc 2.35 or later, X11 or XWayland, and fontconfig |
+| Windows (x64) | `aronia-devtools-0.1.0-preview.1-win-x64.zip` | Unpack it and start `aronia-devtools.exe` |
+| macOS 14 or later (Apple silicon) | `aronia-devtools-0.1.0-preview.1-osx-arm64.zip` | Unpack it, move Aronia DevTools to Applications and open it |
+| Linux (x64) | `aronia-devtools-0.1.0-preview.1-linux-x64.tar.gz` | Unpack it and start `aronia-devtools`. It needs glibc 2.35 or later, X11 or XWayland, and fontconfig |
 
-The downloads aren't signed, so Windows and macOS warn you the first time:
+The release also has `SHA256SUMS`, with the checksum of each file. The downloads aren't signed, so Windows and macOS warn you the first time:
 
 - **Windows** says that it protected your PC. Choose **More info**, then **Run anyway**.
 - **macOS** doesn't open the app. Go to **System Settings**, **Privacy & Security**, and choose **Open Anyway**.

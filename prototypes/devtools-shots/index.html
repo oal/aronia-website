@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" class="js">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DevTools screenshots prototype · Aronia</title>
+    <link rel="stylesheet" href="../../AroniaSite.Cms/frontend/styles/site.css" />
+    <link rel="stylesheet" href="../../AroniaSite.Cms/frontend/styles/docs.css" />
+    <link rel="stylesheet" href="proto.css" />
+</head>
+<body data-direction="a">
+    <header class="proto-bar">
+        <div class="proto-inner">
+            <p class="proto-label"><span class="proto-tag">Prototype</span> Expandable DevTools screenshots</p>
+            <div class="proto-switch" role="group" aria-label="Prototype direction">
+                <button type="button" data-direction="a" aria-pressed="true">A. Framed lightbox</button>
+                <button type="button" data-direction="b" aria-pressed="false">B. Full-screen viewer</button>
+                <button type="button" data-direction="c" aria-pressed="false">C. Inline zoom</button>
+            </div>
+        </div>
+        <p class="proto-note" id="proto-note">A dialog with just the picture, its caption under it, and a round close button on the corner. Click the picture or Expand.</p>
+    </header>
+
+    <header class="head">
+        <a class="brand" href="/" data-toast="Home">
+            <span class="logo-berry">
+                <img class="berry-fallback" src="../../AroniaSite.Cms/wwwroot/brand/aronia-berry-icon-96.webp" width="48" height="48" alt="" />
+            </span>
+            <span class="wordmark" role="img" aria-label="aronia">aronia</span>
+        </a>
+        <nav aria-label="Main">
+            <a href="/docs" data-toast="Docs">Docs</a>
+            <a href="/performance" data-toast="Performance">Performance</a>
+            <a href="/release-notes" data-toast="Release notes">Release notes</a>
+            <a class="search-open" href="/search" data-toast="Search">
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.75" /><path d="m13 13 4.25 4.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+                <span>Search</span>
+            </a>
+            <a class="pill" href="/docs/quickstart" data-toast="Get started">Get started</a>
+        </nav>
+    </header>
+
+    <main id="main">
+        <div class="docs">
+            <details class="docs-nav" open>
+                <summary><span>Docs</span><span class="docs-nav-here">Aronia DevTools</span></summary>
+                <form class="docs-search" role="search" onsubmit="return false">
+                    <label class="vh" for="docs-search-q">Search the docs</label>
+                    <input id="docs-search-q" type="search" placeholder="Search" autocomplete="off" />
+                </form>
+                <nav aria-label="Docs">
+                    <a class="docs-nav-home" href="/docs" data-toast="Docs overview">Overview</a>
+                    <details class="docs-nav-kind" open>
+                        <summary class="docs-nav-kind-title"><span class="docs-nav-kind-label">Topic guides</span><span class="docs-nav-count">23</span></summary>
+                        <div class="docs-nav-groups">
+                            <a class="docs-nav-kind-overview" href="/docs/topics" data-toast="Topic guides">All topic guides</a>
+                            <div class="docs-nav-group">
+                                <p class="docs-nav-group-title">Tools</p>
+                                <ul>
+                                    <li><a href="/docs/topics/admin" data-toast="The admin UI">The admin UI</a></li>
+                                    <li><a href="/docs/topics/devtools" aria-current="page">Aronia DevTools</a></li>
+                                    <li><a href="/docs/topics/apis" data-toast="APIs and the host">APIs and the host</a></li>
+                                    <li><a href="/docs/topics/sync" data-toast="Environment sync">Environment sync</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </details>
+                    <details class="docs-nav-kind">
+                        <summary class="docs-nav-kind-title"><span class="docs-nav-kind-label">How-to guides</span><span class="docs-nav-count">27</span></summary>
+                        <div class="docs-nav-groups">
+                            <a class="docs-nav-kind-overview" href="/docs/how-to" data-toast="How-to guides">All how-to guides</a>
+                        </div>
+                    </details>
+                    <details class="docs-nav-kind">
+                        <summary class="docs-nav-kind-title"><span class="docs-nav-kind-label">Reference</span><span class="docs-nav-count">10</span></summary>
+                        <div class="docs-nav-groups">
+                            <a class="docs-nav-kind-overview" href="/docs/ref" data-toast="Reference">All reference</a>
+                        </div>
+                    </details>
+                </nav>
+            </details>
+
+            <article class="docs-main">
+                <nav class="crumbs" aria-label="Breadcrumbs">
+                    <ol>
+                        <li><a href="/docs" data-toast="Docs">Docs</a></li>
+                        <li><a href="/docs/topics" data-toast="Topic guides">Topic guides</a></li>
+                        <li><a href="/docs/topics/devtools" data-toast="Aronia DevTools">Aronia DevTools</a></li>
+                    </ol>
+                </nav>
+                <h1>Aronia DevTools</h1>
+                <p class="lede">A desktop window on a running Aronia host: content, changesets, schema, jobs, event handlers and webhooks, through the Authoring API.</p>
+
+                <div class="prose">
+                    <p>Editors have the <a href="/docs/topics/admin" data-toast="The admin UI">admin UI</a>. Aronia DevTools shows the content, changesets, schema, jobs, event handlers and webhooks of a running Aronia host in one desktop window, and uses the same <a href="/docs/topics/apis" data-toast="APIs and the host">Authoring API</a> and permissions as the CLI. It is written in C# with Avalonia and compiles to a native program.</p>
+
+                    <h2 id="find-your-way-around-the-window"><a class="anchor" href="#find-your-way-around-the-window">Find your way around the window</a></h2>
+                    <p><code>Ctrl+O</code> lists the environments the <code>aronia</code> CLI knows. The app uses the CLI's sign-ins and offers to sign in when there is none. The top bar names the open environment and the active changeset, and leads to Content, Changesets, Schema, Jobs, Event handlers, Webhooks, Redirects, Sync, Operations and Project.</p>
+                    <p>The Content place shows a type's entries, up to 20,000, with a type sidebar, a query line and a grid. <code>F1</code> lists every shortcut, and <code>Ctrl+P</code> runs any command by name. On macOS, <code>Cmd</code> takes the place of <code>Ctrl</code> and <code>Option</code> takes the place of <code>Alt</code>.</p>
+
+                    <figure class="blog-inline-figure shot-figure"
+                            data-full="../../seed/files/devtools-grid.webp"
+                            data-caption="The Content place: a type sidebar, a query line and a grid with facet counts, histograms and highlighted matches.">
+                        <div class="blog-media-frame">
+                            <img class="shot-picture" src="../../seed/files/devtools-grid.webp" width="1440" height="900" alt="The Content place: a type sidebar, a query line and a grid with facet counts, histograms and highlighted matches." />
+                        </div>
+                        <figcaption>
+                            <span class="shot-caption-text">The Content place: a type sidebar, a query line and a grid with facet counts, histograms and highlighted matches.</span>
+                            <button type="button" class="admin-shot-button shot-expand" aria-label="Expand the screenshot">
+                                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1 8.5 5.5M5.5 13H1V8.5M1 13l4.5-4.5" /></svg>Expand
+                            </button>
+                        </figcaption>
+                    </figure>
+
+                    <h2 id="find-an-entry"><a class="anchor" href="#find-an-entry">Find an entry</a></h2>
+                    <p><code>Ctrl+F</code> opens <strong>Find an entry</strong> in every place except Project, while an environment is open. In the Project place, <code>Ctrl+F</code> finds in the log. Type an entry's id, with an optional <code>:locale</code> or <code>@version</code>, a path such as <code>/docs/routes</code> or <code>docs:/en/routes</code>, a full URL, or words from its text. The list shows each entry's title, type, locale, status, address or id, and matching text, 20 at a time.</p>
+
+                    <figure class="blog-inline-figure shot-figure"
+                            data-full="../../seed/files/devtools-find.webp"
+                            data-caption="Find an entry searches by id, path, URL or words, and shows the type, locale, status, address or id and matching text of each result.">
+                        <div class="blog-media-frame">
+                            <img class="shot-picture" src="../../seed/files/devtools-find.webp" width="1440" height="900" alt="Find an entry searches by id, path, URL or words, and shows the type, locale, status, address or id and matching text of each result." />
+                        </div>
+                        <figcaption>
+                            <span class="shot-caption-text">Find an entry searches by id, path, URL or words, and shows the type, locale, status, address or id and matching text of each result.</span>
+                            <button type="button" class="admin-shot-button shot-expand" aria-label="Expand the screenshot">
+                                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1 8.5 5.5M5.5 13H1V8.5M1 13l4.5-4.5" /></svg>Expand
+                            </button>
+                        </figcaption>
+                    </figure>
+
+                    <p>The drawer shows the entry's fields, its JSON, its references and its history. Following a reference adds a step to the trail, and <code>Alt+Left</code> goes back.</p>
+                </div>
+
+                <div class="doc-foot">
+                    <p class="doc-updated">Last updated on 31 December 2026</p>
+                </div>
+            </article>
+
+            <nav class="docs-toc" aria-label="On this page">
+                <p>On this page</p>
+                <ul>
+                    <li class="toc-2"><a href="#find-your-way-around-the-window">Find your way around the window</a></li>
+                    <li class="toc-2"><a href="#find-an-entry">Find an entry</a></li>
+                </ul>
+            </nav>
+        </div>
+    </main>
+
+    <dialog class="shot-dialog" id="shot-dialog" aria-label="Screenshot">
+        <div class="shot-viewer-bar">
+            <span class="shot-viewer-caption" id="shot-viewer-caption"></span>
+            <button type="button" class="shot-close shot-close-b" aria-label="Close the screenshot">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" /></svg>Close
+            </button>
+        </div>
+        <div class="shot-stage" id="shot-stage">
+            <img id="shot-image" src="" alt="" />
+            <button type="button" class="shot-close shot-close-a" aria-label="Close the screenshot">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" /></svg>
+            </button>
+        </div>
+        <p class="shot-caption" id="shot-caption"></p>
+    </dialog>
+
+    <script src="proto.js"></script>
+</body>
+</html>
