@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:9a3f2437db844f70f7c7fe756daf01cfa247187ead745feb745b4baca5e89821",
+  "hash": "sha256:f57db2cbcb940223f984aff91a4b956c1fa22c62dbe0a07510dcf968cbbcdbb6",
   "sites": [
     {
       "id": "main",
@@ -1092,6 +1092,7 @@
             "maxLength": 60
           },
           "builtIn": false,
+          "stega": false,
           "label": "Group",
           "description": "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\"."
         },
