@@ -82,7 +82,7 @@ Two optional query parameters control matching and excerpts:
 
 A results list that displays only titles, URLs, and snippets does not need full document fields. Pass `select=sys` to omit fields, or use `.Select(...)` on a [typed search in a Razor site](aronia:$razor-sites).
 
-To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions.
+To search drafts and unpublished entries in the active changeset or shared draft, editors and agents can run `dotnet aronia search <words>` (Authoring API `entries.search`), which filters results by the caller's permissions. Words that are all stop words in a language, such as `about` in English, are looked for in titles in that language, so a page titled "About" is found. This does not apply to the public `GET /search`.
 
 ## Semantic and hybrid vector search
 
