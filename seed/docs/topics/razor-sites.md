@@ -155,9 +155,34 @@ System fields are named by key: `.Where("parent", id)` finds a page's children, 
 
 Sort with `OrderBy` and `OrderByDescending`, passing a lambda or a system field (`publishedAt`, `updatedAt`, `createdAt`, `firstPublishedAt`, `title`). Titles and `[Sortable]` text fields follow the language's alphabet, as in the Query API. Up to four calls break ties. Without a sort, the newest published entries come first.
 
-`Take(n)` reads 1 to 500 entries (50 by default). `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query.
+`Take(n)` reads 1 to 500 entries (50 by default). `Skip(n)` skips the first `n` matches, up to `Aronia:Query:MaxOffset` (10,000 by default); it cannot be combined with `.After(cursor)`. `ToPageAsync()` returns an `EntryPage<T>` whose `Next` is a query-string-safe cursor for the next page (or `null` on the last). Pass it to `.After(cursor)` to resume from that point. `.WithTotal()` populates `EntryPage<T>.Total` with the total match count, at the cost of one extra query; it ignores `Skip`.
 
-`.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted. Pass a `limit` (1 to 500, default 50) to cap how many values come back. The filters hold; the sort, `Take`, `After`, and `Include` do not count.
+For numbered pages, combine `Skip`, `Take` and `WithTotal`:
+
+```razor
+@code {
+    private EntryPage<Post> _posts = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var page = Math.Max(1, int.Parse(Request.HttpContext.Request.Query["page"].FirstOrDefault() ?? "1"));
+        const int size = 20;
+        _posts = await Site.Query<Post>()
+            .Where("parent", Page!.Page.Id)
+            .OrderByDescending(p => p.PublishedOn)
+            .Skip((page - 1) * size)
+            .Take(size)
+            .WithTotal()
+            .ToPageAsync();
+        if (_posts.Items.Count == 0 && page > 1)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}
+```
+
+`.CountByAsync(p => p.Tags)` counts how many matching entries have each value of a `[Filterable]` reference, list, enum, or boolean, largest first. It returns `Items` with `Value` (a reference's includes `Title` and `Url`) and `Count`, plus `More` when values were omitted. Pass a `limit` (1 to 500, default 50) to cap how many values come back. The filters hold; the sort, `Take`, `Skip`, `After`, and `Include` do not count.
 
 ### Reading several things at once
 
@@ -199,7 +224,7 @@ foreach (var card in cards)
 }
 ```
 
-`Select` can come before or after `Where`, `OrderBy`, `Take`, `Include`, `After`, and `WithTotal`. Filters and sorts may name fields the selector does not return, because the engine still filters and sorts on the stored document.
+`Select` can come before or after `Where`, `OrderBy`, `Take`, `Skip`, `Include`, `After`, and `WithTotal`. Filters and sorts may name fields the selector does not return, because the engine still filters and sorts on the stored document.
 
 A selector can follow references through `Entry` (`p.Author.Entry!.Name` reads `author{name}`), plain objects, components, and lists, and can call methods on field values such as `p.Body.ToPlainText()`. A reference stays a stub unless the selector reads through `Entry` or the query adds it with `Include`. `Include("Author")` adds the whole reference even when the selector does not name it, while `Value` contains only what the selector returns.
 
