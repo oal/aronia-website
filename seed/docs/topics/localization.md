@@ -162,9 +162,11 @@ A tree page can be published in a locale only where its parent is live in that l
 
 ### Translating in the admin
 
-The [admin](aronia:$admin)'s editor has a locale switcher in the header's second row, after the layer badge and the type name. Its menu lists the variants the entry has, in site order, with each one's status, under a "Languages" heading. Under a separate "Not translated yet" heading, it offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created as a draft in the shared draft or in the changeset you are working in.
+The bar in the [admin](aronia:$admin) has a language menu while an entry is open. On a phone, it is in the "…" menu. It lists the variants the entry has, in site order, with each one's status, under a "Languages" heading. Under a separate "Not translated yet" heading, it offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created in the draft or in the request you are working in.
 
-**Translation mode**, a toggle in the editor's header, shows another locale's value read-only next to each localized field. It remembers the compare locale last used in this tab and reuses it when the editor opens, if the entry has a variant in that locale and it is not the locale being edited. Otherwise it uses the site's default locale, unless the form is already in it. In that case it uses the locale last opened for that entry, else the first other variant.
+**Translate**, beside Browse and Edit in the bar, puts the form on the stage and shows another locale's value read-only next to each localized field. It is offered for a type with languages on a site with more than one. **Show beside** picks the other locale.
+
+It remembers the compare locale last used in this tab and reuses it when the editor opens, if the entry has a variant in that locale and it is not the locale being edited. Otherwise it uses the site's default locale, unless the form is already in it. In that case it uses the locale last opened for that entry, else the first other variant.
 
 Each value has a **Copy** button that sets it in the field being edited. It shows "Same as here" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. A component embedded in rich text gets no translation aside. Invariant fields are not repeated.
 

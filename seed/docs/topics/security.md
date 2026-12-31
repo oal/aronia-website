@@ -192,7 +192,7 @@ Two hostnames under one domain (`www.example.com` and `cms.example.com`) are eno
 
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
-- `Content-Security-Policy: frame-ancestors 'self'`, so no other site can show your pages in a frame. In the admin's preview pane, the admin's origin is added automatically.
+- `Content-Security-Policy: frame-ancestors 'self'`, so no other site can show your pages in a frame. In the admin's preview, the admin's origin is added automatically.
 
 To let another site frame your pages, list it in `frameAncestors` (`FrameAncestors` in Razor).
 
@@ -208,7 +208,7 @@ Astro.csp?.insertDirective("frame-ancestors 'none'");
 
 The rest of the policy stays, and `frameAncestors` isn't added. It has no effect under Astro's development server, which sends no policy. To send a whole policy of your own, set it on an endpoint's `Response`, or in a middleware that runs after `aroniaMiddleware` in a `sequence`.
 
-A page nobody may frame can't be shown in the admin's preview pane either.
+A page nobody may frame can't be shown in the admin's preview either.
 
 The headers don't cover:
 

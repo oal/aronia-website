@@ -62,7 +62,7 @@ Hostnames and preview addresses live in environment configuration, not in the da
 | `Aronia:Sites:{site}:Origin` | `null` | Canonical public origin (`https://www.example.com`, no path). Used for absolute URLs, sitemaps, canonicals, and `GET /api/query/v1/resolve?url=`. |
 | `Aronia:Sites:{site}:Aliases` | `[]` | Secondary hostnames (e.g. `example.com`) that `resolve?url=` redirects with `308` to `Origin`. Requires `Origin`. |
 | `Aronia:Sites:{site}:Indexable` | `true` in `production`, `false` elsewhere | Controls `robots.txt` and `<meta name="robots" content="noindex">` in front ends so staging and preview copies stay out of search engines. |
-| `Aronia:Sites:{site}:PreviewUrl` | `{Origin}/__aronia/preview?path=/#token={token}` | Preview URL used by the admin preview pane and full screen, `preview.createToken`, MCP `preview_link`, `dotnet aronia cs preview`, and the assistant. Accepts an origin (appends the standard route) or an `http`/`https` URL containing `{token}`. See [Live preview](aronia:$preview). |
+| `Aronia:Sites:{site}:PreviewUrl` | `{Origin}/__aronia/preview?path=/#token={token}` | Preview URL used by the admin, `preview.createToken`, MCP `preview_link`, `dotnet aronia cs preview`, and the assistant. Accepts an origin (appends the standard route) or an `http`/`https` URL containing `{token}`. See [Live preview](aronia:$preview). |
 | `Aronia:Sites:{site}:Locales:{locale}:Origin` | `null` | Per-locale origin for sites using `UrlStrategy.HostPerLocale` (replaces the site-level `Origin`). |
 | `Aronia:Sites:{site}:Locales:{locale}:Aliases` | `[]` | Per-locale alias hostnames redirecting to that locale's origin. |
 | `Aronia:Sites:{site}:Locales:{locale}:PreviewUrl` | Site's `PreviewUrl`, else locale's `Origin` with the standard route | Preview address for a locale on a `HostPerLocale` site only. Accepts the same forms as the site-level setting. |
@@ -89,7 +89,7 @@ The `Aronia.Testing` test host ignores site addresses from appsettings files for
 
 Outside development, a host serving multiple sites logs a single startup warning listing each site or locale with a missing origin (`Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{locale}:Origin` on a host-per-locale site). The host still starts so API-only hosts can run without origins, but without them a front end cannot select sites by hostname, and canonical links and sitemaps lack absolute URLs.
 
-`GET /api/authoring/v1/sites` (`sites.list`) returns the resolved configuration for each site, including `preview`. The admin displays the same information under **Settings → Sites**.
+`GET /api/authoring/v1/sites` (`sites.list`) returns the resolved configuration for each site, including `preview`. The admin displays the same information under **System → Sites**.
 
 ## Identity and OAuth (`Aronia:Identity`)
 

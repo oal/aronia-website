@@ -109,11 +109,11 @@ Check how the host resolved the configuration:
 dotnet aronia doctor   # lists where each site is previewed
 ```
 
-You can see the same details in the admin under **Settings → Sites**, including each site's label, locales, origin, aliases, and preview address, along with warnings for any missing keys.
+You can see the same details in the admin under **System → Sites**, including each site's label, locales, origin, aliases, and preview address, along with warnings for any missing keys.
 
 ## 5. Give the site its first page
 
-The new site starts with an empty page tree. Create a root page (a page with no parent) either in the admin by choosing the help center in the site switcher and opening **Content**, or in your seed plan with `site:` set:
+The new site starts with an empty page tree. Create a root page (a page with no parent) either in the admin by choosing the help center in the site switcher and then **New content**, or in your seed plan with `site:` set:
 
 ```yaml
 - create: landingPage
@@ -229,7 +229,7 @@ Grants limited to a site cannot edit shared entries such as authors or tags. To 
 - Open each origin: the shop at `http://localhost:5181` and the help center at `http://help.localhost:5181` (or on the host's port for Razor). Each site shows its own pages.
 - Run `curl -sI http://help.localhost:5181/` and verify that `Vary: Host` is present in the response headers.
 - In the admin, verify that the site switcher lists both sites by their labels. Each site displays its favicon if it serves `/favicon.ico` or `/favicon.svg`, or its initials otherwise.
-- Open a page in each site in the admin to verify that the preview pane loads the matching origin.
+- Open a page in each site in the admin to verify that the page loads from the matching origin.
 - Run `dotnet aronia cs ls --site help` to list changesets still under way that touch the help center. Add `--all` for published and abandoned ones too.
 
 To take a site out again, see [Remove a site](aronia:$remove-a-site).

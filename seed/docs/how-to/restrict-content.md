@@ -9,7 +9,7 @@ Restrict an entry so only signed-in visitors, or visitors in particular groups, 
 
 ## Set an entry's visibility
 
-In the admin, open the editor's **Details** tab to see who can read the entry: its own visibility, its type's minimum, and what it inherits from ancestor pages. Select **Change…** to allow everyone, signed-in visitors, or specific groups from your model. Open an asset from its card in the media library. Set its visibility the same way in the opened entry's **Details** tab. Restricted pages show a lock icon in the page tree.
+In the admin, open the entry, choose **All fields** in the bar, and then the **Details** tab, to see who can read the entry: its own visibility, its type's minimum, and what it inherits from ancestor pages. Select **Change…** to allow everyone, signed-in visitors, or specific groups from your model. A file in the media library has the same **Details** tab. Restricted pages are marked in the page tree.
 
 Outside the admin, use the `entries.setVisibility` operation with the entry ID and a list of targets (`["public"]`, `["signedIn"]`, or group names). From the CLI:
 
@@ -141,5 +141,5 @@ When the model declares any groups, the groups you return must be declared in th
 ## Check it worked
 
 1. Run the change with `--dry-run` first, and check the list of pages whose effective visibility changes.
-2. In the admin, open the entry's **Details** tab. It shows the entry's own visibility, its type's minimum, and what it inherits and from which page.
+2. In the admin, open the entry, **All fields**, and **Details**. It shows the entry's own visibility, its type's minimum, and what it inherits and from which page.
 3. Read the entry as a visitor who is not in the group, and as a visitor who is. The first read is refused as `restricted`; see [Members-only content](aronia:$visibility) for the response. The second read returns the entry.

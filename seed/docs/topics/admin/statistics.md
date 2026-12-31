@@ -1,6 +1,6 @@
-The **Statistics** section shows how visitors and bots find and read your site, and highlights concrete actions editors can take. It appears in the admin when the optional statistics module is installed; a developer enables it with [Turn on statistics](aronia:$add-statistics).
+**Statistics**, at the panel's foot, shows how visitors and bots find and read your site, and lists what editors can do about it. It appears when the optional statistics module is installed; a developer enables it with [Turn on statistics](aronia:$add-statistics).
 
-All numbers are scoped to a single site. On multi-site hosts, switch sites using the site switcher.
+All numbers are for one site. On a host with several, choose the site in the site switcher.
 
 ## To do
 
@@ -23,26 +23,26 @@ All numbers are scoped to a single site. On multi-site hosts, switch sites using
 | AI bots ask for an address that doesn't exist | AI bots asked for this 404 URL at least 3 times, and people have not asked for it at least 3 times. Addresses people also ask for at least 3 times appear as missing pages instead. | **Create redirect** so crawlers reach the right URL. |
 | A popular page, not updated in a year | Viewed at least 50 times in the period, and last published over a year ago. | **Open page** to verify the content is still accurate. |
 
-Once a redirect is published, its missing-URL finding clears from the list. A `410` redirect clears the finding too, because the address is retired and no longer reported as missing. To see all redirects for the site, open [Redirects](aronia:$admin-content) in Content.
+Once a redirect is published, its missing-URL finding clears from the list. A `410` redirect clears the finding too, because the address is retired and no longer reported as missing. To see all redirects for the site, open [Redirects](aronia:$admin-content#redirects) in the panel's **Site** tab.
 
 A dismissed finding reappears if its count doubles or after 90 days. Click **Undo** to restore it immediately.
 
-The admin **Home** screen also surfaces up to four findings under **Worth a look**: the chosen site's top four, or, under All sites, up to four findings round-robin across at most six readable sites: first findings in turn, then second findings, and so on, until four are shown.
+**Today** also shows up to four findings: the chosen site's first four, or, under **All sites**, some from each site in turn.
 
 ## Pages
 
 **Pages** lists every published page with its view count, trend, and AI fetch count, including pages with zero views.
 
 :::adminShot{shot=statistics-pages pins="period filters list page"}
-1. **Period:** last 7, 28, or 90 days.
-2. **Filters:** rising views (up over 10%, with at least 20 views in the period or the period before) or falling views (down over 5%, same guard), pages AI search has never fetched (published over 7 days ago) or fetched before their last update but not since, pages read less (views down 20% or more and AI fetches down no more than 5%, with at least 20 views and 20 AI fetches in the period before; not available for the 90-day period), and pages not updated in over a year.
+1. **Period:** last 7, 28, or 90 days. It is in the panel, with the filters.
+2. **Filters:** rising views (up over 10%, with at least 20 views in the period or the period before) or falling views (down over 5%, same guard), pages AI search has never fetched (published over 7 days ago) or fetched before their last update but not since, **Fewer views, steady AI fetches** (views down 20% or more and AI fetches down no more than 5%, with at least 20 views and 20 AI fetches in the period before; not available for the 90-day period), and pages not updated in over a year.
 3. **Page list:** sort by views or fetches, then select a page to inspect its details.
 4. **Page details:** daily views with publish markers, every AI-search bot that fetched the site in the last 28 days (with when it last fetched the page, or that it never has, and whether that fetch was before or after the page's last publish) plus other AI bots that fetched the page, and search terms that led to the page.
 :::
 
 Trend percentages compare the daily average for the selected period against the preceding period, excluding today. Pages show **New** when there was no prior traffic to compare or when views are up over 500%, and **Too early to compare** when counting did not cover the preceding period.
 
-The same metrics appear in the entry editor's **Details** tab. When unpublishing or deleting a page, the confirmation dialog displays its views and fetches from the last 28 days.
+The same numbers are in the drawer's **Details** tab when you edit an entry. When unpublishing or deleting a page, the confirmation dialog displays its views and fetches from the last 28 days.
 
 ## Searches, missing pages, and sources
 

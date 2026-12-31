@@ -329,13 +329,15 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
 | `POST /entries` | `entries.create` | `content:write` | Create an entry, with optional initial field values in its draft. For a keyed singleton, the key field's rules are checked on create (`validation`/`fieldInvalid` on `/fields/{key}`) rather than waiting for publish. |
-| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, title text, status, locale, editor, or media type, with `publishUntilFailed=true|false` to filter by a failed takedown at an end time. |
-| `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. |
+| `GET /entries` | `entries.find` | `content:read` | Find entries, drafts included, by type, site, words in the title or searchable text (`q`), status, locale, editor, or media type, right under a page (`parent`) or anywhere under up to 50 pages (`within`), with `publishUntilFailed=true|false` to filter by a failed takedown at an end time. |
+| `GET /entries/search` | `entries.search` | `content:read` | Full-text search over the shared drafts or a changeset. Entries with the words in their title come first, marked `inTitle`. |
 | `GET /entries/{entry}` | `entries.get` | `content:read` | Read an entry in a locale: the invariant part and the locale's variant, with references (and conflict markers' values) as stubs; write results' `draft.conflicts` carry the same stubs. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `PATCH /entries/{entry}` | `entries.update` | `content:write` | Change fields of a draft with a [field patch](#field-patches). |
 | `PUT /entries/{entry}/parts/{locale}` | `entries.replacePart` | `content:write` | Replace an entire draft part. |
 | `POST /entries/{entry}/locales` | `entries.addLocale` | `content:write` | Add a variant in another locale, empty or copied from one. A copy leaves out fields the caller can't set, with a `fieldNotCopied` warning. |
-| `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. `publishUntil` sets when the published entry stops being published (see [Publish until](aronia:$content-model#publish-until)). |
+| `POST /entries/approvers` | `entries.approvers` | `content:write` | Who could approve these entries' unpublished edits: up to three `names`, the `count` of people besides you, and whether `you` can. `null` when there is nothing to approve. |
+| `POST /entries/{entry}/validate` | `entries.validate` | `content:read` | Validate what publishing the entry's shared drafts would put on the site, without publishing. `with` names up to 100 more entries to judge together with it, as `entries.publish` would publish them. It doesn't say who may publish. |
+| `POST /entries/{entry}/publish` | `entries.publish` | `content:publish` | Publish an entry's shared drafts: the invariant part and the chosen variants. `with` names other entries to publish in the same transaction. `publishUntil` sets when the published entry stops being published (see [Publish until](aronia:$content-model#publish-until)). |
 | `POST /entries/{entry}/publish-until` | `entries.setPublishUntil` | `content:publish` | Set when an entry, or chosen locales, stops being published, or cancel it with `publishUntil: null`. Recorded in a changeset as a `publishUntil` change, or applied now through publishing. |
 | `POST /entries/{entry}/unpublish` | `entries.unpublish` | `content:publish` | Unpublish an entry, or some of its variants. |
 | `POST /entries/{entry}/move` | `entries.move` | `content:publish` | Move a tree page to another parent or among its siblings. |
@@ -346,9 +348,9 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `GET /entries/{entry}/references` | `entries.whereUsed` | `content:read` | List references to an entry, or from it. |
 | `GET /entries/{entry}/diff` | `entries.diff` | `content:read` | Compare two states of an entry, field by field. |
 | `GET /entries/{entry}/events` | `entries.events` | `content:read` | An entry's events, newest first. Events of changesets the caller doesn't see are left out. |
-| `GET /entries/{entry}/versions` | `entries.versions` | `content:read` | List an entry's published versions and checkpoints. Checkpoints of changesets the caller doesn't see are left out. |
+| `GET /entries/{entry}/versions` | `entries.versions` | `content:read` | List an entry's published versions and checkpoints. `together` returns one item for each save or publish. Checkpoints of changesets the caller doesn't see are left out. |
 | `GET /entries/{entry}/versions/{version}` | `entries.getVersion` | `content:read` | Read one version. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
-| `POST /entries/{entry}/versions/{version}/restore` | `entries.restoreVersion` | `content:write` | Restore an earlier version into a draft. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
+| `POST /entries/{entry}/versions/{version}/restore` | `entries.restoreVersion` | `content:write` | Restore an earlier version into a draft. `with` names a second version to restore in the same write. A checkpoint of a changeset the caller doesn't see answers as an unknown version. |
 | `GET /singletons/{type}` | `entries.singleton` | `content:read` | Read a site's singleton of a type, or of a type and key. |
 
 ### Drafts and components
@@ -357,7 +359,7 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 |---|---|---|---|
 | `GET /entries/{entry}/drafts` | `drafts.list` | `content:read` | List an entry's drafts in every layer, and the changes unfinished changesets record about it without a draft (`changes`). Each change has `changeset`, `locale` (`null` for the whole entry) and `kind`: `move`, `unpublish`, `delete`, `restore`, `visibility` or `publishUntil`. |
 | `POST /entries/{entry}/drafts/discard` | `drafts.discard` | `content:write` | Throw away a draft in a layer, keeping a checkpoint of it. |
-| `POST /entries/{entry}/checkpoints` | `drafts.checkpoint` | `content:write` | Save a checkpoint of a draft. |
+| `POST /entries/{entry}/checkpoints` | `drafts.checkpoint` | `content:write` | Save a checkpoint of a draft. With `set`, the copy has those values and the draft stays as it is. |
 | `POST /entries/{entry}/conflicts` | `drafts.resolveConflicts` | `content:write` | Resolve conflict markers: keep yours, take theirs, or set a value. |
 | `POST /entries/{entry}/leases` | `drafts.lease` | `content:write` | Take or renew the edit lease on a variant, as an open form does. |
 | `POST /entries/{entry}/leases/release` | `drafts.releaseLease` | `content:write` | Give up an edit lease. |
@@ -370,18 +372,19 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 |---|---|---|---|
 | `POST /changesets` | `changesets.create` | `content:write` | Create a named changeset. |
 | `GET /changesets` | `changesets.list` | `content:read` | List changesets by state, kind, owner, author, `authorClient` (`aronia-assistant` for the assistant), `awaitingMyReview` (at most 200 looked at per call; see [Paging](#paging)), or `site` (matching drafts, structural changes, or entry versions). Each item has affected `sites` (`[]` for shared entries only). Site-limited grants omit changesets in unreadable sites before paging. |
-| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset's state, version, content hash, `mayRename` (boolean for an actor with any limited grant while open for writes; `null` otherwise), entries, and `sites`. Returns `not_found`/`changeset` if all entries belong to unreadable sites. |
+| `GET /changesets/{changeset}` | `changesets.get` | `content:read` | Read a changeset's state, version, content hash, `mayRename` (boolean for an actor with any limited grant while open for writes; `null` otherwise), entries, and `sites`. `review.approvers` says who can approve while it is open or in review, to someone who may ask for a review. Returns `not_found`/`changeset` if all entries belong to unreadable sites. |
 | `PATCH /changesets/{changeset}` | `changesets.update` | `content:write` | Edit a changeset's title or description. Requires the owner or `content:write` in one of its sites. A visible changeset the caller cannot rename returns `refused`/`missingPermission`. |
-| `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. |
+| `GET /changesets/{changeset}/diff` | `changesets.diff` | `content:read` | What publishing the changeset would change. After a review, `since` in the answer names it, and each entry's `since` says what changed in it after that. |
 | `GET /changesets/{changeset}/compare` | `changesets.compare` | `content:read` | Compare data for an open or published changeset, paged like `changesets.diff`. Returns each entry's `kind`, parts, `changedAgain`, `beforeMissing`, and page path; published changesets also return `publishedBy` and publish timestamp. Abandoned changesets return `conflict`/`changesetNotOpen`. |
-| `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. |
-| `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. |
+| `POST /changesets/{changeset}/entries` | `changesets.addEntry` | `content:write` | Fork an entry's parts into the changeset. `move` takes them out of the shared draft. |
+| `POST /changesets/{changeset}/entries/{entry}/remove` | `changesets.removeEntry` | `content:write` | Remove an entry's drafts from the changeset; an entry created in it is removed entirely. `move` puts the drafts in the shared draft instead of discarding them. |
 | `POST /changesets/{changeset}/validate` | `changesets.validate` | `content:read` | Validate the changeset's projected published state in phases (entries, routes, scheduled changesets). Returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`. |
 | `POST /changesets/{changeset}/request-review` | `changesets.requestReview` | `content:write` | Ask for a review. |
 | `POST /changesets/{changeset}/approve` | `changesets.approve` | `content:publish` | Approve the changeset as it is. Requires a human session on the host's pages with read access to every site the changeset touches. |
-| `POST /changesets/{changeset}/reject` | `changesets.reject` | `content:publish` | Send a changeset under review back to open, with a comment. |
+| `POST /changesets/{changeset}/reject` | `changesets.reject` | `content:publish` | Send a changeset under review back to open, with a comment. `contentHash` is the content you reviewed. |
 | `POST /changesets/{changeset}/publish` | `changesets.publish` | `content:publish` | Publish the changeset atomically. |
 | `POST /changesets/{changeset}/schedule` | `changesets.schedule` | `content:publish` | Schedule the changeset to publish at `publishAt`. |
+| `POST /changesets/{changeset}/update-scheduled` | `changesets.updateScheduled` | `content:publish` | Take newer shared drafts into a scheduled changeset and schedule it for the same time. Needs `content.write` too. Where approval is required, it moves to `in_review` and keeps the time as `wantedPublishAt`. |
 | `POST /changesets/{changeset}/unschedule` | `changesets.unschedule` | `content:publish` | Take a scheduled or failed changeset off the schedule: back to approved if its approval still counts, otherwise to open. |
 | `POST /changesets/{changeset}/abandon` | `changesets.abandon` | `content:write` | Abandon a changeset: discard its drafts and remove the entries created in it. |
 
@@ -390,6 +393,8 @@ In `changesets.compare`, each entry includes `kind` (`changed`, `created`, `dele
 `changesets.validate` returns every problem from the first failing validation phase instead of stopping at the first error. Each item in `problems` pairs the problem with its `entry` (or `null`); the list is capped at 100 items, while `problemCount` holds the total.
 
 Within an entry, all field problems are returned together, and route problems are collected across all pages and redirects. A path that can't be planned at all and the moves check after the route checks still stop that phase at the first, and the scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does. Personal data is withheld from every problem.
+
+Dry runs that publish or schedule, `entries.validate`, and `changesets.validate` also warn with `pictureWithoutText` when a part going live shows a new picture that has no `alt` in that locale, and no text of its own beside it, such as `heroAlt` for `hero`. The warning has the `entry`, the `path` of the reference, the `locales`, and the picture as `target`. It never refuses anything, and a real publish doesn't repeat it.
 
 `changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 
@@ -433,7 +438,7 @@ In `preview.createToken`, `changesets`, `published: true` (currently published c
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `GET /access` | `access.mine` | `content:read` | Return the caller's scopes and effective permissions. |
+| `GET /access` | `access.mine` | `content:read` | Return the caller's scopes and effective permissions. Each type's `create` says where the caller may make one: `anywhere`, or `under` the listed pages. `changeset` answers for that changeset's view. |
 | `GET /roles` | `roles.list` | `content:read` | List the built-in and configured roles. |
 | `POST /tokens` | `tokens.create` | `content:read` | Create a personal access, service, or read token. |
 | `GET /tokens` | `tokens.list` | `content:read` | List the caller's tokens. |

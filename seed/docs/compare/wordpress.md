@@ -16,7 +16,7 @@ Gutenberg is the core editor, covering both post writing and full-site layout th
 
 Core includes a pending-review status: a Contributor submits a post for review, and an Editor or Administrator publishes it. Multi-stage approval workflows come from plugins.
 
-Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (stega marks), [full-screen preview](aronia:$admin-preview), a shared draft, and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed.
+Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (stega marks), [editing on the page](aronia:$admin-preview), a shared draft, and isolated [changesets](aronia:$changesets). Drafts record field-level patches, so publishing applies only the fields that changed.
 
 Two editors can publish edits to different top-level fields on the same page without overwriting each other, while conflicting edits to the same field pause for a decision. A component list counts as one field, so two edits inside the same list conflict even if they touch different components. Every publish records an immutable version, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 

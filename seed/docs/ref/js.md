@@ -171,7 +171,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 |---|---|
 | `withTags(collector)` | Reports every response's cache tags to `collector`, failed responses included. `createTagCollector()` makes one that keeps them, de-duplicated, in `tags`. |
 | `withToken(token)` | Sends `token` instead of the configured one, such as the request's preview token (`arp_…`). |
-| `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview pane. |
+| `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview. |
 | `withHints(on)` | Asks for field hints (`Aronia-Hints: 1`) when `on`: a preview read's entry documents carry `sys.hints` for empty fields that declare a placeholder. Only a preview read gets them, and the header goes only with a token. The adapters turn it on in preview. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
 | `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`; `null` or `0` removes it) between every read through this client and every client made from it. Reads past it fail at once with `DeadlineError` (`unavailable`/`deadline`) without starting; a read already waiting stops waiting at it, while a shared in-flight GET goes on for the others. When a caller gives up on a shared read or a kept `site()` answer at its deadline, new callers no longer join it, while those already waiting keep it. Keeps the token, visitor, stega and tag collector. The framework adapters set a page view's deadline this way. |
@@ -459,7 +459,7 @@ Preview for a server-rendered framework without an adapter. Most sites use it th
 
 ### Stega
 
-In the admin's preview pane, the host marks the text of a preview read with its fields' addresses in invisible characters (stega marks), so clicking text opens its field. Marked strings render as they are, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first.
+In the admin's preview, the host marks the text of a preview read with its fields' addresses in invisible characters (stega marks), so clicking text opens its field. Marked strings render as they are, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first.
 
 | Function | What it does |
 |---|---|
@@ -524,15 +524,15 @@ If no site matches, it throws `not_found` with the reason `host`, which surfaces
 These run in the browser:
 
 - `startPreviewBridge({ cursor, refresh, streamUrl, onExpired, debounceMs })` listens to the preview stream and calls `refresh` when a draft in the stack changes (collapsing changes within `debounceMs`, default `150`). Pass the session's `cursor` so changes saved between page render and stream open trigger a single refresh. When the token expires, it reloads unless `onExpired` overrides it. If the stream disconnects (for example, during a host restart), the bridge reconnects with backoff (2 seconds up to 30 seconds) and refreshes once if any changes were missed. Returns a cleanup function.
-- `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin's pane. It returns a function that removes them.
+- `mountPreviewOverlay({ session, exitUrl, adminOrigin })` adds the preview badge with its Exit link and the visual-editing overlay that talks to the admin. It returns a function that removes them.
 
 ### Slots
 
-Two admin tabs can preview different stacks of the same site. Each preview pane has a slot, and every request from its frame names that slot: fetches send the `aronia-preview-slot` header, full-page loads send the `aronia_slot` query parameter, and the stream uses `?slot=`. A browser keeps cookies for at most sixteen slots (`MAX_PREVIEW_SLOTS`). The bridge and overlay configure slot transport themselves. For your own code:
+Two admin tabs can preview different stacks of the same site. Each admin tab has a slot, and every request from its frame names that slot: fetches send the `aronia-preview-slot` header, full-page loads send the `aronia_slot` query parameter, and the stream uses `?slot=`. A browser keeps cookies for at most sixteen slots (`MAX_PREVIEW_SLOTS`). The bridge and overlay configure slot transport themselves. For your own code:
 
 - `installSlotTransport(document?)` makes the frame's same-origin fetches, links, and forms name its slot.
 - `reloadPreview(document?)` reloads the page with the slot in its URL.
-- `claimPreviewSlot(document?)` returns the frame's slot, or `null` outside the admin's pane.
+- `claimPreviewSlot(document?)` returns the frame's slot, or `null` outside the admin.
 - `withSlotParam(url, slot)` and `withoutSlotParam(path)` add and remove the parameter.
 
 Lower-level exports for wiring preview yourself:
@@ -657,7 +657,7 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the request's resolved site. Applies with or without the page cache, to the header on the way out. |
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages, redirects, `404`s, and `410`s. Other statuses get `no-store`, preview responses `private, no-store`, and a signed-in visitor's `private, max-age=0`. A `private` or `no-store` the page sets itself wins. |
 | `stream` | `false` | Streams HTML as Astro renders it. By default a page is read whole first, so reads made by components rendered after its frontmatter tag it too, and stega marks are taken out of its head and attributes. |
-| `stega` | `true` | Asks for stega marks in the admin's preview pane. `false` for a front end that can't take marked strings. |
+| `stega` | `true` | Asks for stega marks in the admin's preview. `false` for a front end that can't take marked strings. |
 | `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
 | `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: the site read, the resolve, the page's own reads, the site's own endpoint reads, and the error page Astro renders for it all share it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting, and an error page's reads start nothing new. The answer is a `500` with `500.astro`, `Cache-Control: no-store` (also for a signed-in visitor's error page), never kept by the page cache, with the security headers. `0` turns it off; a value too large for a timer is capped. An endpoint that needs longer calls `Astro.locals.aronia.client.withDeadline(null)`. In development a cold start's first compile counts too. The `visitor` hook is always asked, also with a preview cookie; any answer to a request carrying one is never public (`private, no-store` in a valid preview, at least `private, max-age=0` otherwise). A throwing `visitor` hook renders the 500 page, no-store, with the security headers, never the cached public page. Prerendered pages, preview routes and stream, statistics and change feeds are not limited. |
@@ -890,7 +890,7 @@ Both take these options:
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). The client the function gets is bound to it, and a page whose site the request picked varies on `Host`. |
 | `tagHeader` | `Cache-Tag` | The response header the cache tags go in. |
 | `cacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for published pages. A failed read gets `no-store`, preview `private, no-store`, a signed-in visitor `private, max-age=0`. A `private` or `no-store` set earlier wins. |
-| `stega` | `true` | Asks for stega marks in the admin's preview pane. |
+| `stega` | `true` | Asks for stega marks in the admin's preview. |
 | `visitor` | none | The signed-in visitor's groups, or `null`. When omitted, the visitor `aroniaHandler`'s `visitor` hook named for the request, else a signed-out visitor (cached publicly). |
 | `deadlineMs` | none | The most the reads of this call may take, in milliseconds from now; the earliest of this and the page view's deadline applies. `0` means no limit for this call; a value too large for a timer is capped. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check. |

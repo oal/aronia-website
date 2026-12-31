@@ -154,7 +154,7 @@ The front end receives these environment variables:
 The front end starts once the host is ready, and the host receives:
 
 - A [revalidate webhook](aronia:$webhooks) (`Aronia:Webhooks:Endpoints:{sanitized resource name}` with `Kind=revalidate`), which posts to `{front end}/__aronia/revalidate` (override the path with `revalidatePath`).
-- When `site` is passed, `Aronia:Sites:{site}:Origin` and `Aronia:Sites:{site}:PreviewUrl` are set to the front end's address. This makes canonical and `hreflang` links absolute, and routes the admin preview pane, MCP preview links, and `dotnet aronia cs preview` to the front end. For host-per-locale sites, also pass `locale` (for example, `WithAronia(aronia, site: "main", locale: "en")`) to set `Aronia:Sites:main:Locales:en:Origin` and `PreviewUrl`; other locales still resolve by path until you configure separate origins for them.
+- When `site` is passed, `Aronia:Sites:{site}:Origin` and `Aronia:Sites:{site}:PreviewUrl` are set to the front end's address. This makes canonical and `hreflang` links absolute, and routes the admin preview, MCP preview links, and `dotnet aronia cs preview` to the front end. For host-per-locale sites, also pass `locale` (for example, `WithAronia(aronia, site: "main", locale: "en")`) to set `Aronia:Sites:main:Locales:en:Origin` and `PreviewUrl`; other locales still resolve by path until you configure separate origins for them.
 
 :::callout{tone=note title="Without site, previews do not route to this front end"}
 Without `site`, previews do not route to this front end.

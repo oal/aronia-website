@@ -26,7 +26,7 @@ var articles = await site.Query<Article>()
 | `Locale` | The locale to read in. Null reads the site's default locale. |
 | `VisitorGroups` | The signed-in visitor's visibility groups. Null for a visitor who isn't signed in. An empty collection means signed in but in no group. |
 | `PreviewToken` | A preview token (`arp_…`). An ordinary preview token shows its changeset stack and every visibility; a `published: true` token reads published content only as a preview, and a `versions` token reads its stored version overlay. The token wins over `VisitorGroups`. |
-| `Stega`, `Hints` | Preview-only flags for the admin's preview pane: stega marks in preview texts and `sys.hints` in documents. Nothing outside a preview. |
+| `Stega`, `Hints` | Preview-only flags for the admin's preview: stega marks in preview texts and `sys.hints` in documents. Nothing outside a preview. |
 | `AssetUrls` | The asset URLs to give, where a front end serves assets at addresses of its own. Null for the host's. |
 
 `VisitorGroups` is trusted as given. Check who the visitor is in your own code before passing groups. A group the model does not declare is refused when the model declares any groups, so a typo does not quietly read as a visitor in no group.

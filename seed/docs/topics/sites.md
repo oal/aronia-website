@@ -64,19 +64,19 @@ The [Query API](aronia:$query-api) and [GraphQL](aronia:$graphql) take the site 
 
 Each site has its own **preview address**. By default it is the site's origin plus the standard route: `{origin}/__aronia/preview?path=/#token={token}`. Set `Aronia:Sites:{site}:PreviewUrl` when previews run on a different host. A site with a host per locale uses a per-locale preview address instead (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`, falling back to the site's, then the locale's origin). A site with no origin has no preview address, unless the host renders it with Razor, in which case it previews on the CMS's address.
 
-When a site has a preview address, the host builds preview links from it. The admin's preview pane, MCP's preview links, `dotnet aronia cs preview`, and the assistant all open the right site's front end. When a site has no preview address, those surfaces say so instead of building a link. See [Live preview](aronia:$preview).
+When a site has a preview address, the host builds preview links from it. The admin's preview, MCP's preview links, `dotnet aronia cs preview`, and the assistant all open the right site's front end. When a site has no preview address, those surfaces say so instead of building a link. See [Live preview](aronia:$preview).
 
 ## In the admin
 
-With more than one site, the admin's switcher lists each site plus **All sites** for users who can access several.
+With more than one site, the site switcher in the panel lists each site plus **All sites** for users who can access several.
 
-- Home, Changesets, and search follow the selected site.
+- Today, the list of requests (changesets), and search follow the selected site.
 - Media, People, and System cover every site.
-- Content belongs to one site at a time, and its page tree needs a site; under **All sites**, Content asks you to pick one. Its index still lists shareable types: entries that may be shared, and assets.
+- The page tree belongs to one site. Under **All sites**, the admin asks you to choose one. The panel still lists media and the types whose entries may be shared.
 
 Creating an entry of a type with `[AllowedIn]` sends its site: the only allowed site, the current site when the type is allowed there, or a site chosen in the create dialog when several are allowed and no site is current, such as under **All sites**. Uploading a file of an asset type with `[AllowedIn]` sends a site by the same rules: the media library asks above the upload list, and an asset field on a shared entry asks under the field. A shared entry's required reference can refer only to shared entries, so its **Create new…** offers only types that can be shared; an optional reference may point to a site's entry.
 
-A changeset can hold entries from several sites, and the Changesets list shows which sites each changeset touches. See [The admin UI](aronia:$admin).
+A changeset can hold entries from several sites, and the admin's list of requests shows which sites each one touches. See [The admin UI](aronia:$admin).
 
 ## Adding and removing sites
 

@@ -110,7 +110,7 @@ Every write tool mapped from an operation also takes two arguments in addition t
 | `dryRun` | boolean | Run it and roll it back: the result is `{ "dryRun": true, "confirmToken": …, "result": … }`, and nothing is kept. |
 | `confirmToken` | string | The `confirmToken` from this tool's dry run, once the user agreed. Single use, valid for 10 minutes, bound to the input. |
 
-When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
+When a tool whose operation publishes, deletes, or acts outside Aronia (`delete_entry`, `move_entry`, `publish_changeset`, `set_publish_until`, `update_scheduled_changeset`, and module tools with those effects) is called without `dryRun` or `confirmToken`, the server runs a dry run first:
 
 1. If the dry run returns no confirm token (the policy needs no confirmation, as for a move recorded in a changeset), the call runs and returns its result.
 2. If the MCP host supports form elicitation (`elicitation.form`, or `elicitation` with no modes), the server asks the user with a form.
@@ -182,6 +182,7 @@ The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is buil
 | `set_entry_visibility` | `entries.setVisibility` | write | `content.write`, `content.visibility` | Both |
 | `move_entry` | `entries.move` | destructive | `content.publish` | Both |
 | `delete_entry` | `entries.delete` | destructive | `content.delete` | Both |
+| `set_publish_until` | `entries.setPublishUntil` | destructive | `content.publish` | Both |
 
 The permissions map from a token's scopes: `content:read` grants `content.read`, `content:write` grants `content.write`, and so on. `content.visibility` has no separate scope; a token receives it when the user's role has it (such as `editor`) and the token includes `content:write`.
 
@@ -193,7 +194,9 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 |---|---|---|---|
 | `type` | string[] | No | Content type keys. Default: every type. |
 | `site` | string | No | Only this site's entries. Shared entries have no site. |
-| `q` | string | No | Text in the title, in any locale, published or drafted, case-insensitive. |
+| `parent` | uuid | No | Only pages right under this page. Not with deleted entries. |
+| `within` | uuid[] | No | Only these pages, at most 50 of one site, and everything under them. Not with `parent` or deleted entries. |
+| `q` | string | No | Words to find, at most 500 characters. An entry matches when one title, in any locale, published or drafted, has every word, in any order; parts of words count. It also matches on its searchable text, as `search` finds it. Deleted entries are found by title only. |
 | `locale` | string | No | Only entries with a variant in this locale, summarized in it. Default: every entry, in its default locale. |
 | `changeset` | uuid | No | See entries as this changeset has them, including entries created in it. |
 | `status` | string | No | `draft`, `published`, `changed` (live with draft changes), `scheduled`, or `deleted`. |
@@ -385,6 +388,18 @@ Delete an entry: unpublish every part and mark it deleted. It can be restored (`
 | `changeset` | uuid | No | Record the delete in this changeset. |
 | `target` | string | No | `shared` to delete it now. |
 
+### `set_publish_until`
+
+Set when an entry stops being published, for the whole entry or chosen locales, or cancel it. It needs the approval a publish needs. In a changeset it is recorded, and applied when the changeset publishes. See [Publish until](aronia:$content-model#publish-until).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `entry` | entry ref | Yes | The entry. |
+| `publishUntil` | datetime | No | The end time. `null` cancels it. |
+| `locales` | string[] | No | Only these locales. Default: the whole entry. |
+| `changeset` | uuid | No | Record it in this changeset. |
+| `target` | string | No | `shared` to set it now. |
+
 ## History tools
 
 | Tool | Operation | Annotations | Needs | Servers |
@@ -403,6 +418,7 @@ An entry's history, newest first: published versions and draft checkpoints (expl
 | `entry` | entry ref | Yes | The entry. |
 | `locale` | string | No | Only one part's versions: `invariant`, or a locale. Default: every part. |
 | `kind` | string | No | `published` or `checkpoint`. Default: both. |
+| `together` | boolean | No | One item for what one save or publish made of a language and the shared fields, with the fields it changed. |
 | `changeset` | uuid | No | Only the checkpoints of this changeset's drafts. |
 | `limit` | integer | No | 1 to 100. Default 20. |
 | `cursor` | string | No | The previous page's `next`. |
@@ -436,6 +452,7 @@ Write an earlier version's values into a draft as a patch, through the normal wr
 |---|---|---|---|
 | `entry` | entry ref | Yes | The entry, by its plain ID. |
 | `version` | uuid | Yes | The version to restore. |
+| `with` | uuid | No | A second version to restore in the same write: a language's beside the shared fields'. |
 | `fields` | string[] | No | Only these top-level fields. Default: every field the version holds. |
 | `baseRevision` | integer | No | The `sys.revision` read from the target view, checked as in `update_entry`. |
 | `changeset` | uuid | No | Restore into this changeset's draft. |
@@ -451,6 +468,7 @@ Write an earlier version's values into a draft as a patch, through the normal wr
 | `create_changeset` | `changesets.create` | write | `content.write` | Both |
 | `request_review` | `changesets.requestReview` | write | `content.write` | Both |
 | `publish_changeset` | `changesets.publish` | destructive | `content.publish` | Both |
+| `update_scheduled_changeset` | `changesets.updateScheduled` | destructive | `content.publish`, `content.write` | Both |
 
 ### `list_changesets`
 
@@ -482,7 +500,7 @@ A changeset: its state, row version, content hash, and every entry it changes, w
 
 ### `validate_changeset`
 
-Validate the changeset's whole future published state as publishing would, without publishing: field rules, conflicts, publishing order, required references, uniqueness, routes, and scheduled changesets.
+Validate the changeset's whole future published state as publishing would, without publishing: field rules, conflicts, publishing order, required references, uniqueness, routes, and scheduled changesets. The warning `pictureWithoutText` names a new picture without alt text. It stops nothing.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -518,6 +536,16 @@ Publish every draft and structural change in the changeset in one transaction, o
 | `changeset` | uuid | Yes | The changeset. |
 | `version` | integer | No | The changeset's row version you last read. |
 | `contentHash` | string | No | The content hash you reviewed (from `get_changeset` or its diff). Refused if the content changed since. |
+
+### `update_scheduled_changeset`
+
+Take newer edits from the shared draft into a scheduled changeset, and schedule it again for the same time. The shared draft's changed fields win. The result names the fields taken in and those that were replaced. Where approval is required, the changeset moves to `in_review` and keeps its time as `wantedPublishAt`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `changeset` | uuid | Yes | The scheduled changeset. |
+| `entries` | uuid[] | No | Only these entries. Default: every entry in it. |
+| `locales` | string[] | No | The parts to take in, `invariant` included. Default: the parts the changeset already has. |
 
 ## Statistics tools
 

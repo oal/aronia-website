@@ -69,7 +69,7 @@ One edge case is not caught: if an exact redirect sends a path back under a pref
 
 ### Inspecting redirects
 
-To list a site's redirects and trace where an address leads, open **Redirects** in the [admin's Content section](aronia:$admin-content) or run the CLI:
+To list a site's redirects and trace where an address leads, open [**Redirects** in the admin](aronia:$admin-content#redirects) or run the CLI:
 
 ```sh
 dotnet aronia redirects ls --site main

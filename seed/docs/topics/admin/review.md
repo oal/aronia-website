@@ -1,24 +1,57 @@
-**Changesets** lists every changeset you can see, and each one has a review page. How changesets work is covered in [Drafts and changesets](aronia:$changesets); this page covers the admin interface for them.
+A **request** gathers edits so they can be approved, scheduled, or published together. The CLI, the API, and MCP call it a [changeset](aronia:$changesets), and that page explains how changesets work. This page covers them in the admin. [Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft.
 
-The changeset list, Home, and the working-in switch follow the core's visibility rules. A changeset whose entries are all in sites your grant cannot read is omitted from lists, and a direct link to it shows the same not-found page as an unknown ID. A changeset with no entries, and one you own or wrote to, is still seen even when all its entries are in sites your grant cannot read. If the switch was set to a changeset you can no longer read, it returns to the shared draft.
+## The list of requests
 
-**Edit title and description** appears when the changeset can still be changed (open, in review, or approved) and your grants allow `changesets.update`. With any limited grant (not only a site limit), you must own the changeset or have write access in one of its sites; a changeset with only shared, no-site entries needs an unlimited-site write grant, unless you own it.
+Open the list with **All requests** at the foot of **Today**, or find it with `Ctrl+K`.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
-1. **Filters:** all changesets, those waiting for your review (shown only when you may approve), those you own or wrote in, by state (except while "Waiting for your review" is selected, which covers in-review changesets only), and by kind (named, agent, migration, sync). When many requests are outside your grants, "Waiting for your review" may need you to choose **Show more** to reach requests you can approve.
-2. **New changeset:** start one, then work in it from the working-in bar.
-3. **The list:** each changeset's state, who wrote in it, and when it last changed.
+1. **Filters:** all requests, those waiting for your review (shown only if you may approve), those you own or wrote in, and by state and kind. The kinds are **Named**, which people make, **Agent**, **Migration**, and **Sync**.
+2. **New request:** start one, then work in it.
+3. **The list:** each request's state, who wrote in it, and when it last changed.
 :::
 
-## Reviewing a changeset
+You see a request if you can read at least one of its sites, or if you own it or wrote in it. A request with no entries, or with a shared entry, is always shown. A link to a request you can't see leads to the same not-found page as an unknown ID.
 
-When an agent or teammate submits a changeset for review, its review page lists every entry the changeset touches and what publishing will change. It also shows a live preview link, when you may run `preview.createToken` and either a touched site has a preview address or the changeset touches no sites, and the review history.
+An agent's request has no title of its own, so the admin names it after the agent and its owner, such as "Claude's changes for Kari Nordmann".
 
-Each entry appears as a card with its title, type, change kind (new, moved, unpublished, deleted, or restored), **Compare**, and a **Reviewed** tick. In the expanded body, a **Visibility changed** row appears when the changeset changes who may read the entry, hidden when the card folds after a **Reviewed** tick. The card then lists every changed field before and after in each language.
+## Ask for approval
 
-If a field conflicts with something published in the meantime, the card links to the conflict. Ticking **Reviewed** folds the card to its header; **Show changes** unfolds it again without clearing the tick. The tick is the same one the comparison uses, kept in your browser.
+Ask from the entry you are editing with [Ask for approval…](aronia:$admin-editor#ask-for-approval), or from a request's own page. The dialog names up to three people who can approve it and how many others there are. It says so if nobody can.
 
-Changed formatted text appears in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a summary line such as "4 paragraphs unchanged".
+While the request waits, those names stand in **Today**, on the entry, and on the request's page. You can go on editing the request. An edit after an approval means that it has to be approved again.
+
+Approval doesn't publish anything. Someone who may publish still chooses **Publish…** or **Schedule…** afterwards.
+
+If the request is sent back, it is under **Sent back to you** in **Today**, with the comment. Open it, change what the comment asks for, and ask for approval again.
+
+## Review a request
+
+**Waiting for you** in **Today** lists the requests you can approve, except those that you or your agent wrote in and those you asked for approval of. Those are under **With an editor**. A request opens on the stage with what it changes marked. The panel lists its entries with their changes, what stops it from being published, and its history.
+
+:::adminShot{shot=review pins="entries diff decision publish"}
+1. **Entries:** what the request touches, each with its changes and a **Reviewed** tick.
+2. **What changes:** the text before and after, or the pages, as you choose in the bar.
+3. **Your decision:** approve, with an optional comment. **Send back…** is beside it.
+4. **More:** the other steps, such as previewing the request, working in it, or abandoning it.
+:::
+
+1. Read the writer's message, then step through the changes in the bar.
+2. Choose **Approve…** or **Send back…** in the bar. Sending back needs a comment that says what must change.
+3. Confirm that it's you with your passkey, or your identity provider's multi-factor sign-in, if the admin asks. You come back to the same place.
+
+:::callout{tone=warning title="Any edit after approval drops it"}
+Approval is bound to the exact content you reviewed. If someone changes the request while you read it, the admin says so, and you must say that you have looked at the latest changes before you can approve.
+:::
+
+You must be able to read every site the request touches. A request with something you can't see says so and names who can approve it. When four-eyes approval is on, nobody who wrote in the request can approve it, also not when they wrote through an agent.
+
+### After an earlier review
+
+When a request comes back to you, the panel says when it was last reviewed and what changed since. Choose **Only what changed** or **Everything**. If you gave the earlier review, it starts with only what changed.
+
+### How changes are shown
+
+Every changed field shows its value before and after, in each language. Formatted text is in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line.
 
 | Content | How changes appear |
 |---|---|
@@ -27,20 +60,15 @@ Changed formatted text appears in one column, with added and removed words marke
 | Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
 | Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
 
-Link titles and addresses reflect the changeset, so pages it creates or moves are named too. In a paragraph, table cell, or list item edited in place, a link that was added, removed, or retargeted is named after the text, giving the old and new addresses when it was retargeted and the one address when it was added or removed. A whole added, removed, or unchanged block shows only its own link's address, after the text.
+Link titles and addresses are those the request gives them, so pages it creates or moves are named too. A changed image or file shows a small thumbnail with its title, file name, and size. A change of who can read an entry, and of when it is taken off the site, is a change of its own in the list.
 
-A changed image or file shows a small thumbnail with its title, file name, and size.
+### What stops a request
 
-The page's **Validation** section runs the same check as `dotnet aronia cs validate`. It groups every problem by entry, links each entry to its editor, and says when the list stops at the first 100.
+**What stops it** in the panel lists each problem under its entry, with a link to the entry. It stops at the first 100. It is the same check as `dotnet aronia cs validate`. When something stops the request, the main action is **See what stops it**.
 
-When you can compare on pages (a site has a preview address and you may run `preview.createToken`), each entry's card also has small before-and-after pictures of its page. Entries with no page and no page that shows them have no pictures. An entry without a page of its own, such as an author, is pictured on a page that shows it, labeled **Shown on** with that page's title. Click the pictures to compare the page in full (see [Compare on the pages](#compare-on-the-pages)).
+A reference to something that won't be on the site is named too. It doesn't stop the request, but the reference won't show.
 
-:::adminShot{shot=review pins="entries diff decision publish"}
-1. **Entries:** what the changeset touches, including new entries and pages moved in the tree.
-2. **Each entry's changes:** every changed field, before and after, in each language, under the entry they belong to.
-3. **Your decision:** approve, with an optional comment, or reject and say what to change.
-4. **Publish or schedule:** publish the changeset now, or schedule it for later.
-:::
+New pictures without a description are named here too, and in the dialogs to ask for approval and to publish. That is a reminder. It never stops the request.
 
 Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded. When four-eyes approval is on, an author, including through an agent, is refused before anything is recorded. Approving also requires a person in a live, session-bound first-party session.
 
@@ -48,85 +76,98 @@ Reviewers approve in `/admin` after stepping up (passkey with user verification,
 Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**. Setting, changing or cancelling an end time counts as an edit, and when the request is approved the end time dialog says so before you make the change.
 :::
 
+Someone may publish an entry while your request also changes it. If both changed the same field, the field has a conflict. Open the entry and choose what to keep. The request can't be published before that.
+
 ## Compare on the pages
 
-**Compare on pages** opens the changeset in the full window. Open it from the changeset's header, from **Compare** on an entry, or from an entry's page previews.
+A review shows the page of the selected entry, so you can see the change where visitors will. The published page is **Live now**, and the other side is **With this request**.
 
 :::adminShot{shot=compare pins="rail diff after next"}
-1. **Entries:** the changeset's entries, each with a **Reviewed** tick, and the selected entry's page disclosure.
-2. **Text:** the selected entry's field changes in reading order, with the current change marked.
-3. **Page:** the page with the changes applied (or, in **Pages**, Before and After side by side), with the changed parts outlined.
-4. **Reviewed, next entry:** tick the current entry and move to the next unticked one.
+1. **Entries:** each with a **Reviewed** tick, its changes, and the pages that use it.
+2. **Text:** the selected entry's changes in reading order, with the current change marked.
+3. **Page:** the page with the changes applied and outlined.
+4. **Reviewed, next entry:** tick the entry and go to the next unticked one.
 :::
 
-The comparison bar offers three views (stored in the URL as `view`):
+Choose the view in the bar:
 
-- **Text**: field changes alone at full height.
-- **Text and page**: field changes beside one rendered page.
-- **Pages**: Before and After pages side by side.
+- **Page**: one page. Press **F** to flip between before and after.
+- **Side by side**: both pages, where there is room.
+- **Text and page**: the changed text beside the page. Phones don't have this one.
+- **Text**: the changes as text.
 
-By default, entries with only text or rich-text changes (without embedded components) open in **Text and page** on wider screens (or **Text** on narrow screens). Entries with changed images, references, components, component lists, or structural changes open in **Pages**. So do new entries, visibility changes, changes to any other field kind (assets, dates, numbers, and so on), and entries with no changed fields. Once you pick a view, it stays active as you move between entries. Phones offer **Text** and **Pages** only, and an entry without a page shows its text changes alone and has no view switch.
+An entry with only text changes opens on its text, beside the page where there is room. A new page opens on the page alone. Anything else opens side by side. A view you choose stays as you go on. An entry that no page shows has its text.
 
-Changed parts of the selected entry are outlined wherever the entry appears on the page: solid in teal on After (the site may recolour it with `--aronia-compare-after-color`), and dashed in amber on Before (the site may recolour it with `--aronia-compare-before-color`). Inside formatted text, each changed block, table row, or paired list is outlined separately, with the active change highlighted more strongly. A changed embedded component is outlined by its own region.
+**Display options**, the button with a screen icon in the bar, sets the width of the pages to **Desktop** or **Phone**. It also turns **Outline changes** and **Scroll together** on and off. In a narrow window, it is in the "…" menu.
 
-Each side outlines only the blocks it has. A block added or removed on one side is not marked as current on the other; instead, the other side scrolls to the neighboring kept block. A block that cannot be found falls back to its field's outline (outline only, never filled). For example, selecting an author in the entry list scrolls both pages to that author's card on an article. A reference shown only by its title, such as a byline, has no mark and is not outlined.
+Changed parts are outlined, solid after and dashed before. The site can set the colors with `--aronia-compare-after-color` and `--aronia-compare-before-color`. In formatted text, each changed block or table row is outlined by itself. The two pages scroll together by the content they share, so one waits while the other scrolls through new text.
 
 ### Change by change
 
-The bar counts the selected entry's changes (for example, **Change 2 of 5**), counting each changed field and each changed block, component, table row, or paired list in formatted text. Paired list items count as one list change. Use the arrow buttons or press **K** and **J** to step through changes (disabled in form fields, with modifier keys, or while a dialog or menu is open). Stepping past the last change moves to the next entry.
+The bar counts all the changes in the request, such as **Change 2 of 5**. Use the arrow buttons, or press **J** for the next and **K** for the previous. The keys do nothing while you type or a dialog is open.
 
-In the text views, stepping scrolls the diff to the change and marks it; scrolling the diff updates the active change and scrolls the page to match. The active change ring sits inside padded fields without shifting the label or text, and a highlighted table row keeps its added or removed colors visible. In **Pages**, stepping scrolls both pages and the field-changes drawer below them to the change.
+### Pages that use an entry
 
-In **Text and page**, a **Before** / **After** toggle switches the displayed page (**F** toggles it too). Switching views does not reload a page that stays on screen.
-
-### The rail and the pages
-
-The rail lists each entry by title with badges for notable states: **New entry**, **Taken down**, **Moved** (in both open and published changesets), and **Changed again since** (published changesets only). Tick **Reviewed** on each entry as you go; the bar counts how many you have ticked.
-
-Under the selected entry, the rail shows its own address and, when other pages reference it, a folded **Used on N other pages** disclosure listing each page's title and address (plus a count of entries that use it without a page of their own, which are not listed). The disclosure opens automatically when one of those pages is on screen or when the entry has no page of its own. Picking a page loads it in the preview.
-
-Field changes appear in the main column in the text views, or in a drawer below the pages in **Pages**. The drawer remembers whether you left it open.
-
-### Pages and alignment
-
-In **Pages**, the two pages scroll together. Aronia lines them up by shared content, not pixels, so when a changeset adds a long section to an article, one page waits at the last shared paragraph while the other scrolls through the new text.
-
-Choose **Desktop** or **Phone** under **Display** in the toolbar. On a narrow screen **Pages** shows one page, and **F** flips between before and after.
+An entry such as an author can show on several pages. The panel lists them under the entry. Choose one to see the change there.
 
 ### Reviewed ticks
 
-Tick **Reviewed** on each entry as you go. The bar counts how many you have looked at. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay. The changeset's page has the same tick on each card.
+Tick **Reviewed** on each entry as you go. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay. **Approve…** names the entries you haven't ticked.
 
-**Reviewed, next entry** ticks the current entry and moves to the next unticked one. When every entry is ticked, the button stays focusable, is marked unavailable, and tells assistive technology that every entry is reviewed. To decide, use **Approve…** or **Reject…** in the bar. **Approve…** works as on the review page, with a comment and step-up; **Reject…** takes a comment only, with no step-up.
+### Published requests
 
-### Published changesets
-
-You can also compare a published changeset. When you can compare on pages (a site has a preview address and you may run `preview.createToken`), **Home** lists the five most recently published changesets under **Recently published**, including those published by `dotnet aronia seed` or `plans.apply`, each with **Compare**.
-
-Here both sides are today's site, with the changeset's entries at two points in time: the versions the changeset replaced (**Before this changeset**) and the versions it published (**Published version**). The bar says who published it and when, and the selected entry's notes appear above the pages:
+**Published lately** in **Today** leads to requests that went live, including those published by `dotnet aronia seed` or `plans.apply`. You can compare them the same way. Both sides are today's site, with the entries as they were **Before this request** and as the **Published version**. Notes above the pages say more:
 
 | Note | What it means |
 |---|---|
-| **Changed again since** | Someone published the entry again after this changeset. Both sides still show the changeset's versions. |
-| **Moved** | The changeset moved or renamed the page. Both sides open at today's address, and the note names the old one. |
-| **Before not in this database** | The version the changeset replaced isn't in this database, for example because of a sync or a restore. Before shows the entry as it is published now. |
+| **Changed again since** | Someone published the entry again after this request. Both sides still show the request's versions. |
+| **Moved** | The request moved or renamed the page. Both sides open at today's address, and the note names the old one. |
+| The replaced version isn't in this database | Because of a sync or a restore, for example. Before shows the entry as it is published now. |
 
-A page the changeset created shows a placeholder before, and one it took down shows a placeholder after. Here the ticks read **Checked**, and the button reads **Checked, next entry**. When every entry is checked, the button stays focusable, is marked unavailable, and tells assistive technology that every entry is checked.
+Here the ticks read **Checked**. An abandoned request has no pages to compare.
 
 ### What a comparison doesn't show
 
 - Members-only content shows on both sides, as in any preview.
-- Who may see a page is today's rule on both sides, so a change to an entry's visibility doesn't show.
+- Who may see a page is today's rule on both sides, so a change to an entry's visibility shows in the list of changes and not on the page.
 - A reference shown only by its title, such as a byline, isn't outlined.
 
-Outlines and synchronized scrolling need a current version of the site's preview package. A site on an older version is still shown, one side at a time, with a note to update the site's Aronia packages. The changeset's page shows that note in place of the pictures. See [Live preview](aronia:$preview) for details.
+Outlines and scrolling together need a current version of the site's preview package. A site on an older version is shown one side at a time, with a note to update the site's Aronia packages. A site without a preview address shows the changes as text. Each page opens at its own site's preview address, so a request that touches two sites compares each page where it belongs. See [Live preview](aronia:$preview) for details.
 
-### Several sites
+## Publish or schedule
 
-Each page opens at its own site's preview address, so a changeset that touches two sites compares each page on the site it belongs to. A site with no preview address in this environment shows **No preview for** that site in place of the pages, with its field changes still shown in the text view. **Recently published** on Home follows the site chosen in the site switcher.
+The bar's main action is the next step for the request that you may take:
 
-## In the shared draft
+| The request | Main action |
+|---|---|
+| Has no entries | **Add an entry…** |
+| Waits for approval, and you can approve it | **Approve…**, with **Send back…** beside it |
+| Can't be published as it is | **See what stops it** |
+| Is open or approved, and you may publish | **Publish…**, with **Schedule…** beside it once the request is approved |
+| Is open, and you may not publish | **Ask for approval…** |
+| Couldn't be published at its scheduled time | **Unschedule** |
 
-When you open an entry in the shared draft, a note above it says when changes to it, or its taking down (in one language or the whole entry), wait for approval, are approved, or are scheduled. It names the changeset and links to its review page.
+The other steps are in the "…" menu, such as **Schedule…** before the request is approved.
 
-The note covers every unfinished changeset. It reads the changes from the `changes` list of `drafts.list`, so a takedown recorded in a waiting, approved or later scheduled changeset shows too.
+- **Publish…** lists what each entry publishes and publishes exactly that.
+- **Schedule…** asks for a date, a time, and a time zone. It says if something would stop the request at that time.
+- **Unschedule** takes a scheduled request back, so that it can be edited again.
+
+A request whose scheduled publish failed keeps its changes. Unschedule it, fix what stopped it, and schedule it again.
+
+To take newer edits from the draft into a scheduled request, open the entry and choose [Update what is scheduled…](aronia:$admin-editor#update-what-is-scheduled).
+
+## Change what is in a request
+
+- **Add an entry…** asks how the entry comes in: a copy of the draft, the draft moved there, or what is published.
+- **Remove** takes an entry out. Its edits go to the draft, or you choose **Throw them away**. The dialog says what isn't kept, such as a new place in the page tree.
+- **Take out of the schedule** removes one entry from a scheduled request and schedules the rest again at the same time. Where approval is needed, the rest must be approved again first.
+- **Edit title and description** and **Abandon…** are in the "…" menu. Abandoning throws away the request's edits for good.
+
+You can edit the title if you own the request or may write in one of its sites. A request with only shared entries needs a write grant that isn't limited to a site, unless you own it.
+
+## When an entry is in a request
+
+When you open an entry in the draft, a strip over the bar says if changes to it wait for approval, are approved, or are scheduled. The same goes for taking it down, and for a new end time. It names the request and links to it.
+
+The strip covers every unfinished request. It reads the changes from the `changes` list of `drafts.list`.

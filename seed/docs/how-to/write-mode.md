@@ -1,4 +1,4 @@
-Turn on write mode for long-form content types, such as articles or guides, so entries open in the admin as a single document instead of a form beside the preview. You can also add placeholder hints to empty fields for editors.
+Turn on write mode for long-form content types, such as articles or guides, so they are edited in the admin as a single document instead of on their page. You can also add placeholder hints to empty fields for editors.
 
 You need a content model project and the admin (`AddAdmin()`). See [The entry editor](aronia:$admin-editor) for what write mode looks like. In a project made with `--starter blog`, posts already open in write mode, with placeholders in English and Norwegian, and the templates render those placeholders on the previewed page.
 
@@ -130,12 +130,12 @@ Guard an optional field's element so it renders in preview while the field is em
 
 Hints appear for a text field that is `null` or `""`, a null or empty rich-text document, a `null` asset, a `null` component, and a null or empty component list. Other field kinds get none. A field marked `[Hidden]`, `[ReadOnly]`, or `[Retired]`, or one the reader can't see, gets none. Whitespace and `[Format]` text are not empty.
 
-Clicking a hint in the admin's preview pane opens its field in the editor. Double-clicking a plain-text hint edits it in place from empty, in the pane and in the full-screen preview. The hint text is never saved as the field's value; it comes back if the field is cleared. A preview opened in a tab of its own shows hints too, in the preview token's language. A comparison frame on the review page and a static preview picture hide hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
+In the admin's Edit mode, clicking a hint on the page opens its field, and double-clicking a plain-text hint edits it in place from empty. A write-mode type is edited as a document there, so its hints on the page show in Browse. The hint text is never saved as the field's value; it comes back if the field is cleared. A preview opened in a tab of its own shows hints too, in the preview token's language. A page in a review hides hints. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields) for how hints behave and how to style them.
 
 ## Check that it worked
 
-Build the model project, start the host, and open a new entry of the type in the admin in a wide window. It opens as a single document, unless you previously chose Canvas for this type: type a heading, press Enter to move to the summary, and press Enter again to move to the body text.
+Build the model project, start the host, and make a new entry of the type in the admin. It opens as a single document: type a heading, press Enter to move to the summary, and press Enter again to move to the body text.
 
-The **Write / Canvas** switch in the header toggles between write mode and the standard layout; each user's choice is stored per type in their browser. In the preview, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
+**Edit** in the bar shows the document, and **Browse** shows the entry's page. On the page, an empty field with a placeholder and a hint element shows the placeholder on the page until you type in the field.
 
 See [Field types](aronia:$field-types) for every attribute and diagnostic.

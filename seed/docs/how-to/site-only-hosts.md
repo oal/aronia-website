@@ -79,7 +79,7 @@ Aronia__Sites__main__Locales__nb__Origin=https://www.example.no
 
 Use your site's locale codes in place of `en` and `nb`. Keep `Aronia__Sites__main__Indexable=true` as shown. A host-per-locale site named under `Aronia:Sites` fails startup outside development and test until every locale has an origin.
 
-`Aronia:Admin:Origin` specifies which admin origin can show this site's previews in its preview pane; if unset, it falls back to `Aronia:Identity:Issuer`. The site-only host does not need `Aronia:Identity:Issuer` because it does not sign anyone in.
+`Aronia:Admin:Origin` specifies which admin origin can show this site's previews in the admin; if unset, it falls back to `Aronia:Identity:Issuer`. The site-only host does not need `Aronia:Identity:Issuer` because it does not sign anyone in.
 
 `Program.cs` stays the same because `Aronia:Roles` controls what `MapAronia()` maps.
 
@@ -87,7 +87,7 @@ Use your site's locale codes in place of `en` and `nb`. Keep `Aronia__Sites__mai
 However, the host must configure a Razor site: running with `Aronia:Roles=site` and no `AddRazorSite<App>()` stops the host at startup.
 :::
 
-Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview pane and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
+Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
 
 ## 3. Share the keys
 
