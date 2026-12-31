@@ -16,14 +16,14 @@ An operation's description contains:
 
 - `name`, `summary`, `scope`, and `permissions`
 - `effect` (`read`, `write`, `publish`, `destructive`, or `external`)
-- Flags: `idempotent`, `dryRun`, `destructive`, `longRunning`, and `file` (true when the answer is a file, as for `uploads.file`)
+- Flags: `idempotent`, `dryRun`, `destructive`, `longRunning`, `noAgents`, `file` (true when the answer is a file, as for `uploads.file`), and `stream` (true when the answer is a live event stream, as for `live.stream`)
 - `http`: `method`, `path`, and `successStatus`
 - `input` and `result` as JSON Schema
 - `examples`
 - `reasons` it can return (each with `code`, `reason`, `description`, and `hint`, including common reasons)
 - `mcpTool`, when the operation is also an MCP tool
 
-The OpenAPI document includes `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, and `x-aronia-reasons` (the operation's own reasons) on each operation, and `x-aronia-examples` on operations without a body. Body operations put examples in the request body. `x-aronia-max-input-bytes` appears on body operations whose limit differs from the default, and `x-aronia-module` appears when the operation belongs to a module. It also adds `x-aronia-catalog-hash` in `info` and every reason under the `Problem` schema's `x-aronia-reasons`.
+The OpenAPI document includes `x-aronia-effect`, `x-aronia-scope`, `x-aronia-permissions`, `x-aronia-idempotent`, `x-aronia-dry-run`, `x-aronia-destructive`, `x-aronia-long-running`, `x-aronia-no-agents`, and `x-aronia-reasons` (the operation's own reasons) on each operation, and `x-aronia-examples` on operations without a body. Body operations put examples in the request body. `x-aronia-max-input-bytes` appears on body operations whose limit differs from the default, and `x-aronia-module` appears when the operation belongs to a module. It also adds `x-aronia-catalog-hash` in `info` and every reason under the `Problem` schema's `x-aronia-reasons`.
 
 ```sh
 dotnet aronia ops                                 # the catalog
@@ -361,10 +361,44 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 | `POST /entries/{entry}/drafts/discard` | `drafts.discard` | `content:write` | Throw away a draft in a layer, keeping a checkpoint of it. |
 | `POST /entries/{entry}/checkpoints` | `drafts.checkpoint` | `content:write` | Save a checkpoint of a draft. With `set`, the copy has those values and the draft stays as it is. |
 | `POST /entries/{entry}/conflicts` | `drafts.resolveConflicts` | `content:write` | Resolve conflict markers: keep yours, take theirs, or set a value. |
-| `POST /entries/{entry}/leases` | `drafts.lease` | `content:write` | Take or renew the edit lease on a variant, as an open form does. |
-| `POST /entries/{entry}/leases/release` | `drafts.releaseLease` | `content:write` | Give up an edit lease. |
+| `POST /entries/{entry}/leases` | `drafts.lease` | `content:write` | Take or renew the caller's edit lease on a variant and its invariant part, or on one top-level `field` ([field claim](aronia:$admin-together#field-claims)), in a layer: `changeset`, `target: "shared"`, or the default. The same person's tabs and sessions share it. |
+| `POST /entries/{entry}/leases/release` | `drafts.releaseLease` | `content:write` | Give up the caller's edit lease or `field` claim. Returns `entry`, `locale`, `changeset`, `field`, and `released`; `released` is `false` when someone else holds it or the caller's own lease has already lapsed. |
 | `POST /entries/{entry}/components/{key}/extract` | `components.extract` | `content:write` | Turn an embedded component into a shared one. |
 | `POST /entries/{entry}/components/{key}/inline` | `components.inline` | `content:write` | Replace a shared component with an embedded copy. |
+
+### Presence and live stream
+
+| Method and path | Operation | Scope | Purpose |
+|---|---|---|---|
+| `GET /live` | `live.stream` | `content:read` | The admin's live feed, as server-sent events when the request accepts `text/event-stream` (otherwise the JSON result `{ "since": … }`). `since` or `Last-Event-ID` resumes from a cursor; without it the stream starts now. Events are `ready`, `change`, `presence`, `claim`, `reset`, and `expired`. The CLI refuses it with `usage`/`notSupported`. |
+| `GET /presence` | `presence.list` | `content:read` | Who has an entry open in an editing form, and which agents wrote to it in the last minute, where the caller may read (`entry`, `changeset`). At most 500 `items`, with `more`. Each item has `entry`, `locale`, `changeset`, `actor`, `agent`, `name`, `since`, and `expiresAt`. |
+| `POST /entries/{entry}/presence` | `presence.report` | `content:write` | Report that the caller has an entry open in an editing form (`locale`, `changeset`, or `target: "shared"`). Returns `entry`, `locale`, `changeset`, `expiresAt`, and `reportAfter` in seconds. Agents are refused (`refused`/`agentNotAllowed`). |
+| `POST /entries/{entry}/presence/leave` | `presence.leave` | `content:write` | Remove the caller's presence in a layer (`locale`, `changeset`, or `target: "shared"`). Returns `entry`, `locale`, `changeset`, and `left`. Agents are refused. |
+
+#### Live stream events
+
+| Event | `id` | `data` | Meaning |
+|---|---|---|---|
+| `ready` | The stream's starting cursor | `{ "changed": false }` | The stream is open. With `since` or `Last-Event-ID`, `changed` is `true` when the log moved since that cursor. |
+| `change` | The event cursor | `{ "id", "type", "entry", "locale", "fields", "actor", "changeset", "at" }` | Something changed. `id` is the event's id and `fields` names the changed top-level fields. A hint carries no content. |
+| `presence` | — | `{ "entry", "locale", "changeset", "field": null }` | Someone's presence started or ended. |
+| `claim` | — | `{ "entry", "locale", "changeset", "field": "title" or null }` | A field claim or whole-part lease started or ended. `field` is `null` for a whole part. |
+| `reset` | — | `{}` | The cursor was invalid or ahead of the log, or the stream fell more than 500 events behind. Read everything again. |
+| `expired` | — | `{ "reason": "…" }` | The actor no longer passes the check. The stream ends. |
+
+- The stream sends `retry: 3000`, an `id` on `ready` and each `change`, and a `: keep-alive` comment after 15 seconds with nothing else to send. It checks the actor again every 30 seconds and ends with `expired` when the token or permissions stop.
+- Hints are filtered by readable sites and changesets. Entry, changeset, draft, presence, and claim hints need content access; other hints need the `admin` scope and `audit.read`. Entry and changeset hints follow the same rules as `entries.events`.
+- Presence reports every 15 seconds and lapses 45 seconds after the last report; an agent's successful write shows it for 60 seconds, for up to the first 50 entries an operation writes. Presence writes no events. The operations refuse with `refused`/`liveOff` when `Aronia:Live:Enabled` is `false`.
+- At most `Aronia:Live:StreamsPerToken` (4) live streams may be open per token and `Aronia:Live:Streams` (200) per replica; past that the host returns `rate_limited`/`tooManyStreams`.
+- A cursor (`since` or `Last-Event-ID`) is at most 100 characters. A change hint lists at most 100 changed field names. A reader whose queue fills (256 messages) gets `reset` instead of the backlog, and reads everything again.
+
+#### Edit leases and field claims
+
+- Edit leases and field claims are live while unexpired and in a layer that can be written (the shared draft, or a changeset that is open, in review, or approved). A write that meets someone else's lease returns a `leasedBy` warning naming the holder, or is refused with `refused`/`draftLeased` when `Aronia:Leases:Blocking` is `true`, dry runs included.
+- A write is warned about a claim only when it changes that field. `entries.replacePart` and a component list move meet every claim on the part.
+- `drafts.lease` with `field` takes a claim, without it the whole part. An agent's lease defaults to the layer its writes go to, and `drafts.releaseLease` never creates a changeset. `takeOver: true` takes all conflicting leases over and writes `draft.leaseTakenOver` for each holder taken over from. `drafts.lease` returns `held: false` instead of failing when someone else holds a conflicting lease. `drafts.releaseLease` releases only the caller's own live lease or claim.
+- The result of `drafts.lease` has `entry`, `locale`, `changeset`, `field`, `held`, `lease`, `others`, `takenOver` (true when the caller was taken over from), and `renewAfter` in seconds. The result of `drafts.releaseLease` has `entry`, `locale`, `changeset`, `field`, and `released` (`false` when someone else holds it or the caller's own lease has already lapsed).
+- A `lease` in the lease answer (and each item in `others`) has `locale`, `layer`, `field` (`null` for a whole part), `actor`, `name`, `since`, and `expiresAt`.
 
 ### Changesets
 
@@ -616,7 +650,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `lastSignInMethod` | Removing the passkey would leave the user with no way to sign in: no other passkey, no password, and no identity provider. | Add another passkey first, or remove it anyway (`allowLastSignInMethod`) and sign in again through a recovery link: by email where the host sends email, from an administrator, or with the host's `recovery-link` command. |
 | `serviceClient` | A service client acting with its own access token can't create tokens or clients: they would outlive its secret's rotation and its deletion. | Sign in as a person, or use a service token, for that. |
 | `userRequired` | Preferences belong to a stored user: a service token or client, Aronia itself, or an identity without a user (the local developer before it signs in on the host's pages) has none. | Set them as a person signed in to the host (the local developer: sign in on the host's pages once). |
-| `draftLeased` | Someone else holds the edit lease on the part (an open form), and this environment makes edit leases blocking (`Aronia:Leases:Blocking`): only the holder writes to it. | Wait until they close it (a lease lapses two minutes after its last renewal), or take it over with `drafts.lease` and takeOver: true. |
+| `draftLeased` | Someone else holds the edit lease on the part or a field claim on a field the write changes, and this environment makes edit leases blocking (`Aronia:Leases:Blocking`): only the holder writes to it. | Wait until they finish (a lease or claim lapses two minutes after its last renewal), or take it over with `drafts.lease` (with `field` for a field claim) and takeOver: true. |
+| `liveOff` | Presence and the live stream are turned off on this host (`Aronia:Live:Enabled`). | Turn them on in the host's configuration; field claims keep working without them. |
 | `outsideChangeset` | The admin assistant writes only in its conversation's changeset, and the tool would have written elsewhere or published. | Make the change in the conversation's changeset; a person makes the others, and publishes. |
 | `restricted` | The entry is live, but its visibility doesn't admit the reader (the read token's groups, narrowed to the visitor's). | Show the visitor that the page is for others (visibility says who); a read token or visitor groups that include one of them read it. |
 | `localIdentityNotAllowed` | The local developer identity is issued only by a development environment, over loopback. | Use a personal access token, or sign in. |
@@ -755,7 +790,7 @@ A `treeCycle` problem lists the pages in the loop in `pages` (up to 100). Each i
 | Reason | Meaning | What to do |
 |---|---|---|
 | `tooManySessions` | The person has as many MCP sessions as allowed (`Aronia:Mcp:MaxSessionsPerPerson`), each with a request running. | Close an assistant that isn't used, then connect again. |
-| `tooManyStreams` | Too many preview streams are open for the token or on the replica. | Close another preview stream, or wait for one to end. |
+| `tooManyStreams` | Too many preview or live streams are open for the token or on the replica (`Aronia:Query:PreviewStreamsPerToken`, `Aronia:Query:PreviewStreams`, `Aronia:Live:StreamsPerToken`, `Aronia:Live:Streams`). | Close another preview or admin tab, or wait for a stream to end. |
 | `tooManyEmails` | Too many emails went to the address in the last hour. | Wait an hour, or check the address. |
 | `tooManyBytes` | The caller's requests in flight hold more bytes of JSON than `Aronia:RateLimits:BodyBytesPerActor`. | Wait for the other requests to finish (`Retry-After`), and send large ones one after another. |
 | `tooManyRequests` | Too many requests from the actor, the client, or the network in the rate limit's window. | Wait for Retry-After (RateLimit says what is left), then send fewer requests. |

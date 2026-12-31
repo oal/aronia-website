@@ -56,7 +56,7 @@ The Document column shows which document a delivery includes when its webhook ha
 | `entry.publishUntilFailed` | The worker could not take the entry down at its end time. The entry stays live and keeps its time. | Audit | None | `EntryPublishUntilFailedPayload` |
 | `entry.checkpointSaved` | An explicit save (or a review request) copied a part's draft to a checkpoint. | Draft | Draft | `CheckpointSavedPayload` |
 | `entry.draftDiscarded` | A part's draft was thrown away (kept as a checkpoint). | Draft | None | `DraftDiscardedPayload` |
-| `draft.leaseTakenOver` | Someone took over the edit lease on a part from another editor. | Draft | None | `LeaseTakenOverPayload` |
+| `draft.leaseTakenOver` | Someone took over an edit lease or field claim from another editor. | Draft | None | `LeaseTakenOverPayload` |
 
 ### Changesets
 
@@ -148,7 +148,7 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `EntryPublishUntilFailedPayload` | `type`, `site`, `locales` (the parts that could not be taken down), `code`, `reason` |
 | `CheckpointSavedPayload` | `locale`, `version`, `number`, `reason`, `note` |
 | `DraftDiscardedPayload` | `locale`, `changedFields`, `checkpoint` (checkpoint holding the discarded draft) |
-| `LeaseTakenOverPayload` | `locale`, `from` (previous lease holder), `since`. The event's `actor` is the new holder. |
+| `LeaseTakenOverPayload` | `locale`, `field` (`null` for a whole part), `from` (previous lease holder), `since`. The event's `actor` is the new holder. |
 
 ### Changeset payloads
 
