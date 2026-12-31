@@ -16,11 +16,11 @@ The window has three parts, in the same place on every page:
 3. **Site tab:** the box that finds anything, and the site's pages.
 :::
 
-`/admin` opens the site's first page, with **Today** in the panel. The panel stays open or closed as you leave it. In a window narrower than 1180 px, and on a phone, it lies over the page until you pick something.
+`/admin` opens the site's first page. On your first visit, the panel shows **Today**. After that, it shows the tab you left, and stays open or closed as you left it. In a window narrower than 1180 px, and on a phone, it lies over the page until you pick something.
 
 You see only what your role lets you use. The **Assistant** tab needs a host with [the assistant](aronia:$admin-assistant). [Statistics](aronia:$admin-statistics) needs its module. [People](aronia:$admin-people) needs `users.manage` or `tokens.manage`. [System](aronia:$admin-system) needs `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.
 
-Press `F6` to go from the panel to the page and on to the bar, and `Shift+F6` to go back.
+Press `F6` to go from the panel to the page, the bar, and the drawer with an entry's fields when it is open, and `Shift+F6` to go back.
 
 ### Find anything
 
@@ -41,7 +41,7 @@ People show only if you may manage them.
 |---|---|
 | **Still on the site** | Pages that couldn't be taken off the site at their end time, if you may change that time. |
 | **Sent back to you** | Your work that an editor sent back, with their comment. |
-| **Waiting for you** | Requests you can approve. |
+| **Waiting for you** | Requests you can approve. Those that you or your agent wrote in, and those you asked for approval of, are not here. |
 | **With an editor** | Your own work that waits for approval or is approved, with the names of who can approve it. |
 | **Carry on writing** | Your unpublished edits and your open requests. |
 | **In progress**, **Scheduled**, **Published lately** | What you and others are working on, what goes live next, and what went live. |
@@ -62,6 +62,8 @@ The admin uses two words of its own. The CLI, the API, and MCP use the other nam
 ## Where your edits go
 
 **Edits go to** in the bar says where your writing is saved. It starts at **Draft**. Choose an open request there, or **New request…** to make one. Everything you then change in that browser tab goes into the request, including moves and deletions. The bar gets a teal edge while you work in a request.
+
+Once approval of the request has been asked for, only the entries already in it take your edits there. If you open another entry and edit it, those edits go to the draft. To bring another entry in, choose [Add an entry…](aronia:$admin-review#change-what-is-in-a-request) on the request's page.
 
 When a request you work in is scheduled or published, the tab goes back to the draft. If someone else closes it, a notice over the bar says what happened and offers **Back to the draft**.
 

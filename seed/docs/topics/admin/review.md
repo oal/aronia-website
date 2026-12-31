@@ -1,11 +1,11 @@
-A **request** gathers edits so they can be approved, scheduled, or published together. The CLI, the API, and MCP call it a [changeset](aronia:$changesets), and that page explains how changesets work. This page covers them in the admin.
+A **request** gathers edits so they can be approved, scheduled, or published together. The CLI, the API, and MCP call it a [changeset](aronia:$changesets), and that page explains how changesets work. This page covers them in the admin. [Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft.
 
 ## The list of requests
 
 Open the list with **All requests** at the foot of **Today**, or find it with `Ctrl+K`.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
-1. **Filters:** all requests, those waiting for your review (shown only if you may approve), those you own or wrote in, and by state and kind.
+1. **Filters:** all requests, those waiting for your review (shown only if you may approve), those you own or wrote in, and by state and kind. The kinds are **Named**, which people make, **Agent**, **Migration**, and **Sync**.
 2. **New request:** start one, then work in it.
 3. **The list:** each request's state, who wrote in it, and when it last changed.
 :::
@@ -20,9 +20,13 @@ Ask from the entry you are editing with [Ask for approval…](aronia:$admin-edit
 
 While the request waits, those names stand in **Today**, on the entry, and on the request's page. You can go on editing the request. An edit after an approval means that it has to be approved again.
 
+Approval doesn't publish anything. Someone who may publish still chooses **Publish…** or **Schedule…** afterwards.
+
+If the request is sent back, it is under **Sent back to you** in **Today**, with the comment. Open it, change what the comment asks for, and ask for approval again.
+
 ## Review a request
 
-**Waiting for you** in **Today** lists the requests you can approve. A request opens on the stage with what it changes marked. The panel lists its entries with their changes, what stops it from being published, and its history.
+**Waiting for you** in **Today** lists the requests you can approve, except those that you or your agent wrote in and those you asked for approval of. Those are under **With an editor**. A request opens on the stage with what it changes marked. The panel lists its entries with their changes, what stops it from being published, and its history.
 
 :::adminShot{shot=review pins="entries diff decision publish"}
 1. **Entries:** what the request touches, each with its changes and a **Reviewed** tick.
@@ -64,6 +68,8 @@ Link titles and addresses are those the request gives them, so pages it creates 
 
 A reference to something that won't be on the site is named too. It doesn't stop the request, but the reference won't show.
 
+Someone may publish an entry while your request also changes it. If both changed the same field, the field has a conflict. Open the entry and choose what to keep. The request can't be published before that.
+
 ## Compare on the pages
 
 A review shows the page of the selected entry, so you can see the change where visitors will. The published page is **Live now**, and the other side is **With this request**.
@@ -83,6 +89,8 @@ Choose the view in the bar:
 - **Text**: the changes as text.
 
 An entry with only text changes opens on its text, beside the page where there is room. A new page opens on the page alone. Anything else opens side by side. A view you choose stays as you go on. An entry that no page shows has its text.
+
+**Display options**, the button with a screen icon in the bar, sets the width of the pages to **Desktop** or **Phone**. It also turns **Outline changes** and **Scroll together** on and off. In a narrow window, it is in the "…" menu.
 
 Changed parts are outlined, solid after and dashed before. The site can set the colors with `--aronia-compare-after-color` and `--aronia-compare-before-color`. In formatted text, each changed block or table row is outlined by itself. The two pages scroll together by the content they share, so one waits while the other scrolls through new text.
 
@@ -120,7 +128,18 @@ Outlines and scrolling together need a current version of the site's preview pac
 
 ## Publish or schedule
 
-The bar's main action is the next step for the request: **Publish…**, **Schedule…**, **Ask for approval…**, or **Approve…**. The other steps are in the "…" menu.
+The bar's main action is the next step for the request that you may take:
+
+| The request | Main action |
+|---|---|
+| Has no entries | **Add an entry…** |
+| Waits for approval, and you can approve it | **Approve…**, with **Send back…** beside it |
+| Can't be published as it is | **See what stops it** |
+| Is open or approved, and you may publish | **Publish…**, with **Schedule…** beside it once the request is approved |
+| Is open, and you may not publish | **Ask for approval…** |
+| Couldn't be published at its scheduled time | **Unschedule** |
+
+The other steps are in the "…" menu, such as **Schedule…** before the request is approved.
 
 - **Publish…** lists what each entry publishes and publishes exactly that.
 - **Schedule…** asks for a date, a time, and a time zone. It says if something would stop the request at that time.

@@ -1,3 +1,5 @@
+[Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft and requests.
+
 The panel's **Site** tab is where you find everything on a site: its pages as a tree, and every other entry by type.
 
 :::adminShot{shot=tree pins="types newPage drag actions"}

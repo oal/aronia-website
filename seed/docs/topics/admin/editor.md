@@ -1,3 +1,5 @@
+[Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft and requests.
+
 Choose an entry and its page opens on the stage. Change it there, in its document, or in the form that Aronia makes from your content model. All three are the same edit, so you can switch between them at any time.
 
 :::adminShot{shot=editor pins="workingIn modes preview fields history publish"}
@@ -27,9 +29,7 @@ When there is nothing to do, the bar says so, or says that the entry waits for a
 
 **All fields** opens the form in a drawer beside the page. An entry that no page shows has its form on the stage.
 
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. A `[Computed]` value is shown as a calculated, read-only field and takes `[Display]` (without `Placeholder`) and `[Hidden]` too; its label and description are translated like a field's. Rich-text fields use a structured TipTap editor that supports inline typed components (`RichText<T>`) and internal links that survive page moves. The link dialog accepts an optional anchor, preserves any existing query string, and can open the link in a new tab.
-
-A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A site can also render that hint on the page for an empty field. The hint text is never saved as the field's value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).
+Rich-text fields can hold components among the text, and their internal links survive page moves. The link dialog takes an optional anchor, keeps an existing query string, and can open the link in a new tab.
 
 A page's slug follows its title until you edit it, while the entry is unpublished. Once the entry is published, editing the title does not move the slug. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
 
@@ -54,7 +54,11 @@ While you work in a request, the main action publishes the request instead. See 
 
 Where a person must approve first, the button reads **Ask for approval…**. The dialog names up to three people who can approve, and says how many others there are. If nobody can, it says that too.
 
-What you tick moves into a request that waits for approval. You stay on the page, and a strip over the bar says who it waits for. You can go on editing. If the request was already approved, a change means that it has to be approved again.
+What you tick moves into a request that waits for approval. You stay on the page, and a strip over the bar says who it waits for. You can go on editing this entry in the request. If the request was already approved, a change means that it has to be approved again. If you open another entry and edit it, those edits go to the draft, not to the request.
+
+Approval doesn't publish anything. When the request is approved, someone who may publish still chooses **Publish…** or **Schedule…** on its page.
+
+If an editor sends your work back, it is under **Sent back to you** in **Today**, with their comment. Open it from there, make the changes, and choose **Ask for approval again…** in the bar.
 
 **Take it back…** moves your edits from the request to the draft again.
 
@@ -125,3 +129,11 @@ If someone else is editing, you can read the entry, and **Take over** lets you w
 :::callout{tone=note title="Leases do not lock by default"}
 By default, leases are advisory: anyone can take over, which is recorded in the event log, and the CLI and agents get a warning when they write. To refuse such writes, set `Aronia:Leases:Blocking`.
 :::
+
+## How the form is made
+
+This part is for developers. Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. A rich-text field typed `RichText<T>` takes inline components of type `T`.
+
+A `[Computed]` value is shown as a calculated, read-only field. It takes `[Display]` (without `Placeholder`) and `[Hidden]` too, and its label and description are translated like a field's.
+
+A field's `[Display(Placeholder = "…")]` is the hint it shows while empty. A site can also render that hint on the page for an empty field. The hint text is never saved as the field's value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).

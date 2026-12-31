@@ -208,7 +208,7 @@ A browser keeps at most sixteen slots' cookies. The badge and the overlay set th
 
 ## Comparing a changeset
 
-The admin can show a changeset's pages before and after, side by side (see [Changesets and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `a` or `b` after it, so the two sides keep their own cookies.
+The admin can show a changeset's pages before and after, side by side (see [Requests and review](aronia:$admin-review)). Each side is a preview frame of the site with its own token: an open changeset is compared with what is published now, and a published one with the versions it replaced. Each frame has its own slot, the tab's slot with `a` or `b` after it, so the two sides keep their own cookies.
 
 The site's preview overlay outlines the changed parts of the selected entry wherever it appears on the page and keeps both pages scrolled to the same content. Inside formatted text, it outlines each changed block, table row, or paired list separately, highlighting the active change more strongly. A changed embedded component is outlined by its own region.
 
@@ -221,8 +221,6 @@ The overlay locates changed parts using the same stega marks and `data-aronia` a
 This requires releases after 0.1.0-preview.11 of `@aronia-cms/preview` and `Aronia.Razor`. With an older release, the admin shows one side at a time in flip mode, with the selected entry highlighted and a note that the site's Aronia packages should be updated, but doesn't outline changes or scroll the pages together.
 
 Individual-block, table-row, and paired-list outlines need 0.1.0-preview.21 of `@aronia-cms/preview` (headless adapters) and of `Aronia.Razor` (Razor sites, whose overlay is embedded in the package). Releases after 0.1.0-preview.11 but before 0.1.0-preview.21 outline the whole field region instead.
-
-The review page also shows small before-and-after previews of each page. These are preview frames loaded with `static=1`: they open no event stream and draw no overlay, and at most three pairs load at a time.
 
 ## Preview in Razor and headless front ends
 

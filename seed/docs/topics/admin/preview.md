@@ -29,7 +29,7 @@ On a phone, the bar has one **Edit** button. Press it again to go back to browsi
 
 ## How the page is shown
 
-Choose **Desktop**, **Tablet**, or **Phone** from the button in the bar that names the width. The page is laid out at that width and scaled to fit. The same menu has Reload and Open in a new tab.
+Choose **Desktop**, **Tablet**, or **Phone** from the button with a screen icon in the bar. The page is laid out at that width and scaled to fit. The same menu has Reload and Open in a new tab.
 
 On an address that isn't an entry, such as a search page, the bar says that there is nothing to edit there.
 
