@@ -1,9 +1,9 @@
-Let editors build forms in the admin and put them on your pages. This guide adds the forms packages to a Razor site, gives a page type a field for a form, draws the form, and gives someone access to what visitors send.
+Let editors build forms in the admin and put them on your pages. This guide adds the forms packages to a Razor site, gives a page type a field for a form, draws the form, and gives someone access to what visitors send. [On a TanStack Start site](#on-a-tanstack-start-site) draws the same form with the npm package.
 
-You need a host that renders its site with [`Aronia.Razor`](aronia:$razor-sites). For how forms work and what is stored, see [Forms](aronia:$forms).
+For how forms work and what is stored, see [Forms](aronia:$forms).
 
 :::callout{tone=note title="Version"}
-Forms require Aronia 0.1.0-preview.26 or later. Only Razor sites have components that draw forms. TanStack Start and Astro do not have them yet.
+Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`, and TanStack Start sites with `@aronia-cms/forms`. Astro does not have form components yet.
 :::
 
 ## 1. Add the packages
@@ -53,7 +53,7 @@ public sealed partial record ContactPage : IPage<ContactPage>
 
 ## 3. Add forms to the host
 
-Call `AddRazorForms()` in `Program.cs`. It adds both packages:
+Call `AddRazorForms()` in `Program.cs`. It adds both packages (a headless host calls `AddForms()` instead):
 
 ```csharp
 using Aronia.Forms.Razor;
@@ -153,6 +153,43 @@ Aronia__Admin__Origin=https://cms.example.com
 Then open **Forms** in the admin, choose the form, and write the addresses under **Recipients**, one per line.
 
 The email contains the answers. To send only a link to the inbox, set `Aronia__Forms__EmailLinkOnly=true`.
+
+## On a TanStack Start site
+
+The CMS host registers `AddForms()` and includes `typeof(IFormInput)` in its content model, as above, without `Aronia.Forms.Razor`. The TanStack Start site draws and sends the form with `@aronia-cms/forms`:
+
+1. Add `@aronia-cms/forms` to the site's packages. `@aronia-cms/tanstack-start` re-exports its `Form` and mounts its endpoint.
+2. In `src/server.ts`, mount `POST /__aronia/form` with `aroniaHandler`:
+
+   ```ts
+   import { getRequestIP } from "@tanstack/react-start/server";
+
+   const aronia = aroniaHandler({
+     forms: {
+       // The visitor's address for the form's rate limit only: the connection's, after the proxies the site trusts.
+       visitorAddress: (request) => getRequestIP() ?? null,
+     },
+   });
+   ```
+
+   `visitorAddress` has no default. The handler reads the service token from `ARONIA_FORMS_TOKEN` (scope `forms:submit`) and the CMS from `ARONIA_URL` or `baseUrl`.
+3. In the page's loader, read the form whole (a form that isn't live in the page's language is `null`, and draws nothing) and read its state with `formStateOf(formId, instance)` from `@aronia-cms/tanstack-start/server`. Then draw it:
+
+   ```tsx
+   import { Form } from "@aronia-cms/forms/react";
+
+   <Form value={form} locale={entry.locale} page={page.route.path} instance={0} preview={preview} state={state} />
+   ```
+
+   Give each copy of a form on a page its own `instance` (`0`, `1`, …). `components` replaces one input's markup, `children` replaces the whole form, and `messages` adds or changes the visitor's messages per language. The [JavaScript packages reference](aronia:$js-client#aronia-cms-forms) lists the framework-free exports too.
+4. Make a service token with the scope `forms:submit` and set it as `ARONIA_FORMS_TOKEN` on the site:
+
+   ```sh
+   dotnet aronia login --admin --env production
+   dotnet aronia op tokens.create kind=service name="Website forms" scopes='["forms:submit"]' --env production
+   ```
+
+In a plain form post with errors, TanStack Start draws the posted page again with status `422`, outside the page cache and with `no-store`, so the errors and the answers stay in the form.
 
 ## Check that it works
 

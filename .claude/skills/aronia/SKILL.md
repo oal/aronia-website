@@ -1,8 +1,8 @@
 ---
 name: aronia
 description: Read and change this project's Aronia content (entries, changesets, plans, the schema) with the aronia CLI or its stdio MCP server. Use it for anything about the CMS's content or content model.
-aronia-skill-version: 0.1.0-preview.25
-aronia-skill-hash: sha256:004c061a0a81b628f3657727c78bfc6e
+aronia-skill-version: 0.1.0-preview.26
+aronia-skill-hash: sha256:def2d44486689e8a5d3b95f3a83719b0
 ---
 # Aronia
 
@@ -129,8 +129,9 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia duplicate`: Copy an entry into a new draft entry (entries.duplicate): every locale, a page with a fresh slug ({slug}-copy, -copy-2, …), after the original in a changeset.
 - `aronia env adopt`: Make a database restored from another environment this one's (environment.adopt): a new identity and outbound work on; outside production the restored API webhooks are disabled, unsent deliveries dropped, queued job runs failed, recovery requests cleared and the copy's credentials revoked (but the token making the call), confirmed with the token from a dry run.
 - `aronia env status`: The database's environment identity beside the host's, and whether it runs in restored mode (system.status).
+- `aronia events`: The event log, newest first, a page at a time (events.list): what happened on the host, who did it, when and its payload.
 - `aronia export`: Export entries as a plan folder (plan.yaml, and published assets' files in files/): name entries by id, path or URL; each becomes a step that creates it by id with its visibility and its fields per locale, ready for aronia apply in any environment (a plan with a visibility needs the permission content.visibility there).
-- `aronia find`: Find entries (entries.find): by type, site, title text, status, locale, editor and media type, newest first or sorted, a page at a time (meta.next).
+- `aronia find`: Find entries (entries.find): by type, site, parent page, words, status, locale, editor and media type, newest first or sorted, a page at a time (meta.next).
 - `aronia get`: Read an entry as the Authoring API sees it (entries.get): the shared draft over what is published, or the view of a changeset that changes the entry (--changeset, else the current target, else an agent's own changeset).
 - `aronia graphql ls`: List the trusted documents, newest first, each checked against the schema the host serves now (graphql.listDocuments): one a schema change broke shows invalid.
 - `aronia graphql register`: Register trusted documents with the host (graphql.registerDocuments): each is checked against its schema and stored by the SHA-256 of its text; registering one again changes nothing.
@@ -150,10 +151,10 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia move`: Move a tree page (entries.move): to another parent, and/or among its siblings.
 - `aronia op`: Run any operation in the host's catalog by name, with its input as JSON or property=value arguments.
 - `aronia ops`: List the host's operations (GET /operations) with their effect and summary, or describe one.
-- `aronia publish`: Publish an entry's shared draft (entries.publish), or some locales of it.
+- `aronia publish`: Publish an entry's shared draft (entries.publish), or some locales of it, alone or with other entries.
 - `aronia redirects check`: Where an address leads on the published site (redirects.check): each redirect on the way, and whether it ends at a page, another site, a loop, something gone or nothing.
 - `aronia redirects ls`: List a site's redirects (redirects.list): those people made, by address, then those moved pages left, a page at a time (meta.next).
-- `aronia refs`: Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, and the target changeset's drafts).
+- `aronia refs`: Where an entry is used (entries.whereUsed): the entries that reference it, as the current write target sees them (published, the shared drafts, the target changeset's drafts, and an unpublished part's last published version where its draft doesn't change the field).
 - `aronia reset`: Delete all content in a development or test environment (system.reset) and apply the seed plan again.
 - `aronia restore`: Restore a deleted entry (entries.restore).
 - `aronia restore-version`: Write an earlier version's values into a draft in the current write target (entries.restoreVersion).
@@ -162,7 +163,7 @@ Exit codes: 0 ok, 1 usage or internal, 2 not found, 3 refused, 4 unreachable, 5 
 - `aronia schema approve`: Open the schema plan's approval page in the browser, where a person approves it with their passkey (outside development, destructive steps apply only as an approved plan).
 - `aronia schema plan`: The schema plan (schema.plan): the steps from the applied manifest to the code's, each consumer-safe or breaking, destructive or not.
 - `aronia schema status`: Whether the host has applied the code's schema, and what a schema apply would do (schema.get, schema.plan).
-- `aronia search`: Search entries' text (entries.search), drafts and unpublished entries included, best match first, with a snippet of each.
+- `aronia search`: Search entries' text (entries.search), drafts and unpublished entries included, those whose title matches first, with a snippet of each.
 - `aronia seed`: Apply the project's seed plan (seed in aronia.json, default seed/plan.yaml).
 - `aronia set`: Change an entry's fields (entries.update) in the current write target.
 - `aronia skill install`: Write the agent skill (SKILL.md and reference.md, from the host's catalog and this project's schema) into the project's .claude/skills/aronia, beside aronia.json (without one, into your user skills).

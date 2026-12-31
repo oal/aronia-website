@@ -26,7 +26,7 @@
   "ARN0007": {
     "severity": "Error",
     "title": "Field kind can't be indexed",
-    "meaning": "[Filterable] or [Sortable] is on a field whose kind has no index (or inside a component or plain object), or [Searchable] is on a field that can't hold text or a reference. Searchable fields are text, slug, rich-text, Ref<T>, and Refs<T>; assets are refused because an asset's title is often its file name.",
+    "meaning": "[Filterable] or [Sortable] is on a field whose kind has no index (or inside a component or plain object), or [Searchable] is on a field that can't hold text or a reference. Searchable fields are text, slug, rich-text, Ref<T> and Refs<T>; asset references are refused because an asset's title is often its file name.",
     "message": "'{0}' can't be [{1}]: {2}"
   },
   "ARN0008": {
@@ -296,8 +296,14 @@
   "ARN0052": {
     "severity": "Warning",
     "title": "A constructor assigns a stored field",
-    "meaning": "A site type's constructor assigns a stored field, its own or an inherited one, with a value other than the manifest default. This includes a base record's constructor in the same compilation and base arguments passed to positional primary-constructor fields. A required field has no default, and an assignment that can't be told apart from a list or plain object's default doesn't warn. Add ARN0052 to NoWarn in the model project if a constructor value is meant.",
-    "message": "A constructor of '{0}' assigns the stored field '{1}.{2}', which the manifest doesn't record: give the field an initializer matching what a new instance holds, or add ARN0052 to NoWarn in the model project if a constructor value is meant"
+    "meaning": "A site type's constructor assigns a stored field, its own or an inherited one, with a value other than the manifest default, or through an init or set accessor that changes the value. In the second case, put the default in the initializer and remove the assignment. This includes a base record's constructor in the same compilation and base arguments passed to positional primary-constructor fields. A required field has no default, and an assignment that can't be told apart from a list or plain object's default doesn't warn. Add ARN0052 to NoWarn in the model project if a constructor value is meant.",
+    "message": "A constructor of '{0}' assigns the stored field '{1}.{2}', {3}, or add ARN0052 to NoWarn in the model project if a constructor value is meant"
+  },
+  "ARN0053": {
+    "severity": "Error",
+    "title": "Target language mark doesn't apply",
+    "meaning": "[RequiresTargetLanguage] on a field that isn't a Ref<T> or Refs<T>.",
+    "message": "[RequiresTargetLanguage] doesn't apply to '{0}': {1}"
   },
   "ARN0101": {
     "severity": "Error",

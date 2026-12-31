@@ -271,6 +271,8 @@ A required reference cannot target an entry that is not live. Aronia blocks unpu
 
 A shared entry is served on every site, so a required reference on it (`Ref<T>`, `Refs<T>` or an internal `Link`) must target a shared entry. Pointing a required reference from a shared entry to a site's entry is refused with `crossSite`. Create the entry in the target's site (set `site`), or make the reference optional. See [Site entries and shared entries](aronia:$sites#site-entries-and-shared-entries).
 
+A reference marked `[RequiresTargetLanguage]` requires each target to have a variant in every language the entry is published in. The target may be a draft, unpublished, or past its end time; fallback doesn't count. The check runs when the referrer is published, in the published layer plus the shared drafts, and a refusal is `targetLanguageMissing`, naming each field, target and language. Adding the attribute stores nothing and checks nothing until the next publish.
+
 :::callout{tone=note title="A required reference in a retired field can read as null"}
 A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
 :::
@@ -302,7 +304,19 @@ Attributes on your C# records define the validation rules, and the domain core e
 | `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
 | `StartingContent<T>` (static property) | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
 | `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
+| `[RequiresTargetLanguage]` | A `Ref<T>` or `Refs<T>` field whose targets must have a variant in every language the entry is published in (`targetLanguageMissing`; `ARN0053` on any other field). See [References](#references). |
 | `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). A computed property takes `[Display]` (without `Placeholder`) and `[Hidden]` too. |
+
+### Publish checks in code
+
+A content type can also have checks that run when it is published. Write a class implementing `IValidator<T>` for an entry type (or an interface it has) and register it with `cms.AddValidator<TEntry, TValidator>()`:
+
+- The check runs synchronously in the publish's transaction, on the typed values that are about to go live, once per language being published (or once with `ValidationContext.Locale` null for a type without variants).
+- It returns `ValidationProblem` items: a JSON pointer into the entry's fields, a `LocalizedText` title in English and Norwegian, and optional `Detail` and `Hint`. A refusal has reason `checkFailed`; at most 100 problems per check and language are reported.
+- Keep checks quick and make no network calls. A check that throws refuses the publish with an internal error.
+- Checks run on every publish, and whenever publishing is validated ahead: `changesets.validate`, `entries.validate`, scheduling, and dry runs.
+
+See [Field types and attributes](aronia:$field-types) for the model's other rules, and the [Authoring API](aronia:$authoring-api#validation) for how a `checkFailed` problem is shaped.
 
 ### Computed properties
 

@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.25
+            templateVersion: 0.1.0-preview.26
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.25, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.26, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -947,11 +947,11 @@ steps:
     fields:
       slug: contact-form
       heading: Add a contact form
-      summary: "Let editors build forms in the admin, show them on a Razor site, and read what visitors send."
+      summary: "Let editors build forms in the admin, draw them on a Razor or TanStack Start site, and read what visitors send."
       group: "Develop"
       atAGlance:
         $markdown: |
-          Editors build the form in the admin, and your page template draws it with `<FormView>`. It works on Razor sites, with and without JavaScript.
+          Editors build the form in the admin. A Razor page draws it with `<FormView>`, and a TanStack Start page with `<Form>` from `@aronia-cms/forms`. Both work with and without JavaScript.
 
           - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#5-give-someone-access-to-the-submissions).
           - [Email](#7-send-submissions-by-email) is optional, and needs an SMTP server.
@@ -3900,7 +3900,7 @@ steps:
           - Field types, allowed components, reference targets, and `[RichText]` features are checked on every write, while `required` and value constraints are enforced on publish (draft writes return warnings).
           - Non-nullable optional fields need a recordable [default](#required-optional-and-defaults) or the build fails with `ARN0012`. Allowed defaults are `= []`, `= RichText.Empty`, `= new()` for a plain object whose fields all have defaults, and constants for string, number, decimal, bool, enum, and slug fields. Numbers, `bool`, and enums default implicitly to `0`, `false`, and the member with value `0`.
           - Dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default, so declare them `required` or nullable. Lists are never `null`.
-          - [Plain objects](#plain-objects) need a parameterless constructor; a bare positional record has no parameterless constructor, so add one (delegating to the positional constructor) or use a non-positional record/class, and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`; `[Searchable]` is allowed on their text, slug, and rich-text fields.
+          - [Plain objects](#plain-objects) need a parameterless constructor; a bare positional record has no parameterless constructor, so add one (delegating to the positional constructor) or use a non-positional record/class, and fields inside plain objects or components cannot carry `[Filterable]`, `[Sortable]`, `[Unique]`, `[PersonalData]`, or `[Visibility]`; `[Searchable]` is allowed on their text, slug, rich-text, and reference fields.
           - Because `[Display]`, `[MaxLength]`, and `[Range]` collide with `System.ComponentModel.DataAnnotations` names and `[ReadOnly]` collides with `System.ComponentModel`, alias Aronia's [field attributes](#field-attributes) whenever both namespaces are in scope.
       body: { $markdown: "@docs/ref/field-types.md" }
 
@@ -3935,6 +3935,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-26
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-26
+      version: 0.1.0-preview.26
+      releasedOn: 2026-12-31
+      headline: Forms editors build, a redesigned admin, and matched lists in the admin
+      summary: "Let editors build forms and draw them on Razor and TanStack Start sites, work in the redesigned admin, and edit and publish matched lists across languages. Stop older hosts before you upgrade."
+      highlights:
+        - key: forms
+          fields:
+            area: Forms
+            title: Forms editors build
+            text:
+              $markdown: |
+                Editors build forms in the admin, and pages draw them with `Aronia.Forms.Razor` or `@aronia-cms/forms`. Submissions go to an inbox with spam, CSV export, recipients, retention, and email.
+            link: { kind: internal, ref: { $key: add-a-form } }
+            linkLabel: Add a contact form
+        - key: admin-redesign
+          fields:
+            area: Admin
+            title: One panel, stage, and bar
+            text:
+              $markdown: |
+                Today, Find, the real page on the stage, and one main action in the bar. End times are in the admin too.
+            link: { kind: internal, ref: { $key: admin }, anchor: finding-your-way-around }
+            linkLabel: Finding your way around
+        - key: matched-lists
+          fields:
+            area: Languages
+            title: Matched lists in the admin
+            text:
+              $markdown: |
+                Add, move, remove and publish matched-list items across every language, with missing texts marked and incomplete languages held back.
+            link: { kind: internal, ref: { $key: content-model }, anchor: matched-lists }
+            linkLabel: Matched lists
+      body: { $markdown: "@changelog/0.1.0-preview.26.md" }
 
   - create: release
     key: release-0-1-0-preview-25

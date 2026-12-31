@@ -187,7 +187,7 @@ The loader reads as an anonymous visitor. On the first build, it requests `since
 
 `@aronia-cms/react` provides React components and hooks: `ComponentList`, `ComponentItem`, `RichText`, `Image`, `FieldHint`, `PageTemplate`, `PageProvider`, `defineTemplates`, `pageHead`, `PreviewProvider`, `PreviewBridge`, `useEditable`, `usePage`, and `usePreview`.
 
-`@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview`, `AroniaStatistics`, `seoHead`, and `routerNonce`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`, `clientForRequest`, `pathInput`, and `cacheAtMost`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
+`@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview`, `AroniaStatistics`, `seoHead`, `routerNonce`, and `Form` from `@aronia-cms/forms/react`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`, `clientForRequest`, `pathInput`, `cacheAtMost`, and `formStateOf`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
 ### The handler
 
@@ -505,8 +505,9 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 | `@aronia-cms/richtext` | Renders rich text to HTML (`toHtml`) and converts to and from Markdown. |
 | `@aronia-cms/preview` | Handles preview routes (`handlePreviewRequest`), reads a request's preview session, and provides stega helpers, editable attributes, and the browser bridge and overlay. |
 | `@aronia-cms/react` | Provides React components for any React framework. |
+| `@aronia-cms/forms` | The framework-free contract of `POST /__aronia/form` and React components that draw the forms editors build; see [Add a contact form](aronia:$add-a-form). |
 
-Wire them as the adapters do: run `handlePreviewRequest` and the revalidation handler first, read through a client bound to the request's preview token and a tag collector, and copy the tags to the response's `Cache-Tag` header. The [JavaScript packages reference](aronia:$js-client) lists every export.
+Wire them as the adapters do: run `handlePreviewRequest` and the revalidation handler first, read through a client bound to the request's preview token and a tag collector, and copy the tags to the response's `Cache-Tag` header. When you wire `createTagCache` and `handleRevalidate` yourself, call `forgetReads()` from `@aronia-cms/client` in the `purge` callback before `cache.purge(tags)`, so a page rendered after the webhook does not join a read that began before it. The [JavaScript packages reference](aronia:$js-client) lists every export.
 
 ## The host on its own
 

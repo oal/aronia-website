@@ -12,6 +12,8 @@ Open the list with **All requests** at the foot of **Today**, or find it with `C
 
 You see a request if you can read at least one of its sites, or if you own it or wrote in it. A request with no entries, or with a shared entry, is always shown. A link to a request you can't see leads to the same not-found page as an unknown ID.
 
+If many requests are outside your grants, **Waiting for you** or the list may show **Show more** before the requests you can approve appear: `changesets.list` with `awaitingMyReview` looks at at most 200 changesets per call. The list reads a few pages by itself first.
+
 An agent's request has no title of its own, so the admin names it after the agent and its owner, such as "Claude's changes for Kari Nordmann".
 
 ## Ask for approval

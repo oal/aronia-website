@@ -1,6 +1,6 @@
 This page lists the npm packages for JavaScript and TypeScript front ends, their entry points, and their public API. For how they fit into a site, read [Headless front ends](aronia:$headless) first; for the HTTP endpoints underneath, see the [Query API reference](aronia:$query-api) and the [GraphQL reference](aronia:$graphql).
 
-The packages are ES modules with TypeScript types. The framework-free ones (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) have no runtime dependencies beyond each other and run wherever `fetch` does: Node, Bun, Deno, workers, and edge runtimes.
+The packages are ES modules with TypeScript types. The framework-free ones (`@aronia-cms/client`, `@aronia-cms/richtext`, `@aronia-cms/preview`, and the root entry of `@aronia-cms/forms`) have no runtime dependencies beyond each other and run wherever `fetch` does: Node, Bun, Deno, workers, and edge runtimes.
 
 ## Packages
 
@@ -10,8 +10,9 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, and Markdown in both directions. | `@aronia-cms/richtext` | Nothing |
 | `@aronia-cms/preview` | Preview without a framework: the preview routes, stega marks, editable attributes, the bridge, and the overlay. | `@aronia-cms/preview` | `@aronia-cms/client` |
 | `@aronia-cms/react` | React components and hooks for components, rich text, images, templates, and preview. | `@aronia-cms/react` | `react` 19 or later |
+| `@aronia-cms/forms` | Forms that editors build: the framework-free contract of `POST /__aronia/form` and unstyled, accessible React components that draw a form. | `@aronia-cms/forms`, `@aronia-cms/forms/react` | `@aronia-cms/richtext`; `react` 19 or later for the React entry (an optional peer) |
 | `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components, and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/integration`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `FieldHint.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `AroniaStatistics.astro`, `SearchStatistics.astro`, `SeoHead.astro`) | `astro` 7 or later |
-| `@aronia-cms/tanstack-start` | The TanStack Start adapter: the client-safe half re-exports `@aronia-cms/react`; the server half mounts preview, revalidation, and the page cache. | `@aronia-cms/tanstack-start`, `@aronia-cms/tanstack-start/server` | `react` 19, `@tanstack/react-router`, and `@tanstack/react-start` 1.160 or later |
+| `@aronia-cms/tanstack-start` | The TanStack Start adapter: the client-safe half re-exports `@aronia-cms/react` and `@aronia-cms/forms/react`; the server half mounts preview, revalidation, forms, and the page cache. | `@aronia-cms/tanstack-start`, `@aronia-cms/tanstack-start/server` | `react` 19, `@tanstack/react-router`, and `@tanstack/react-start` 1.160 or later |
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
 | `aronia-cms` | The `aronia` CLI for JavaScript projects (`npx aronia-cms`). | The `aronia` binary | Node 18 or later |
 
@@ -81,6 +82,7 @@ Entry, route, and breadcrumb locales are typed from the schema's sites. Call `fo
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. A timeout is not retried, also in a static build or the Astro content layer loader, which use the same client. |
 | `retries` | `1` | How often a GET is retried after a network failure (a refused or dropped connection, not a timeout) or a `502`, `503`, or `504`, waiting 100 ms, then 200 ms, and so on, within `deadlineMs`. A POST is never retried. |
+| `forms` | none | Mounts `POST /__aronia/form` for [forms](aronia:$add-a-form#on-a-tanstack-start-site). Requires `forms.visitorAddress(request)`. The token is `forms.token` or `ARONIA_FORMS_TOKEN`; `forms.site`, `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. See [`@aronia-cms/forms`](#aronia-cms-forms). |
 | `deadlineMs` | none | The most a read may take in all, in milliseconds, from when it is sent to its answer: every attempt and every retry, and a slow body too. When it runs out the read throws a `DeadlineError` (`unavailable`, reason `deadline`, status `0`) and late reads fail at once instead of starting. `0` means no limit; a value too large for a timer is capped to about 24.8 days. The framework adapters set one deadline for each page view (10 000 ms by default); when it runs out during a `site()` or `sites()` refresh and a good answer is within its day, that answer is returned, and a late answer fills the entry unless a newer read has answered. `feed()` is not limited by it. |
 | `headers` | `{}` | Extra request headers. |
 | `cacheTagHeader` | `Cache-Tag` | The response header the host sends cache tags in (`Aronia:Cache:TagHeader`: `Cache-Tag`, or `Surrogate-Key` for Fastly). Tags are also read from the body's `meta.cacheTags`. |
@@ -177,6 +179,8 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`; `null` or `0` removes it) between every read through this client and every client made from it. Reads past it fail at once with `DeadlineError` (`unavailable`/`deadline`) without starting; a read already waiting stops waiting at it, while a shared in-flight GET goes on for the others. When a caller gives up on a shared read or a kept `site()` answer at its deadline, new callers no longer join it, while those already waiting keep it. Keeps the token, visitor, stega and tag collector. The framework adapters set a page view's deadline this way. |
 | `forSite(site)` | Reads `site` in every query that names none, passes it to a GraphQL document's `$site`, and narrows the client's entry, route, and breadcrumb locale types to `site`'s locales. Keeps the token, visitor, stega, and tag collector. Throws a `TypeError` if `site` is not in the schema. The adapters bind each request's client this way. |
 
+`client.forgetReads()` forgets this client's GETs in flight and makes its kept `site()`/`sites()` answers stale, so callers after it start new reads instead of joining old ones. The last good `site()` answer stays as the fallback for a refresh that fails or runs out of time. The exported `forgetReads()` does the same for every client made by `createClient`. In a runtime without `WeakRef` or `FinalizationRegistry`, clients aren't registered, so the exported function doesn't reach them: call the client's own `forgetReads()` instead. Callers already waiting keep their answers.
+
 `siteId` is the site the client reads: `createClient`'s `site`, the one `forSite` bound, or the schema's only site; `null` on a schema with several sites and no site given.
 
 ### Errors
@@ -205,7 +209,7 @@ Every failed read throws an `AroniaError`. Its properties are the [problem's](ar
 
 #### Additional exports
 
-- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `ARONIA_URL_MISSING`, `checkedFrameAncestors`, `contentSecurityPolicy`, `localImages`, `policyDirectives`, `secureHeaders`, `withImagesFrom`, `isProbeHost`, `uncachedError`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `DEFAULT_DEADLINE_MS`, `DeadlineError`, `isDeadlineError`, `ENTRY_HEADER`, `ORIGIN_HEADER`, `SITE_HEADER`, `applyCacheLimit`, `cacheLifetimeSeconds`, `checkCacheLimit`, `createPageCacheLimit`, `LIMITED_HEADER`, `MAX_CACHE_LIMIT_SECONDS`, and `PAGE_CACHE_LIMIT_HEADER`.
+- Runtime values: `buildRequest`, `buildUrl`, `toBatchEntry`, `visitorHeader`, `forgetReads`, `compileSelect`, `canonicalJson`, `documentId`, `documentText`, `operationNameOf`, `resolveDocument`, `sameDocument`, `codeForStatus`, `problemError`, `toProblem`, `isDevelopment`, `ARONIA_URL_MISSING`, `checkedFrameAncestors`, `contentSecurityPolicy`, `localImages`, `policyDirectives`, `secureHeaders`, `withImagesFrom`, `isProbeHost`, `uncachedError`, `QUERY_API_PATH`, `MAX_BATCH`, `DEFAULT_TREE_NODES`, `DEFAULT_DEADLINE_MS`, `DeadlineError`, `isDeadlineError`, `ENTRY_HEADER`, `ORIGIN_HEADER`, `SITE_HEADER`, `applyCacheLimit`, `cacheLifetimeSeconds`, `checkCacheLimit`, `createPageCacheLimit`, `LIMITED_HEADER`, `MAX_CACHE_LIMIT_SECONDS`, and `PAGE_CACHE_LIMIT_HEADER`.
 - Client, GraphQL, SEO, media, webhook, and cache types: `BatchableKind`, `BatchEntry`, `BatchProblem`, `BatchResult`, `ClientOptions`, `CountsOptions`, `EntriesOptions`, `EntryOptions`, `FeedOptions`, `GraphQLRequestOptions`, `PageKeyOf`, `PagedKind`, `AroniaClient`, `Query`, `QueryArgs`, `QueryBuilder`, `QueryKind`, `RequestOptions`, `ResolveQueryOptions`, `ResolveUrlOptions`, `ResolveResultOf`, `RoutesOptions`, `SearchOptions`, `SingletonKeyOf`, `SingletonOptions`, `TagCollector`, `TreeOptions`, `TreeWalkOptions`, `Visitor`, `DocumentDecoration`, `DocumentNodeLike`, `GraphQLDocument`, `GraphQLError`, `GraphQLResult`, `ResolvedDocument`, `TrustedDocument`, `TrustedDocuments`, `VariablesArgument`, `JsonLdContext`, `JsonLdGraph`, `JsonLdIds`, `JsonLdInput`, `JsonLdNode`, `JsonLdOptions`, `JsonLdPieces`, `ContentSecurity`, `PolicyOptions`, `SecureHeadersOptions`, `AlternateLink`, `BaseOptions`, `CanonicalOptions`, `SiteOrigin`, `SitemapOptions`, `JsonValue`, `ProblemCode`, `ProblemDetails`, `ProblemError`, `ProblemFix`, `ImageFormat`, `ImageSource`, `ImageUrlOptions`, `NamedPreset`, `PictureImg`, `PictureOptions`, `PresetInfo`, `PresetsOf`, `ShareImage`, `ReplayGuard`, `RevalidatePayload`, `RevalidateHandlerOptions`, `VerifyOptions`, `TagCache`, `TagCacheHandleOptions`, `TagCacheOptions`, `PageCacheLimit`, and `PageCacheLimitOptions`.
 
 #### Re-exported types
@@ -276,6 +280,8 @@ Handles incoming [revalidation webhooks](aronia:$webhooks) and checks Standard W
 | `signWebhook(secret, id, timestamp, body)` | Signs a message, for tests. |
 
 `purge` receives the tags and the payload so you can purge an in-process cache, a CDN's purge-by-tag API, or both. `secret` is the webhook's `whsec_…` value.
+
+An app that wires `createTagCache` and `handleRevalidate` itself must call the exported `forgetReads()` from `@aronia-cms/client` in `purge` before `cache.purge(tags)`. Otherwise a render that starts after the purge can join a read that began before it, and the page cache can store the old content under a ticket from after the purge. The adapters do this in their revalidate endpoint. `forgetReads()` forgets every client's GETs in flight and makes kept `site()`/`sites()` answers stale while keeping their last good answer as the fallback; those already waiting still get their answers. In a runtime without `WeakRef` or `FinalizationRegistry`, clients aren't registered, so call `client.forgetReads()` instead. The Astro adapter does. With TanStack Start on such a runtime, call it in the `purge` option of `aroniaHandler`.
 
 ### Page cache
 
@@ -798,13 +804,48 @@ import { cms } from "./cms";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
+## `@aronia-cms/forms`
+
+```sh
+npm install @aronia-cms/forms
+```
+
+Draws and sends the forms editors build. [Add a contact form](aronia:$add-a-form) sets up the content model and the CMS, and [Forms](aronia:$forms) explains what is stored.
+
+The root entry is framework-free:
+
+- `readSubmission` and `parseSubmission` read a JSON body or an `application/x-www-form-urlencoded` one, within the contract's limits (256 KiB, field lengths, answer keys), and give the answers as lists of texts. A refusal throws `FormBodyError` with status `400`, `413`, or `415`, with a message that never repeats a posted value.
+- `isSameOriginPost` checks the same-origin rule: a sent `Sec-Fetch-Site` must be `same-origin`; else a sent `Origin` must name the request's host or the first `X-Forwarded-Host`; with neither, it is a non-browser client and is allowed.
+- `sentCookieHeader`, `sentCookieValue`, `showsSentMessage`, `bypassesFormCache`, and `withParameter` handle the minute-long `aronia_form_sent` cookie (holding only `<formId>:<instance>`) and the `aronia_form` query parameter.
+- `messagesFor`, `formatMessage`, `ENGLISH_MESSAGES`, and `NORWEGIAN_MESSAGES` give the visitor's messages. English and Norwegian are built in; pass extra locales or changed texts to add them.
+- `createFormEndpoint` is the handler for `POST /__aronia/form`. It checks the origin, reads the body, sends the submission to the CMS's `/api/authoring/v1/forms/submit` with the service token, the visitor's address from the function the site gives and the visitor's groups, waits at most 10 seconds, and answers JSON for a fetch or a `303` or the posted page again for a plain form post.
+- `enhanceForms` is the script that sends a `form[data-aronia-form]` in place as JSON.
+
+### `@aronia-cms/forms/react`
+
+```tsx
+import { Form } from "@aronia-cms/forms/react";
+
+<Form value={form} locale={locale} page={page} preview={preview} state={state} />
+```
+
+- `value` is the form entry read whole. A stub, a draft, or `null` draws nothing, so a form that is not live draws nothing.
+- `state` is what the page shows after a post: `answers`, `problems`, `notice`, or `sent`, read on the server. On TanStack Start, read it with `formStateOf(formId, instance)` from `@aronia-cms/tanstack-start/server`.
+- `instance` numbers the copies of one form on a page (`0`, `1`, …). Give each copy its own `instance` and read its state with the same one. Input ids include the form's id, its instance, and the input's place.
+- `components` replaces the markup of one input's type (`components={{ formEmailInput: MyEmailInput }}`). `children` (a node or a function of the `FormContext`) replaces the whole form.
+- `messages` adds languages or changes the visitor's texts by locale. `renderRichText` draws a rich text input's text.
+- The markup is unstyled and accessible, with labels, required indicators, `aria-describedby`, `aria-invalid`, an error summary before the inputs that takes focus, errors beside each input, and a honeypot out of the way of screen readers and keyboards. Its classes include `aronia-form`, `aronia-form-form`, `aronia-form-field`, `aronia-form-required`, `aronia-form-help`, `aronia-form-error`, `aronia-form-errors`, `aronia-form-notice`, `aronia-form-sent`, `aronia-form-preview`, and `aronia-form-protection`.
+- Without JavaScript the form posts normally. With it, the shared script sends it in place and shows the message, the errors, or the try-again notice without loading the page again.
+
 ## `@aronia-cms/tanstack-start`
 
 ```sh
 npm install @aronia-cms/tanstack-start @aronia-cms/client
 ```
 
-The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react`'s components and hooks (all except `PreviewBridge`, including `PageProvider` and `usePage`) and most of its types, except `RichTextMarks` and `RichTextNodes`, which are not re-exported, and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`.
+The package has two entry points. `@aronia-cms/tanstack-start` is safe in the browser: it re-exports `@aronia-cms/react`'s components and hooks (all except `PreviewBridge`, including `PageProvider` and `usePage`) and most of its types, except `RichTextMarks` and `RichTextNodes`, which are not re-exported, and adds `AroniaPreview`, `AroniaStatistics`, and `seoHead`.
+
+It re-exports `Form` and the form prop and context types from `@aronia-cms/forms/react`, and the form types `FormEntry`, `FormField`, `FormInput`, `FormMessages`, and `FormState` from `@aronia-cms/forms`. It also re-exports the React prop and head types: `ComponentItemProps`, `ComponentListProps`, `ComponentViewExtras`, `ComponentViewProps`, `ComponentViewPropsOption`, `ComponentViews`, `Edit`, `Editable`, `FieldHintProps`, `ImageProps`, `RichTextComponentProps`, `RichTextComponents`, `RichTextProps`, `PageHead`, `StegaSegment`, `Template`, `TemplateHead`, `TemplateProps`, and `Templates`, plus `PreviewSession`, `AroniaHead`, `AroniaJsonLd`, and `AroniaStatisticsProps`.
 
 `@aronia-cms/tanstack-start/server` reads cookies and sets response headers, so import it only from server functions and `src/server.ts`. The server entry also exports the types `AroniaHandlerOptions`, `LoadedPage`, `RequestOptions`, `TagCache`, and `ContentSecurity`.
 
@@ -868,6 +909,8 @@ The handler lists the router's scripts by hash and removes the nonce from the HT
 - `pathInput(path)` validates a path sent to a server function.
 - `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
+
+`@aronia-cms/tanstack-start/server` also exports `formStateOf(formId, instance)`, the state of one form copy on the page being rendered after a plain post or a `303` (null on an ordinary page), and `currentFormPost()` and `bypassesPageCacheForForm(request)` with the types `FormContext`, `FormPost`, and `FormState`.
 
 TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.
 

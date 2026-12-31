@@ -6,6 +6,8 @@ Without a custom `Route` property, a page type defaults to `RoutePattern.For<T>(
 
 A slug is lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. Repeated hyphens and underscores are allowed, so an address such as `/reports/2023_q4` or `/v2--draft` works. A slug cannot contain `.` or upper case. A `.Literal("…")` segment follows the same rule. A `.Literal` may hold `/` between segments, with each part following the slug rule.
 
+When Aronia makes a slug from text, it drops accents and writes other letters out: `æ` becomes `ae`, `ø` becomes `o`, and `ß` becomes `ss`, so "Blåbær og rømme" becomes `blabaer-og-romme`. The admin does this when it suggests a slug from a page's title, and a text field used as a `.Segment(…)` gets the same treatment. Slugs that are already stored stay as they are.
+
 A pattern has at most one anchor, `.MountedAt` comes first, and only literals may come before a reference segment. Any other pattern defines a **collection**. Collection pages are not placed in the page tree. Instead, they compute their URLs from a pattern combining these steps:
 
 | Step | Effect |

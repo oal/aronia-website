@@ -206,6 +206,7 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 | `sort` | string | No | `createdAt`, `updatedAt`, or `title`, with a leading `-` for descending. Default `-createdAt`. |
 | `limit` | integer | No | 1 to 100. Default 20. |
 | `cursor` | string | No | The previous page's `next`. |
+| `select` | string | No | Only these top-level fields in each summary, comma-separated, or `*` for all: each summary also carries `fields` as `get_entry` returns them. Nested selections, per-type selections, and reference expansion are refused. Not with deleted entries. Long rich-text fields are shortened as `get_entry` shortens them unless selected. |
 
 ### `search`
 
@@ -546,6 +547,20 @@ Take newer edits from the shared draft into a scheduled changeset, and schedule 
 | `changeset` | uuid | Yes | The scheduled changeset. |
 | `entries` | uuid[] | No | Only these entries. Default: every entry in it. |
 | `locales` | string[] | No | The parts to take in, `invariant` included. Default: the parts the changeset already has. |
+
+## Forms tools
+
+Available when [`Aronia.Forms`](aronia:$add-a-form) is registered. Agents may run `list_forms`, which carries counts and no answers. Reading, exporting, handling, deleting or marking a submission, and reading or changing a form's recipients, need `forms.readSubmissions` and are refused to agents. See [Forms](aronia:$forms).
+
+| Tool | Operation | Annotations | Needs | Servers |
+|---|---|---|---|---|
+| `list_forms` | `forms.list` | read | `content.read` | Both |
+
+### `list_forms`
+
+Lists the site's forms with how many submissions each has, how many are unhandled and how many are spam. Submissions and unhandled leave out suspected spam, which spam counts. A deleted form stays in the list under the title its latest submission kept, while it still has submissions.
+
+It takes no arguments. It returns `items` (each form's id, site, title, `live`, `deleted`, `access`, counts and `hasRecipients`) and `emailSender`.
 
 ## Statistics tools
 

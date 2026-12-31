@@ -694,6 +694,8 @@ Every reason, by code, as the catalog documents it. Some belong to the Query API
 | `parentNotLive` | The page's parent isn't live in the locale. | Publish the parent first, or in the same changeset. |
 | `invariantNotPublished` | A variant can't go live before the entry's invariant part is published. | Publish the invariant part first, or with it. |
 | `requiredRefNotLive` | A required reference points to an entry that won't be live. | Publish the referenced entry first, or with it. |
+| `targetLanguageMissing` | A reference marked `[RequiresTargetLanguage]` points to an entry without a variant in a language being published. | Add that language to the target (`entries.addLocale`), or publish the referrer without that language. |
+| `checkFailed` | A publish check (`IValidator<T>`) of the content type reported a problem. | `errors[]` names each field and carries the check's `title` in English and Norwegian; follow its detail and hint. |
 | `referenced` | Published content requires the entry, so it can't be unpublished or deleted. | Remove the references first (`entries.whereUsed` lists them). |
 | `liveChildren` | A page with live children can't stop being live in their locale. | Unpublish or move the children first. |
 | `draftedChildren` | Pages created in the changeset are drafted under the page being removed from it. | Remove those pages from the changeset first, or move them elsewhere. |
