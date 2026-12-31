@@ -1,43 +1,47 @@
-Aronia DevTools is a desktop app that connects to an Aronia host through the Authoring API. [Aronia DevTools](aronia:$devtools) explains what the app shows and how its places work. This guide covers how to build it, start it, and choose its arguments.
+Aronia DevTools is a desktop app that connects to an Aronia host through the Authoring API. [Aronia DevTools](aronia:$devtools) explains what the app shows and how its places work. This guide covers how to install it, start it, and choose its arguments.
 
-## What you need
+## Install it
 
-- The .NET 10 SDK.
-- The repository at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools). There are no packaged downloads yet.
+Download the file for your system from [the releases page](https://github.com/oal/aronia-devtools/releases). You don't need .NET to run it.
+
+| System | File | How to start it |
+|---|---|---|
+| Windows (x64) | `win-x64.zip` | Unpack it and start `aronia-devtools.exe` |
+| macOS 14 or later (Apple silicon) | `osx-arm64.zip` | Unpack it, move Aronia DevTools to Applications and open it |
+| Linux (x64) | `linux-x64.tar.gz` | Unpack it and start `aronia-devtools`. It needs glibc 2.35 or later, X11 or XWayland, and fontconfig |
+
+The downloads aren't signed, so Windows and macOS warn you the first time:
+
+- **Windows** says that it protected your PC. Choose **More info**, then **Run anyway**.
+- **macOS** doesn't open the app. Go to **System Settings**, **Privacy & Security**, and choose **Open Anyway**.
+
+The app doesn't update itself. To get a newer version, download it from the same page.
 
 ## Run it against your environments
 
-1. Clone the repository and open its folder:
+Start the app. It uses the environments the `aronia` CLI knows and the CLI's sign-ins. If there is no sign-in, it offers to sign in. `Ctrl+O` lists the environments (`Cmd+O` on macOS).
 
-   ```sh
-   git clone https://github.com/oal/aronia-devtools.git
-   cd aronia-devtools
-   ```
-
-2. Start the app:
-
-   ```sh
-   dotnet run -c Release --project src/DevTools
-   ```
-
-   The app uses the environments the `aronia` CLI knows and the CLI's sign-ins. If there is no sign-in, it offers to sign in. `Ctrl+O` lists the environments.
-
-3. To try it without a host or network, add `--demo`:
-
-   ```sh
-   dotnet run -c Release --project src/DevTools -- --demo
-   ```
-
-   The demo uses made-up content and environments. Its settings are kept in `demo.json`, separate from `settings.json`.
-
-## Publish a native AOT build
+To try it without a host or network, start it from a terminal with `--demo`:
 
 ```sh
-dotnet publish src/DevTools -c Release -r linux-x64 -p:PublishAot=true -o artifacts/aot
-artifacts/aot/aronia-devtools --demo
+./aronia-devtools --demo                          # Linux
+.\aronia-devtools.exe --demo                      # Windows
+open -a "Aronia DevTools" --args --demo           # macOS
 ```
 
-On Linux x64, this writes `artifacts/aot/aronia-devtools`. The published app takes the same app arguments as `dotnet run --project src/DevTools -- <arguments>`.
+The demo uses made-up content and environments. Its settings are kept in `demo.json`, separate from `settings.json`.
+
+## Run it from the source
+
+You need the .NET 10 SDK.
+
+```sh
+git clone https://github.com/oal/aronia-devtools.git
+cd aronia-devtools
+dotnet run -c Release --project src/DevTools -- --demo
+```
+
+Leave out `-- --demo` to use your own environments.
 
 ## Arguments
 

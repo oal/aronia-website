@@ -142,8 +142,8 @@ Run **Pull content from another environment** from the command palette (`Ctrl+P`
 
 ## What it does not do yet
 
-- The authors have tried it only on Linux. macOS and Windows are planned.
-- There are no downloads yet. Build it from [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools), which is licensed under MPL-2.0.
+- Its tests run on Linux, macOS and Windows, but it has been used against a host only on Linux.
+- [The downloads](https://github.com/oal/aronia-devtools/releases) are previews, and aren't signed or updated automatically. The app is licensed under MPL-2.0.
 - It reads at most 20,000 entries of a type. On a host without `select` on `entries.find`, it reads one entry per request at the host's limit, which Aronia sets to 1,200 requests a minute, so a large type takes minutes. It does not poll; `F5` reads what changed.
 - It does not run `codegen` (`dev` runs it), `mcp`, `skill` or `graphql register`. Users, roles, tokens, clients and connections have no places of their own.
 - The drawer does not edit rich text and components visually. Use the [admin UI](aronia:$admin) for that.
