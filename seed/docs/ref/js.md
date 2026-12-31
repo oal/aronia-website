@@ -219,7 +219,7 @@ The helpers make URLs absolute on an explicit `baseUrl`, or on the site's origin
 
 | Function | What it returns |
 |---|---|
-| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own URL: pass a query string (`?after=…`, for an older page of a paged list) to append to the page's path, or pass a path or full URL. |
+| `canonicalUrl(page, { baseUrl, site, canonical })` | The canonical URL of a resolved page or an entry, or `null` when it has no path. `canonical` replaces the page's own URL: pass a query string (`?after=…` or `?page=2`, for an older page of a paged list) to append to the page's path, or pass a path or full URL. |
 | `alternateLinks(entry, { baseUrl, site, xDefault })` | The `hreflang` links: the entry's own locale and every locale it has a path in, plus `x-default` when `xDefault` names one. |
 | `sitemap(routes, { baseUrl, site, locale })` | A sitemaps.org XML sitemap with `xhtml:link` alternates. It needs absolute URLs: without an origin it throws a `TypeError`. With a host per locale, `locale` keeps one origin's routes. |
 | `routesByLocale(routes)` | The routes grouped by locale. |
