@@ -222,7 +222,7 @@ Default request limits per window (`Aronia:RateLimits:Window`):
 | Key | Default | Purpose |
 |---|---|---|
 | `Aronia:Query:DefaultLimit`, `MaxLimit` | `50`, `500` | Default and maximum page sizes for listings and trees. |
-| `Aronia:Query:MaxOffset` | `10000` | Largest `offset` a listing accepts. `0` allows only offset `0`. A larger offset returns `usage`/`badInput`; continue with a cursor instead. |
+| `Aronia:Query:MaxOffset` | `10000` | Largest `offset` a listing or search accepts. `0` allows only offset `0`. A larger offset returns `usage`/`badInput`; continue with a cursor instead. |
 | `Aronia:Query:StatementTimeout` | `00:00:05` | Maximum database execution time for a Query API read (`0` disables). PostgreSQL enforces it as `statement_timeout`; SQLite enforces it as a read time limit. |
 | `Aronia:Query:ExactSearchTimeout` | `00:00:01` | Longest exact ranking of a semantic or hybrid search may run, capped by remaining `StatementTimeout`. When it expires, returns vector-scan hits uncached with a `searchApproximate` warning. `0` never ranks exactly, so every short-scan search is answered that way. |
 | `Aronia:Query:MaxWhereTerms`, `MaxRequestBytes` | `1000`, `65536` | Upper bounds on `where` filter terms and `POST` body size (`batch` and GraphQL). |

@@ -104,15 +104,15 @@ Every method accepts the query's options alongside the request options: `signal`
 | `singleton(type, { site, key, locale, select })` | The entry | A site's singleton of a type, or a keyed one (a menu) with `key`. |
 | `tree({ site, root, depth, locale, select, maxNodes, pageSize })` | `{ root, truncated }` | The navigation tree, paged through and nested: each node has `depth`, `hasChildren`, and `children`. Stops at `maxNodes` pages (default 10,000) with `truncated: true`. `pageSize` (1 to 500, default 500) sets how many pages each request asks for. If the tree changes while it pages, it starts over once. |
 | `routes({ site, locale, limit, cursor })` | `{ items, next }` | Every canonical route with its alternates and last change, for sitemaps and static builds. |
-| `search(q, { site, type, locale, where, select, limit, cursor, snippet, prefix })` | `{ items, next }` | Full-text search, best match first, filtered by a listing's `where`. `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
+| `search(q, { site, type, locale, where, select, limit, offset, cursor, snippet, prefix, count })` | `{ items, next, total?, totalKind? }` | Full-text search, best match first, filtered by a listing's `where`. `offset` skips hits for numbered pages (not with `cursor`), and `count: "exact"` adds `total` and `totalKind` (`"exact"`, `"moreThan"` or `"ranked"`). `snippet: true` adds `meta.snippet` to each item; `prefix: true` also matches the start of the last word, for search as you type. |
 | `feed({ site, since, limit })` | `{ items, next, more }` | The change feed since a cursor, or pass `since: "latest"` to start at the current end of the log. Never cached; cannot be batched. |
 | `site(id?)` | The site | Its locales, URL strategy, `origin`, per-locale `origins`, and `indexable`. Cached 60 seconds per client, site, and token, or answered from a cached `sites()` response. On a network error, `5xx`, or `429`, the last response is reused for up to 24 hours. |
 | `sites()` | `{ items }` | The served sites the request can read, cached the same way. |
 | `batch(queries)` | Each name's result or problem, and `meta.cacheTags` | Up to 10 named queries from `q` in one round trip. A failed sub-query holds its problem: test it with `isProblem`, or `unwrap` it to throw. |
 | `graphql(document, variables?, options?)` | `{ data, errors, cacheTags }` | See [GraphQL](#graphql). |
-| `pages(query)` | `AsyncIterable` of pages | Every page of a paged query (`entries`, `search`, `routes`, `tree`), following `next`. For `entries`, it drops `offset` once it sets `cursor` for the next page. |
+| `pages(query)` | `AsyncIterable` of pages | Every page of a paged query (`entries`, `search`, `routes`, `tree`), following `next`. For `entries` and `search`, it drops `offset` once it sets `cursor` for the next page. |
 
-For `entries`, `offset` skips that many entries, up to `Aronia:Query:MaxOffset` (10,000 by default), and cannot be combined with `cursor`. `count: "exact"` still counts every match, ignoring `offset`.
+For `entries` and `search`, `offset` skips that many results, up to `Aronia:Query:MaxOffset` (10,000 by default), and cannot be combined with `cursor`. `count: "exact"` counts every match (for search, capped at the 1,000 ranked hits and described by `totalKind`), ignoring `offset`.
 
 The [Query API reference](aronia:$query-api) describes the parameters, `select`, and `where` in full. A typed `select` is an object of `true` and nested selections, compiled to the compact syntax with its keys sorted, so equal selections give equal URLs:
 

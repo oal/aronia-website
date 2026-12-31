@@ -183,7 +183,9 @@ GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `cursor`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read.
+Other search parameters (`type`, `where`, `select`, `limit`, `offset`, `cursor`, `count`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read.
+
+With `count=exact`, semantic and hybrid search return the number of documents ranked, with `totalKind: "ranked"`; `offset` works within that ranked list. If a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an offset page can repeat or miss hits from the page before; follow `next` to avoid that.
 
 A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. The approximate index scan reads up to `Candidates * 4` chunks (`800` by default) and groups them into documents; if that leaves fewer than `Candidates` documents while more matching chunks exist, the host ranks every matching document by its nearest chunk instead.
 
