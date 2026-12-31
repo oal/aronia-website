@@ -123,4 +123,4 @@ Outside `production`, adopting stamps the new environment identity, disables res
 
 ## Resetting test environments
 
-On `development` or `test` hosts (`Aronia:Environment=test`), `dotnet aronia reset` deletes all content and re-applies your seed plan while keeping users, passkeys, and tokens intact. Resetting emits a `content.reset` event across all sites and locales so revalidation webhooks clear front-end caches and sync/feed cursors invalidate cleanly. `staging` and `production` hosts unconditionally refuse resets.
+On `development` or `test` hosts (`Aronia:Environment=test`), `dotnet aronia reset` deletes all content and re-applies your seed plan while keeping users, passkeys, and tokens intact. Before deleting anything, it checks the seed plan against an empty database (`plans.check` with `empty: true`): if the plan has problems, the reset stops with exit code 5 and deletes nothing. `--no-seed` skips that check. Resetting emits a `content.reset` event across all sites and locales so revalidation webhooks clear front-end caches and sync/feed cursors invalidate cleanly. `staging` and `production` hosts unconditionally refuse resets.
