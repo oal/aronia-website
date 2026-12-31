@@ -31,6 +31,10 @@ dotnet aronia sync pull --env staging --from production --scrub
 
 Pulled changes land in a sync [changeset](aronia:$changesets) and publish when complete, or wait for human approval if the target's approval policy requires it. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, sync refuses with `syncChangesetWaiting`; someone who reads those sites must publish or abandon the pending changeset first, then sync again.
 
+:::callout{tone=note title="New parents in sync"}
+A page may move under a parent that the same sync changeset creates: the new parent and the moved page arrive together and publish together. The same applies to `push`.
+:::
+
 If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
 
 Entries new to the target keep the date they were first published at the source so listings sorted by `publishedAt` match in both environments. This requires the `content.backdate` permission on the target without grant limits (the local developer has it; `admin` does not). Without `content.backdate`, copied entries are dated when they publish on the target. The same rule applies to `push`.
