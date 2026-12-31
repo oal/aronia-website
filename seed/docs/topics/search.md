@@ -2,7 +2,7 @@ Aronia includes built-in full-text search on both PostgreSQL and [SQLite storage
 
 ## Marking fields as searchable
 
-Every entry's `[Title]` field is indexed automatically at weight `A` (highest). Add `[Searchable]` to any text, slug, or rich-text field you want included in search results, with an optional `SearchWeight` (`A`, `B`, `C`, or `D`; default `B`):
+Every entry's `[Title]` field is indexed automatically at weight `A` (highest). Add `[Searchable]` to any text, slug, rich-text, or reference field you want included in search results, with an optional `SearchWeight` (`A`, `B`, `C`, or `D`; default `B`):
 
 ```csharp
 [Page("article"), Localized]
@@ -26,6 +26,12 @@ Rich text stops at an embedded component: its text is searched only through the 
 Upgrading to a version with this rule rebuilds the search index, and rich text inside an embedded component now needs `[Searchable]` on the component's field. On PostgreSQL, a word split by a mark (`Half**word**`) is now indexed as `Halfword` rather than `Half` and `word`, even in models without components (matching SQLite). Stop old hosts before starting new ones in a rolling deploy, because old hosts disagree on the index fingerprint.
 
 Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed.
+
+### Searchable references
+
+`[Searchable]` on `Ref<T>` or `Refs<T>` indexes the **published title** of what it refers to, in the reader's locale by its fallback chain, one level only (never what the target refers to). Assets are refused at build (their titles are often file names); shared components are not followed and self-references are skipped. A title is indexed only when the referrer's effective visibility implies the target's. Each entry keeps at most 1,000 referenced titles and 10,000 characters of them, in document order. Referenced titles stay out of snippets: a hit only by one shows the start of the entry's own text.
+
+A rename, first publish, unpublish, delete, restore, visibility change, or a move above the target brings the search index up to date. Until the next indexer pass, a target that was just restricted can still find an entry; the target itself is hidden at once.
 
 Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic ranking therefore does not use personal data, and neither does the vector side of hybrid ranking; hybrid's full-text half is ranked from the personal-inclusive full-text index. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
 
@@ -66,7 +72,7 @@ To search drafts and unpublished entries in the active changeset or shared draft
 
 ## Semantic and hybrid vector search
 
-Add the `Aronia.Search.Vector` package to enable semantic (`mode=semantic`) and hybrid (`mode=hybrid`) search on PostgreSQL with the `pgvector` extension. Hybrid mode combines full-text and vector results using reciprocal-rank fusion.
+Add the `Aronia.Search.Vector` package to enable semantic (`mode=semantic`) and hybrid (`mode=hybrid`) search on PostgreSQL with the `pgvector` extension. Hybrid mode combines full-text and vector results using reciprocal-rank fusion. Referenced titles are never sent to the embedding provider, so renaming a referenced entry does not re-embed its referrers; hybrid search still finds them through its full-text half.
 
 ```csharp
 builder.AddAronia(cms => cms

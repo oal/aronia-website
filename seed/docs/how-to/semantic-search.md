@@ -50,7 +50,9 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the text chosen by `SearchFields(..., personal: false)`, not the same text full-text search indexes: it drops `[PersonalData]` fields, a title that is a `[PersonalData]` field's text, and `[Searchable]` fields inside components or plain objects that ask for a permission (and everything below such a field), while full-text search still indexes `[PersonalData]` `[Searchable]` fields. It embeds each entry's `[Title]` and its remaining `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed). Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+Vector search embeds the text chosen by `SearchFields(..., personal: false)`, not the same text full-text search indexes: it drops `[PersonalData]` fields, a title that is a `[PersonalData]` field's text, and `[Searchable]` fields inside components or plain objects that ask for a permission (and everything below such a field), while full-text search still indexes `[PersonalData]` `[Searchable]` fields. It embeds each entry's `[Title]` and its remaining `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed).
+
+Referenced titles from `[Searchable]` references are never embedded, so a rename of a referenced entry does not re-embed its referrers; hybrid search still finds them through full-text search. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ### What the provider receives
 
