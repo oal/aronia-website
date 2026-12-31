@@ -255,6 +255,14 @@ Both the warning and the refusal name `aronia apply --check` and `plans.check` a
 
 Run `dotnet aronia apply plan.yaml --check` to validate a plan without applying it. The command calls the read-only `plans.check` operation: it writes nothing, takes no locks, emits no events, and has no transaction or dry-run limit.
 
+Add `--empty` to check the plan as if there were no entries, as a seed is applied after a reset:
+
+```sh
+dotnet aronia apply seed/plan.yaml --check --empty
+```
+
+With `empty: true`, stored entries, changesets, changes and drafts are ignored, and every key and id must come from the plan itself. Use it for a seed plan that will run against an empty database. `aronia reset` does this check before deleting anything, and deletes nothing if the plan is invalid; `--empty` requires `--check`.
+
 `plans.check` supports up to `Aronia:Plans:CheckStepLimit` steps (`50,000` by default) and a work budget of `1,000,000` JSON nodes plus 20 times the plan's own nodes for copied and walked values. Simple-field `set` steps (text, slug, enum, number, boolean, decimal, date, time, instant, geo, link, ref, refs, asset, blob) copy only that field and stay linear on large entries, while structural fields (component, components, object, objects, richText, list, json) walk the entry's components and copy the field. Repeated heavy updates on a large entry can exceed the budget and stop with `usage`/`tooComplex`; split the plan or run `dotnet aronia apply --dry-run` instead.
 
 ```sh
@@ -281,6 +289,8 @@ A `create` or `update` with no fields, `visibility`, `after`, `before`, or `publ
 
 For **named changesets** (`changeset.id`), the check reads the changeset's changes and draft part keys in two bulk queries (without loading draft field values), ignoring entries outside the caller's sites. Deleting or unpublishing an entry created or drafted in the changeset, or writing fields to a part it deletes or unpublishes, fails with `usage`/`badInput`. Taking one locale down leaves invariant fields and other locales writable.
 
+With `empty: true`, nothing stored is read: existing entries, changesets, changes and drafts are ignored, and every target, neighbor, parent and reference must be made by the plan itself. A named changeset id is kept for the check's rules, but its stored state is ignored.
+
 ### What `plans.check` does not verify
 
 The result includes a `notChecked` list of things `plans.check` does not verify:
@@ -294,6 +304,17 @@ The result includes a `notChecked` list of things `plans.check` does not verify:
 - Unfinished runs: whether the actor already has as many unfinished runs as `Aronia:Plans:MaxUnfinishedRuns` allows, for a plan large enough to apply as one
 
 Nested patch paths on stored entries whose values aren't read appear in `notChecked` only when a step uses one.
+
+With `empty: true`, `notChecked` is shorter because nothing stored is read. It still lists:
+
+- routes and tree placement
+- uniqueness between the plan's own entries
+- entry and field permissions, and plan-wide permissions
+- approvals
+- blob uploads and media types
+- unfinished runs
+
+Stored fields, published content, references to stored entries, whether a write changes anything, `publishedAt` on existing entries, and changesets are not checked in that mode.
 
 References to stored entries are read in bulk to validate their type and site, using only entries the caller can read.
 
