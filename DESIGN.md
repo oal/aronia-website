@@ -248,9 +248,8 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 - **Breakpoints:**
   - **1000px:** steps, start, selector, groups and numbers stack to one column.
   - **1000px:** the hero with a demo stacks too, gap 48px.
-  - **720px:** on-page nav links (`.wide`) hide; points go to one column; the demo frame drops its padding, fill and shadow; the footer stacks.
+  - **720px:** the header keeps the logo, Get started and the menu button on one row, with the links and the search in the menu; points go to one column; the demo frame drops its padding, fill and shadow; the footer stacks.
   - **520px:** the changeset card tightens and drops the type column.
-  - **540px:** the header keeps the logo, Docs, search and Get started on one row, and the other links are in the footer. **345px:** Docs goes too.
   - **360px:** the picker type shrinks.
   - Demos respond to their own width with container queries (760px), not the viewport. The editor demo renders the admin at 1280 x 800 and scales it to the frame.
 
@@ -276,7 +275,8 @@ Round where you press, soft where you look. Actions and state labels are full pi
 
 ### Header
 - **Structure:** flex row, space-between, gap 24px, padding 18px by the gutter, capped at the content measure. Brand on the left: the 40px live berry canvas (drawn at 48px, inset -4px; a static WebP fallback without WebGL) and the Figtree wordmark, 10px apart, labelled "Aronia, home". The header and berry hold still across page navigations (view transitions, .16s crossfade).
-- **Nav:** 15px weight 500, gap `clamp(12px, 2vw, 28px)`; links `ink-2`, `ink` on hover, 6px block padding; ends in a regular pill. Collapses as listed under Layout; there is no menu button.
+- **Nav:** 15px weight 500, gap `clamp(12px, 2vw, 28px)`; links `ink-2`, `ink` on hover, 6px block padding; ends in a regular pill. Collapses as listed under Layout.
+- **Menu:** at 720px and below, a 44px button of two 1.8 strokes that turn into a cross (`.2s`). It opens a `night` panel under the header, over the page, between `rule` lines: the search, the main menu's links, then the footer's others, in 52px hairline rows (600 at 18px, the search 500 in `ink-2`). The link to the page, or to the closest page above it, is `peri` with an 8px dot. The page behind is dimmed under `night` at 72%, and a tap there closes the menu. The panel drops 8px in `.2s`, and with reduced motion it is simply there. It is a `details`, so it works without scripts.
 
 ### Logo
 The live WebGL berry, "Midnight" preset (shadow `#030209`, mid `#0e0b24`, lit `#221d48`, highlight `#c3c9f2`, rim `#4c5fc4`, juice `#8a1a4e`), mounted with `ground: 'dark'`, which raises the rim (`#7d92f4`, intensity 2.3), the key light and the highlight (`#d4d9fb`) so the near-black berry keeps its outline on `night`. It floats gently and keeps its pose across navigations. The wordmark is text; the Organic Flare outlines are kept in `assets/brand/` only.

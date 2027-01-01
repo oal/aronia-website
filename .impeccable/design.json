@@ -431,14 +431,6 @@
         "value": "520px"
       },
       {
-        "name": "no-header-pill",
-        "value": "460px"
-      },
-      {
-        "name": "nav-narrow",
-        "value": "400px"
-      },
-      {
         "name": "picker-small",
         "value": "360px"
       },
@@ -479,6 +471,13 @@
       "description": "Muted links that brighten on hover, ending in a pill.",
       "html": "<nav class=\"ds-nav\"><a href=\"#\">Product</a><a href=\"#\">Docs</a><a href=\"#\">GitHub</a><a class=\"ds-nav-pill\" href=\"#\">Get started</a></nav>",
       "css": ".ds-nav { display: flex; align-items: center; gap: 24px; font: 500 15px Figtree, system-ui, sans-serif; background: #0b0920; padding: 18px 24px; } .ds-nav a { color: #b6badc; text-decoration: none; padding-block: 6px; } .ds-nav a:hover { color: #f1f2fb; } .ds-nav a:focus-visible { outline: 2px solid #c3c9f2; outline-offset: 3px; border-radius: 4px; } .ds-nav .ds-nav-pill { background: #f1f2fb; color: #0b0920; font-weight: 650; padding: 9px 18px; border-radius: 999px; } .ds-nav .ds-nav-pill:hover { background: #c3c9f2; color: #0b0920; }"
+    },
+    {
+      "name": "Header Menu",
+      "kind": "navigation",
+      "description": "The header's links and the search at 720px and below: a details element whose panel opens under the header, over a dimmed page.",
+      "html": "<details class=\"ds-menu\" open><summary aria-label=\"Menu\"><svg viewBox=\"0 0 22 22\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3 7.5h16\"/><path d=\"M3 14.5h16\"/></svg></summary><ul><li><a href=\"#\" aria-current=\"page\">Docs</a></li><li><a href=\"#\">Release notes</a></li></ul></details>",
+      "css": ".ds-menu summary { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink, #f1f2fb); cursor: pointer; list-style: none; } .ds-menu ul { margin: 0; padding: 4px 16px 12px; list-style: none; background: var(--night, #0b0920); border-block: 1px solid var(--rule, rgb(195 201 242 / .3)); } .ds-menu li + li { border-top: 1px solid var(--line, rgb(195 201 242 / .14)); } .ds-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--ink, #f1f2fb); font: 600 18px Figtree, system-ui, sans-serif; text-decoration: none; } .ds-menu a[aria-current] { color: var(--peri, #c3c9f2); } .ds-menu a[aria-current]::after { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: currentColor; } .ds-menu :focus-visible { outline: 2px solid var(--peri, #c3c9f2); outline-offset: 3px; }"
     },
     {
       "name": "Agent Request",

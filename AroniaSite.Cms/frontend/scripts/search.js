@@ -72,6 +72,12 @@
   window.AroniaDocsIndex = loadIndex;
 
   function open(text) {
+    // From the header's open menu, the box gives the focus back to the menu's button: a link in the closed menu can't have it.
+    const menu = document.querySelector('[data-menu][open]');
+    if (menu) {
+      menu.querySelector('summary').focus();
+      menu.open = false;
+    }
     if (!dialog.open) dialog.showModal();
     if (typeof text === 'string') input.value = text;
     setScope('quick');
