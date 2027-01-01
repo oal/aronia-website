@@ -187,6 +187,8 @@ When the model declares any groups, the groups you return must be declared in th
 
 Use the group names your model and read token use. If your sign-in provider uses other names, map them first. Reads for a visitor whose group name has a comma or space fail with an error.
 
+For a complete example that passes the same session to the `visitor` hook and keeps member-owned rows in the host, see [Give members data of their own](aronia:$members-data).
+
 ## Check it worked
 
 1. Run the change with `--dry-run` first, and check the list of pages whose effective visibility changes.
