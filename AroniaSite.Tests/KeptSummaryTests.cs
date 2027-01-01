@@ -66,7 +66,7 @@ public sealed class KeptSummaryTests
 
         // A new page published, then one taken down: each shows at once.
         host.Clock.Advance(TimeSpan.FromSeconds(1));
-        var redirects = await host.CreateAsync(new DocPage { Heading = "Redirects", Summary = "Old links keep working." }, slug: "redirects", parent: topics.Entry.Id, site: "main");
+        var redirects = await host.CreateAsync(new DocPage { Heading = "Redirects", Summary = "Old links keep working.", Subject = DocSubject.ContentModel }, slug: "redirects", parent: topics.Entry.Id, site: "main");
         await host.PublishAsync(redirects.Entry.Id);
         Assert.Equal(["Where pages live.", "Old links keep working."], (await ReadAsync()).Summaries);
         host.Clock.Advance(TimeSpan.FromSeconds(1));
