@@ -30,6 +30,24 @@
     };
 
     const drop = () => { clearInterval(timer); clearTimeout(reveal); frame.classList.remove('live'); $('iframe', frame)?.remove(); };
+    // A scene scrolls to a field in the admin and focuses it, and the browser would scroll this page to it as well, even when
+    // the reader has moved on. So the admin's scripts scroll only the admin, and until someone uses it the focus stays here.
+    const contain = (admin) => {
+      const inner = admin.contentWindow;
+      if (!inner || inner.location.href === 'about:blank' || inner.contained) return;
+      inner.contained = true;
+      let used = false;
+      for (const type of ['pointerdown', 'keydown']) inner.addEventListener(type, () => { used = true; }, { capture: true, once: true });
+      for (const [proto, name] of [[inner.Element.prototype, 'scrollIntoView'], [inner.HTMLElement.prototype, 'focus']]) {
+        const own = proto[name];
+        proto[name] = function (...args) {
+          const left = scrollX, top = scrollY, before = document.activeElement;
+          own.apply(this, args);
+          scrollTo({ left, top, behavior: 'instant' }); // This also stops a smooth scroll that has just begun.
+          if (!used && before !== admin && document.activeElement === admin) { admin.blur(); if (before !== document.body) before?.focus({ preventScroll: true }); }
+        };
+      }
+    };
     const live = (button, token) => {
       drop();
       if (!seen || !wide.matches || navigator.connection?.saveData) return;
@@ -43,16 +61,17 @@
       timer = setInterval(() => {
         let drawn = false;
         try {
+          contain(admin);
           const doc = admin.contentDocument;
           drawn = doc?.readyState === 'complete' && !!doc.querySelector('main h1, h1');
-        } catch { drawn = tries > 10; }
+        } catch { drawn = tries > 50; }
         if (drawn) {
           clearInterval(timer);
           reveal = setTimeout(() => { if (token === target && admin.isConnected) frame.classList.add('live'); }, 250);
-        } else if (++tries > 100) {
+        } else if (++tries > 500) {
           if (token === target) drop(); else { clearInterval(timer); admin.remove(); }
         }
-      }, 150);
+      }, 30);
     };
     const choose = async (button) => {
       const token = ++target;
