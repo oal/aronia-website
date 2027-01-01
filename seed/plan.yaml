@@ -4084,13 +4084,13 @@ steps:
     id: 230a458a-968b-54c7-90ad-b0b1eaaae337
     fields:
       blob: { $blob: "@files/rn-27-tree.webp" }
-      alt: "The page tree with badges next to pages that editors currently have open."
+      alt: "The page tree with badges next to pages currently open for editing."
   - create: image
     key: rn-27-decorative
     id: 940f537b-0b06-50e2-b7f9-7761a62e8ea9
     fields:
       blob: { $blob: "@files/rn-27-decorative.webp" }
-      alt: "A photo in the media library with its fields panel showing the alt text field and the Decorative toggle underneath."
+      alt: "An image open in the media editor with its fields panel showing the alt text field and the Decorative toggle underneath."
   - create: image
     key: rn-27-media
     id: 38d7f8bb-2d38-5c4e-8c85-56b34d03f77c
@@ -4120,7 +4120,7 @@ steps:
     id: 2253105d-d9d7-53c7-b866-50d4ad2bf1b2
     fields:
       blob: { $blob: "@files/rn-21-compare.webp" }
-      alt: "A changeset compared directly on the page with word-level changes highlighted."
+      alt: "A changeset in Text and page compare view showing the Summary before and after, an added paragraph, and changed blocks outlined on the page."
   - create: image
     key: rn-20-redirects
     id: 7b484efe-1cc7-5d47-9e5d-793341fbf050
@@ -4265,7 +4265,7 @@ steps:
       releasedOn: 2026-12-24
       headline: Filtered search and identity checks before granting access
       summary: "Search takes the same filters as listings, and references follow the language being read. The admin asks you to verify your identity before you give someone access, and shared components have limits. A database must have been started on preview.19 first."
-      upgradeNote: Databases from preview.18 or earlier must start on preview.19 once first.
+      upgradeNote: Start preview.19 once on PostgreSQL databases from preview.18 or earlier (or SQLite from preview.16 or earlier) first.
       body: { $markdown: "@changelog/0.1.0-preview.20.md" }
 
   - create: release

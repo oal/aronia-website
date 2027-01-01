@@ -79,7 +79,7 @@
 
     /// <summary>A release's new things for a reader, the first few by name: each is its anchor, a space and its title.</summary>
     private static RenderFragment Names(IReadOnlyList<string> items, string url, string reader) =>
-        items.Count == 0 ? @<span class="rn-none">No changes</span> :
+        items.Count == 0 ? @<span class="rn-none">Nothing new</span> :
         @<ul>
             @foreach (var item in items.Take(Most))
             {
