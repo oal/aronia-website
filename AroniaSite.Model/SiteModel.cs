@@ -219,8 +219,8 @@ public sealed record Figure
     public required string Label { get; init; }
 }
 
-/// <summary>What Aronia takes on a small machine, measured for every release. The numbers and the drawings are part of the front end.</summary>
-[Component("benchmarks"), Display("Benchmarks", Description = "Measurements of every release: how long everyday work takes, the memory it needs, or how both changed.")]
+/// <summary>What one kind of reader waits for, or what the server needs, measured for every release. The numbers and the charts are part of the front end.</summary>
+[Component("benchmarks"), Display("Benchmarks", Description = "Measurements of every release: what visitors, editors or developers wait for, or the memory the server needs.")]
 public sealed partial record Benchmarks : ISection
 {
     [Title, MaxLength(80), Display("Heading")]
@@ -232,24 +232,117 @@ public sealed partial record Benchmarks : ISection
     [Display("Shows")]
     public required BenchmarkView Shows { get; init; }
 
-    [MaxLength(400), MultiLine, Display("Text")]
+    [MaxLength(400), MultiLine, Display("Text", Description = "{openArticle} becomes the latest release's number, and {openArticle:preview.9} that release's, for the storage the page shows.")]
     public string? Text { get; init; }
 
-    [RichText(Allow = RichTextFeatures.Basic), Display("Note", Description = "Shown under the drawing, such as how it was measured.")]
+    [MaxItems(24), Display("Notes on the charts", Description = "Why a number changed, written on its chart at the release that changed it.")]
+    public IReadOnlyList<BenchmarkNote> Changes { get; init; } = [];
+
+    [RichText(Allow = RichTextFeatures.Basic), Display("Note", Description = "Shown under the chart, such as how it was measured.")]
     public RichText Note { get; init; } = RichText.Empty;
 }
 
-/// <summary>The drawings the front end has of the measurements.</summary>
+/// <summary>Who waits for the measured work, which also decides the section's ground. The front end has the benchmarks of each.</summary>
 public enum BenchmarkView
 {
-    [Display("Everyday tasks, at their real speed")]
-    Tasks,
+    [RenamedFrom("tasks"), Display("What visitors wait for")]
+    Visitors,
 
-    [Display("The memory it needs")]
-    Memory,
+    [Display("What editors wait for")]
+    Editors,
 
-    [Display("Each number, release by release")]
-    Releases,
+    [RenamedFrom("releases"), Display("What developers wait for")]
+    Developers,
+
+    [RenamedFrom("memory"), Display("The memory the server needs")]
+    Server,
+}
+
+/// <summary>Why a number changed in a release.</summary>
+public sealed record BenchmarkNote
+{
+    [Display("Benchmark")]
+    public required BenchmarkMeasure Measure { get; init; }
+
+    [MaxLength(20), Display("Release", Description = "As the page shows it, such as \"preview.19\".")]
+    public required string Release { get; init; }
+
+    [MaxLength(90), Display("What changed", Description = "Short: it stands on the chart.")]
+    public required string Text { get; init; }
+
+    [Display("Storage", Description = "Empty when it holds for both.")]
+    public BenchmarkStorageKind? Storage { get; init; }
+}
+
+/// <summary>The storages the releases are measured on.</summary>
+public enum BenchmarkStorageKind
+{
+    [Display("Postgres")]
+    Postgres,
+
+    [Display("SQLite")]
+    Sqlite,
+}
+
+/// <summary>The benchmarks the front end shows (AroniaSite.Cms/Performance/Measures.cs).</summary>
+public enum BenchmarkMeasure
+{
+    [Display("Open an article")]
+    OpenArticle,
+
+    [Display("Open a cached article")]
+    CachedArticle,
+
+    [Display("Pages per second")]
+    PagesPerSecond,
+
+    [Display("First page after a start")]
+    FirstPage,
+
+    [Display("Search with snippets")]
+    SearchSnippets,
+
+    [Display("Search as you type")]
+    SearchAsYouType,
+
+    [Display("Resize a 12 MP photo")]
+    ResizePhoto,
+
+    [Display("Publish 50 pages")]
+    PublishMany,
+
+    [Display("Open the content list")]
+    ContentList,
+
+    [Display("Open an article to edit")]
+    OpenEditor,
+
+    [Display("Autosave an edit")]
+    Autosave,
+
+    [Display("Publish a page")]
+    Publish,
+
+    [Display("Search in the admin")]
+    AdminSearch,
+
+    [Display("Check a content plan")]
+    CheckPlan,
+
+    [Display("First seed")]
+    FirstSeed,
+
+    [Display("Export the site")]
+    Export,
+
+    [Display("Start the host")]
+    Start,
+
+    [Display("Resolve a page")]
+    ResolvePage,
+
+    [Display("Peak memory")]
+    PeakMemory,
 }
 
 /// <summary>Features in a few named groups.</summary>

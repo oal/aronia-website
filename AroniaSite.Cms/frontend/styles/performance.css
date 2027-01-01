@@ -1,102 +1,92 @@
-/* The performance page: measurements of every release (Components/Sections/Benchmark*.razor, scripts/performance.js). */
-.bench { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(80px, 10vw, 140px) var(--gutter) 0; }
-.page-open + .bench { padding-top: clamp(48px, 6vw, 80px); }
-.bench > h2 { margin-bottom: 0; }
-.bench-text { margin: 18px 0 0; color: var(--ink-2); max-width: 38em; text-wrap: pretty; }
-.bench-note { margin-top: 28px; color: var(--ink-3); font-size: 15px; max-width: 46em; }
-.bench-note p { margin: 0 0 8px; }
+/* The performance page: measurements of every release (Components/Sections/Benchmark*.razor, scripts/performance.js). A band for each
+   kind of reader, on the front page's grounds (site.css), with a list of benchmarks beside the chart of the chosen one. */
+.bench { padding: clamp(64px, 7vw, 108px) 0; }
+.page-open + .bench { padding-top: 28px; }
+.bench-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 40px clamp(40px, 6vw, 96px); align-items: start; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding-inline: var(--gutter); }
+.bench-in > * { min-width: 0; }
+.bench h2 { margin: 0; font: 750 clamp(32px, 3.8vw, 56px)/1.02 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.bench-text { margin: 18px 0 0; color: var(--ink-2); max-width: 36em; text-wrap: pretty; }
+.bench-note { grid-column: 1 / -1; color: var(--ink-3); font-size: 15px; }
+.bench-note:not(:has(*)) { display: none; }
+.bench-note p { margin: 0 0 8px; max-width: 52em; }
 .bench [data-for] { display: none; }
 .bench[data-storage="postgres"] [data-for="postgres"], .bench[data-storage="sqlite"] [data-for="sqlite"] { display: block; }
-.bench b, .bench dd, .bench td, .bench-value, .bench-scale, .bench-release output { font-variant-numeric: tabular-nums; }
 
-/* The choices need scripts; without them the page shows the latest release on Postgres. */
-.bench-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 32px; }
-html:not(.js) .bench-controls { display: none; }
-.bench-controls .pill { border: 0; cursor: pointer; }
-.seg { display: inline-flex; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule); }
+/* The storage counts for every section. Without scripts the page shows Postgres. */
+.seg { grid-column: 1 / -1; justify-self: start; display: inline-flex; margin-bottom: clamp(20px, 3vw, 44px); padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule); }
+html:not(.js) .seg { display: none; }
 .seg button { appearance: none; border: 0; border-radius: 999px; padding: 8px 16px; background: none; color: var(--ink-2); font: 600 15px var(--text); white-space: nowrap; cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--night); }
-.bench-release { display: inline-flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 15px; }
-.bench-release input { width: min(230px, 42vw); accent-color: var(--peri); }
-.bench-release output { min-width: 6em; color: var(--ink); font-weight: 650; }
 
-/* Tasks: a bar fills in the time the task took. */
-.bench-group { margin-top: 44px; }
-.bench-group h3 { margin: 0; padding-bottom: 12px; font: 700 16px var(--text); color: var(--peri); border-bottom: 1px solid var(--rule); }
-.bench-group ul { list-style: none; margin: 0; padding: 0; }
-.bench-row { display: grid; grid-template-columns: minmax(0, 18em) minmax(0, 1fr) 5.4em; gap: 4px 28px; align-items: center; }
-.bench-scale > div { grid-column: 2; position: relative; height: 26px; color: var(--ink-3); font-size: 13px; }
-.bench-scale span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
-.bench-scale span:first-child { transform: none; }
-.bench-scale span:last-child { transform: translateX(-100%); }
-.bench-task { appearance: none; width: 100%; padding: 13px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.bench-task:has(+ .bench-task) { padding-bottom: 6px; border-bottom: 0; }
-.bench-task + .bench-task { padding-top: 0; }
-.bench-task + .bench-task .bench-what { color: var(--ink-2); font-size: 14px; font-weight: 400; }
-.bench-task + .bench-task:hover .bench-what { color: var(--peri); }
-.bench-task + .bench-task .bench-track { height: 8px; }
-.bench-what { font-weight: 600; transition: color .2s var(--ease); }
-.bench-task:hover .bench-what { color: var(--peri); }
-.bench-what small { display: block; color: var(--ink-3); font-size: 14px; font-weight: 400; }
-.bench-track { position: relative; height: 18px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%); box-shadow: 1px 0 0 var(--line); }
-.bench-fill { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--peri); transform-origin: 0 50%; }
-.bench-task[data-none] .bench-fill { visibility: hidden; }
-.bench-value { text-align: right; font: 700 20px var(--display); letter-spacing: -.02em; }
+/* The benchmarks to choose from, each with the latest release's number. */
+.bench-list { list-style: none; margin: 28px 0 0; padding: 0; }
+.bench-list li { border-top: 1px solid var(--line); }
+.bench-list button { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: calc(100% + 28px); min-height: 48px; margin: 0 -14px; padding: 10px 14px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 500 17px/1.3 var(--text); text-align: left; cursor: pointer; }
+.bench-list button:hover { color: var(--ink); }
+.bench-list b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.js .bench-list [aria-pressed="true"] { background: var(--ink); color: var(--night); font-weight: 650; }
+html:not(.js) .bench-list button { cursor: default; }
 
-/* Memory: a square a megabyte. */
-.bench .bench-memory { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px clamp(36px, 5vw, 80px); align-items: start; margin-top: 40px; }
-.bench[data-storage="postgres"] .bench-memory[data-for="postgres"], .bench[data-storage="sqlite"] .bench-memory[data-for="sqlite"] { display: grid; }
-.bench:not([data-moment]) .bench-memory:not([data-moment="busiest"]), .bench[data-moment="started"] .bench-memory:not([data-moment="started"]),
-.bench[data-moment="busiest"] .bench-memory:not([data-moment="busiest"]), .bench[data-moment="after"] .bench-memory:not([data-moment="after"]) { display: none !important; }
-.bench-memory svg { display: block; width: 100%; height: auto; }
+/* The chosen one: its number, its chart, and a line about it. */
+.bench-now { display: flex; align-items: end; gap: 18px; margin: 0 0 24px; }
+.bench-now b { font: 750 clamp(56px, 6.2vw, 92px)/.84 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
+.bench-now span { color: var(--ink-3); font-size: 15px; line-height: 1.4; }
+.bench-now strong, .bench-now span > span { display: block; }
+.bench-now strong { color: var(--ink); font-size: 17px; font-weight: 650; }
+.bench-chart { position: relative; height: 440px; touch-action: pan-y; }
+.bench-chart svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.bench-chart text { fill: var(--ink-3); font: 13px var(--text); font-variant-numeric: tabular-nums; }
+.bench-grid, .bench-cross, .bench-lead, .bench-limit, .bench-line { fill: none; }
+.bench-grid { stroke: var(--line); }
+.bench-cross { stroke: var(--rule); }
+.bench-lead { stroke: var(--ink-3); }
+.bench-limit { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.bench-line { stroke: var(--peri); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.bench-area { fill: var(--peri); opacity: .09; }
+.bench-dot { fill: var(--ink); stroke: var(--night); stroke-width: 2; }
+.bench-mark { fill: var(--night); stroke: var(--peri); stroke-width: 2.5; }
+.on-wine .bench-mark { fill: #8a1a4e; }
+.bench-band { fill: rgb(195 201 242 / .12); }
+.bench-chart .bench-number { fill: var(--ink); font-weight: 700; }
+.bench-change { position: absolute; top: 0; left: 0; margin: 0; padding-left: 10px; width: max-content; max-width: 190px; font-size: 15px; font-weight: 600; line-height: 1.32; text-wrap: balance; pointer-events: none; }
+.bench-change.flip { padding: 0 10px 0 0; text-align: right; }
+.bench-change span { display: block; color: var(--ink-3); font-size: 13.5px; font-weight: 400; }
+.bench-numbered { margin: 14px 0 0; padding-left: 1.4em; font-size: 15.5px; }
+.bench-numbered span { color: var(--ink-3); }
+.bench-about { margin: 12px 0 0 58px; color: var(--ink-3); font-size: 15px; }
+.bench-changes { margin: 18px 0 0; padding-left: 1.2em; color: var(--ink-2); font-size: 15.5px; }
+.js .bench-changes { display: none; }
+.bench-tip { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: baseline; padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--night); white-space: nowrap; pointer-events: none; visibility: hidden; }
+.bench-tip.on { visibility: visible; }
+.bench-tip b { font: 700 16px/1.35 var(--display); }
+.bench-tip span { font-size: 13px; }
+.bench-tip-release { grid-column: 1 / -1; }
+
+/* Memory */
 .bench-aronia { fill: var(--peri); background: var(--peri); }
 .bench-postgres { fill: #6d6fb0; background: #6d6fb0; }
-.bench-free { fill: #1c1940; background: #1c1940; }
-.bench-memory dl { margin: 0; }
-.bench-memory dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line); }
-.bench-memory dl div:first-child { border-top-color: var(--rule); }
-.bench-memory dt { position: relative; padding-left: 30px; }
-.bench-memory dt i { position: absolute; left: 0; top: .4em; width: 14px; height: 14px; border-radius: 3px; }
-.bench-memory dt small { display: block; color: var(--ink-3); font-size: 14px; }
-.bench-memory dd { margin: 0; font: 700 26px var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.bench-free { background: #1c1940; }
+.bench-memory { margin: 28px 0 0; }
+.bench-memory div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.bench-memory dt { display: flex; align-items: center; gap: 12px; }
+.bench-memory i { width: 14px; height: 14px; border-radius: 3px; }
+.bench-memory dd { margin: 0; font: 700 24px var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.bench-memory .bench-of { color: var(--ink-3); font-size: 15px; }
 
-/* Releases: a chart per number. */
-.bench-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(24px, 3vw, 48px); margin-top: 44px; }
-.bench-chart { min-width: 0; padding-top: 16px; border-top: 1px solid var(--rule); }
-.bench-chart h3 { margin: 0; font: 650 17px/1.3 var(--text); }
-.bench-now { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 6px; }
-.bench-now b { font: 700 34px/1.15 var(--display); letter-spacing: -.03em; white-space: nowrap; }
-.bench-now span { color: var(--ink-3); font-size: 14px; }
-.bench-chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-.bench-chart path { fill: none; }
-.bench-axis-line, .bench-cross { stroke: var(--rule); }
-.bench-line { stroke: var(--peri); stroke-width: 2; stroke-linejoin: round; }
-.bench-chart circle { fill: var(--ink); stroke: var(--night); stroke-width: 2; }
-.bench-ends { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--ink-3); font-size: 12.5px; }
-.bench-about { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
-.bench-all { margin-top: 44px; }
+/* Every release */
+.bench-all { grid-column: 1 / -1; }
 .bench-all summary { width: fit-content; padding: 8px 0; font-weight: 600; cursor: pointer; }
 .bench-scroll { overflow-x: auto; }
-.bench-all table { min-width: 100%; border-collapse: collapse; font-size: 15px; }
+.bench-all table { min-width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 .bench-all :is(th, td) { padding: 9px 0 9px 22px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; color: var(--ink-2); font-weight: 400; }
-.bench-all :is(th, td):first-child { padding-left: 0; text-align: left; }
+.bench-all :is(th, td):first-child { position: sticky; left: 0; padding-left: 0; padding-right: 12px; background: var(--night); text-align: left; }
 .bench-all thead th { color: var(--ink-3); font-weight: 500; }
 .bench-all tbody th { color: var(--ink); font-weight: 600; }
 
-/* What follows the measurements (how they were made) ends the page. */
-.bench ~ .rules { padding-bottom: clamp(80px, 10vw, 140px); }
+/* How they were measured ends the page. */
+.bench ~ .rules { padding-top: clamp(16px, 3vw, 40px); padding-bottom: clamp(80px, 10vw, 140px); }
 
-@media (max-width: 1000px) {
-  .bench-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bench .bench-memory { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 640px) {
-  .bench-charts { grid-template-columns: minmax(0, 1fr); }
-  .bench-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .bench-track { grid-column: 1 / -1; grid-row: 2; }
-  .bench-scale > div { grid-column: 1 / -1; }
-}
-@media (max-width: 420px) { .seg button { padding: 8px 11px; font-size: 14px; } }
-@media (max-width: 359px) { .seg { flex-wrap: wrap; border-radius: 20px; } }
-@media (forced-colors: active) { .bench-fill, .bench-memory dt i { forced-color-adjust: none; } }
+@media (max-width: 1000px) { .bench-in { grid-template-columns: minmax(0, 1fr); } .seg { margin-bottom: 8px; } }
+@media (max-width: 720px) { .bench-chart { height: 270px; } .bench-about { margin-left: 0; } .bench-now { gap: 14px; } }
+@media (forced-colors: active) { .bench-aronia, .bench-postgres, .bench-free { forced-color-adjust: none; } .js .bench-list [aria-pressed="true"] { outline: 2px solid; } }

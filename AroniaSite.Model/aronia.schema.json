@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:cc17a8fff81e55dff5366a41afef07a5db28c59cca9598aeb625dca61bc3271b",
+  "hash": "sha256:59c28f24b96de07956260926f11cd652a8606ad484cfaaee0d02692b0932c558",
   "sites": [
     {
       "id": "main",
@@ -256,7 +256,7 @@
       "route": null,
       "standalone": false,
       "label": "Benchmarks",
-      "description": "Measurements of every release: how long everyday work takes, the memory it needs, or how both changed.",
+      "description": "Measurements of every release: what visitors, editors or developers wait for, or the memory the server needs.",
       "fields": [
         {
           "key": "heading",
@@ -313,7 +313,24 @@
           },
           "builtIn": false,
           "label": "Text",
+          "description": "{openArticle} becomes the latest release's number, and {openArticle:preview.9} that release's, for the storage the page shows.",
           "multiLine": true
+        },
+        {
+          "key": "changes",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 24
+          },
+          "builtIn": false,
+          "object": "BenchmarkNote",
+          "label": "Notes on the charts",
+          "description": "Why a number changed, written on its chart at the release that changed it."
         },
         {
           "key": "note",
@@ -336,7 +353,7 @@
             "marks": ["bold", "italic", "link"]
           },
           "label": "Note",
-          "description": "Shown under the drawing, such as how it was measured."
+          "description": "Shown under the chart, such as how it was measured."
         }
       ]
     },
@@ -2947,6 +2964,68 @@
   ],
   "objects": [
     {
+      "name": "BenchmarkNote",
+      "fields": [
+        {
+          "key": "measure",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "BenchmarkMeasure",
+          "label": "Benchmark"
+        },
+        {
+          "key": "release",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 20
+          },
+          "builtIn": false,
+          "label": "Release",
+          "description": "As the page shows it, such as \"preview.19\"."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 90
+          },
+          "builtIn": false,
+          "label": "What changed",
+          "description": "Short: it stands on the chart."
+        },
+        {
+          "key": "storage",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "BenchmarkStorageKind",
+          "label": "Storage",
+          "description": "Empty when it holds for both."
+        }
+      ]
+    },
+    {
       "name": "CallToAction",
       "fields": [
         {
@@ -4011,12 +4090,51 @@
       }
     },
     {
-      "name": "BenchmarkView",
-      "values": ["tasks", "memory", "releases"],
+      "name": "BenchmarkMeasure",
+      "values": ["openArticle", "cachedArticle", "pagesPerSecond", "firstPage", "searchSnippets", "searchAsYouType", "resizePhoto", "publishMany", "contentList", "openEditor", "autosave", "publish", "adminSearch", "checkPlan", "firstSeed", "export", "start", "resolvePage", "peakMemory"],
       "labels": {
-        "tasks": "Everyday tasks, at their real speed",
-        "memory": "The memory it needs",
-        "releases": "Each number, release by release"
+        "openArticle": "Open an article",
+        "cachedArticle": "Open a cached article",
+        "pagesPerSecond": "Pages per second",
+        "firstPage": "First page after a start",
+        "searchSnippets": "Search with snippets",
+        "searchAsYouType": "Search as you type",
+        "resizePhoto": "Resize a 12 MP photo",
+        "publishMany": "Publish 50 pages",
+        "contentList": "Open the content list",
+        "openEditor": "Open an article to edit",
+        "autosave": "Autosave an edit",
+        "publish": "Publish a page",
+        "adminSearch": "Search in the admin",
+        "checkPlan": "Check a content plan",
+        "firstSeed": "First seed",
+        "export": "Export the site",
+        "start": "Start the host",
+        "resolvePage": "Resolve a page",
+        "peakMemory": "Peak memory"
+      }
+    },
+    {
+      "name": "BenchmarkStorageKind",
+      "values": ["postgres", "sqlite"],
+      "labels": {
+        "postgres": "Postgres",
+        "sqlite": "SQLite"
+      }
+    },
+    {
+      "name": "BenchmarkView",
+      "values": ["visitors", "editors", "developers", "server"],
+      "renamedFrom": {
+        "visitors": ["tasks"],
+        "developers": ["releases"],
+        "server": ["memory"]
+      },
+      "labels": {
+        "visitors": "What visitors wait for",
+        "editors": "What editors wait for",
+        "developers": "What developers wait for",
+        "server": "The memory the server needs"
       }
     },
     {

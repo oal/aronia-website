@@ -1,24 +1,116 @@
-@* What Aronia takes on a small machine, from the releases' measurements (Performance/ReleaseResults.cs). The page is whole without
-   scripts, with the latest release on Postgres; frontend/scripts/performance.js makes the choices work. *@
+@* What one kind of reader waits for, in every release (Performance/Measures.cs): a list of benchmarks beside the chart of the chosen one.
+   The page is whole without scripts, with Postgres and each section's first benchmark; frontend/scripts/performance.js draws the charts
+   and makes the choices work. *@
+@using System.Text.Json
+@using AroniaSite.Cms.Performance
 @inherits SectionView<Benchmarks>
 
-<section class="bench" id="@Value.Anchor" aria-labelledby="@HeadingId" data-storage="postgres">
-    <h2 id="@HeadingId" @attributes="Edit(b => b.Heading)">@Value.Heading</h2>
-    @if (Value.Text is not null)
-    {
-        <p class="bench-text" @attributes="Edit(b => b.Text)">@Value.Text</p>
-    }
-    @switch (Value.Shows)
-    {
-        case BenchmarkView.Tasks:
-            <BenchmarkTasks />
-            break;
-        case BenchmarkView.Memory:
-            <BenchmarkMemory Id="@HeadingId" />
-            break;
-        case BenchmarkView.Releases:
-            <BenchmarkReleases />
-            break;
-    }
-    <div class="bench-note" @attributes="Edit(b => b.Note)"><RichTextView Value="Value.Note" /></div>
+<section class="bench @Ground" id="@Value.Anchor" aria-labelledby="@HeadingId" data-storage="postgres">
+    <div class="bench-in">
+        @if (Index == 0)
+        {
+            <BenchmarkStorage />
+        }
+        <div class="bench-pick">
+            <h2 id="@HeadingId" @attributes="Edit(b => b.Heading)">@Value.Heading</h2>
+            @if (Value.Text is not null)
+            {
+                @* A preview shows the placeholders, because typing there writes the field. *@
+                @if (Request.Preview is not null)
+                {
+                    <p class="bench-text" @attributes="Edit(b => b.Text)">@Value.Text</p>
+                }
+                else
+                {
+                    @foreach (var (storage, _) in ReleaseResults.Storages)
+                    {
+                        <p class="bench-text" data-for="@storage">@Measures.Fill(Value.Text, storage)</p>
+                    }
+                }
+            }
+            @if (Value.Shows == BenchmarkView.Server)
+            {
+                <BenchmarkMemory />
+            }
+            else
+            {
+                <ul class="bench-list">
+                    @foreach (var measure in Shown)
+                    {
+                        <li>
+                            <button type="button" data-measure="@measure.Key" aria-pressed="@(measure == Shown[0] ? "true" : "false")">
+                                <span>@measure.Name</span>
+                                <b>@foreach (var (storage, _) in ReleaseResults.Storages) {<span data-for="@storage">@Now(measure, storage)</span>}</b>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <div class="bench-view">
+            @if (Value.Shows != BenchmarkView.Server)
+            {
+                var (first, release) = First(Shown[0]);
+                <p class="bench-now"><b>@Now(Shown[0], "postgres")</b><span><strong>@Shown[0].Name</strong><span>@first in @release</span></span></p>
+            }
+            <div class="bench-chart">
+                <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="@Shown[0].Name, from the first release measured to @ReleaseResults.Latest.Name"><path class="bench-line" vector-effect="non-scaling-stroke" d="@Line(Shown[0])" /></svg>
+            </div>
+            @if (Value.Shows != BenchmarkView.Server)
+            {
+                <p class="bench-about">@Shown[0].About</p>
+            }
+            @if (Value.Changes.Count > 0)
+            {
+                <ul class="bench-changes">
+                    @foreach (var change in Value.Changes)
+                    {
+                        <li><b>@Measures.All.First(m => m.Id == change.Measure).Name, @change.Release:</b> @change.Text</li>
+                    }
+                </ul>
+            }
+        </div>
+        <div class="bench-note" @attributes="Edit(b => b.Note)"><RichTextView Value="Value.Note" /></div>
+        @if (Value.Shows == BenchmarkView.Server)
+        {
+            <BenchmarkTable />
+        }
+    </div>
+    @((MarkupString)$"<script type=\"application/json\" data-bench>{Data}</script>")
 </section>
+
+@code {
+    private IReadOnlyList<Measure> Shown => Measures.In(Value.Shows);
+
+    /// <summary>The ground says who the section is for (DESIGN.md, The Three Grounds Rule).</summary>
+    private string? Ground => Value.Shows switch { BenchmarkView.Editors => "on-peri", BenchmarkView.Developers => "on-wine", _ => null };
+
+    private static string Now(Measure measure, string storage) => measure.On(ReleaseResults.Latest, storage) is { } value ? measure.Show(value) : "–";
+
+    private static (string Value, string Release) First(Measure measure)
+    {
+        var release = ReleaseResults.All.First(r => measure.On(r, "postgres") is not null);
+        return (measure.Show(measure.On(release, "postgres")!.Value), release.Name);
+    }
+
+    /// <summary>The benchmark's line with Postgres, from zero, for a page without scripts.</summary>
+    private static string Line(Measure measure)
+    {
+        var values = ReleaseResults.All.Select(r => measure.On(r, "postgres")).SkipWhile(v => v is null).Select(v => v ?? 0).ToArray();
+        var top = values.Max() * 1.05;
+        return "M" + string.Join("L", values.Select((v, i) => FormattableString.Invariant($"{(double)i / Math.Max(1, values.Length - 1) * 1000:0.#} {(1 - v / top) * 300:0.#}")));
+    }
+
+    private string Data => JsonSerializer.Serialize(new
+    {
+        Releases = ReleaseResults.All.Select(r => r.Name),
+        Measures = Shown.Select(m => new
+        {
+            m.Key, m.Name, m.About, Unit = JsonNamingPolicy.CamelCase.ConvertName(m.Unit.ToString()),
+            Values = ReleaseResults.Storages.ToDictionary(s => s.Key, s => ReleaseResults.All.Select(r => m.On(r, s.Key) is { } v ? Math.Round(v, 1) : (double?)null)),
+        }),
+        // The memory chart's columns have PostgreSQL's share too.
+        Database = Value.Shows == BenchmarkView.Server ? ReleaseResults.All.Select(r => r.Postgres?.Busiest[1]) : null,
+        Changes = Value.Changes.Select(c => new { Measure = JsonNamingPolicy.CamelCase.ConvertName(c.Measure.ToString()), c.Release, c.Text, Storage = c.Storage?.ToString().ToLowerInvariant() }),
+    }, JsonSerializerOptions.Web);
+}

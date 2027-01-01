@@ -36,6 +36,15 @@ body { overflow-wrap: break-word; }
 a { color: inherit; text-underline-offset: .22em; text-decoration-color: var(--rule); }
 a:hover { text-decoration-color: currentColor; }
 code { font-family: var(--mono); font-size: .86em; color: var(--peri); }
+/* The grounds of the front page and the performance page: periwinkle for editors, wine for developers (DESIGN.md). */
+.on-peri { --ink: #0b0920; --ink-2: #2b2754; --ink-3: #423d70; --night: #f1f2fb; --night-2: #dde1fa; --peri: #2b2754; --line: rgb(11 9 32 / .2); --rule: rgb(11 9 32 / .45); background: #c3c9f2; color: var(--ink); }
+.on-wine { --ink: #fff; --ink-2: #fbdfea; --ink-3: #f3c4d7; --line: rgb(255 255 255 / .2); --rule: rgb(255 255 255 / .45); background: #8a1a4e; color: var(--ink); }
+.on-wine ::selection { background: #c3c9f2; color: #0b0920; }
+.on-peri :focus-visible { outline-color: #0b0920; }
+.on-wine :focus-visible { outline-color: #fff; }
+.on-peri .pill.ghost { box-shadow: inset 0 0 0 1.5px rgb(11 9 32 / .6); }
+.on-peri .pill.ghost:hover { background: rgb(11 9 32 / .08); }
+.on-wine .pill.ghost { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6); }
 /* A code window (Components/Docs/CodeWindow.razor and the project builder): the demos' code colours, a bar with the file names as tabs. */
 .code-window { margin: 0; border-radius: 12px; background: #120f29; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 .code-window-bar, .code-window-file { display: flex; align-items: center; min-height: 38px; margin: 0; background: #1a1638; border-bottom: 1px solid #2a2650; font: 13px var(--mono); color: var(--ink-3); }
