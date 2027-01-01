@@ -10,11 +10,11 @@ The page tree, entry lists, and editor show who currently has an entry open for 
 
 ## Live updates
 
-Open admin screens refresh automatically when their data changes, covering entries, entry history, Today, requests and reviews, approvals, and the events list. All tabs in a browser share one live stream.
+Open admin screens refresh automatically when their data changes, covering entries, entry history, Today, requests and reviews, approvals, and the events list.
 
-The live stream sends change notices, never content, and only for what you may see, so normal permissions and visibility rules apply. See [Authoring API](aronia:$authoring-api#presence-and-live-stream) for event types, limits, and error reasons.
+You are only told about changes to content you may see.
 
-When the live stream is unavailable, entry, review, Today, and approval screens poll every 30 seconds, while lists and the event log refresh when the window regains focus. The admin reconnects automatically and resumes from its last event cursor, or reloads everything if too many events were missed.
+If the connection drops, entry, review, Today, and approval screens poll every 30 seconds, while lists and the event log refresh when the window regains focus. The admin reconnects by itself and shows what it missed.
 
 ## Field claims
 
@@ -31,13 +31,12 @@ Actions that affect the whole part, such as reordering a component list, restori
 
 ## Edit leases
 
-A whole-part lease is a short, renewable lock on an entry part within one layer: the shared draft or a request's drafts. It covers every field of the part at once. API clients, agents, and structural admin actions (reordering components, restoring a version, or discarding a draft) use whole-part leases. A whole-part lease blocks all fields on the entry and cannot be acquired while others hold claims unless you take them over.
+Some actions need the whole entry for a moment: reordering components, restoring a version, and discarding a draft. Agents and tools that write to an entry from outside the admin take the whole entry too. They then hold an edit lease, which covers every field at once. Nobody can take one while others are editing fields of the entry, unless they take over.
 
-- All of a person's browser tabs, sessions, and CLI calls share one lease. An agent acting for that person is a separate holder from the person's open form.
-- Whole-part leases are advisory by default: writing under someone else's lease returns a warning naming the holder. With `Aronia:Leases:Blocking` set to `true`, the write is refused instead, including on dry runs.
-- Publishing skips lease checks, though the publish dialog still names active editors. Unpublishing, deleting, restoring, moving, checkpoints, schema actions, entries created in the same operation, internal Aronia writes, and environment sync also skip leases.
-- See [Authoring API](aronia:$authoring-api#presence-and-live-stream) for `drafts.lease` and `drafts.releaseLease`.
+- Your browser tabs count as one editor. An agent acting for you counts as another, separate from your own open form.
+- If you write to an entry someone else holds, you get a warning that names them. Your site can be set to refuse the write instead.
+- Publishing isn't stopped by a lease, but the publish dialog names anyone who is still editing.
 
-## Settings
+## For developers
 
-`Aronia:Live` configures presence and the live stream. `Aronia:Leases` configures field claims and whole-part leases. See [Configuration](aronia:$configuration#platform-surfaces) for all options and limits.
+Presence, live updates, and leases are set with `Aronia:Live` and `Aronia:Leases` (see [Configuration](aronia:$configuration#platform-surfaces)). [Authoring API](aronia:$authoring-api#presence-and-live-stream) has the live stream's events and the lease operations.

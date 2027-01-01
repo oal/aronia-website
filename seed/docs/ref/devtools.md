@@ -94,7 +94,7 @@ On macOS, use `Cmd` instead of `Ctrl` and `Option` instead of `Alt`.
 | `Ctrl+F` | Any view except Project | Open **Find an entry** |
 | `Ctrl+F` | Project | Search the log |
 | `F8` | Project | Jump to the first error in the log |
-| `Alt+P` | Project | Open the Project view |
+| `Alt+P` | Anywhere | Open the Project view |
 | `Ctrl+Shift+O` | Project | Open a folder containing `aronia.json` |
 | `Ctrl+3` | Project | Open the Content actions for the project |
 | `Space` | Lists and grids | Open the selected entry or record in the drawer |

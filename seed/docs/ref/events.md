@@ -27,7 +27,7 @@ Each event in the log is an `EventRecord` in namespace `Aronia.Events`:
 | `ChangesetId` | `changesetId` | Changeset the event belongs to, or `null`. For a draft event, `null` means the shared draft. |
 | `Actor` | `actor` | Who acted: `{ "kind": "user" \| "service" \| "system", "id", "client" }`. Changes made by a job that an event handler queued also include `origin` (the handler's name). |
 | `Payload` | `payload` | Event-specific payload documented below. |
-| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`, `x:{site}`). Empty when the event changes nothing visible to readers. |
+| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the format of [cache tags](aronia:$cache-headers#cache-tags) (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`, `x:{site}`). Empty when the event changes nothing visible to readers. |
 | `At` | `at` | UTC timestamp in RFC 3339 format (`2027-03-01T09:00:00Z`). |
 
 An event handler receives a `LoggedEvent`, which holds the record in `e.Event` along with its log position (`Position`, `TxId`). Call `e.Payload<T>()` to read the payload as one of the record types below, `e.Payload(jsonTypeInfo)` to read it with a custom source-generated context, or access `e.Event.Payload` as a raw `JsonObject`.

@@ -23,7 +23,7 @@ Click **New content**, or click the plus icon beside a page to create a child be
 
 ### Move a page
 
-Drag a page by its handle or select **Move to…** from its menu. With the keyboard, use `Alt+Up` and `Alt+Down` to reorder among siblings, and `Ctrl+X` / `Ctrl+V` to cut and paste. Pasting places the page as a child of the selected page if your model allows it, or as a sibling right after it; if neither is permitted, nothing moves. Rules come from `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` in your [content model](aronia:$content-model).
+Drag a page by its handle or select **Move to…** from its menu. With the keyboard, use `Alt+Up` and `Alt+Down` to reorder among siblings, and `Ctrl+X` / `Ctrl+V` to cut and paste. Pasting places the page as a child of the selected page if your site allows it, or as a sibling right after it; if neither is permitted, nothing moves. Which pages can be under which is set in your site's [content model](aronia:$content-model).
 
 :::callout{tone=warning title="A published page moves on the site at once"}
 When editing in the shared draft, moving a published page updates live URLs immediately after you confirm the affected paths. Inside a request, the move takes effect when the request publishes.

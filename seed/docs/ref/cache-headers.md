@@ -37,7 +37,7 @@ Responses from `/api/query/v1`, which headless front ends read. The table covers
 | GraphQL `POST` | `no-store` |
 | `/health` | `no-store` |
 
-Successful responses written by the Query API send a strong `ETag` (`If-None-Match` returns `304`) and `Vary: Authorization`. Problem responses send `Vary: Authorization` but no `ETag`. Configure shared cache lifetimes in seconds using `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`.
+Content reads from the Query API send a strong `ETag` (`If-None-Match` returns `304`) and `Vary: Authorization`. Problem responses send `Vary: Authorization` but no `ETag`. The other handlers differ: `/media/policy` sets only `Cache-Control`, `/schema` and `/graphql/schema` set an `ETag` and `Aronia-Schema` without `Vary`, and `/health` sets `Aronia-Schema` without `ETag` or `Vary`. Configure shared cache lifetimes in seconds using `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate`.
 
 ## Assets
 
@@ -63,7 +63,18 @@ The bare `/admin` → `/admin/` redirect sets no `Cache-Control`. Versioned stat
 
 ## Cache tags
 
-Responses list their cache tags as a comma-separated string in the tag header. A page reading an entry includes `e:{id}`, a listing includes `l:{site}:{type}:{locale}`, and so on (see [Query API](aronia:$query-api) for the full list).
+Responses list their cache tags, separated by commas. Successful Query API reads send them in the configured header (`Cache-Tag` by default, when there are any) and in `meta.cacheTags`. Problem responses and the feed's `since=latest` answer may carry no tags. Assets carry the header only, with no `meta.cacheTags`.
+
+- `e:{id}` for entries whose fields were returned (including expanded references and shared components)
+- `l:{site}:{type}:{locale}` for listings, search, and singleton reads (so a page that showed no singleton is purged when one is first published)
+- `r:{site}:{locale}` for route sets, trees, and resolve misses
+- `a:{anchorId}` for pages mounted under a route anchor
+- `s:{site}` for singletons, and as a site catch-all tag when a response exceeds the tag budget
+- `x:{site}` when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200), meaning its tags were collapsed
+
+Publishing, changing, unpublishing, deleting, restoring, or rerouting a manual redirect emits `r:{site}:{locale}` for its site and for the locale its `from` path was in before and after. A page cache or CDN that keeps answers by tag drops kept redirects or misses at those addresses.
+
+A singleton read that misses on a known singleton type carries `s:{site}` and `l:{site}:{type}:{locale}`, so the first publish of that type purges it. A typed read of a singleton whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` instead.
 
 Everything a page reads adds its tags, including what was not found: a `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. A page endpoint reads the same way as its page, including cache tags, and `/sitemap.xml` includes its routes' cache tags, so a publish purges it.
 

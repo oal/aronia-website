@@ -46,7 +46,7 @@ The same page metrics appear in the editor drawer's **Details** tab. Unpublish a
 
 ## Searches, missing pages, and sources
 
-- **Searches:** lists visitor search terms, latest result counts, and click-through rates. Expand a row to see which pages visitors opened. Terms with fewer than 3 searches by default (`Aronia:Statistics:MinTermSearches`) are hidden.
+- **Searches:** lists visitor search terms, latest result counts, and click-through rates. Expand a row to see which pages visitors opened. Terms with fewer than 3 searches are hidden, unless your site uses another limit.
 - **Missing pages:** lists 404 URLs requested by visitors or bots.
 - **Sources:** shows referring domains for visitors and crawler categories for bots (classified by user-agent).
 

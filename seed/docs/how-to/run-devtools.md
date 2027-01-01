@@ -33,7 +33,7 @@ Demo mode uses sample content and stores its settings in `demo.json`, separate f
 
 ## Run it from the source
 
-Building from source requires the .NET 10 SDK:
+The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0. Building it requires the .NET 10 SDK:
 
 ```sh
 git clone https://github.com/oal/aronia-devtools.git

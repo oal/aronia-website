@@ -195,6 +195,9 @@
   "/docs/editor-guide/editor": {
     "how-the-form-is-made": "/docs/ref/field-types#field-attributes"
   },
+  "/docs/editor-guide/together": {
+    "settings": "/docs/editor-guide/together#for-developers"
+  },
   "/docs/topics/webhooks": {
     "revalidation-deliveries": "/docs/ref/webhook-deliveries#revalidate-webhooks",
     "document-payloads": "/docs/ref/webhook-deliveries#documents-in-deliveries",

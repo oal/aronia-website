@@ -753,7 +753,7 @@ steps:
     fields:
       slug: write-mode
       heading: Turn on write mode
-      summary: "Mark a content type with [WriteMode] so its entries open as one document in the admin, arrange its fields with groups, give empty fields placeholders, and show them on the previewed page."
+      summary: "Mark a content type with [WriteMode] so its entries open as one document in the admin, and arrange its fields with groups."
       subject: contentModel
       atAGlance:
         $markdown: |
@@ -839,6 +839,7 @@ steps:
       heading: "Export content to a plan"
       summary: "Write entries to a plan, and bring edits made in the CMS back into the plan and Markdown files they came from."
       subject: changesetsAndPlans
+      tags: [ { $key: tag-images } ]
       atAGlance:
         $markdown: |
           Use `dotnet aronia export` to write entries into a plan folder for another environment, or `--into` to write CMS edits back into an existing seed plan and its Markdown files.
@@ -988,7 +989,7 @@ steps:
       heading: "Change how a form looks"
       summary: "Replace the markup of an input or a whole form, style it, put several forms on a page and translate its messages."
       subject: siteFeatures
-      tags: [ { $key: tag-forms }, { $key: tag-localization }, { $key: tag-razor }, { $key: tag-astro } ]
+      tags: [ { $key: tag-forms }, { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
           Customize how an editor-built form renders without changing how it is set up or its submissions. Forms ship unstyled on every front end, with CSS classes and messages you can replace.
@@ -1090,7 +1091,7 @@ steps:
       heading: Turn on statistics
       summary: "Count views, searches, missing pages, and bot fetches by adding the statistics module to your host and site."
       subject: siteFeatures
-      tags: [ { $key: tag-statistics }, { $key: tag-personal-data } ]
+      tags: [ { $key: tag-statistics }, { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
           Statistics require Aronia 0.1.0-preview.17 or later and a server-rendered site in TanStack Start, Astro, or `Aronia.Razor` (fully static sites are not supported). Collection is off in `development` by default until you turn it on.
@@ -1282,7 +1283,7 @@ steps:
       heading: Restrict content
       summary: "Set entry visibility in the admin, CLI, or MCP, create a read token, and pass visitor groups to the Query API from Razor or a headless front end."
       subject: accessAndSecurity
-      tags: [ { $key: tag-caching }, { $key: tag-razor } ]
+      tags: [ { $key: tag-caching }, { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
           Aronia does not sign website visitors in: your front end handles visitor accounts, and Aronia narrows visitor groups to the read token's groups. In-process reads check visitor groups against the model's declared groups when the model declares any; the `Aronia-Visitor-Groups` header only narrows to groups the read token holds (declared-group checking happens when the token is minted). Keep the read token on the server and never send it to a browser.
@@ -1325,7 +1326,6 @@ steps:
       heading: "Give the CMS its own host name"
       summary: "Serve the admin and the APIs from another host name than the public site."
       subject: accessAndSecurity
-      tags: [ { $key: tag-caching } ]
       atAGlance:
         $markdown: |
           Serve the admin, APIs and sign-in from a CMS hostname that is separate from the public site's hostname, and send security headers with site pages. You can keep both on one hostname, but scripts injected into public pages then share the admin's browser origin.
@@ -1366,7 +1366,7 @@ steps:
     fields:
       slug: testing
       heading: Test your site
-      summary: "Run integration tests on a real host and a cloned database per test, and Playwright tests with a changeset per worker."
+      summary: "Run integration tests on a real host and a cloned database per test."
       subject: developAndTest
       tags: [ { $key: tag-testing }, { $key: tag-postgresql }, { $key: tag-razor } ]
       atAGlance:
@@ -1389,7 +1389,7 @@ steps:
       heading: "Test a front end with Playwright"
       summary: "Run end-to-end tests against a real host with @aronia-cms/testing, with a changeset per worker."
       subject: developAndTest
-      tags: [ { $key: tag-testing }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
+      tags: [ { $key: tag-testing } ]
       atAGlance:
         $markdown: |
           `@aronia-cms/testing` runs parallel Playwright tests against one running host, giving each worker its own previewed changeset and an optional published sandbox.
@@ -1668,7 +1668,7 @@ steps:
     fields:
       slug: localization
       heading: Localization
-      summary: "Site locales, localized and invariant fields, variants, adding and translating locales, and fallback chains."
+      summary: "Site locales, localized and invariant fields, variants, and fallback chains."
       subject: contentModel
       tags: [ { $key: tag-localization } ]
       atAGlance:
@@ -1689,7 +1689,7 @@ steps:
     fields:
       slug: routes
       heading: Pages and routes
-      summary: "Tree pages, mounted collections, locale URL strategies, and automatic redirects."
+      summary: "Tree pages, mounted collections, and locale URL strategies."
       subject: contentModel
       tags: [ { $key: tag-localization } ]
       atAGlance:
@@ -1877,7 +1877,7 @@ steps:
     fields:
       slug: razor
       heading: Razor sites
-      summary: "Render the site in the CMS host with Razor templates, typed queries, page endpoints, and a sitemap."
+      summary: "How the CMS host renders a site with Razor: templates, typed queries, components, and caching."
       subject: frontEnds
       tags: [ { $key: tag-razor }, { $key: tag-caching } ]
       atAGlance:
@@ -2155,7 +2155,7 @@ steps:
     fields:
       slug: security
       heading: Identity, access, and security
-      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and grant limits, approvals, dedicated CMS hostnames, and the audit trail."
+      summary: "Passkeys, OIDC providers, OAuth 2.1, roles and grant limits, approvals, and the audit trail."
       subject: accessAndSecurity
       tags: [ { $key: tag-approvals }, { $key: tag-personal-data } ]
       atAGlance:
@@ -2297,7 +2297,7 @@ steps:
       slug: client
       heading: "Client, React and shared packages"
       summary: "@aronia-cms/client, richtext, preview, react and testing: every export, option and default."
-      tags: [ { $key: tag-preview }, { $key: tag-search }, { $key: tag-images } ]
+      tags: [ { $key: tag-preview }, { $key: tag-search }, { $key: tag-images }, { $key: tag-caching } ]
       atAGlance:
         $markdown: |
           The framework-free packages of a JavaScript front end: the Query API and Authoring API clients, rich text, preview, React components, testing helpers, and the `aronia` CLI launcher.
@@ -2526,7 +2526,7 @@ steps:
     fields:
       slug: mcp-tools
       heading: MCP tools
-      summary: "Reference for the remote and stdio MCP server tools: arguments, permissions, confirmations, approvals, and custom tools."
+      summary: "Reference for the remote and stdio MCP server tools: arguments, permissions, confirmations, and approvals."
       subject: toolsAndAgents
       tags: [ { $key: tag-statistics } ]
       atAGlance:
@@ -2573,7 +2573,7 @@ steps:
     fields:
       slug: events
       heading: Events and webhook payloads
-      summary: "Every event type and its payload, how filters match events, and the bodies, headers, and signatures of webhook deliveries."
+      summary: "Every event type and its payload, how filters match events, and how to add event types of your own."
       subject: eventsAndJobs
       tags: [ { $key: tag-webhooks } ]
       atAGlance:
@@ -2776,7 +2776,7 @@ steps:
           - Open screens [refresh automatically](#live-updates) over one live stream shared across browser tabs, falling back to polling when unavailable.
           - Fields you edit are [claimed for you](#field-claims). Colleagues see them read-only with your name and **Take over**, while other fields remain editable.
           - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and are advisory unless `Aronia:Leases:Blocking` is `true`.
-          - [Settings](#settings) for presence, live updates, field claims, and edit leases are in Configuration.
+          - [Settings](#for-developers) for presence, live updates, field claims, and edit leases are in Configuration.
       body: { $markdown: "@docs/editor-guide/together.md" }
 
   - create: docPage

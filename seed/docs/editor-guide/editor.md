@@ -92,7 +92,7 @@ Content types marked `[WriteMode]` open as a single document in **Edit** mode, s
 4. **All fields:** opens the full form, problems, details, and history beside the document.
 :::
 
-Ungrouped ordinary fields appear down the page in model order: text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields. Computed fields follow their `[Display]` group and order, while `[Hidden]` fields are omitted. Adding or removing a `Group` in the content model moves a field between the document flow and the chips. See [Turn on write mode](aronia:$write-mode).
+Ungrouped ordinary fields appear down the page in model order: text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields. A developer chooses which fields are grouped: see [Turn on write mode](aronia:$write-mode).
 
 Inside a write-mode document, the `/` menu can also jump to other slots. For example, typing `/ban` inserts a banner into the page's sections, and clicking **Back to where you were** (or pressing Esc) returns your cursor to where you were writing.
 
@@ -114,7 +114,7 @@ The stage renders the live site with your shared draft or active request. Typing
 
 ## Autosave and history
 
-Edits autosave as field-level patches. The bar shows **Saved**, **Saving…**, or **Unsaved**. If your connection drops, unsaved changes remain in the browser tab and retry when you reconnect. With live updates enabled, open forms and history refresh when colleagues save; see [Editing together](aronia:$admin-together#live-updates) for polling behavior when live updates are disabled.
+Edits save by themselves, field by field. The bar shows **Saved**, **Saving…**, or **Unsaved**. If your connection drops, unsaved changes remain in the browser tab and retry when you reconnect. With live updates enabled, open forms and history refresh when colleagues save; see [Editing together](aronia:$admin-together#live-updates) for polling behavior when live updates are disabled.
 
 If two people edit the same field concurrently, neither edit is lost. Click **2 to decide** in the bar and choose **Keep mine**, **Use theirs**, or **Keep both**. Discarded values are preserved in history.
 
@@ -128,6 +128,6 @@ Select any version to preview it on the stage with differences highlighted (or a
 
 While you edit an entry, the admin broadcasts your presence and claims each field you modify. Open views, including history and requests, refresh when someone saves. Viewing a page in **Browse** mode claims nothing.
 
-Fields claimed by a colleague appear read-only with their name and **Take over**, while other fields stay editable. Structural actions, API clients, and agents use whole-part leases, which are advisory by default; `Aronia:Leases:Blocking` enforces them (see [Configuration](aronia:$configuration#platform-surfaces)).
+Fields claimed by a colleague appear read-only with their name and **Take over**, while other fields stay editable. Actions on the whole entry, such as restoring a version, and agents hold all of its fields at once.
 
 See [Editing together](aronia:$admin-together) for presence, field claims, live updates, and edit leases.
