@@ -295,6 +295,9 @@ Before enabling the cache, check that no template renders visitor-specific conte
 | `Aronia:Media:AvifEffort` | `4` | AVIF encoder effort, `0` (fastest) to `9` (smallest files). |
 | `Aronia:Media:MaxQueuedTransforms` | `10000` | Maximum queued background AVIF renders; beyond this limit, fallbacks do not queue background generation. |
 | `Aronia:Media:PresetSweepImages` | `2000` | Published images checked per run of the `transforms.avif` job for missing AVIF preset renders, continuing from where the previous run stopped. |
+| `Aronia:Media:MaxConcurrentThumbnails` | CPU count ÷ 4 (at least `1`) | PDF and video thumbnails made at once per process (`Aronia.Media.Thumbnails`). |
+| `Aronia:Media:Thumbnails:Ffmpeg`, `Pdftoppm` | `ffmpeg`, `pdftoppm` | The programs that make thumbnails of videos and PDFs: a path, or a name found in `PATH`. An empty value turns that kind off. |
+| `Aronia:Media:Thumbnails:Timeout` | `00:00:30` | How long a program may take over one file before it is stopped. |
 | `Aronia:Media:StagingDirectory` | `aronia-uploads` in system temp folder | Folder where uploads are staged while streaming in. The default folder is readable only by the host's user. |
 | `Aronia:Media:BlobGracePeriod`, `TransformCacheRetention` | `1 day`, `30 days` | Retention period for unreferenced blobs after upload, and for cached transforms after last use. |
 | `Aronia:Blobs:S3:*` | — | `Aronia.Blobs.S3`: `Bucket` (required), `Prefix`, `Region` (defaults to `us-east-1` with a `ServiceUrl`), `ServiceUrl`, `ForcePathStyle` (defaults to `true` with a `ServiceUrl`, else `false`), `AccessKey`, `SecretKey`, `CreateBucket` (defaults to `false`), `PartSize` (16 MiB). |

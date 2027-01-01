@@ -7,7 +7,7 @@
 4. **Status:** shows whether a file is published, has unpublished edits, or is a draft.
 :::
 
-The list view shows a thumbnail beside each raster image and a file-extension icon for other file types:
+The list view shows a thumbnail beside each raster image and a file-extension icon for other file types. PDFs and videos have thumbnails too when the host [makes them](aronia:$media#thumbnails-of-pdfs-and-videos):
 
 :::adminShot{shot=media-list pins="list"}
 1. **List:** displays each file's dimensions and size (when available), status, and last edit.

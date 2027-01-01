@@ -66,6 +66,26 @@ Encoding AVIF is CPU-intensive. When `Aronia:Media:MaxConcurrentAvifEncodes` is 
 
 Inspect the active transform policy and limits at `GET /api/query/v1/media/policy`. For memory-constrained hosts, see [Run Aronia on a small server](aronia:$small-server).
 
+## Thumbnails of PDFs and videos
+
+The admin shows an icon for files that aren't images. To show a PDF's first page and a frame of a video instead, add the optional package `Aronia.Media.Thumbnails` to the host, beside `UseNetVips()`:
+
+```csharp
+cms.UseNetVips().UseThumbnails();
+```
+
+The package runs two programs that you install on the server: `pdftoppm` for PDFs and `ffmpeg` for MP4, MOV, WebM, and AVI videos. In a Debian or Ubuntu image:
+
+```dockerfile
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils
+```
+
+Install only one of them if you need only that kind. The host logs a warning at startup for a program it can't find, and those files keep their icon. So does a file the program can't read, such as an encrypted PDF.
+
+Each program runs as its own process with a time limit, so a damaged file can't crash the host. Thumbnails are made when the admin first asks for them and cached with the image renders. Public asset URLs never make one. The settings are listed under [Configuration](aronia:$configuration).
+
+To make thumbnails another way, register your own `IThumbnailer` instead of the package.
+
 ## Blob stores and cleanup
 
 Configure blob storage in `Program.cs`:
