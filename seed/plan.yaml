@@ -1302,17 +1302,17 @@ steps:
     fields:
       slug: members-data
       heading: "Give members data of their own"
-      summary: "Keep per-member rows in the host, call them from TanStack Start with a short-lived signed token, and give the same session's groups to the visitor hook."
+      summary: "Store per-member rows in the host, call them from TanStack Start with a short-lived signed token, and pass the session's groups to the visitor hook."
       subject: accessAndSecurity
       tags: [ { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
-          The front end owns sign-in. A server function signs a five-minute JWT that names the member, and the host verifies it with ASP.NET Core JWT bearer authentication under its own scheme.
+          The front end owns sign-in. A server function signs a five-minute JWT identifying the member, and the host verifies it with ASP.NET Core JWT bearer authentication under its own scheme.
 
-          - The host reads the member id only from the verified token's `sub` claim, and [rate-limits each member](#6-rate-limit-each-member) under that claim.
-          - The same session gives `aroniaHandler`'s `visitor` hook its groups. A [preview](#2-give-the-visitor-hook-the-session-s-groups) ignores them.
-          - Keep the private key, the session secret and the CMS read token in server-only files, and protect write server functions with TanStack Start's CSRF middleware.
-          - A row whose entry is unpublished or deleted leaves the host's join at once. Clean up rows with an event handler if you want them gone.
+          - The host reads the member ID only from the verified token's `sub` claim and [rate-limits each member](#6-rate-limit-each-member) under that claim.
+          - The same session supplies `aroniaHandler`'s `visitor` hook with its groups. A [preview](#2-give-the-visitor-hook-the-session-s-groups) ignores them.
+          - Keep the private key, session secret, and CMS read token in server-only files, and protect write server functions with TanStack Start's CSRF middleware.
+          - A row whose entry is unpublished or deleted drops out of the host's query immediately. Delete rows with an event handler if you want them removed from the table.
       body: { $markdown: "@docs/how-to/members-data.md" }
 
   - create: docPage

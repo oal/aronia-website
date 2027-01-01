@@ -1,11 +1,11 @@
-Let signed-in members keep data of their own, such as a list of saved articles, in your app's tables in the Aronia host. The TanStack Start front end owns sign-in and the session, calls the host's endpoints with a short-lived signed token that names the member, and gives the same session's groups to Aronia through the `visitor` hook.
+Store per-member data, such as a list of saved articles, in your app's tables inside the Aronia host. Your TanStack Start front end handles sign-in and sessions, calls host endpoints with a short-lived signed token identifying the member, and passes the session's groups to Aronia through the `visitor` hook.
 
 The examples reuse `Article` and `MainSite` from [Query published content from EF Core](aronia:$ef-core) and the `members` group from [Restrict content](aronia:$restrict-content).
 
 ```mermaid
 sequenceDiagram
-    accTitle: Calls that keep a member's data
-    accDescr: The browser calls a TanStack Start server function with its session. The server function signs a short-lived member token and calls the host. The host verifies the token, rate-limits by member and joins the member's rows with published articles.
+    accTitle: Calls that store a member's data
+    accDescr: The browser calls a TanStack Start server function with its session. The server function signs a short-lived member token and calls the host. The host verifies the token, rate-limits by member, and joins the member's rows with published articles.
     participant B as Browser
     participant F as TanStack Start server
     participant H as Aronia host
@@ -20,11 +20,11 @@ sequenceDiagram
 
 ## What you need
 
-- A host with the [EF Core bridge](aronia:$ef-core) set up and a `DbContext` of your own.
-- A TanStack Start front end with sign-in of your own that keeps the member and their groups in a session.
+- A host with the [EF Core bridge](aronia:$ef-core) configured and your own `DbContext`.
+- A TanStack Start front end with your own sign-in flow that stores the member and their groups in a session.
 - The `Microsoft.AspNetCore.Authentication.JwtBearer` package in the host, version 10.0.x on .NET 10.
 - `jose` or another library that signs RS256 tokens in the front end.
-- A read token for the site with the groups its content uses, kept on the front end's server. [Restrict content](aronia:$restrict-content) shows how to create it.
+- A site read token scoped to the visibility groups your content uses, stored on the front-end server. [Restrict content](aronia:$restrict-content) shows how to create it.
 
 ## 1. Give the host a table for the member's rows
 
@@ -65,13 +65,13 @@ public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options
 }
 ```
 
-`Ref<Article>` becomes a `uuid` column on PostgreSQL and a lowercase uuid `TEXT` column on SQLite, with no foreign key into Aronia's schema. The unique index on `MemberId` and `Article` makes the database refuse a second save of the same article by the same member.
+`Ref<Article>` maps to a `uuid` column on PostgreSQL and a lowercase UUID `TEXT` column on SQLite, with no foreign key into Aronia's schema. The unique index on `MemberId` and `Article` prevents a member from saving the same article twice.
 
-Keep `SavedAt` a UTC `DateTime` if the app runs on SQLite. SQLite cannot sort a `DateTimeOffset` column and the query fails with `NotSupportedException`. [Query published content from EF Core](aronia:$ef-core) shows how to connect the context to Aronia, on PostgreSQL and on SQLite, and how to run its migrations.
+Store `SavedAt` as a UTC `DateTime` if you use SQLite. SQLite cannot sort `DateTimeOffset` columns, so ordering by one throws `NotSupportedException`. [Query published content from EF Core](aronia:$ef-core) shows how to connect your `DbContext` to Aronia on PostgreSQL or SQLite and run migrations.
 
 ## 2. Give the visitor hook the session's groups
 
-Your sign-in owns the session. The examples use a signed `HttpOnly` cookie named `member_session` with `SameSite=Lax` and `Secure` in production. It carries the member's id and the visibility groups the site knows:
+Your sign-in flow owns the session. The examples use a signed `HttpOnly` cookie named `member_session` with `SameSite=Lax` and `Secure` in production. It carries the member's ID and the visibility groups the site recognizes:
 
 ```ts
 // src/server/session.server.ts
@@ -113,13 +113,13 @@ const aronia = aroniaHandler({
 export default createServerEntry({ fetch: (request) => aronia(request, (r) => handler.fetch(r)) });
 ```
 
-Return `{ groups: [...] }` for a signed-in visitor and `null` for a signed-out one. The hook runs once per request, before the page cache. A signed-in visitor's request neither reads from nor fills the shared page cache, and its answer is `private, max-age=0`, or `no-store` on an error. [Restrict content](aronia:$restrict-content) covers the visitor header and the adapter's options.
+Return `{ groups: [...] }` for a signed-in visitor and `null` for an anonymous one. The hook runs once per request before the page cache. Requests from signed-in visitors bypass the shared page cache and return `Cache-Control: private, max-age=0` (or `no-store` on error). [Restrict content](aronia:$restrict-content) covers the visitor header and the adapter's options.
 
-A request with a preview cookie still calls the hook, so its answer stays private, but a valid preview reads the preview token's stack instead of the visitor's groups. The preview token ignores `Aronia-Visitor-Groups` and sees every visibility except fields marked `Visibility.Nobody`. A visitor's groups therefore never narrow or widen a preview, and a preview never widens a published read.
+Requests with a preview cookie still run the hook so the response stays private, but a valid preview reads from the preview token's stack instead of the visitor's groups. The preview token ignores `Aronia-Visitor-Groups` and sees all visibility levels except `Visibility.Nobody`. As a result, visitor groups never change what a preview shows, and a preview never widens a published read.
 
 ## 3. Sign a short-lived token that names the member
 
-The front end signs a token whose `sub` is the member's id. Keep the private key in the server environment only:
+The front end signs a token whose `sub` claim is the member's ID. Keep the private key in the server environment only:
 
 ```ts
 // src/server/members.server.ts
@@ -153,7 +153,7 @@ export async function callMembersApi(memberId: string, path: string, init: Reque
 }
 ```
 
-`setSubject` takes the member id from the session, never from request input. The token lasts five minutes and is made again for each call. The issuer and audience are fixed strings that both servers know. `MEMBERS_PRIVATE_KEY` holds the PEM private key in the front end server's environment; the host has only the public key.
+`setSubject` takes the member ID from the session, never from request input. Each token expires after five minutes and is signed fresh for every request. The issuer and audience are fixed strings known to both servers. `MEMBERS_PRIVATE_KEY` holds the PEM private key in the front-end server's environment. The host holds only the public key.
 
 Call the host from server functions that read the session first:
 
@@ -191,7 +191,7 @@ export const saveArticle = createServerFn({ method: "POST" })
   });
 ```
 
-`removeSavedArticle` is the same with `{ method: "DELETE" }` to `/${data.articleId}`. Check sign-in inside every server function that touches member data. A route's `beforeLoad` or a hidden button does not stop a direct request to the server function's URL.
+Write `removeSavedArticle` the same way, sending `{ method: "DELETE" }` to `/${data.articleId}`. Check sign-in inside every server function that touches member data. A route's `beforeLoad` or a hidden button does not stop a direct request to the server function's URL.
 
 ## 4. Verify the token in the host
 
@@ -224,12 +224,12 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Members", policy => policy.AddAuthenticationSchemes("Members").RequireAuthenticatedUser());
 ```
 
-- `ValidIssuer` and `ValidAudience` must match the token's `iss` and `aud` claims, which come from `setIssuer` and `setAudience`.
+- `ValidIssuer` and `ValidAudience` must match the token's `iss` and `aud` claims from `setIssuer` and `setAudience`.
 - `IssuerSigningKey` is the RSA public key from `Members:PublicKey`. Set it from user secrets or an environment variable such as `Members__PublicKey="$(cat members-public.pem)"`. The private key stays on the front end.
-- ASP.NET Core checks the lifetime by default (`ValidateLifetime` and `RequireExpirationTime`). `ClockSkew` shortens the default five-minute grace to 30 seconds, so a token past its `exp` claim is refused with `401` almost immediately.
+- ASP.NET Core checks token lifetime by default (`ValidateLifetime` and `RequireExpirationTime`). `ClockSkew` trims the default five-minute grace period to 30 seconds, so expired tokens are rejected with `401` almost immediately.
 - `ValidAlgorithms` accepts only `RS256`, the algorithm the front end signs with.
-- `MapInboundClaims = false` keeps the JWT's `sub` claim under that name, so `FindFirst("sub")` finds the member id.
-- The policy `Members` picks the `Members` scheme for the endpoints that ask for it, and no other endpoint uses it. Add both registrations yourself: Aronia registers no default ASP.NET Core authentication scheme and does not call `AddAuthorization`. Aronia's admin sign-in uses its own session cookie (`aronia_session`) and OIDC schemes (`aronia.oidc`).
+- `MapInboundClaims = false` keeps the JWT's `sub` claim under that name, so `FindFirst("sub")` finds the member ID.
+- The `Members` policy applies the `Members` scheme only to endpoints that opt into it. Add both registrations yourself. Aronia registers no default ASP.NET Core authentication scheme and does not call `AddAuthorization`. Aronia's admin sign-in uses its own session cookie (`aronia_session`) and OIDC schemes (`aronia.oidc`).
 
 ## 5. Map the endpoints
 
@@ -312,10 +312,10 @@ public static class MemberEndpoints
 }
 ```
 
-- `MemberId` reads `sub` from the verified `ClaimsPrincipal`. The endpoints never read a member id from the URL, the query string or the body.
-- The GET joins `SavedArticles` with `db.Published<Article>(MainSite.Definition, "en")` on `Article`. `Published` returns published documents only, so a row whose article is unpublished or deleted leaves the answer at once. By default it admits only public articles. For a restricted article, check the visitor's groups and pass `Reader.WithGroups(groups)`, as [Add likes and other counters](aronia:$likes-and-counters) shows.
-- The POST checks `Published<Article>` first: an unknown or unpublished id answers `404`. It stores the member id from the token, a `Guid.CreateVersion7()` id and the time from the server. The `DbUpdateException` catch covers two saves of the same article racing on the unique index.
-- The DELETE filters by member id and article id, so one member cannot delete another member's row.
+- `MemberId` reads `sub` from the verified `ClaimsPrincipal`. The endpoints never read a member ID from the URL, query string, or body.
+- `GET` joins `SavedArticles` with `db.Published<Article>(MainSite.Definition, "en")` on `Article`. `Published` returns only live documents, so unpublished or deleted articles drop out of the results immediately. By default it returns only public articles. For a restricted article, check the visitor's groups and pass `Reader.WithGroups(groups)`, as [Add likes and other counters](aronia:$likes-and-counters) shows.
+- `POST` checks `Published<Article>` first, returning `404` for an unknown or unpublished ID. It stores the member ID from the token, a new `Guid.CreateVersion7()` ID, and the server's UTC timestamp. Catching `DbUpdateException` handles concurrent saves of the same article hitting the unique index.
+- `DELETE` filters by both member ID and article ID, so one member cannot delete another member's row.
 
 ## 6. Rate-limit each member
 
@@ -352,7 +352,7 @@ app.MapAronia();
 app.MapMembers();
 ```
 
-The `Members` policy authenticates the request's `Members` scheme, so `context.User` in the rate-limit partition holds the verified `sub` claim. Every request for one member shares the partition `member:<sub>`, whatever its IP address, and another member has a partition of its own. A request without a valid token is refused with `401` by the policy before it reaches the endpoint. Behind a reverse proxy, configure `Aronia:ForwardedHeaders` as [Deploy to production](aronia:$deploy) shows, so the fallback address is the client's.
+The `Members` policy authenticates requests with the `Members` scheme, so `context.User` in the rate-limit partition holds the verified `sub` claim. Every request for a given member shares the `member:<sub>` partition regardless of IP address, while other members get separate partitions. Requests without a valid token fail with `401` in authorization before reaching the endpoint. Behind a reverse proxy, configure `Aronia:ForwardedHeaders` as shown in [Deploy to production](aronia:$deploy) so the anonymous fallback uses the client's IP address.
 
 ## 7. Protect writes from other sites
 
@@ -371,17 +371,17 @@ export const startInstance = createStart(() => ({
 }));
 ```
 
-`createCsrfMiddleware` checks `Sec-Fetch-Site` (default `same-origin`), then `Origin`, then `Referer`, on every request to a server function. A request that does not come from the site gets `403 Forbidden` before the handler runs.
+`createCsrfMiddleware` checks `Sec-Fetch-Site` (default `same-origin`), then `Origin`, then `Referer` on every server function request. Cross-site requests receive `403 Forbidden` before the handler runs.
 
-Without a `src/start.ts`, TanStack Start installs the same middleware as a default. Defining `src/start.ts` replaces that default, so keep the middleware in the list.
+TanStack Start installs this middleware by default when `src/start.ts` is absent. Creating `src/start.ts` replaces that default, so include it explicitly.
 
-A signed-in browser's request to a write server function also carries the session cookie. Use `createServerFn({ method: "POST" })` for writes, set the session cookie `HttpOnly`, `SameSite=Lax` or `Strict`, and `Secure` in production, and check the session inside the handler as `currentMember` does.
+A signed-in browser's request to a write server function also carries the session cookie. Use `createServerFn({ method: "POST" })` for writes, set the session cookie with `HttpOnly`, `SameSite=Lax` or `Strict`, and `Secure` in production, and verify the session inside the handler as `currentMember` does.
 
 ## 8. Handle unpublished and deleted entries
 
-Rows in your table have no foreign key into Aronia's tables, so they stay when an article is unpublished or deleted.
+Rows in your table have no foreign key into Aronia's tables, so they remain when an article is unpublished or deleted.
 
-The GET join with `db.Published<Article>` stops returning such a row at once, because unpublished and deleted entries have no published document. The POST check also refuses them with `404`. The member's list therefore hides the article without any cleanup.
+The `GET` join with `db.Published<Article>` stops returning those rows immediately, because unpublished and deleted entries have no published document. The `POST` check also refuses them with `404`. The member's list hides the article without any cleanup.
 
 To delete the rows as well, add an event handler:
 
@@ -412,32 +412,32 @@ public sealed class PurgeSavedOnEntryRemoved : IEventHandler
 
 Register it with `.AddEventHandler<PurgeSavedOnEntryRemoved>()` in `AddAronia`.
 
-The entry id is `e.Event.EntryId`. The `EntryUnpublishedPayload` and `EntryLifecyclePayload` records do not carry it. Handlers run on the worker after the write commits, at least once, as [Event handlers](aronia:$event-handlers) explains. `entry.unpublished` can fire more than once for one entry, because a publish or a takedown can unpublish parts or locales separately.
+Read the entry ID from `e.Event.EntryId`; `EntryUnpublishedPayload` and `EntryLifecyclePayload` do not include it. Handlers run on the worker after the write commits, with at-least-once delivery (see [Event handlers](aronia:$event-handlers)). `entry.unpublished` can fire more than once for the same entry when parts or locales are unpublished separately.
 
-`entry.deleted` can be followed by `entry.restored` when an editor restores the entry. Deleting rows on `entry.deleted` loses them for good. If a restored article should keep its members' saved rows, keep the rows and let the join hide the article while it is gone, or mark the rows instead of deleting them.
+`entry.deleted` can be followed by `entry.restored` if an editor restores the entry. Deleting rows on `entry.deleted` removes them permanently. If a restored article should keep its members' saved rows, leave the rows in place and let the join hide the article while it is deleted, or mark the rows instead of deleting them.
 
 ## 9. Keep tokens and keys on the server
 
-- Put the local session helpers, the member token signing and the CMS client in `*.server.ts` files, or import them only from server functions. TanStack Start's import protection refuses to import a `*.server.ts` file from client code.
-- `MEMBERS_PRIVATE_KEY`, `SESSION_SECRET`, `ARONIA_READ_TOKEN` and `ARONIA_URL` belong in the front end's server environment. Do not prefix them with `VITE_`, and never return them from a server function or a loader.
-- The host's `Members:PublicKey` is a public key. The private key and the CMS read token never go to the host's browser either.
-- After a production build, check that the client bundle holds none of them:
+- Put session helpers, member token signing, and the CMS client in `*.server.ts` files, or import them only from server functions. TanStack Start's import protection refuses to import `*.server.ts` files from client code.
+- `MEMBERS_PRIVATE_KEY`, `SESSION_SECRET`, `ARONIA_READ_TOKEN`, and `ARONIA_URL` belong in the front-end server environment. Do not prefix them with `VITE_`, and never return them from a server function or loader.
+- The host's `Members:PublicKey` is a public key. Keep the private key and the CMS read token off the browser as well.
+- After a production build, check that the client bundle contains none of them:
 
 ```sh
 grep -rl "BEGIN PRIVATE KEY\|arr_" dist/client
 ```
 
-It prints nothing when the secrets stay on the server.
+This prints nothing when secrets stay on the server.
 
 ## 10. App table in the host or in the front end's own database
 
-Both choices work for a member's data. Pick where the data lives.
+Both storage locations work for member data. Choose based on how your app queries it.
 
-In the host, as in this guide, one database holds content and app rows. The EF Core bridge joins them in one SQL statement, `Published<T>` checks existence and visibility, and event handlers react to publish, unpublish and delete. Choose this when rows refer to entries, need joins, reports or admin screens, or when several clients read the same rows. It costs one authenticated API between the front end and the host: the member token and the endpoints here.
+In the host, as shown in this guide, one database holds both content and app rows. The EF Core bridge joins them in one SQL query, `Published<T>` checks existence and visibility, and event handlers react to publish, unpublish, and delete events. Choose this when rows reference entries, need SQL joins, reports, or admin screens, or when multiple clients read the same rows. The trade-off is maintaining an authenticated API between the front end and the host (the member token and endpoints above).
 
-In the front end's own database, a server function reads and writes your database next to the session. There is one session and no second API between two servers. Content is read by id through the Query API: `cms.entry(id, { type: "article" })` for one entry, or `cms.entries("article", { where: { id: { in: ids } } })` for up to 100 entries, as the [Query API](aronia:$query-api) documents.
+In the front end's own database, a server function reads and writes your database right beside the session, with no second API between servers. Read content by ID through the Query API: `cms.entry(id, { type: "article" })` for one entry, or `cms.entries("article", { where: { id: { in: ids } } })` for up to 100 entries (see [Query API](aronia:$query-api)).
 
-Pass the visitor with `withRequest(cms, ...)` or `cms.withVisitor(...)` so restricted entries stay restricted and previews work. Choose this when the data is small, belongs to one member's screen, and needs no SQL join with content or content lifecycle events. Back up this database yourself: `storage.backup` copies Aronia's database only.
+Pass the visitor with `withRequest(cms, ...)` or `cms.withVisitor(...)` so restricted entries stay restricted and previews work. Choose this when the data is small, belongs to one member's screen, and needs no SQL join with content or content lifecycle events. Back up this database yourself, because `storage.backup` copies only Aronia's database.
 
 ## 11. How to test it
 
@@ -455,7 +455,7 @@ MEMBERS_PRIVATE_KEY="$(cat members-private.pem)" \
 pnpm start
 ```
 
-Then check:
+Then verify each behavior:
 
 1. A request without a token is refused by the host:
 
@@ -463,20 +463,20 @@ Then check:
     curl -i http://localhost:5180/api/members/saved/
     ```
 
-    It answers `401 Unauthorized` with `WWW-Authenticate: Bearer`.
+    The host returns `401 Unauthorized` with `WWW-Authenticate: Bearer`.
 
-2. A token with another audience, an expired token and a malformed token also answer `401`.
+2. A token with the wrong audience, an expired token, and a malformed token also return `401`.
 
-3. In the front end, sign in as `member-a`, save an article and check the list. Sign in as `member-b` in another browser context: the list is empty. Each member sees only their own rows.
+3. In the front end, sign in as `member-a`, save an article, and check the list. Sign in as `member-b` in another browser context and confirm the list is empty. Each member sees only their own rows.
 
-4. Rate limits follow the token. Brute-force one member's token, for example with a small script that signs a token for `member-a`, and send 61 GET requests within a minute. The first 60 answer `200`, the 61st answers `429`, and `member-b`'s next request still answers `200`.
+4. Rate limits follow the token. Sign a token for `member-a` and send 61 `GET` requests within a minute. The first 60 return `200`, the 61st returns `429`, and `member-b`'s next request still returns `200`.
 
-5. Unpublish the saved article with `dotnet aronia unpublish <id>`. The member's list is empty, the handler deletes the row, and `POST /api/members/saved/<id>` answers `404`. Publish it again to continue.
+5. Unpublish the saved article with `dotnet aronia unpublish <id>`. The member's list becomes empty, the event handler deletes the row, and `POST /api/members/saved/<id>` returns `404`. Publish it again to continue.
 
-6. Replay a POST to a server function with the member's cookie and `Origin: https://evil.example`: the front end answers `403 Forbidden`. A request with no `Origin`, `Referer` or `Sec-Fetch-Site` header also gets `403`. With `Origin: http://localhost:3000`, it reaches the function.
+6. Replay a `POST` to a server function with the member's cookie and `Origin: https://evil.example`. The front end returns `403 Forbidden`. A request with no `Origin`, `Referer`, or `Sec-Fetch-Site` header also returns `403`. With `Origin: http://localhost:3000`, the request reaches the function.
 
-7. Call a protected server function without the session cookie: it fails with `Sign in first.` and returns no rows.
+7. Call a protected server function without the session cookie. It fails with `Sign in first.` and returns no rows.
 
-8. Open a preview link while signed out: the members-only fields appear, because a preview reads the preview token's stack and ignores the visitor's groups.
+8. Open a preview link while signed out. The members-only fields appear because a preview reads the preview token's stack and ignores visitor groups.
 
-For automated tests, [Test your site](aronia:$testing) covers `AroniaTestHost`, event handlers and custom endpoints. Note that `AroniaTestHost` maps only `MapAronia()`, so register your endpoints as an `IAroniaEndpoints` singleton in `configure`, or start the host, to test them. [Test a front end with Playwright](aronia:$test-a-front-end) covers the browser flow with `@aronia-cms/testing`.
+For automated tests, [Test your site](aronia:$testing) covers `AroniaTestHost`, event handlers, and custom endpoints. `AroniaTestHost` maps only `MapAronia()`, so register your endpoints as an `IAroniaEndpoints` singleton in `configure`, or start the host, to test them. [Test a front end with Playwright](aronia:$test-a-front-end) covers the browser flow with `@aronia-cms/testing`.
