@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:b8e6f63d3803e8c3d6afa50af595462923009fc27a07bf8f56bb5056c63ac766",
+  "hash": "sha256:8f7995283577e8e56044e2d225fe4a5ee93efedf7fc23d08a47851fc2edd0654",
   "sites": [
     {
       "id": "main",
@@ -1547,6 +1547,35 @@
       ]
     },
     {
+      "key": "featureHalves",
+      "name": "FeatureHalves",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Feature halves",
+      "description": "Two features side by side, each with a picture.",
+      "fields": [
+        {
+          "key": "halves",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 2
+          },
+          "builtIn": false,
+          "object": "FeatureHalf",
+          "label": "Halves",
+          "description": "One for editors and one for developers."
+        }
+      ]
+    },
+    {
       "key": "figures",
       "name": "Figures",
       "kind": "component",
@@ -2233,7 +2262,7 @@
           "default": [],
           "constraints": {},
           "builtIn": false,
-          "components": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
+          "components": ["adminTour", "benchmarks", "featureGroups", "featureHalves", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
           "interface": "ISection",
           "label": "Sections",
           "description": "The page's sections, in order."
@@ -3663,6 +3692,98 @@
       ]
     },
     {
+      "name": "FeatureHalf",
+      "fields": [
+        {
+          "key": "audience",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "VideoAudience",
+          "label": "Audience",
+          "description": "Picks the colour."
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "action",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Link",
+          "description": "Shown at the end of the text."
+        },
+        {
+          "key": "shot",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z-]*$"
+          },
+          "builtIn": false,
+          "label": "Admin screenshot",
+          "description": "Its name in the demo package, such as \"statistics\". It follows Aronia's version. Used when there is no picture."
+        },
+        {
+          "key": "picture",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture",
+          "description": "16:10, for what isn't in the admin."
+        }
+      ]
+    },
+    {
       "name": "Figure",
       "fields": [
         {
@@ -4562,7 +4683,7 @@
     {
       "name": "ISection",
       "kind": "component",
-      "types": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
+      "types": ["adminTour", "benchmarks", "featureGroups", "featureHalves", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
       "fields": []
     }
   ]

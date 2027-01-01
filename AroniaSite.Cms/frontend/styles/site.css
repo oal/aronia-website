@@ -60,6 +60,25 @@ code { font-family: var(--mono); font-size: .86em; color: var(--peri); }
 html:not(.js) .code-window-bar { display: none; }
 html.js .code-window:has(.code-window-bar) .code-window-file, html.js .code-window-panel:not([data-on]) { display: none; }
 html:not(.js) .code-window-panel + .code-window-panel { border-top: 1px solid #2a2650; }
+/* A screenshot's Expand button, and the dialog it opens (site.js): in the docs, the release notes, the blog and on the front page. */
+.admin-shot-button { justify-self: end; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: rgb(195 201 242 / .1); color: var(--ink); font: 600 13.5px/1 var(--text); cursor: pointer; }
+.admin-shot-button:hover { color: var(--night); background: var(--peri); }
+.blog-inline-dialog { width: fit-content; max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
+.blog-inline-dialog::backdrop { background: rgb(5 4 16 / .88); }
+.blog-inline-shot { position: relative; }
+.blog-inline-dialog img { display: block; width: auto; height: auto; max-width: min(1280px, 94vw); max-height: calc(100dvh - 128px); border-radius: 10px; box-shadow: 0 0 0 1px rgb(195 201 242 / .14), 0 36px 110px rgb(0 0 0 / .78); }
+.blog-inline-close { position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--night-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule), 0 10px 28px rgb(0 0 0 / .55); cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
+.blog-inline-close:hover { color: var(--night); background: var(--peri); }
+.blog-inline-dialog-caption { max-width: min(1280px, 94vw); margin: 15px 2px 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.blog-inline-dialog-caption[hidden] { display: none; }
+@media (max-width: 720px) {
+  .blog-inline-close { top: 6px; right: 6px; }
+  /* The page's picture fills the screen's width already, so the larger one is twice as wide and scrolls sideways. */
+  .blog-inline-stage { max-width: 94vw; overflow-x: auto; border-radius: 10px; }
+  .blog-inline-dialog img { width: 188vw; max-width: none; max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) { .blog-inline-close { transition: none; } }
+
 /* Browser window chrome, shared by the docs' screenshots (AdminShotView, SiteShotView, the expanded picture) and the
    front page's live admin (AdminTourView): a step lighter than the night ground, with three dots and a dummy address. */
 .admin-shot-window { padding: 0 6px 6px; border-radius: 14px; background: #2a2650; box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 24px 60px -24px rgb(0 0 0 / .7); }

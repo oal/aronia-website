@@ -128,6 +128,25 @@ steps:
             anchor: speed
             text: "Measured with {release} on two cores of an Intel Core i5-6500T with PostgreSQL. From the page cache, it takes {cached}."
             action: { label: See release benchmarks, target: { kind: internal, ref: { $key: performance } } }
+        # Statistics is the admin demo's screenshot, so it follows Aronia's version. The DevTools picture is the docs'.
+        - type: featureHalves
+          key: halves
+          fields:
+            halves:
+              - key: half-statistics
+                fields:
+                  audience: editors
+                  heading: Statistics tell editors what to fix
+                  text: "See the searches that find nothing, the addresses that don't exist, and the pages AI search hasn't fetched since they changed. Most findings have a button that starts the fix."
+                  action: { label: How statistics work, target: { kind: internal, ref: { $key: statistics } } }
+                  shot: statistics
+              - key: half-devtools
+                fields:
+                  audience: developers
+                  heading: DevTools shows developers what's in the host
+                  text: "A free desktop app for Windows, macOS, and Linux. Query every entry, run operations with a dry run before each write, and follow your project's log."
+                  action: { label: Download Aronia DevTools, target: { kind: internal, ref: { $key: run-devtools } } }
+                  picture: { $key: devtools-grid }
         - type: featureGroups
           key: features
           fields:
@@ -137,29 +156,24 @@ steps:
                 fields:
                   title: For editing
                   features:
-                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied, and edit directly on the page.", target: { kind: internal, ref: { $key: preview } } } }
-                    - { key: locales, fields: { name: Languages, text: "Independent drafts and publishing per language, with automatic fallbacks for missing translations.", target: { kind: internal, ref: { $key: localization } } } }
-                    - { key: members, fields: { name: Members-only content, text: "Restrict any page, section, field, or file to signed-in visitors or specific groups.", target: { kind: internal, ref: { $key: visibility } } } }
-                    - { key: history, fields: { name: History, text: "Every publish saves a snapshot; restore any earlier version as a draft.", target: { kind: internal, ref: { $key: changesets }, anchor: version-history } } }
-                    - { key: search, fields: { name: Search, text: "Full-text search for your site and admin, plus optional semantic search on PostgreSQL with pgvector and an embedding provider.", target: { kind: internal, ref: { $key: search } } } }
+                    - { key: forms, fields: { name: Forms, text: "Editors build forms in the admin and handle what visitors send in an inbox, with spam filtering and CSV export.", target: { kind: internal, ref: { $key: forms } } } }
+                    - { key: locales, fields: { name: Languages, text: "Draft and publish each language on its own, with fallbacks for missing translations.", target: { kind: internal, ref: { $key: localization } } } }
+                    - { key: search, fields: { name: Search, text: "Full-text search for the site and the admin, with optional semantic search on PostgreSQL.", target: { kind: internal, ref: { $key: search } } } }
               - key: building
                 fields:
                   title: For building
                   features:
-                    - { key: frontends, fields: { name: Front ends, text: "In-process Razor, or headless with Astro, TanStack Start, or any framework.", target: { kind: internal, ref: { $key: front-ends } } } }
-                    - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL.", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
-                    - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply automatically at startup. Destructive changes wait for approval.", target: { kind: internal, ref: { $key: schema-migrations } } } }
                     - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries.", target: { kind: internal, ref: { $key: ef-core } } } }
+                    - { key: migrations, fields: { name: Schema changes, text: "Additions apply at startup. Changes that delete stored content wait for approval.", target: { kind: internal, ref: { $key: schema-migrations } } } }
+                    - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL.", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
                     - { key: tests, fields: { name: Tests, text: "Run integration tests against a real host and database.", target: { kind: internal, ref: { $key: testing } } } }
               - key: running
                 fields:
                   title: For running
                   features:
-                    - { key: storage, fields: { name: PostgreSQL or SQLite, text: "PostgreSQL for most sites, or a single SQLite file for small ones.", target: { kind: internal, ref: { $key: sqlite } } } }
-                    - { key: small, fields: { name: Small servers, text: "Tune the host and PostgreSQL so a read-only site runs in a few hundred megabytes of RAM.", target: { kind: internal, ref: { $key: small-server } } } }
-                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, SSO, and roles scoped to a section or language.", target: { kind: internal, ref: { $key: security } } } }
-                    - { key: events, fields: { name: Events and jobs, text: "Event handlers in C#, scheduled jobs, and signed webhooks.", target: { kind: internal, ref: { $key: event-handlers } } } }
-                    - { key: sync, fields: { name: Environments, text: "Sync content between environments and scrub personal data before it leaves the source host.", target: { kind: internal, ref: { $key: sync } } } }
+                    - { key: sites, fields: { name: Several sites, text: "Run several sites from one install, with a shared content model, team, and media library.", target: { kind: internal, ref: { $key: sites } } } }
+                    - { key: sync, fields: { name: Environments, text: "Sync content between environments and scrub personal data before it leaves the source.", target: { kind: internal, ref: { $key: sync } } } }
+                    - { key: files, fields: { name: Content as files, text: "Seed, import, and export content as YAML or JSON, applied as one changeset.", target: { kind: internal, ref: { $key: plans } } } }
         - type: projectBuilder
           key: start
           fields:

@@ -158,13 +158,13 @@
     });
   }
 
-  // The docs' inline screenshots (Components/Docs/InlineImageView.razor): a click on the picture, or its Expand
+  // The docs' inline screenshots (Components/Docs/InlineImageView.razor) and the front page's (Sections/FeatureHalvesView.razor): a click on the picture, or its Expand
   // button, opens it larger in a dialog with its caption under it and a close button on the corner. No browser
   // window: these are screenshots of an app, not of a web page. In the admin's preview a click may edit the picture,
   // so there only the button expands it.
   const pictures = document.querySelectorAll('.blog-inline-figure');
   if (pictures.length) {
-    const sizes = '(min-width: 1320px) 1200px, 94vw';
+    const sizes = '(min-width: 1320px) 1200px, (min-width: 721px) 94vw, 188vw';
     const dialog = document.createElement('dialog');
     dialog.className = 'blog-inline-dialog';
     dialog.innerHTML = '<div class="blog-inline-shot"><div class="blog-inline-stage"></div>' +

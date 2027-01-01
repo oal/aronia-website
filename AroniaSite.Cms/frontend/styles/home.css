@@ -136,6 +136,26 @@
 .speed p + p { margin-top: 8px; }
 .speed a { color: var(--ink); }
 
+/* ---------- Two features, a half for each reader, edge to edge ---------- */
+/* Measured from the section, because 100vw counts the scrollbar too. */
+.halves { container-type: inline-size; margin-top: clamp(72px, 8.4vw, 128px); }
+.halves-grid { --edge: max(var(--gutter), calc((100cqw - var(--max)) / 2)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The heading, the text and the picture each share a row, so the pictures line up. */
+.halves article { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 0; padding: clamp(40px, 5vw, 76px) var(--gutter); }
+.halves article:first-child { padding-left: var(--edge); }
+.halves article:last-child:not(:first-child) { padding-right: var(--edge); }
+.halves h2 { margin: 0; max-width: 13em; font: 750 clamp(28px, 2.9vw, 42px)/1.05 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.halves p { margin: 16px 0 28px; max-width: 34em; color: var(--ink-2); text-wrap: pretty; }
+.halves a { color: var(--ink); }
+.halves img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.halves figure { margin: 0; }
+.halves .expands { cursor: zoom-in; }
+.halves figcaption { display: flex; justify-content: flex-end; margin-top: 12px; }
+.halves .admin-shot-button { height: 40px; padding: 0 14px; border-radius: 8px; background: rgb(11 9 32 / .1); font-size: 15px; }
+.halves .on-wine .admin-shot-button { background: rgb(255 255 255 / .14); }
+.halves .admin-shot-button:hover { background: var(--peri); }
+.halves .on-wine .admin-shot-button:hover { background: #c3c9f2; }
+
 /* ---------- The features, as an index ---------- */
 .features h2 { margin: 0 0 22px; font: 720 clamp(24px, 2.3vw, 32px)/1.1 var(--display); letter-spacing: -0.03em; }
 .features table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -194,6 +214,8 @@
 @media (max-width: 1000px) {
   .record-bench, .record-rule, .ops-agent, .builder, .builder-result { grid-template-columns: minmax(0, 1fr); }
   .record-outs { grid-column: 1; grid-row: auto; }
+  .halves-grid { grid-template-columns: minmax(0, 1fr); }
+  .halves article:is(:first-child, :last-child) { padding-inline: var(--gutter); }
   .ops-copy { position: static; }
   .js .tour-jobs { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
 }

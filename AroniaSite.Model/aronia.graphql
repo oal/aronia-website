@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:b8e6f63d3803e8c3d6afa50af595462923009fc27a07bf8f56bb5056c63ac766). The model build writes it; don't edit it by hand.
+# manifest (sha256:8f7995283577e8e56044e2d225fe4a5ee93efedf7fc23d08a47851fc2edd0654). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -247,7 +247,7 @@ interface IPage implements Entry {
 }
 
 "Components of the interface ISection."
-union Section = AdminTour | Benchmarks | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Speed | Steps | VideoHero
+union Section = AdminTour | Benchmarks | FeatureGroups | FeatureHalves | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Speed | Steps | VideoHero
 
 enum AdminScene {
   home
@@ -502,6 +502,18 @@ type FeatureGroup {
   key: String
   title: String
   features: [Feature!]!
+}
+
+"The plain object FeatureHalf."
+type FeatureHalf {
+  "In a list of objects: the item's key."
+  key: String
+  audience: VideoAudience
+  heading: String
+  text: String
+  action: CallToAction
+  shot: String
+  picture: Image
 }
 
 "The plain object Figure."
@@ -1165,6 +1177,12 @@ type FeatureGroups {
   key: String
   heading: String
   groups: [FeatureGroup!]!
+}
+
+"FeatureHalves: the component type 'featureHalves'."
+type FeatureHalves {
+  key: String
+  halves: [FeatureHalf!]!
 }
 
 "Figures: the component type 'figures'."
