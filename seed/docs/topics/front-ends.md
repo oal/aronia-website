@@ -52,7 +52,7 @@ The project template scaffolds any of these setups:
 - `dotnet new aronia --frontend razor`
 - `dotnet new aronia --frontend none` (creates the host, model, and tests without a front end)
 
-Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends. Its posts open in [write mode](aronia:$write-mode) in the admin.
+Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends. Its posts open in [write mode](aronia:$write-mode) in the admin. The starter shows a language's search link only when that language has a front page; on a host-per-language Razor site, each language's search route answers only on that language's host. Its feed sends `Cache-Control: no-store` on hosts outside the site's configured origins.
 
 All three options support [live preview and click-to-edit](aronia:$preview). A preview link shows the site as its token names it. It can show a stack of changesets, optionally over the shared drafts. It can show published content only. It can show a published changeset's version overlay for one side. In the admin, editors [change fields directly on the page](aronia:$admin-preview).
 

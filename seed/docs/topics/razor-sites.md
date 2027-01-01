@@ -37,6 +37,17 @@ app.Run();
 
 A template names its own layout with `@layout`, as any Razor component does; `DefaultLayout` is the layout of one that doesn't. `MapAronia()` maps the site behind every other endpoint of the app, so a page never hides your own endpoint or static file, and the CMS's own addresses (`/admin`, `/api`, `/mcp`) are never pages.
 
+An endpoint you map yourself runs on every host name unless you restrict it. Use `RequireHostName` from `Aronia.AspNetCore` to name the one host it answers on:
+
+```csharp
+app.MapGet("/search", () => Results.Text("Search")).RequireHostName("www.example.com");
+app.MapGet("/preview", () => Results.Text("Preview")).RequireHostName("www.example.no", 8443);
+```
+
+`RequireHostName` names one host per endpoint, and a later call replaces an earlier one. A name without a port matches any port; a name with a port matches that port, or the request scheme's default port (80 for HTTP, 443 for HTTPS) when the `Host` header names none, and wins over the same name without a port.
+
+IPv6 addresses keep their brackets (`[::1]`), and an internationalized name matches in either its Unicode or its ASCII (`xn--…`) form. A request on another host falls through to the next matching endpoint, such as the site's page route. Prefer it to ASP.NET Core's `RequireHost`, which throws on IPv6 hosts.
+
 Serve static files with `MapStaticAssets()`. `@Assets["site.css"]` then gives a file's fingerprinted URL from the root, which works for pages at any depth. If you use `UseStaticFiles()` instead, call it before an explicit `UseRouting()`: it skips a request that an endpoint matched, and the site's endpoint matches every path.
 
 ## Templates and component views
