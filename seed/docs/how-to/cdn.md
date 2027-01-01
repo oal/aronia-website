@@ -66,7 +66,7 @@ export const resolvePage = createServerFn({ method: "GET" })
 - `private` and `no-store` win over it, so previews, signed-in visitors, and restricted pages are cached as before.
 - Aronia's page caches keep the page no longer than the limit, and send an `Age` header so the CDN doesn't start counting again. The limit holds behind a CDN that counts `Age` (RFC 9111). A CDN that ignores it can keep a page up to twice as long.
 - A copy made before a page had a limit stays for the lifetime it was sent with, up to a year with the default header. Purge the page when you first give it a limit.
-- Passing zero, a negative number, or less than one second disables caching and sends `no-store` (or `private, no-store` where the response was private). A computed limit, such as the time left until an event, needs no extra check.
+- Passing zero, a negative number, or a duration under one second disables caching and sends `no-store`, or `private, no-store` for private responses. A computed limit, such as the time left until an event, needs no extra check.
 - Set it before the response starts. A later call fails in development and is ignored in production.
 - A prerendered Astro page is a static file, so runtime limits do not reach it. The build warns you to set `export const prerender = false` or rebuild on a schedule.
 

@@ -55,7 +55,7 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 | `@aronia-cms/react` | Provides React components for any React framework. |
 | `@aronia-cms/forms` | The framework-free contract of `POST /__aronia/form` and React and Astro components that draw the forms editors build; see [Add a contact form](aronia:$add-a-form). |
 
-Preview and revalidation run before rendering a page, so a preview request answers its own routes and a purge forgets in-flight reads before the cache can store a render that joined one; see the [JavaScript packages reference](aronia:$js-client) for `handlePreviewRequest`, the revalidation handler, and the page cache.
+Preview and revalidation run before page rendering. Preview requests answer their own routes, and a purge clears in-flight reads so the cache never stores a render built on stale data. See the [JavaScript packages reference](aronia:$js-client) for `handlePreviewRequest`, the revalidation handler, and the page cache.
 
 ## The host on its own
 

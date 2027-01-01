@@ -8,7 +8,7 @@ You can use one hostname for both, including in production, which is simpler to 
 When the site and admin share a hostname, the browser treats them as one origin. Any script running on a public page, such as a third-party tag or an injection bug in a template, runs with the session of any editor who visits the page and can call the Authoring API within their permissions. `HttpOnly` cookies and the admin's Content Security Policy do not stop same-origin requests.
 :::
 
-Step-up still applies on a shared hostname: an action needs a step-up within the last 10 minutes (`Aronia:Approvals:StepUpWindow`).
+Step-up verification still applies on a shared hostname. Privileged actions require verification within the last 10 minutes, controlled by `Aronia:Approvals:StepUpWindow`.
 
 Give the CMS its own hostname alongside the site's origin:
 

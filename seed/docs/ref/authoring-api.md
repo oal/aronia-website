@@ -42,7 +42,7 @@ Authorization: Bearer aru_…
 
 | Token | Prefix | Source |
 |---|---|---|
-| Personal access token | `aru_` | `tokens.create`, with scopes (when omitted, a `*` creator gets `Scopes.Default` (every scope except `statistics:collect`, `forms:submit`, and `forms:read`), another creator gets their scopes filtered to `Scopes.Default`, and a read token gets no scopes) and an expiration (90 days by default, at most one year). |
+| Personal access token | `aru_` | `tokens.create`, with scopes and an expiration (90 days by default, up to one year). When scopes are omitted, a `*` creator gets `Scopes.Default` (every scope except `statistics:collect`, `forms:submit`, and `forms:read`), other creators get their scopes filtered to `Scopes.Default`, and a read token gets no scopes. |
 | Service token | `ars_` | `tokens.create` with `kind: "service"` and roles, for automation that cannot use OAuth client credentials. Requires `tokens.manage`. |
 | OAuth access token | `aro_` | Issued by Aronia's OAuth server via CLI browser or device sign-in, a service client's `arcs_` secret, or an admin session. Session-bound tokens are valid for at most 15 minutes. Tokens issued for the remote MCP server (`/mcp`) are not accepted here, and vice versa. |
 

@@ -354,7 +354,7 @@ await authoring.call("entries.update", { entry: pageId, changeset: changeset.id,
 
 A failed call throws an `AroniaError` with the problem. A file download (`uploads.file`) returns a `Blob`.
 
-`stream(operation, input, options)` (pass `undefined` as `input` for operations that take none) opens an operation that answers with a live server-sent event stream (`live.stream`) and returns the open `Response` to read event by event. `options` takes `signal` and `lastEventId`, which is sent as `Last-Event-ID` to resume after the last event read. A failed stream throws `AroniaError` with the problem.
+`stream(operation, input, options)` opens an operation that returns a live server-sent event stream (`live.stream`) and resolves to the open `Response` so you can read events as they arrive. Pass `undefined` for `input` when the operation takes none. `options` takes `signal` and `lastEventId`, which is sent as `Last-Event-ID` to resume after the last event read. A failed stream throws `AroniaError` with the problem.
 
 `AuthoringInput<"entries.create">` and `AuthoringResult<"entries.create">` name an operation's types, and `buildAuthoringRequest` builds a call's request without sending it. The generated catalog also exports `AUTHORING_API_PATH`, `AUTHORING_ROUTES`, `AuthoringOperations`, `AuthoringOperationName`, `AuthoringRoute` (for `AUTHORING_ROUTES` entries, each with `file` and `stream` booleans), and `Run`. It also exports one `*Input` and `*Result` type per operation, plus the client types `AuthoringClient`, `AuthoringClientOptions`, `AuthoringCallOptions`, `AuthoringStreamOptions`, and `AuthoringRequest`.
 

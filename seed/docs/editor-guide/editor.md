@@ -33,7 +33,7 @@ Rich-text fields support inline components and internal links that survive page 
 
 While an entry is unpublished, its slug tracks the title until you edit the slug manually; once published, changing the title leaves the slug unchanged. Slugs allow lowercase letters and digits with internal `-` or `_`, and must start and end with a letter or digit. Invalid slugs (such as those with dots, uppercase letters, or leading/trailing separators) are not saved and show a localized error.
 
-When you leave a date or time field holding text the browser cannot read, such as 31 April, the field shows an error under it and keeps the value unfinished. This applies to every date and time input, including the event log's **From** filter.
+If you enter an invalid or incomplete date or time, such as 31 April, leaving the field shows an error below it and keeps your text without saving it. This applies to every date and time input, including the event log's **From** filter.
 
 ## Check for problems
 
@@ -92,9 +92,9 @@ Content types marked `[WriteMode]` open as a single document in **Edit** mode, s
 4. **All fields:** opens the full form, problems, details, and history beside the document.
 :::
 
-Ungrouped ordinary fields appear down the page in model order: text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields.
+Ungrouped ordinary fields appear down the page in model order. Text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields.
 
-Inside a write-mode document, the `/` menu can also jump to other slots. For example, on a type whose component list allows a banner, typing `/ban` inserts one into the page's sections, and clicking **Back to where you were** (or pressing Esc) returns your cursor to where you were writing.
+Inside a write-mode document, the `/` menu can also jump to other slots. For example, if the page's component list allows a banner, typing `/ban` inserts one into the sections. Click **Back to where you were** or press Esc to return to your spot in the text.
 
 ## Typing / and adding anywhere
 

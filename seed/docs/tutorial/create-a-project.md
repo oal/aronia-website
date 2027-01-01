@@ -1,4 +1,4 @@
-Aronia runs as a library inside your own ASP.NET Core app. Its stateful dependency is Postgres, or [a SQLite file](aronia:$sqlite) for a small site. Developing with Postgres needs Podman or Docker; a headless front end needs Node.js. The project template sets up the content model, the host, the front end, and starter content.
+Aronia runs as a library inside your own ASP.NET Core app. It stores content in Postgres, or in [a SQLite file](aronia:$sqlite) for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js. The project template sets up the content model, the host, the front end, and starter content.
 
 ## Install the template
 
@@ -38,7 +38,7 @@ dotnet tool restore
 ## Start the dev loop
 
 :::variant{for=headless}
-One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, the starter seed when the database is empty, TypeScript codegen in watch mode, `npm install` the first time, and the front-end dev server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, the starter seed when the database is empty, TypeScript codegen in watch mode, and the front-end dev server (running `npm install` on the first start).
 
 ```sh
 dotnet aronia dev        # or: aspire run

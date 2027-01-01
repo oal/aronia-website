@@ -127,7 +127,7 @@ For what the check reports and its exit codes, see [Check the schema before a de
 
 ## Upgrade it
 
-When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it, unless the database is empty or there is no room for the copy, in which case it upgrades without one. An unfinished upgrade that already left a copy beside it also skips the copy. The first start after an upgrade that changes the stored sort keys rebuilds them before the host serves pages, so stop the old host first.
+When a new version of Aronia changes the database schema, the host first copies the file to `aronia.db-before-upgrade-…` next to it, unless the database is empty or there is no room for the copy, in which case it upgrades without one. The host also skips the copy if an earlier unfinished upgrade already left one behind. The first start after an upgrade that changes the stored sort keys rebuilds them before the host serves pages, so stop the old host first.
 
 To roll back, stop the host, put that copy back as in a restore, and start the old version. Anything published since the upgrade is lost. The copy is kept for at most 30 days, once `storage.backup` runs.
 

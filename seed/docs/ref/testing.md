@@ -23,7 +23,7 @@ The host runs with `Aronia:Environment` set to `development` and provides these 
 |---|---|
 | `Authoring` | An Authoring API client signed in as the local developer (through a development token). `CreateAuthoringClient(token)` creates one with another bearer token, or none when given `null`. |
 | `Query` | An anonymous Query API client. |
-| `Address` | The host's real loopback address when started with `listen: true`, else `null`. |
+| `Address` | The host's real loopback address when started with `listen: true`, or `null` otherwise. |
 | `ExecuteAsync(operation)` | Runs an operation through the executor as the local developer. |
 | `ExecuteConfirmedAsync(operation)` | Runs an operation as the local developer, confirming it with its dry run's token as a user would. |
 | `CreateAsync(value, ...)` | Creates an entry from a typed value through the executor. |

@@ -236,7 +236,7 @@ One TanStack Start app can serve [several sites](aronia:$sites) from a single ho
 
 The handler and `withRequest` bind the request's client with `forSite`, so a page's menus, singletons, and listings read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
-For the origin keys host-based selection requires, and the startup warnings and refusals for missing ones, see [Several sites](aronia:$astro-front-end#several-sites).
+For the required origin keys and how missing origins affect startup, see [Several sites](aronia:$astro-front-end#several-sites).
 
 Server routes outside a page, such as `/sitemap.xml` and `/robots.txt`, get their client from `clientForRequest`, which binds it to the request's site. To pin the app to one specific site, pass `site` in the options of `loadPage` or `withRequest`. See [Add a second site](aronia:$add-a-site) for a walkthrough.
 

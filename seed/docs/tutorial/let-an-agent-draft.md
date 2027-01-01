@@ -26,7 +26,7 @@ dotnet aronia set <id> body=@draft.md
 
 `get` reads the agent's own changeset for a post it has changed, so reading again shows the new text. `--shared` shows the shared draft instead.
 
-In JSON output (piped, or with `--json`), `meta.changeset` holds the changeset's id; on a terminal, the first text line ends with `→ changeset <name> (<id>)`, followed by one line per changed field. Reload the front end. The live post has not changed, because nothing has been published yet.
+In JSON output (piped, or with `--json`), `meta.changeset` holds the changeset ID. On a terminal, the first line ends with `→ changeset <name> (<id>)`, followed by one line per changed field. Reload the front end. The live post has not changed, because nothing has been published yet.
 
 If you don't have an agent handy, you can simulate one yourself:
 

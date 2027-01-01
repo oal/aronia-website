@@ -32,7 +32,7 @@ For another framework, use `mountPreviewOverlay` and `startPreviewBridge` from `
 
 ## Mark what an editor can click
 
-Text needs no template code. The host appends invisible stega marks to readable plain-text fields (excluding `[Format]`, `[Unique]`, `[Hidden]`, and `[Stega(false)]` fields), to each item of a list of readable text, and to the first text node of each top-level rich-text block. Slugs, links, enums, numbers, dates, references, assets, computed values, and `sys` are never marked. Clicking marked text in the admin's Edit mode opens its field.
+Text needs no template code. The host appends invisible stega marks to readable plain-text fields, to each item in a list of readable text, and to the first text node of each top-level rich-text block. Fields with `[Format]`, `[Unique]`, `[Hidden]`, or `[Stega(false)]` are excluded, and slugs, links, enums, numbers, dates, references, assets, computed values, and `sys` are never marked. Clicking marked text in the admin's Edit mode opens its field.
 
 For non-text elements such as an image, a list, or a section without marked text, add a `data-aronia` attribute to the element. The helper differs per front end:
 

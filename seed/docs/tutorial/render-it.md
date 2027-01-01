@@ -39,7 +39,7 @@ With Razor, you don't write any routes. For every request, the host resolves the
 
 ## Register a template per page type
 
-Templates are mapped to page types in `web/src/templates/index.ts`. Once codegen has regenerated `web/src/aronia.gen.ts` (automatic under `aronia dev`; otherwise run `dotnet aronia codegen`), adding a page type to the C# model makes TypeScript flag the template registry with a compile error until you provide a template for it, unless the registry has a `fallback`. Run typecheck to see the error:
+Templates are mapped to page types in `web/src/templates/index.ts`. `aronia dev` regenerates `web/src/aronia.gen.ts` automatically; otherwise run `dotnet aronia codegen`. Once regenerated, adding a page type to the C# model makes TypeScript fail compilation until you provide a template for it or add a `fallback`. Run typecheck to see the error:
 
 ```sh
 cd web && npm run typecheck

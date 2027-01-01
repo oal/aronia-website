@@ -42,7 +42,7 @@ Press `F6` to cycle focus between the panel, stage, bottom bar, and open field d
 
 ### Find anything
 
-The search box at the top of the **Site** tab searches pages, entries, requests, people, and sections. Press `Ctrl+K`, or `⌘K` on macOS, to focus it. In rich text it opens the link picker, and in a dialog it stays with the dialog.
+The search box at the top of the **Site** tab searches pages, entries, requests, people, and sections. Press `Ctrl+K`, or `⌘K` on macOS, to focus it. Inside a rich-text field, the shortcut opens the link picker instead, and inside a dialog it stays scoped to that dialog.
 
 - Title matches rank above body matches. Press Enter to open the top result.
 - Paste a path or full URL to jump straight to that page.
@@ -76,7 +76,7 @@ When a request you are working in is scheduled or published, your tab returns to
 
 ## Several sites
 
-When a host serves [multiple sites](aronia:$sites), the switcher in the **Site** tab lists each site by its localized label, host, or ID. If you have access to more than one site, **All sites** also appears. The admin remembers your selection per browser tab. A new tab starts on the site you last used on this device, or on **All sites** if you reach several sites.
+When a host serves [multiple sites](aronia:$sites), the switcher in the **Site** tab lists each site by its localized label, host, or ID. If you have access to more than one site, **All sites** also appears. The admin remembers your selection per browser tab. A new tab opens on the last site you used on this device, or on **All sites** if you have access to more than one site.
 
 Each site shows its favicon from `/favicon.ico`. If that file is missing, it falls back to `/favicon.svg` or the site's initials on a colored badge.
 
@@ -107,4 +107,4 @@ Click your avatar at the bottom of the panel to open **Settings** or **Sign out*
 
 ## Languages and accessibility
 
-The admin interface, sign-in pages, and approval pages ship in English (`en`), Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`). WCAG 2.2 AA is checked in English and Norwegian, in light and dark themes. Choose your language in **Settings**.
+The admin interface, sign-in pages, and approval pages ship in English (`en`), Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`). They are checked against WCAG 2.2 AA in English and Norwegian, in both light and dark themes. Choose your language in **Settings**.

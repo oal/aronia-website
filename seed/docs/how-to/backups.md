@@ -88,7 +88,7 @@ External consumers that track their own cursors must reset, because the change f
 - Environments pulling from this one need `dotnet aronia sync pull --reset` once.
 - Run `dotnet aronia sync push --reset` once from this (source) environment for each environment this one pushes to.
 
-Renumbering is skipped only when no restored event or consumer id is at or above the new server's snapshot `xmax`. External cursors are still checked against their event before they are trusted.
+Aronia skips renumbering only when every restored event and consumer ID is below the new server's snapshot `xmax`. Even then, external cursors are verified against their event before being accepted.
 
 ## Copy production to staging from a backup
 

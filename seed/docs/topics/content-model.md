@@ -37,7 +37,7 @@ See [Starting content](aronia:$field-types#starting-content) for the builder, wh
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry.
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. An unkeyed singleton cannot be deleted. A keyed singleton can be deleted, freeing its key for a new entry.
 
 :::callout{tone=note title="A singleton key is fixed at creation"}
 Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
@@ -234,6 +234,8 @@ public sealed partial record ArticleTeaser : ISection
 `Ref<T>` points to one entry and `Refs<T>` points to an ordered list. `T` can be a specific content type, an interface, or `IEntry` to accept any entry. A `Link` holds either an internal reference (with an optional anchor and an optional query) or an external URL, so navigation menus and CTAs survive page moves and slug changes.
 
 References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
+
+### Reference rules
 
 A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required, and it can resolve to `null` even though its generated type is not nullable. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 

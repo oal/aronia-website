@@ -108,7 +108,7 @@ When content is published, the host sends a signed [revalidate webhook](aronia:$
 For a page cache in a shared store, record a ticket before rendering, keep the purge record in the same store, and skip storing when a tag the page read was purged after that ticket. Check the record and write the page in one atomic step. Otherwise, a publish during a render can leave the stale page cached until it expires.
 :::
 
-To set up revalidation in production, see [Receive revalidation deliveries](aronia:$receive-webhooks#receive-revalidation-deliveries), which registers the webhook and sets its signing secret as `ARONIA_REVALIDATE_SECRET`.
+To set up revalidation in production, follow [Receive revalidation deliveries](aronia:$receive-webhooks#receive-revalidation-deliveries) to register the webhook and set its signing secret as `ARONIA_REVALIDATE_SECRET`.
 
 Published pages are sent with `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` via the `cacheControl` option. Preview responses use `private, no-store`, and responses for signed-in visitors use `private, max-age=0`. A page that shows something no publish purges can shorten its own lifetime with `cacheAtMost`.
 

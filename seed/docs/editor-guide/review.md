@@ -140,9 +140,9 @@ The bottom bar's primary action reflects the next step you are permitted to take
 |---|---|
 | Empty | **Add entry…** |
 | Awaiting approval (you can approve) | **Approve…**, with **Send back…** beside it |
-| Waiting for someone else's review | None: it names who can approve | **Publish…** where you can |
+| Waiting for someone else's review | None (the bar names who can approve, or shows **Publish…** if you can publish directly) |
 | Has publishing blockers | **View blockers** |
-| Open or approved (you can publish) | **Publish…**, with **Schedule…** beside it when approved, else **Ask for approval…** beside it |
+| Open or approved (you can publish) | **Publish…**, with **Schedule…** beside it when approved, or **Ask for approval…** when open |
 | Open (you cannot publish directly) | **Request approval…** |
 | Failed scheduled publish | **Unschedule** |
 
@@ -160,10 +160,10 @@ To pull newer shared-draft edits into a scheduled request, open the entry and ch
 
 - **Add entry…** adds an entry by copying its draft, moving its draft into the request, or starting from its published version.
 - **Remove** removes an entry, moving its edits to the shared draft or discarding them (**Discard edits**). The dialog notes anything that cannot transfer, such as a page tree move.
-- **Remove from schedule** takes one entry out of a scheduled request and reschedules the rest for the same time (re-approval is required if approval rules apply). It is not offered when the request holds only that entry, when pages made in the request sit under it, or less than two minutes before the scheduled time.
+- **Remove from schedule** takes one entry out of a scheduled request and reschedules the rest for the same time (re-approval is required if approval rules apply). This option is unavailable when the request holds only that entry, when new pages in the request sit under it, or within two minutes of the scheduled time.
 - **Edit title and description** and **Abandon…** live in the "…" menu. Abandoning permanently discards the request's edits.
 
-You can rename a request if you own it or have write access to one of its sites. Renaming a request that contains only shared entries requires an unscoped write grant unless you own the request. An empty request needs only the permission to rename.
+You can rename a request if you own it or have write access to one of its sites. Renaming a request that contains only shared entries requires an unscoped write grant unless you own the request. Anyone with permission to rename requests can rename an empty request.
 
 ## When an entry is in a request
 
