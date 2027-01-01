@@ -24,40 +24,40 @@ steps:
                 fields:
                   audience: editors
                   heading: For editors
-                  text: Write a post on your own site, publish it, and have the assistant translate it.
+                  text: Write a post directly on the page, publish it, and let the assistant translate it.
                   youTubeId: XjMXV63Zu58
                   length: "1:53"
               - key: video-developers
                 fields:
                   audience: developers
                   heading: For developers
-                  text: Add a field in C#, and follow it to the editor form, the API, and a live page.
+                  text: Add a field in C# and see it appear in the editor form, the API, and the live page.
                   youTubeId: K65QDyfSUDE
                   length: "1:31"
         - type: adminTour
           key: tour
           fields:
-            headline: Write on the page itself
-            text: Work in the same post as a colleague, and ask the assistant for a first draft of the translation. You see every change before it goes live.
-            note: This is the admin itself, on demonstration content. Click anything.
+            headline: Edit directly on the page
+            text: Co-edit a post with a colleague, or ask the assistant for a first-draft translation. You review every change before it goes live.
+            note: This is the real admin running on sample content. Click around.
             jobs:
               - key: tour-edit
                 fields:
                   scene: editor
                   name: Edit on the real page
-                  text: "Click text on the page and type, or open the form beside it for every other field. Changes save as you go, with full history."
+                  text: "Click any text on the page to edit it, or open the side form for structured fields. Everything autosaves with full history."
                   target: { kind: internal, ref: { $key: admin-editor } }
               - key: tour-write
                 fields:
                   scene: write
                   name: Write as one document
-                  text: "Type the heading, press Enter, and keep writing. Grouped fields sit in chips under the title, and / adds a heading or a banner from the text."
+                  text: "Type a heading, press Enter, and keep writing. Extra fields stay tucked in chips under the title, and typing / inserts headings or banners inline."
                   target: { kind: internal, ref: { $key: admin-editor }, anchor: write-mode }
               - key: tour-review
                 fields:
                   scene: review
                   name: Review a change
-                  text: "See what changed, as text or on the page, then approve it, send it back, or publish. What agents write is reviewed here too."
+                  text: "Compare changes as text diffs or side by side on the page, then approve, send back, or publish. Agent edits go through the same review."
                   target: { kind: internal, ref: { $key: admin-review } }
               - key: tour-release
                 fields:
@@ -69,39 +69,39 @@ steps:
                 fields:
                   scene: media
                   name: Manage images
-                  text: "Set a focal point once and every crop keeps it. AVIF and WebP versions are made for you."
+                  text: "Set a focal point once and every crop respects it. Aronia generates AVIF and WebP formats automatically."
                   target: { kind: internal, ref: { $key: admin-media } }
               - key: tour-pages
                 fields:
                   scene: tree
                   name: Arrange the pages
-                  text: "Drag pages around the tree. Old addresses redirect to the new ones."
+                  text: "Drag pages to reorganize the tree. Old URLs redirect automatically."
                   target: { kind: internal, ref: { $key: admin-content } }
               - key: tour-team
                 fields:
                   scene: people
                   name: Invite the team
-                  text: "Sign in with passkeys or your identity provider, and limit a role to a site, section, type, or language."
+                  text: "Sign in with passkeys or SSO, and scope roles down to a site, section, content type, or language."
                   target: { kind: internal, ref: { $key: admin-people } }
               - key: tour-systems
                 fields:
                   scene: webhooks
                   name: Connect other systems
-                  text: "Send signed webhooks, run jobs on a schedule, and react to content events in C#."
+                  text: "Send signed webhooks, run scheduled jobs, and handle content events in C#."
                   target: { kind: internal, ref: { $key: admin-system } }
         - type: recordDemo
           key: record
           fields:
-            heading: Define your content once, in C#
+            heading: Define your content once in C#
             anchor: model
             text: Each content type is a C# record in your project. Pick a field to see what Aronia generates from it.
             action: { label: How the content model works, target: { kind: internal, ref: { $key: content-model } } }
-            membersHeading: Readers outside the group never receive the field
+            membersHeading: Unauthorized readers never receive the field
             membersText:
               $markdown: |
-                Mark a field for members, and the API leaves it out of every other reader's response, and out of their search. Switch the reader to see it.
+                Mark a field for members and the API strips it from responses and search results for everyone else. Switch the reader to compare.
 
-                [Members-only content](aronia:$visibility) can also be a page, a section, or a file. [Personal data](aronia:$sync) is replaced before it is copied to another environment.
+                You can also restrict whole pages, sections, or files with [members-only content](aronia:$visibility). [Personal data](aronia:$sync) can be scrubbed before it leaves the source environment.
         - type: operations
           key: operations
           fields:
@@ -109,10 +109,10 @@ steps:
             anchor: agents
             text:
               $markdown: |
-                An agent works in its own [changeset](aronia:$changesets), a set of edits that isn't live. In production, a person has to approve it before it can be published.
+                Every agent works in its own [changeset](aronia:$changesets), so edits stay off the live site. In production, a person must approve the changeset before it publishes.
 
-                [Connect](aronia:$agents) Claude Code, Codex, Cursor, Gemini CLI, or any MCP client, or turn on the [assistant in the admin](aronia:$admin-assistant) with your own AI provider.
-            tableText: Each of these jobs in the admin is also an MCP tool and a command in the terminal. They come from one catalog of operations.
+                [Connect](aronia:$agents) Claude Code, Codex, Cursor, Gemini CLI, or any MCP client. You can also enable the built-in [admin assistant](aronia:$admin-assistant) using your own AI provider.
+            tableText: Every action in the admin is also an MCP tool and a CLI command, generated from a single operation catalog.
             items:
               - { key: op-edit, fields: { action: Edit a field, tool: update_entry, command: aronia set } }
               - { key: op-translate, fields: { action: Add a language, tool: add_locale, command: aronia locale add } }
@@ -124,10 +124,10 @@ steps:
         - type: speed
           key: speed
           fields:
-            heading: "Aronia opens an article in {time} on a machine from 2015"
+            heading: "Aronia serves an article in {time} on 2015 hardware"
             anchor: speed
-            text: "Measured with {release} on two cores of an Intel Core i5-6500T, with PostgreSQL. From the page cache it takes {cached}."
-            action: { label: See every release, target: { kind: internal, ref: { $key: performance } } }
+            text: "Measured with {release} on two cores of an Intel Core i5-6500T with PostgreSQL. From the page cache, it takes {cached}."
+            action: { label: See release benchmarks, target: { kind: internal, ref: { $key: performance } } }
         - type: featureGroups
           key: features
           fields:
@@ -137,35 +137,35 @@ steps:
                 fields:
                   title: For editing
                   features:
-                    - { key: preview, fields: { name: Preview, text: "Walk through the real site with any changeset applied, and edit on the page.", target: { kind: internal, ref: { $key: preview } } } }
-                    - { key: locales, fields: { name: Languages, text: "Drafts and publishing per language, with fallbacks where a translation is missing.", target: { kind: internal, ref: { $key: localization } } } }
-                    - { key: members, fields: { name: Members-only content, text: "Keep a page, a section, a field, or a file for signed-in visitors or groups.", target: { kind: internal, ref: { $key: visibility } } } }
-                    - { key: history, fields: { name: History, text: "Every publish keeps a version, and any earlier one can be restored as a draft.", target: { kind: internal, ref: { $key: changesets }, anchor: version-history } } }
-                    - { key: search, fields: { name: Search, text: "Full-text search for your site and the admin, and optional semantic search on PostgreSQL with pgvector and an embedding provider.", target: { kind: internal, ref: { $key: search } } } }
+                    - { key: preview, fields: { name: Preview, text: "Browse the live site with any changeset applied, and edit directly on the page.", target: { kind: internal, ref: { $key: preview } } } }
+                    - { key: locales, fields: { name: Languages, text: "Independent drafts and publishing per language, with automatic fallbacks for missing translations.", target: { kind: internal, ref: { $key: localization } } } }
+                    - { key: members, fields: { name: Members-only content, text: "Restrict any page, section, field, or file to signed-in visitors or specific groups.", target: { kind: internal, ref: { $key: visibility } } } }
+                    - { key: history, fields: { name: History, text: "Every publish saves a snapshot; restore any earlier version as a draft.", target: { kind: internal, ref: { $key: changesets }, anchor: version-history } } }
+                    - { key: search, fields: { name: Search, text: "Full-text search for your site and admin, plus optional semantic search on PostgreSQL with pgvector and an embedding provider.", target: { kind: internal, ref: { $key: search } } } }
               - key: building
                 fields:
                   title: For building
                   features:
-                    - { key: frontends, fields: { name: Front ends, text: "Razor in the same process, or headless with Astro, TanStack Start, or your own.", target: { kind: internal, ref: { $key: front-ends } } } }
+                    - { key: frontends, fields: { name: Front ends, text: "In-process Razor, or headless with Astro, TanStack Start, or any framework.", target: { kind: internal, ref: { $key: front-ends } } } }
                     - { key: queries, fields: { name: APIs, text: "A typed JavaScript client, REST, and read-only GraphQL.", target: { kind: internal, ref: { $key: apis }, anchor: the-query-api } } }
-                    - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply at startup. Changes that delete data wait for approval.", target: { kind: internal, ref: { $key: schema-migrations } } } }
+                    - { key: migrations, fields: { name: Schema changes, text: "Additions and renames apply automatically at startup. Destructive changes wait for approval.", target: { kind: internal, ref: { $key: schema-migrations } } } }
                     - { key: ef, fields: { name: Your own tables, text: "Join published content with your app's data in EF Core queries.", target: { kind: internal, ref: { $key: ef-core } } } }
-                    - { key: tests, fields: { name: Tests, text: "Test your site against a real host and database.", target: { kind: internal, ref: { $key: testing } } } }
+                    - { key: tests, fields: { name: Tests, text: "Run integration tests against a real host and database.", target: { kind: internal, ref: { $key: testing } } } }
               - key: running
                 fields:
                   title: For running
                   features:
-                    - { key: storage, fields: { name: PostgreSQL or SQLite, text: "A database server for most sites, or one file for a small one.", target: { kind: internal, ref: { $key: sqlite } } } }
-                    - { key: small, fields: { name: Small servers, text: "Tuned down, a read-only copy of this site and its database runs in a few hundred megabytes.", target: { kind: internal, ref: { $key: small-server } } } }
-                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, single sign-on, and roles down to one section or language.", target: { kind: internal, ref: { $key: security } } } }
+                    - { key: storage, fields: { name: PostgreSQL or SQLite, text: "PostgreSQL for most sites, or a single SQLite file for small ones.", target: { kind: internal, ref: { $key: sqlite } } } }
+                    - { key: small, fields: { name: Small servers, text: "Tune the host and PostgreSQL so a read-only site runs in a few hundred megabytes of RAM.", target: { kind: internal, ref: { $key: small-server } } } }
+                    - { key: signin, fields: { name: Sign-in, text: "Passkeys, SSO, and roles scoped to a section or language.", target: { kind: internal, ref: { $key: security } } } }
                     - { key: events, fields: { name: Events and jobs, text: "Event handlers in C#, scheduled jobs, and signed webhooks.", target: { kind: internal, ref: { $key: event-handlers } } } }
-                    - { key: sync, fields: { name: Environments, text: "Copy content between environments, and scrub personal data on the way.", target: { kind: internal, ref: { $key: sync } } } }
+                    - { key: sync, fields: { name: Environments, text: "Sync content between environments and scrub personal data before it leaves the source host.", target: { kind: internal, ref: { $key: sync } } } }
         - type: projectBuilder
           key: start
           fields:
             heading: Start a project
             anchor: start
-            text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
+            text: Pick your stack and run the commands. You get a working site, the admin UI, and sample content ready to edit.
             templateVersion: 0.1.0-preview.27
             status: Aronia is a preview release, open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
