@@ -270,8 +270,8 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
   .menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 8px; color: var(--ink); cursor: pointer; list-style: none; }
   .menu > summary::-webkit-details-marker { display: none; }
   .menu > summary path { transform-origin: center; transition: transform .2s var(--ease); }
-  .menu[open] > summary path:first-child { transform: translateY(3.5px) rotate(45deg); }
-  .menu[open] > summary path:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+  .menu[open] > summary path:first-child { transform: rotate(45deg) translateY(3.5px); }
+  .menu[open] > summary path:last-child { transform: rotate(-45deg) translateY(-3.5px); }
   .menu[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(11 9 32 / .72); cursor: default; }
   .menu-links { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px var(--gutter) 12px; list-style: none; background: var(--night); border-block: 1px solid var(--rule); }
   .menu-links li + li { border-top: 1px solid var(--line); }
