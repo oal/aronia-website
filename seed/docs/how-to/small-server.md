@@ -1,6 +1,6 @@
 An Aronia host and its Postgres database can run in a few hundred megabytes of RAM or less. By default, .NET, Npgsql, and Postgres assume memory is plentiful. This guide shows the settings that reduce memory usage on a small server, what each setting changes, and the trade-offs.
 
-Your front end plays a role too. Its tag-indexed page cache (see [Headless front ends](aronia:$headless)) activates by default only when a revalidation secret is configured, outside development; then, after the first render, repeat reads can be served without hitting the host, and each publish purges only the affected pages. For a Razor site, enable the in-process page cache with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache) and include that size in the host's memory budget.
+Your front end plays a role too. Its tag-indexed page cache (see [Caching](aronia:$caching#a-headless-front-end-s-page-cache)) activates by default only when a revalidation secret is configured, outside development; then, after the first render, repeat reads can be served without hitting the host, and each publish purges only the affected pages. For a Razor site, enable the in-process page cache with [`Aronia:PageCache:Megabytes`](aronia:$configuration#razor-page-cache-aronia-pagecache) and include that size in the host's memory budget.
 
 If one process serves your site, a SQLite file can replace Postgres altogether: see [Keep a small site in SQLite](aronia:$sqlite).
 
@@ -14,7 +14,7 @@ Actual memory use depends on your content model, traffic, and image sizes, and A
 
 ## Switch to the workstation garbage collector and conserve memory
 
-These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows for throughput. The workstation collector maintains one heap and returns memory to the OS sooner, while `ConserveMemory` tells it to compact instead of growing.
+These two settings make the biggest difference. The workstation collector maintains one heap and returns memory to the OS sooner, while `ConserveMemory` tells it to compact instead of growing. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows for throughput.
 
 A container memory limit alone does not have the same effect. On a two-core machine with Postgres alongside it and a 576 MB host limit, everyday traffic left the host at 187 MB with these settings versus 292 MB without them.
 

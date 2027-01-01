@@ -64,13 +64,9 @@ Run `dotnet aronia cs validate` before publishing, especially when a changeset t
 dotnet aronia cs validate
 ```
 
-Validation checks the same projected published state that publishing does, in three phases: entries, routes, and scheduled changesets. It stops after the first phase that finds problems and returns the problems found in that phase. Entries and routes collect their problems across entries, pages, and redirects, except that a path that can't be planned at all, the followed-page (moved-under) reserved/taken check, and the moves check after the route checks stop that phase at the first. The scheduled-changeset phase reports the first scheduled changeset the change would break, as publishing does.
+Validation checks the same projected published state that publishing does, in phases for entries, routes, and scheduled changesets. Plain-text output prints one line per problem, naming the entry's ID (and its type when that can be resolved) or the message alone when a problem names no entry; at most the first 100 problems are listed, and when there were more, the total count is appended.
 
-Plain-text output prints one line per problem, naming the entry's ID (and its type when that can be resolved) or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. JSON output returns `valid`, `problem` (the first problem), `problems` (up to 100 `{ entry, problem }` items), `problemCount`, and `contentHash`.
-
-A warning `pictureWithoutText` names a new picture without alt text that is not marked decorative. It is a reminder and stops nothing.
-
-`dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`.
+`dotnet aronia cs publish` still fails on the first problem. When a changeset has multiple entries, the error hint points you to `dotnet aronia cs validate`. See [Validation](aronia:$changesets#validation) for the phases, the JSON response fields, and the `pictureWithoutText` warning.
 
 ## Schedule a changeset
 

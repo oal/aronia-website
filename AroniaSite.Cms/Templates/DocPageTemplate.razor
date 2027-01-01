@@ -22,19 +22,13 @@
     <div @attributes="Edit(d => d.Body)"><Prose Value="Entry.Body" Field="@nameof(DocPage.Body)" Headings="_headings" /></div>
     @if (_children.Count > 0)
     {
-        <ul class="doc-list">
-            @foreach (var child in _children)
-            {
-                <li>
-                    <a href="@(child.Url ?? "#")">@child.Title</a>
-                    @if (child.Summary is { Length: > 0 })
-                    {
-                        <p>@child.Summary</p>
-                    }
-                </li>
-            }
-        </ul>
+        <DocGroups Groups="DocSubjects.Group(_children)" />
     }
+    @if (Entry.Tags.Any(tag => tag.Url is not null))
+    {
+        <p class="doc-tags" @attributes="Edit(d => d.Tags)"><span>Tags:</span>@foreach (var tag in Entry.Tags.Where(tag => tag.Url is not null)) {<a href="@UrlOf(tag)">@tag.Title</a>}</p>
+    }
+    <MovedSectionsView Path="@Page!.Page.Url" />
     @if (UpdatedAt is not null || _previous is not null || _next is not null)
     {
         <div class="doc-foot">

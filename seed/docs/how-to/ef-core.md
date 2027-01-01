@@ -2,7 +2,7 @@ Applications often keep their own tables (such as orders, reviews, and bookings)
 
 The bridge is read-only: entries are modified only through Aronia operations (the [Authoring API](aronia:$apis), admin, or plans), never via EF Core, and no Aronia tables are added to your EF Core migrations. Use this bridge for application screens, reports, and internal APIs. Front-end pages should continue reading through the [Query API](aronia:$query-api) or a Razor `SiteReader` for previews, URLs, and cache tags (see [What the bridge leaves out](#what-the-bridge-leaves-out)).
 
-The bridge supports both PostgreSQL and [SQLite storage](aronia:$sqlite), with a separate package for each. The examples below use PostgreSQL; queries work the same on both, and [On SQLite storage](#on-sqlite-storage) covers the SQLite differences.
+The bridge supports both PostgreSQL and [SQLite storage](aronia:$sqlite), with a separate package for each. The examples below use PostgreSQL; queries work the same on both, and [On SQLite storage](#on-sqlite-storage) covers the SQLite setup. The [EF Core bridge reference](aronia:$ef-core-reference) covers the SQLite differences.
 
 The examples below use this model of localized articles with an optional reference to a shared author:
 
@@ -103,10 +103,6 @@ builder.AddAronia(cms => cms
 builder.Services.AddDbContext<ShopDb>((sp, o) => o.UseNpgsql(connectionString, x => x.UseAronia(sp)));
 ```
 
-:::callout{tone=note title="Changed in 0.1.0-preview.22"}
-Through `0.1.0-preview.21`, there was a single `Aronia.EntityFrameworkCore` package registered with `UseNpgsql(connectionString).UseAronia(sp)`. Switch to the storage-specific package and move `UseAronia(sp)` into the `UseNpgsql` options callback.
-:::
-
 `AddDbContextPool` works the same way. `UseAronia` requires the host's `IServiceProvider` so it can read the content model and Aronia's schema name, which carries four requirements:
 
 - **Host-only execution.** The `DbContext` must run inside the Aronia host with `AddAronia`. Separate applications should query the Query API instead.
@@ -119,7 +115,7 @@ GRANT USAGE ON SCHEMA aronia TO shop_app;
 GRANT SELECT ON aronia.published_documents TO shop_app;
 ```
 
-Do not replace the bridge's services with `ReplaceService` or an extension after `UseAronia`: replacing the query-translation postprocessor (or, on SQLite, the query SQL generator) makes `Published<T>` throw an `InvalidOperationException` naming the replacement.
+Do not replace the bridge's services with `ReplaceService` or an extension after `UseAronia`: this makes `Published<T>` throw an `InvalidOperationException` naming the replacement.
 
 :::callout{tone=warning title="Do not publish the bridge host with PublishAot"}
 The bridge builds types and queries at runtime, so it does not run trimmed or as native AOT. Publish this host without `PublishAot`.
@@ -191,57 +187,7 @@ var rows = await db.Reviews
 
 For a complete example with a table, endpoints, and a sorted list, see [Add likes and other counters](aronia:$likes-and-counters).
 
-## Filter and sort on fields
-
-`d.Field(x => x.Property)` reads a single field inside a LINQ query. On PostgreSQL, it translates to the read model's SQL expression, `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. On SQLite, it reads a scalar with `doc -> 'fields' ->> 'key'`. Filtering on a `[Filterable]` field uses its value index for a single-locale query. Sorting on any field other than a `[Sortable]` text field compares stored values and uses the database's collation; a field with neither `[Filterable]` nor `[Sortable]` has no index for it.
-
-A boolean field works wherever a condition is expected:
-
-- **What works.** `f`, `!f`, `&&`, `||`, `? :`, `Count`, `Any`, `All`, `p.Value`, `p ?? false`, and comparing with another condition.
-- **Null or missing.** It matches neither `== true` nor `== false`, so `Where(!f)` leaves it out. `All(f)` is true over rows that match neither.
-- **Projections.** `Select(f)` reads the stored value, and `Select(!p)` is null for a null or missing value. Reading that into a non-nullable `bool` throws.
-- **Not translated.** Write `p ?? false` instead of `p.GetValueOrDefault()`.
-- **Refused.** A join key that compares the field with your own `bool` column, and on PostgreSQL a list compared with both, throw `InvalidOperationException`. Compare the field with `== true`, or read the value first. On PostgreSQL a field also can't be compared with, mixed with, or set into your own `bool` column that has a converter.
-
-A direct `OrderBy`, `OrderByDescending`, `ThenBy`, or `ThenByDescending` with key selector `d.Field(x => x.SomeText)` on a `[Sortable]` text field sorts by that field's stored language key (on PostgreSQL, `nullif(sort_keys ->> 'field', '!!') COLLATE "C"`; on SQLite, `sort_keys ->> '$."key"'` with `COLLATE BINARY`) and uses its key index (`aronia_s_{type}_{field}`), matching the Query API's `sort` (see [Sorting text](aronia:$field-types#sorting-text)). Missing, null, and empty text sort last ascending and first descending.
-
-This works after joins, over several `Published<T>` in one query, through the fallback chain's `DISTINCT ON`, with `Skip`/`Take`, inside a subquery, and in a compiled query. Through a multi-locale fallback chain on PostgreSQL, a filter or sort is applied after `DISTINCT ON` and does not use the field index; SQLite's chain is the exception.
-
-For a type that can hold shared entries, no index gives one order across the site's and the shared documents, so a sort with `Take` reads all of them for the site and sorts. These listings can be slower than they were when they returned only the shared entries.
-
-On SQLite, a join by entry ID seeks each entry through an index, in one locale and through a fallback chain. A filter on a `[Filterable]` field uses its index in both too. In one locale, a sorted listing, a count or a filter that no field index narrows also skips through the other sites' index entries of the type. Through a fallback chain a listing reads the type's documents in the chain's locales, the site's and the shared ones, and nothing of other types or sites. Without `OrderBy`, the order of its rows isn't defined.
-
-A join from very many rows of your own, such as 100,000, looks each one up through the chain, whether or not it filters on a field, unless it asks for one value of an indexed field. That is slower than reading a type with few entries once.
-
-A schema plan applied while the app runs changes the applied keys and sort keys: a compiled query (`EF.CompileAsyncQuery`) and an `IQueryable` built before the plan keep their old SQL, so build the query again, or restart the app for a compiled query. The same holds when another host applies a newer model and this host follows it.
-
-All other expressions sort by the stored value and database collation, including comparisons, `==`, `Where`, `Contains`, `GroupBy`, sorting after a projection, other field kinds, and non-`[Sortable]` text fields. `Max` on a text field is not supported on PostgreSQL (`max(jsonb)` does not exist). The bridge does not expose `sys.title` ordering; `Field` on a `[Title]` text field sorts by its stored value unless it is also `[Sortable]`.
-
-What `Field` reads:
-
-| Field kind | In a query |
-|---|---|
-| Text, slug, number, boolean, date, time, instant | Compare, sort, test for `null`, or check `Contains` on a collection of values. A `[Sortable]` text field sorts by its language key in a direct `OrderBy`; other sorts use the value. |
-| Decimal | Equality only. Decimals are stored as JSON strings, so `<`, `<=`, `>`, `>=`, sorting, `Min`, `Max`, `Sum`, `Average`, arithmetic, and functions are rejected, except `Count`, `Distinct`, `GroupBy`, null checks, and `??` (via `COALESCE`), which stay. Select the value and compute in memory. |
-| Reference (`Ref<T>`) | Evaluates to the target's `Ref<T>` for joins and `null` checks. Not indexed. |
-| Enums, links, reference lists, assets, components, objects, lists, geo, JSON, blobs, and rich text | Rejected when the query compiles; select `Entry` instead. |
-
-Other limits:
-
-- **Indexed text length.** See [Sorting text](aronia:$field-types#sorting-text) for the bound on value indexes versus sortable-only text.
-- **Stored JSON comparisons.** String methods such as `StartsWith`, `string.Contains`, `EF.Functions.Like`, and `.Length` are not supported. Equality checks and `Contains` over a collection of values are supported.
-- **Inline property expressions.** Pass a direct property access on `T` in the lambda (optionally cast to nullable), such as `d.Field(a => a.Heading)`.
-- **Null semantics.** A JSON `null` value and a field missing from an older document both read as `null`.
-- **Query-only.** Calling `Field` in memory (outside an EF Core expression tree) throws an exception.
-- **Field renames.** `Field` automatically resolves the field's current key, so documents published before a rename are still matched, and a `[Sortable]` text field sorts by the key stored under its current name. See [Field renames](#field-renames) below for rolling deploys.
-
-Unsupported `Field` usage throws when EF Core compiles the query (on first execution or on `ToQueryString()`), so integration tests running the query catch errors immediately. Most such errors are `NotSupportedException` naming the field; a property that isn't a content field throws `InvalidOperationException` instead, and decimal refusals name the translated SQL expression.
-
-### Field renames
-
-On a host running an older model than the one the database has applied, `Field` follows the applied model: the field is found by key history under its applied key and with the applied model's kind and sort rule. A field the applied model removed, or one that can't be told apart, is refused when the query compiles with an error naming the field and saying the host runs an older model, never returned as empty once the host has followed the plan.
-
-Between another host applying a plan and this host noticing it (the schema follower checks every ten seconds), the host still reads with its previous view: a field the plan just renamed reads as null, and filters on it match nothing, for that window.
+`d.Field(x => x.Property)` reads one field inside a LINQ query, and filters and sorts on fields match the Query API's `where` and `sort` semantics. See [EF Core bridge](aronia:$ef-core-reference) for how fields translate to SQL, which field kinds can be filtered and sorted, field renames during a rolling deploy, and the limits.
 
 ## Read the whole entry
 
@@ -276,8 +222,6 @@ var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGro
 Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields.
 :::
 
-The stored sort keys stay internal to the bridge.
-
 ## What the bridge leaves out
 
 The bridge only reads published documents. Use the Query API (or `SiteReader` in Razor sites) when you need:
@@ -304,44 +248,11 @@ You can run `dotnet ef migrations add` and `dotnet ef database update` before st
 The `storage.backup` job backs up Aronia's database only. Configure a separate backup for your own database file.
 :::
 
-### Comparing your columns with content
-
-SQLite stores dates, decimals, and IDs as text, and EF Core formats some of these types differently from Aronia. To prevent silent query mismatches, the bridge rejects SQL comparisons between incompatible types:
-
-| Your column type | SQL comparison with content |
-|---|---|
-| `Ref<T>`, `string`, `bool`, numeric types, `DateOnly` | Supported. Your own columns compare when the same converter, or none, writes both. Against content, any converter on a `string` column is rejected, and one on `bool` or `DateOnly` if it changes the form |
-| `DateTimeOffset`, `DateTime`, `decimal`, `TimeOnly`, `Guid` | Rejected with `NotSupportedException` against content unless a converter on `DateTimeOffset`, `decimal`, `TimeOnly` or `Guid` writes Aronia's own form |
-
-The same applies to joins, `??`, `Union` and `ExecuteUpdate`:
-
-- **Your own values.** Two values of your own compare when the same converter, or none, writes both, and a `??` or `? :` of values written the same way keeps that form. A converted column is rejected against content in another form, a computed value, or a differently written column. A converter that takes arguments and is made twice counts as two, even with equal arguments, so make it once and share the instance. Instants, times, and IDs go by what is written instead, so the usual converters that only set a `DateTime`'s kind compare with each other and with a plain column. A `bool` that a converter writes as other than `1` or `0` can't be negated, or be a condition as a `??` or `? :`.
-- **Values computed from a converted column.** In a query that reads content, `r.Email.ToLower() == mail`, `Substring`, `string.IsNullOrWhiteSpace(r.Note)`, `r.Note ?? r.Slug` (even when only selected) or a `Sum` compared with a number are rejected when the column is a converted `string`, `bool`, `DateOnly` or `decimal`. Compare the column itself, run that part as a separate query that reads no content and pass the result in, or compute in memory. The exception is a `decimal` with `HasConversion<double>()` on a `REAL` column: `+`, `-`, `*`, `/`, `Sum` and `Average` work, computed as doubles, and so does a cast such as `(double)r.Price` or `(int)r.Price`. `%`, rounding functions and converters to `float`, `int` or `long` don't.
-- **Lists.** A collection variable or `new[] { … }` has one form for all its values. Comparing one list with both content and your own column is rejected when the two write the type differently. Beside content, a list takes only a column or a value with a known form, not a computed one. `new[] { r.At, d.PublishedAt }.Contains(v)` is rejected too, because `v` takes only one form. Compare each side on its own.
-- **Decimals.** Your own decimal column multiplied by a content number works. Arithmetic on a stored decimal field is rejected.
-
-Read the content value first, then pass it as a local variable:
-
-```csharp
-var published = await db.Published<Article>(MainSite.Definition, "en")
-    .Where(d => d.Id == id).Select(d => d.PublishedAt).SingleAsync();
-var synced = await db.Syncs.AnyAsync(s => s.At == published);
-```
-
-### Other differences
-
-- **Single process.** SQLite storage supports only one host process, and your `DbContext` runs inside it.
-- **Separate commits.** A transaction on your `DbContext` never spans changes to Aronia content.
-- **Sort order.** Content fields sort null and empty values last in ascending order, matching PostgreSQL. Your own columns keep SQLite's default order (nulls first). Text fields without `[Sortable]` sort byte-by-byte.
-- **Long reads.** Holding an open read transaction over content prevents SQLite from checkpointing Aronia's WAL file, so the log grows until the transaction ends.
-- **Open connections.** If you pass a `SqliteConnection` instance to `UseSqlite`, pass it closed.
-- **Unqualified names.** Unqualified names resolve to your app's file first, then to the attached `aronia` schema, so raw SQL naming a table your app's file lacks can read (never write) an Aronia table.
+The [EF Core bridge reference](aronia:$ef-core-reference#comparing-your-columns-with-content) covers which SQLite comparisons the bridge rejects, and [the differences on SQLite](aronia:$ef-core-reference#other-differences-on-sqlite) covers sort order, transactions, connections, and naming.
 
 ## Migrations and compiled models
 
-The bridge registers a keyless `PublishedDocument<T>` entity type in your model for each entry type, mapped to no table or view. `dotnet ef migrations add` ignores them and creates no Aronia tables or migrations. The model snapshot records them as unmapped types, so adding a content type updates the snapshot without generating a migration operation or pending model changes.
-
-If you use a compiled EF Core model (`dotnet ef dbcontext optimize`), re-run it whenever you add or remove a content entry type.
+The bridge creates no Aronia tables or migrations: `dotnet ef migrations add` ignores its `PublishedDocument<T>` entity types. If you use a compiled EF Core model (`dotnet ef dbcontext optimize`), re-run it whenever you add or remove a content entry type.
 
 ## Test it
 

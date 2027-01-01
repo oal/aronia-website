@@ -1,6 +1,6 @@
 Aronia's built-in [search](aronia:$search) matches words. `Aronia.Search.Vector` adds search by meaning, so a search for "automobile" finds an article about picking a family car. It stores embeddings of your published content in PostgreSQL with the `pgvector` extension, and adds two modes to Query API search: `semantic` (ranks by meaning alone) and `hybrid` (combines meaning with full-text search).
 
-You can generate embeddings with OpenAI, an Ollama model on your own machine, any OpenAI-compatible endpoint, or a custom embedding generator. This guide shows how to set up vector search, query it, and test it. Every setting mentioned here is listed in [Configuration](aronia:$configuration).
+You can generate embeddings with OpenAI, an Ollama model on your own machine, any OpenAI-compatible endpoint, or a custom embedding generator. This guide shows how to set up vector search, query it, and test it. Every setting mentioned here is listed in [Configuration](aronia:$configuration). What semantic and hybrid search do, and what the provider receives, is explained in [Search](aronia:$search#semantic-and-hybrid-vector-search).
 
 ## What it needs
 
@@ -54,16 +54,9 @@ Vector search embeds the text chosen by `SearchFields(..., personal: false)`, no
 
 Referenced titles from `[Searchable]` references are never embedded, so a rename of a referenced entry does not re-embed its referrers; hybrid search still finds them through full-text search. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
-### What the provider receives
-
-- The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
-- What visitors search for in `semantic` and `hybrid` mode.
-
-Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](#ollama).
-
 ## Choose a model
 
-`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. The built-in generators (and Aronia's calls to a custom generator) always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of exactly that length.
+`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. The built-in generators (and Aronia's calls to a custom generator) always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of exactly that length. Changing `Model` or `Dimensions` on a host with the CMS drops the index at the next startup and rebuilds it from the published documents.
 
 ### OpenAI
 
@@ -152,28 +145,6 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
 
 `Model` and `Dimensions` are still required. Aronia records which model built the index and checks every embedding's length against `Dimensions`.
 
-## How the index is built
-
-The first time the host starts with vector search enabled, it creates the index and the worker embeds every published document. After that, the indexer embeds changed entries a few seconds after each publish and removes unpublished entries from the index. Until a document is embedded, semantic search will not find it, so vector search trails publishing just as full-text search does.
-
-Long text is split into chunks of `ChunkCharacters` characters (`1500` by default), breaking at paragraph boundaries when possible. Short paragraphs are packed together into a chunk, and when a paragraph longer than `ChunkCharacters` is cut, the next chunk repeats up to `ChunkOverlap` characters (`200` by default) from the end of the previous one, starting at the next space when one falls in that overlap. A document ranks by its nearest chunk. Text past `MaxChunksPerDocument` chunks (`64` by default) is not embedded, though full-text search still finds it.
-
-:::callout{tone=warning title="Changing Model or Dimensions drops the index"}
-On a host with the CMS, changing `Model` or `Dimensions` drops the index at the next startup and rebuilds it from the published documents.
-:::
-
-When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule:
-
-Use Aronia's schema in the statement. It is `aronia` by default, or the value set on `PostgresStorageOptions.Schema` through `UsePostgres`:
-
-```sql
-UPDATE <schema>.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
-```
-
-Unchanged text is not re-embedded. Each chunk's embedding is stored alongside a hash of the model name and chunk text, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
-
-If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags. Once the oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default), the advisory `search.vector` consumer makes `/health/ready` report degraded status while the host stays ready.
-
 ## Query it
 
 Pass `mode` to the Query API search endpoint. `fts` (the default) uses full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank, so entries found both ways get both lists' contributions, boosting them:
@@ -187,7 +158,7 @@ Other search parameters (`type`, `where`, `select`, `limit`, `offset`, `cursor`,
 
 With `count=exact`, semantic and hybrid search return the number of documents ranked, with `totalKind: "ranked"`; `offset` works within that ranked list. If a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an offset page can repeat or miss hits from the page before; follow `next` to avoid that.
 
-A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. The approximate index scan reads up to `Candidates * 4` chunks (`800` by default) and groups them into documents; if that leaves fewer than `Candidates` documents while more matching chunks exist, the host ranks every matching document by its nearest chunk instead.
+A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. See [Exact ranking and its deadline](aronia:$search#exact-ranking-and-its-deadline).
 
 In [GraphQL](aronia:$graphql), `search` takes `mode` as an enum:
 
@@ -242,11 +213,15 @@ A search that exceeds its budgets or the caller's `Search` rate limit falls back
 
 The next page of a search that fell back continues in full text. A front end can show the results as they are or tell the visitor that results are ranked by words for now.
 
-## Exact ranking and its deadline
+## Rebuild the index
 
-When a semantic or hybrid search's vector index scan returns fewer chunks than its chunk limit, or its chunks group into fewer documents than `Candidates` while more matching chunks exist, Postgres ranks every matching document by its nearest matching chunk instead, taking at most `Candidates` documents. That happens when the scan stops at `hnsw.max_scan_tuples`, when the site has fewer matching chunks than the limit, or when long documents have many near chunks and fill the approximate scan's chunk limit. The ranking has its own deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less).
+When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule.
 
-If the deadline runs out, the search returns the hits its vector index scan found instead of failing. A hybrid search keeps its full-text hits too. The response has `Cache-Control: no-store` and a `searchApproximate` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL), beside `searchFallback`.
+Use Aronia's schema in the statement. It is `aronia` by default, or the value set on `PostgresStorageOptions.Schema` through `UsePostgres`:
+
+```sql
+UPDATE <schema>.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
+```
 
 ## Restored databases
 

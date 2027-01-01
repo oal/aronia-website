@@ -29,13 +29,26 @@
 .docs-nav-count { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-3); padding: 1px 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
 .docs-nav-groups { padding: 2px 0 10px; }
 .docs-nav-kind-overview { font-size: 13.5px; color: var(--ink-3); padding-block: 4px; margin-bottom: 6px; }
-.docs-nav-group { margin-top: 10px; }
-.docs-nav-group + .docs-nav-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.docs-nav-group-title { margin: 0 0 6px; padding-left: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--peri); opacity: .9; }
+.docs-nav-group > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; color: var(--ink-2); user-select: none; transition: color .2s var(--ease); }
+.docs-nav-group > summary::-webkit-details-marker { display: none; }
+.docs-nav-group > summary::before { content: ""; flex: none; width: 5px; height: 5px; margin-left: 2px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .18s var(--ease); }
+.docs-nav-group[open] > summary::before { transform: rotate(45deg); }
+.docs-nav-group > summary:hover { color: var(--peri); }
+.docs-nav-group > summary:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; border-radius: 4px; }
+.docs-nav-group[open] > summary { color: var(--ink); }
+.docs-nav-group > ul { margin: 2px 0 10px 4px; }
 .docs-nav ul { list-style: none; margin: 0; padding: 0; }
 .docs-nav ul ul { margin: 0; }
 .docs-nav ul ul a { padding-left: 28px; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .docs-nav-kind > summary::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .docs-nav-kind > summary::before, .docs-nav-group > summary::before { transition: none; } }
+
+/* The reader's front end: the choice the tabs in the text follow. Scripts switch it, so it is hidden without them. */
+.docs-frontend { display: none; }
+html.js .docs-frontend { display: flex; gap: 2px; margin: 0 10px 16px 0; padding: 3px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.docs-frontend button { appearance: none; flex: 1 1 auto; min-height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--ink-3); font: inherit; font-size: 13.5px; cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
+.docs-frontend button:hover { color: var(--ink); }
+.docs-frontend button[aria-pressed="true"] { background: var(--night-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+.docs-frontend button:focus-visible { outline: 2px solid var(--peri); outline-offset: 1px; }
 
 /* The page's contents. */
 .docs-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100svh - 48px); overflow-y: auto; font-size: 14px; scrollbar-width: thin; }
@@ -236,6 +249,15 @@ html.js .diagram:not([data-failed]) pre { animation: diagram-source 0s 2s backwa
 .doc-list a { color: var(--ink); font: 650 18px var(--display); text-decoration: none; }
 .doc-list a:hover { color: var(--peri); }
 .doc-list p { margin: 4px 0 0; color: var(--ink-2); font-size: 15.5px; }
+.doc-list-title { margin: 44px 0 0; }
+.doc-list-title + .doc-list { margin-top: 18px; }
+.doc-tag-count { margin-left: 8px; color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
+/* A page's tags, under its text: each leads to the pages that share it. */
+.doc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 40px 0 0; font-size: 14.5px; }
+.doc-tags span { margin-right: 4px; color: var(--ink-3); }
+.doc-tags a { padding: 5px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-weight: 600; text-decoration: none; transition: color .2s var(--ease), box-shadow .2s var(--ease); }
+.doc-tags a:hover { box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); }
+.doc-tags a:focus-visible { outline: 2px solid var(--peri); outline-offset: 2px; }
 
 /* The docs' front page (Templates/DocsIndexTemplate.razor): the topics as a list, the open one's guides beside it. The rows
    are the topics' headings, each followed by its guides, so on a narrow screen the same markup is an accordion. Without

@@ -84,7 +84,7 @@ volumes:
 A rolling deploy, which waits for the new host to become healthy before stopping the old one, does not work. The new host waits 45 seconds for the file (`LockTimeout`) and then gives up.
 :::
 
-Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly, such as `recovery-link` or the [pre-deploy check](aronia:$check-before-deploy), or run the pre-deploy check on a copy. Run those commands with the same working directory and environment as the host so they open the same file.
+Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly, such as `recovery-link` or the [schema check](aronia:$check-before-deploy), or run the schema check on a copy. Run those commands with the same working directory and environment as the host so they open the same file.
 
 Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. The template's host already sets `ServerGarbageCollection` to `false` and `System.GC.ConserveMemory` to `9` in its project. A host built without them needs `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9`; a container's memory limit alone does not keep the server collector small.
 
@@ -108,7 +108,22 @@ To restore:
 2. Remove `aronia.db-wal`, `aronia.db-shm`, and `aronia.db-journal` if they exist. They belong to the database you are replacing.
 3. Copy the backup to `aronia.db`, and start the host.
 
-As with PostgreSQL, a copy that starts in another environment is in [restored mode](aronia:$backups) until you adopt it.
+As with PostgreSQL, a copy that starts in another environment is in [restored mode](aronia:$backups#what-restored-mode-holds-back) until you adopt it.
+
+## Check the schema on SQLite
+
+`dotnet MySite.Cms.dll schema check` checks the database without serving traffic or writing to it. On SQLite, only one process can hold the database file at a time, so stop the running host before checking, or check a copy made with `storage.backup` or `VACUUM INTO`. If another process holds the file, the check exits with code `4` and tells you to stop the host or check a copy.
+
+The check follows startup's file-header rules:
+
+- A file that is not a SQLite database is refused.
+- A copy whose header specifies rollback journal mode ignores a `-wal` file beside it and warns that startup moves that log aside to `-wal-replaced`.
+- Without a `-wal` holding changes, the check opens the file immutable and writes nothing beside it, even on a read-only copy.
+- With a `-wal` left by a killed host, the check reads the log and may write the `-shm` file SQLite rebuilds, while leaving the database and `-wal` unchanged. If that folder is not writable, the check exits with code `4` and tells you to copy the database and `-wal` to a writable folder.
+- A nonempty `-journal` file beside the database exits with code `4` because an immutable read would see uncommitted changes. Let SQLite finish or roll back the transaction, or copy the database afterward.
+- A folder the check cannot enter exits with code `4`. A missing file or folder stays missing.
+
+For what the check reports and its exit codes, see [Check the schema before a deploy](aronia:$check-before-deploy).
 
 ## Upgrade it
 

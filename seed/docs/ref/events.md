@@ -1,4 +1,4 @@
-Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists every event type, its payload, filter matching rules, and webhook delivery bodies, headers, and signatures.
+Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists the event record, every event type and its payload, and the rules for matching events with filters. To receive a webhook, see [Receive a webhook](aronia:$receive-webhooks). For delivery bodies, headers, signatures, retries and endpoint options, see [Webhook deliveries](aronia:$webhook-deliveries).
 
 `dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, including each type's name, document source, and English label. With `--json`, it also returns each type's retention class, whether it is an entry event, and its Norwegian label. `events.types` requires only the `admin` scope because its names, labels, and retention classes are static metadata.
 
@@ -27,7 +27,7 @@ Each event in the log is an `EventRecord` in namespace `Aronia.Events`:
 | `ChangesetId` | `changesetId` | Changeset the event belongs to, or `null`. For a draft event, `null` means the shared draft. |
 | `Actor` | `actor` | Who acted: `{ "kind": "user" \| "service" \| "system", "id", "client" }`. Changes made by a job that an event handler queued also include `origin` (the handler's name). |
 | `Payload` | `payload` | Event-specific payload documented below. |
-| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the [Query API's](aronia:$query-api) tag format (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`, `x:{site}`). Empty when the event changes nothing visible to readers. |
+| `CacheTags` | `cacheTags` | Cache tags purged by the change, in the format of [cache tags](aronia:$cache-headers#cache-tags) (`e:{id}`, `l:{site}:{type}:{locale}`, `r:{site}:{locale}`, `a:{id}`, `s:{site}`, `x:{site}`). Empty when the event changes nothing visible to readers. |
 | `At` | `at` | UTC timestamp in RFC 3339 format (`2027-03-01T09:00:00Z`). |
 
 An event handler receives a `LoggedEvent`, which holds the record in `e.Event` along with its log position (`Position`, `TxId`). Call `e.Payload<T>()` to read the payload as one of the record types below, `e.Payload(jsonTypeInfo)` to read it with a custom source-generated context, or access `e.Event.Payload` as a raw `JsonObject`.
@@ -36,7 +36,7 @@ Payloads are a public contract. New members may be added over time, while existi
 
 ## Event types
 
-The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events, the types the catalog marks as entry events (`entry` in `events.types`), allow `include`, `where`, and `select`.
+The Document column shows which document a delivery includes when its webhook has `include: document` (see [Documents in deliveries](aronia:$webhook-deliveries#documents-in-deliveries)): the entry's published document, its draft in the event's layer, or none. Only entry events, the types the catalog marks as entry events (`entry` in `events.types`), allow `include`, `where`, and `select`.
 
 ### Entries and drafts
 
@@ -194,11 +194,26 @@ Deleting a user replaces their ID with a pseudonym in the `actor` of their event
 
 ## Event types from modules
 
-A module (any code registering with `AddAronia`) can register its own event types with `cms.AddEventTypes(…)`. Each type has a name, a retention class, and labels in English and Norwegian:
+Modules can register custom event types with `cms.AddEventTypes(…)` and emit them in the same database transaction as their writes. Each type has a name, a retention class, and labels in English and Norwegian:
 
 ```csharp
 cms.AddEventTypes(new ModuleEventType(
     "order.placed", EventRetention.Audit, "Order placed", "Bestilling mottatt"));
+```
+
+Handlers and webhooks match module events just like core events, using exact names (`order.placed`), prefixes (`order.*`), or `*`:
+
+```csharp
+builder.AddAronia(cms => cms
+    .AddEventTypes(new ModuleEventType("order.placed", EventRetention.Audit, "Order placed", "Bestilling mottatt"))
+    .AddEventHandler<OnOrderPlaced>());
+
+public sealed class OnOrderPlaced : IEventHandler
+{
+    public static EventHandlerDefinition Definition => new("orders.placed", ["order.placed"]);
+
+    public Task HandleAsync(EventHandlerContext context, LoggedEvent e, CancellationToken ct) => Task.CompletedTask;
+}
 ```
 
 A module type's name is lower-case letters, optionally followed by a dot and letters, such as `order.placed`. It cannot use one of the core's event areas (the part before the dot of its built-in event types, such as `entry`, `changeset`, `user` or `content`), so `entry.*` keeps matching only entry events. The host refuses to start when a type is registered twice, takes a core name, uses a core area, has an invalid name, or lacks a label.
@@ -231,7 +246,7 @@ An empty filter matches everything, so a filter narrows only events that carry t
 
 If an event handler's `Types` filter lists a key not found in the model (including `[RenamedFrom]` names), the host logs one warning at startup and still starts, allowing an older host to run against a newer model. `Kinds` values must be `page`, `entry`, `component`, or `asset`.
 
-A webhook receives only events that occurred after it was created. An event handler starts from the position configured in `StartAt` (see [Event handlers](aronia:$event-handlers)).
+A webhook receives only events that occurred after it was created. An event handler starts from the position configured in `StartAt` (see [Where a handler starts](aronia:$handlers-and-jobs#where-a-handler-starts)).
 
 ## Changeset publishes
 
@@ -239,222 +254,4 @@ Publishing a changeset writes one or more events per changed entry (the applicab
 
 Events webhooks and event handlers receive each matching entry event and the `changeset.published` event.
 
-Revalidate webhooks skip entry events that have a `changesetId` and send the `changeset.published` event's tags instead, so one publish triggers one revalidation (split into parts if it exceeds the tag limit).
-
-## Webhook deliveries
-
-A delivery is a `POST` with a JSON body in the [Standard Webhooks](https://www.standardwebhooks.com) shape: `{ "type", "timestamp", "data" }`. A webhook is one of two kinds, `events` or `revalidate`.
-
-### Events webhooks
-
-Each matching event is one delivery, with message ID `msg_{event id without hyphens}`:
-
-```json
-{
-  "type": "entry.published",
-  "timestamp": "2027-03-01T09:00:00Z",
-  "data": {
-    "id": "0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90",
-    "type": "entry.published",
-    "at": "2027-03-01T09:00:00Z",
-    "entryId": "0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e",
-    "changesetId": "0195f3a2-4a0b-7c1d-8e2f-3a4b5c6d7e8f",
-    "actor": { "kind": "user", "id": "ada@example.com", "client": null },
-    "payload": {
-      "type": "article",
-      "site": "main",
-      "parts": [ { "locale": "en", "version": "0195f3a2-5b1c-7d2e-8f3a-000000000001", "number": 3, "changedFields": ["heading"] } ],
-      "locales": ["en"],
-      "routes": [ { "site": "main", "locale": "en", "path": "/news/hello" } ],
-      "moved": []
-    },
-    "cacheTags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en", "x:main"],
-    "visibility": []
-  }
-}
-```
-
-`timestamp` is the event's time. `data` holds the event record and, for entry events, `visibility`. `visibility` is the entry's effective visibility when the event was dispatched, represented as a list of requirements that must all hold, where each requirement is a list of names any one of which admits a reader. It is `[]` for public entries, or `null` when the entry no longer exists. A receiver building a public index can drop any event whose `visibility` is not `[]`.
-
-### Documents in deliveries
-
-A webhook with `include: document` gets one delivery per event and locale, with message ID `msg_{event id}_{locale}` (using the event ID without hyphens). Its `data` object adds these fields:
-
-| Field | Value |
-|---|---|
-| `locale` | The locale of this delivery. Events that name locales are sent for those locales (subject to the webhook's `Locales` filter); events that name none are sent for every locale of the entry's site. |
-| `document` | `{ "source": "published" \| "draft", "layer", "version", "locale", "body" }`, or `null`. `layer` is `shared` or the changeset's ID for a draft, and `null` for a published document. `body` is the document in Query API format, shaped by the webhook's `select`. |
-| `documentReason` | Included when an entry event whose type has a document includes none: `documentGone` (no document exists in that source and locale anymore), `documentWithheld` (the webhook's reader cannot read it), or `documentTooLarge` (`body` exceeds 1,000,000 JSON characters as sent, or its expanded references and shared components exceed `Aronia:Query:MaxExpandedSize`). Use a narrower `select` to reduce document size. |
-
-:::callout{tone=note title="Documents are read as the webhook's last editor"}
-The document is read when the event is dispatched using the permissions of the user who last created or updated the webhook, so fields they cannot see are omitted.
-:::
-
-Webhooks declared in configuration read as the system. When `where` is set, events whose document does not match are not delivered. Events without a document to check (such as unpublishes and deletes) are delivered with IDs only, so receivers can remove stale records.
-
-A `where` filter that the Query API would refuse (such as comparing a number to a text field) is rejected when creating or updating a webhook, and prevents the host from starting when set in configuration. If an existing stored webhook has a `where` filter that is now rejected, it delivers its events with IDs only and the webhook shows the warning (`documentWarning`, via `webhooks.get`).
-
-With `visibility: public`, deliveries include only what an anonymous reader can read. Drafts are never included, and fields with a visibility restriction are omitted from `body`. An event about an entry the public cannot read is sent with `payload: null`, empty `cacheTags`, no document, and `documentReason: documentWithheld`.
-
-### Revalidate webhooks
-
-A revalidate webhook receives every event that includes cache tags (direct publishes, changeset publishes, schema changes, and content resets), except the individual entry events of a changeset publish. It ignores `Events`, `Sites`, `Types`, and `Locales` filters. Its type is always `aronia.revalidate`:
-
-```json
-{
-  "type": "aronia.revalidate",
-  "timestamp": "2027-03-01T09:00:00Z",
-  "data": {
-    "tags": ["e:0195f3a1-0c2b-7a10-9d4e-1f2a3b4c5d6e", "l:main:article:en", "r:main:en", "x:main"],
-    "event": { "id": "0195f3a2-5b1c-7d2e-8f3a-4b5c6d7e8f90", "type": "changeset.published", "at": "2027-03-01T09:00:00Z" },
-    "part": 1,
-    "parts": 1
-  }
-}
-```
-
-An event with more tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default `250`) is split into multiple deliveries numbered by `part` of `parts`. Message IDs take the form `msg_{event id}_{part}` (using the event ID without hyphens); single-part deliveries omit `_{part}`.
-
-Every publish that can change a site's published content emits `x:{site}` for that site: the entry's site, every site of the model when a shared entry or referrer changes, and each site named by a moved anchor or route tag. Schema changes and `content.reset` emit `x:{site}` for every site they can change. A response whose tags exceeded `Aronia:Cache:MaxTags` carries `s:{site}` and `x:{site}`, so the receiver purges it through `x:{site}`.
-
-For headless front ends, `createRevalidateHandler` from `@aronia-cms/client` (mounted at `/__aronia/revalidate`) verifies these deliveries and purges the tags. See [Headless front ends](aronia:$headless).
-
-### Test messages
-
-`dotnet aronia webhooks test <id>` sends `{ "type": "webhook.test", "timestamp", "data": { "webhook", "name" } }` to either kind of webhook, signed the same way.
-
-## Headers
-
-| Header | Value |
-|---|---|
-| `Content-Type` | `application/json; charset=utf-8` |
-| `User-Agent` | `Aronia-Webhooks/1.0` |
-| `webhook-id` | Message ID. Remains identical across retries and redeliveries so receivers can deduplicate. |
-| `webhook-timestamp` | Attempt timestamp in Unix seconds. |
-| `webhook-signature` | `v1,` followed by the base64 signature. Receivers should accept any matching signature in a space-separated list. |
-
-Custom `Headers` on a webhook (such as a receiver API key) are sent on every request. Set them through `webhooks.create` or `webhooks.update`, or pass repeatable `--header "Name: value"` options in the CLI (each value is split at the first colon and trimmed). Passing headers replaces the existing set; pass `--no-headers` with `webhooks update` to clear them.
-
-Header names must be 1 to 64 letters, digits, and hyphens, and cannot start with `webhook-` or equal `Content-Type`. Content-header names that a request cannot carry as custom headers are also refused: `Allow`, `Content-Disposition`, `Content-Encoding`, `Content-Language`, `Content-Length`, `Content-Location`, `Content-MD5`, `Content-Range`, `Expires`, and `Last-Modified`. Header values must be single-line printable ASCII (tabs are allowed); values with a line break, another control character, or a non-ASCII character fail with `badInput`.
-
-Aronia never prints header values, though values passed on the command line remain in your shell history.
-
-## Verify a delivery
-
-The signature is an HMAC-SHA256 digest over `{webhook-id}.{webhook-timestamp}.{body}`. Its key is the decoded base64 bytes after the `whsec_` prefix.
-
-:::callout{tone=warning title="Verify the raw body and the timestamp before parsing"}
-Verify the signature against the raw request body before parsing JSON, and reject any `webhook-timestamp` more than five minutes from the current time to prevent replay attacks.
-:::
-
-Any Standard Webhooks library handles both checks.
-
-In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, the timestamp (within 300 seconds by default, `toleranceSeconds` to change it), and the signature with Web Crypto, and throws `WebhookVerificationError` otherwise:
-
-```ts
-import { verifyWebhook, WebhookVerificationError } from "@aronia-cms/client";
-
-export async function POST(request: Request): Promise<Response> {
-  const body = await request.text();
-  try {
-    await verifyWebhook(request.headers, body, { secret: process.env.ARONIA_WEBHOOK_SECRET! });
-  } catch (error) {
-    if (error instanceof WebhookVerificationError) return new Response(error.message, { status: 401 });
-    throw error;
-  }
-  const message = JSON.parse(body);
-  // message.type, message.data …
-  return new Response(null, { status: 204 });
-}
-```
-
-In C#, with nothing but the base library (an ASP.NET Core minimal API here):
-
-```csharp
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json.Nodes;
-
-app.MapPost("/hooks/aronia", async (HttpRequest request, IConfiguration configuration) =>
-{
-    using var reader = new StreamReader(request.Body, Encoding.UTF8);
-    var body = await reader.ReadToEndAsync();
-    if (!Verify(configuration["Aronia:WebhookSecret"]!, request.Headers["webhook-id"].ToString(),
-            request.Headers["webhook-timestamp"].ToString(), request.Headers["webhook-signature"].ToString(), body))
-    {
-        return Results.Unauthorized();
-    }
-    var message = JsonNode.Parse(body)!;
-    // message["type"], message["data"] …
-    return Results.NoContent();
-});
-
-static bool Verify(string secret, string id, string timestamp, string signatures, string body)
-{
-    if (!long.TryParse(timestamp, out var seconds) || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - seconds) > 300)
-    {
-        return false;
-    }
-    var key = Convert.FromBase64String(secret["whsec_".Length..]);
-    var mac = HMACSHA256.HashData(key, Encoding.UTF8.GetBytes($"{id}.{timestamp}.{body}"));
-    var expected = Encoding.ASCII.GetBytes("v1," + Convert.ToBase64String(mac));
-    return signatures.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .Any(s => CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(s), expected));
-}
-```
-
-A project that references Aronia can call `Aronia.Webhooks.WebhookSignature.Verify(secret, id, timestamp, signatures, body, now, tolerance)` instead.
-
-## Retries and backoff
-
-Any `2xx` response counts as a success. Any other status code, or no response within `Aronia:Webhooks:Timeout` (default 10 seconds), counts as a failed attempt. Only the response status decides success or failure: a response body that does not finish within the timeout does not fail the attempt. Redirects are not followed. The host stores the first 2 KB of each response with the delivery (`dotnet aronia webhooks deliveries <id>`).
-
-After a failed attempt, the retry delay starts at 30 seconds and doubles with each attempt (60, 120, 240 seconds, up to 6 hours) with ±10% jitter. Once attempts reach `Aronia:Webhooks:MaxAttempts` (default 8), the delivery is marked dead. Calling `webhooks.redeliver` (`dotnet aronia op webhooks.redeliver`) resends any delivery, including a dead one, using the same message ID. If consecutive failures reach `Aronia:Webhooks:FailureThreshold` (default 20) over at least `Aronia:Webhooks:FailurePeriod` (default 24 hours), the webhook is disabled.
-
-If the receiver or a proxy closes a keep-alive connection as a delivery is sent and no response bytes arrive, the host immediately resends the message once on a new connection. The resend keeps the same `webhook-id` with a new signature. Both sends count as one attempt and share its timeout.
-
-:::callout{tone=warning title="Delivery is at least once and out of order"}
-Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them.
-:::
-
-## Endpoint options
-
-Webhooks are created through `webhooks.create` (`dotnet aronia webhooks create` or **System → Webhooks** in the admin) or declared in configuration under `Aronia:Webhooks:Endpoints:{name}`. Configured webhooks are created or updated at startup, deleted when removed from configuration, and read-only through the API, except that `webhooks.update` may re-enable a disabled one.
-
-| Option | Configuration | CLI | Behavior |
-|---|---|---|---|
-| Name | `{name}` key | `<name>` | Unique, at most 100 characters. |
-| `Url` | `Url` | `--url` | Delivery target URL. Outside `development`, or anywhere `Aronia:Webhooks:AllowPrivateTargets` is explicitly `false`, must use `https` and cannot target private or loopback addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration. When `Aronia:Webhooks:AllowPrivateTargets` is unset, it allows private targets in `development` only. |
-| `Kind` | `Kind` | `--kind` | `events` (default) or `revalidate`. |
-| `Events` | `Events` | `--event` | Event types for an `events` webhook: exact type, `prefix.*`, or `*`. Required in the API; defaults to `*` in configuration. Ignored for `revalidate`. |
-| `Sites`, `Types`, `Locales` | Same names | `--site`, `--type`, `--locale` | Filters matched using [How filters match](#how-filters-match). |
-| `Headers` | — | `--header`, `--no-headers` (update) | Extra request headers. The headers given replace the existing set; `--no-headers` sends an empty set. Values are never printed. |
-| `Secret` | `Secret` (required) | — | `whsec_` followed by base64 of at least 24 bytes. Generated when omitted in the API and returned once. |
-| `Include` | `Include` | `--include` | `document` includes the event's document in each delivery. Allowed only on `events` webhooks whose event patterns all match entry events. |
-| `Where` | `Where` (JSON string) | `--where` | Query API `where` filter; only events whose document matches are delivered. Requires `Include`. |
-| `Select` | `Select` | `--select` | Query API `select` expression for the document's `body`. Requires `Include`. |
-| `Visibility` | `Visibility` | — | `public` delivers only fields readable by anonymous visitors. Requires `Include`. Set via `dotnet aronia op webhooks.create` in the API. |
-
-A configured webhook in `appsettings.json`:
-
-```json
-{
-  "Aronia": {
-    "Webhooks": {
-      "Endpoints": {
-        "search": {
-          "Url": "https://search.example.com/hooks/aronia",
-          "Secret": "whsec_…",
-          "Events": ["entry.published", "entry.unpublished", "entry.visibilityChanged"],
-          "Types": ["article"],
-          "Include": "document",
-          "Select": "heading,summary",
-          "Visibility": "public"
-        }
-      }
-    }
-  }
-}
-```
-
-Keep the secret out of the file: set `Aronia__Webhooks__Endpoints__search__Secret` in the environment instead.
+Revalidate webhooks skip entry events that have a `changesetId` and send the `changeset.published` event's tags instead, so one publish triggers one revalidation (split into parts if it exceeds the tag limit). See [Revalidate webhooks](aronia:$webhook-deliveries#revalidate-webhooks).

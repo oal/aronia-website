@@ -24,6 +24,18 @@
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   document.querySelectorAll('.search-key').forEach((key) => { key.textContent = mac ? '⌘K' : 'Ctrl K'; key.hidden = false; });
 
+  // A result whose match is in one front end's variant asks for it (?frontend=), unless the reader's own one shows it too.
+  const names = { tanstack: 'TanStack Start', astro: 'Astro', razor: 'Razor' };
+  function keepFrontEnd(link, frontEnds) {
+    let own = null;
+    try { own = localStorage.getItem('aronia-frontend'); } catch (e) {}
+    if (!frontEnds.includes(own)) return;
+    const url = new URL(link.href);
+    url.searchParams.delete('frontend');
+    link.href = url.pathname + url.search + url.hash;
+  }
+  document.querySelectorAll('.search-results a[data-front-ends]').forEach((link) => keepFrontEnd(link, link.dataset.frontEnds.split(' ')));
+
   const options = () => [...list.querySelectorAll('[role="option"]')];
   const resultsUrl = (q) => `/search?q=${encodeURIComponent(q.trim())}`;
 
@@ -304,7 +316,9 @@
     const link = li.firstChild;
     const title = element('span', 'sr-title', result.title);
     if (result.section) title.append(element('span', 'sr-section', result.section));
-    link.append(element('span', 'sr-kind', result.kind), title);
+    const frontEnds = result.frontEnds || [];
+    keepFrontEnd(link, frontEnds);
+    link.append(element('span', 'sr-kind', frontEnds.length ? `${result.kind} › ${frontEnds.map((key) => names[key]).join(' and ')}` : result.kind), title);
     if (result.snippet && result.snippet.length) {
       const snippet = element('span', 'sr-snippet');
       // The excerpt is text, never markup: the matches go in <mark> as text nodes.

@@ -48,6 +48,8 @@ Nullable types (`string?`, `int?`, `Ref<T>?`) are optional and default to `null`
 
 Non-nullable optional fields need a default that the manifest can record, or the build fails with `ARN0012`. Numbers default to `0`, `bool` defaults to `false`, and enums default to the member with value `0`. Other types require a constant initializer (`= "draft"`, `= 10`, `= string.Empty`), `= RichText.Empty` for rich text, `= []` for a list, or `= new()` for a plain object whose fields all have defaults. Dates, times, instants, `GeoPoint`, `JsonElement`, links, references, assets, and components have no recordable default, so declare them `required` or nullable. Only text, numbers, booleans, enums, and lists of these take `[Default(…)]`.
 
+### Default rules by getter
+
 A field's default follows its getter:
 
 | Field kind | Backing field (`get;`, `get => field;`, positional) | Only `base.X` | Any other getter |
@@ -59,11 +61,14 @@ A field's default follows its getter:
 
 A positional scalar `[Default(…)]` is accepted only when it matches the C# default; a mismatch is `ARN0045` asking for an ordinary property with an initializer. `[Default(…)]` on a positional list is always `ARN0045`. It asks for an ordinary property, with `= []` for plain objects, `Refs<T>`, and `Components<T>`, and with an initializer for other lists.
 
+- **Libraries, positional parameters, and partials:** compiled library fields keep their effective `[Default(…)]` or C# default (empty list for lists). Positional record parameters use their backing field. Partial properties take their getter from the implementation part and their initializer from either part.
+- **Constructors:** assignments to stored fields in constructors are not recorded in the manifest; site constructors (including base constructors in the same compilation and positional base arguments) warn with `ARN0052`.
+
 Lists are never `null`. Declare `Refs<T>`, `Components<T>`, primitive lists, and lists of plain objects as non-nullable with `= []`, or mark them `required` to require at least one item.
 
 Field types are checked on every write, so a number field never accepts a string. Required fields and constraints are validated on publish, and draft writes return violations as warnings. Allowed component types, reference targets, and rich-text nodes and marks are checked on both: a write is refused if it sends a value the field does not allow, and publishing is refused if a stored value is no longer allowed after a model change.
 
-Starting content is separate from field defaults. A static `StartingContent<T>` property provides initial values that `entries.create` writes into omitted fields, whereas a field default defines the empty value everywhere (old versions, replaced parts, new locales, and added fields in schema plans). See [Starting content](#starting-content) and [Content model](aronia:$content-model#starting-content).
+Starting content is separate from field defaults. A static `StartingContent<T>` property provides initial values that `entries.create` writes into omitted fields, whereas a field default defines the empty value everywhere (old versions, replaced parts, new locales, and added fields in schema plans). See [Starting content](#starting-content) and [The content model](aronia:$content-model#starting-content).
 
 :::callout{tone=note title="Retired fields are checked only for indexed text"}
 A [retired](aronia:$schema-migrations) field and everything inside it are never checked for required values, constraints, or allowed values, even on publish, because nobody can change them. On publish, a retired text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is still refused when it exceeds 2,048 UTF-8 bytes, unless the part is published with that same value.
@@ -110,27 +115,61 @@ Content types are classes or records with a public or internal parameterless con
 | `[WriteMode]` | Entry and page types | Edits entries in write mode in the admin, laying fields out in order as one document with grouped fields shown as chips under the title. Does not change storage, APIs, or plans. Requires a text, rich-text, or component-list field outside any group (`ARN0039`). See [Turn on write mode](aronia:$write-mode). |
 | `StartingContent<T>` (static property, like `Route`) | Entry, page, asset, and standalone component types | Declares initial field values for new entries created with `entries.create`, recorded in the manifest as `types[].startingContent`. Invalid declarations fail the build with `ARN0042`. See [Starting content](#starting-content). |
 | `[RenamedFrom("oldKey")]` | Content, component, and asset types | Records the type's previous key for migrations. See [Schema migrations](aronia:$schema-migrations). |
-| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-migrations#retired-fields-that-are-still-needed) (`ARN0040`). |
+| `[Retired]` | Content, component, and asset types | Marks the type as retired. Existing data stays read-only and deprecated until the type is removed. The build warns if a route pattern [still needs the type](aronia:$schema-edge-cases#retired-fields-that-are-still-needed) (`ARN0040`). |
 
 Tree rules reference tree pages only, and only pages with a tree route accept them (`ARN0005`, `ARN0010`). See [Pages and routes](aronia:$routes).
 
 ### Starting content
 
-Declare starting content on an entry, page, asset, or standalone component type as a static `StartingContent<T>` property initialized with `StartingContent.For<T>()`:
+Starting content is one set of initial field values for new entries of a type. Declare it on an entry, page, asset, or standalone component type as a static `StartingContent<T>` property (like `Route`) initialized with `StartingContent.For<T>()`. Each type has at most one starting set rather than a menu of templates. `StartingContent<T>` lives in `Aronia.Abstractions`. The source generator records it in the manifest as `types[].startingContent`, in `entries.create` wire format.
 
 ```csharp
-public static StartingContent<Article> StartingContent { get; } = StartingContent.For<Article>()
-    .Set(a => a.Summary, "…")
-    .Markdown(a => a.Body, "## …")
-    .Set(a => a.Sections, [new Hero { … }]);
+[Page("article"), Localized]
+public sealed partial record Article : IPage<Article>
+{
+    public static StartingContent<Article> StartingContent { get; } = StartingContent.For<Article>()
+        .Set(a => a.Summary, "What this story is about, in a sentence or two.")
+        .Markdown(a => a.Body, """
+            ## Overview
+            Start with what the reader will learn.
+            """)
+        .Set(a => a.Sections, [new Hero { Headline = "A banner" }]);
+
+    [Title] public required string Heading { get; init; }
+    public string? Summary { get; init; }
+    public RichText Body { get; init; } = RichText.Empty;
+    public Components<ISection> Sections { get; init; } = [];
+}
 ```
 
-The source generator reads the builder chain through the semantic model and writes it to `types[].startingContent` in `entries.create` wire format. No model code runs at build time. Both `.Set` and `.Markdown` are statically typed, so unknown fields or incompatible value types fail C# compilation.
+`.Set(field, value)` and `.Markdown(field, markdown)` are statically typed, so unknown fields and incompatible value types fail C# compilation. The source generator reads the builder chain from syntax through the semantic model, so no model code runs at build time. A partial type can declare its fields and `StartingContent` in separate files.
 
 Accepted expressions:
 
 - `.Set` accepts constants, decimals, collection expressions without spread elements, and nested `new T { … }` (or `new() { … }`) initializers for components and plain objects.
-- `.Markdown` (and `StartingMarkdown.From` inside components or plain objects, for `RichText` and `RichText<T>`) emits `{ "$markdown": "…" }`, which the core converts on create.
+- Each selector must name a direct property on the lambda parameter (`a => a.Summary`), and each value must convert implicitly to the field's type.
+- Use `.Markdown(…)` for rich text at the type level and `StartingMarkdown.From("…")` inside a component or plain object initializer (for both `RichText` and `RichText<T>`).
+- `.Markdown` (and `StartingMarkdown.From`) emits `{ "$markdown": "…" }`, which the core converts on create.
+
+#### When it applies
+
+`entries.create` applies starting content across every surface, filling only top-level fields omitted from its `fields` input. Passing `null`, `""`, `[]`, or an empty rich-text document counts as providing a value, so that field stays as sent. The normal write path validates and normalizes the result, meaning `entry.fields`, `draft.changedFields`, `changes`, and dry runs all reflect the filled values. Starting content can satisfy a `required` field, while `required` fields without starting content still need values before publishing.
+
+Starting content is not a field default. A property initializer (`fields[].default` in the manifest) defines what an empty value is everywhere: old versions, replaced parts, new locales, and added fields in schema plans. Starting content runs only at creation time, and if a top-level field is present in the create input, that value replaces the starting value completely without merging inside components or plain objects.
+
+#### Permissions, locales, and keys
+
+Starting content fills only fields the caller is permitted to write, checking permissions only for the fields and nested fields the starting value actually uses. An unused component type with a restricted field does not block the rest of the starting value. If the caller lacks permission for a field, starting content skips it rather than granting a value or failing creation (though passing that field explicitly in the input is still refused). Fields renamed by the applied model on an older host are skipped the same way.
+
+Localized starting values go into the variant for the entry's creation locale, and invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content, because a new locale starts as a translation; per-locale starting content is not supported.
+
+Any component keys written inside a starting component list, plain-object list, or rich-text component node (including Markdown directives) are stripped. Each new entry receives freshly generated keys so keys are never shared across entries.
+
+#### What never applies it
+
+Existing entries never change when you add or edit starting content. Plan creates and upserts, environment sync, restores, duplicates, component extraction, and schema plans never apply starting content either. A seed or import that omits a field leaves it empty, keeping repeated plan runs idempotent and exported entries identical across environments. Updating starting content changes the manifest hash without creating a schema plan step.
+
+#### Validation
 
 The build reports `ARN0042` if any of the following occur:
 
@@ -141,9 +180,7 @@ The build reports `ARN0042` if any of the following occur:
 - A value has the wrong kind, is a `char`, overflows an integer range, or violates `[MaxLength]`, `[MinLength]`, `[Range]`, `[Pattern]`, `[Format]`, or `[MaxItems]`.
 - A component type is disallowed, nesting exceeds 16 levels, or Markdown exceeds 200,000 characters.
 
-At startup, the host validates its own compiled model's `startingContent` once (including Markdown nodes, marks, internal links, and the configured rich-text node limit) and throws `InvalidManifestException` on error. Stored or applied manifests are never checked.
-
-At runtime, `entries.create` applies starting content only to omitted top-level fields (explicit `null` or empty values stay as sent) and strips component keys so each entry gets fresh ones. It never applies to existing entries, plan creates, sync, copies, restores, or added locales. See [Starting content](aronia:$content-model#starting-content).
+At startup, the host validates its own compiled model's `startingContent` once (including Markdown nodes, marks, internal links, and the configured rich-text node limit) and throws `InvalidManifestException` on error. It never runs this check against stored or applied manifests, so older hosts continue running even if the database holds starting content they do not support.
 
 ### Model and site attributes
 
@@ -189,7 +226,7 @@ At runtime, `entries.create` applies starting content only to omitted top-level 
 | `[Visibility("group", …)]` | Nullable fields and lists directly on an entry type (except the title and route fields) | Query API reads: omitted for unpermitted readers and excluded from search indexing. `Visibility.Nobody` restricts the field to authoring only. A computed property with a visibility must be `partial`, and nullable or a list (`ARN0025`, `ARN0036`). | `ARN0036` |
 | `[RequiresPermission<T>]` | Any field | Every write: modifying the field requires permission `T` (an `IPermission` type). If a caller lacks the permission and omits a nested protected field from an object, the field keeps its existing value. See [Permissions](aronia:$permissions). | — |
 | `[PersonalData(Placeholder = …)]` | Fields directly on an entry type | `aronia sync pull --scrub` replaces the values; see [Environment sync](aronia:$sync). The values are also never sent to the [embedding provider](aronia:$semantic-search). | `ARN0028`, `ARN0029` |
-| `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field, and a computed property (without `Placeholder`) | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`; a computed value uses `{type}.{computed}` and `{type}.{computed}:description`). `Placeholder` also supplies preview field hints when a preview read asks for them and the template renders them ([Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields)). | `ARN0030`, `ARN0031`, `ARN0032` |
+| `[Display("Label", Description = …, Group = …, Order = …, Placeholder = …)]` | Any field, and a computed property (without `Placeholder`) | Admin only: sets label, help text, form section (chip in write mode), order, and empty-field placeholder. Translate texts in `Labels.{language}.resx` (placeholders use `{type}.{field}:placeholder`; a computed value uses `{type}.{computed}` and `{type}.{computed}:description`). `Placeholder` also supplies preview field hints when a preview read asks for them and the template renders them ([Placeholders in empty fields](aronia:$field-placeholders#show-placeholders-on-the-previewed-page)). | `ARN0030`, `ARN0031`, `ARN0032` |
 | `[MultiLine]` | Text | Admin only: renders a textarea | `ARN0030` |
 | `[Hidden]` | Any field, and a computed property | Admin only: hidden from the UI, still read and written via the API (every API still returns a computed value) | — |
 | `[ReadOnly]` | Any field | Admin only: shown read-only in the UI, still writable via the API | `ARN0030` on a computed property |
@@ -215,7 +252,7 @@ A field with a visibility rule stays out of the index, as do nested fields insid
 
 ### Computed properties
 
-A `[Computed]` property is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. The message names the fields whose getters threw. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
+A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. It is computed from fields on publish, stored with the entry, and returned as a public field. If its getter throws, publishing is refused (`fieldInvalid`), and validation reports the same problem. The message names the fields whose getters threw. A required value missing inside a retired field reads as `null` in the getter, or as the default of a value type.
 
 A [schema plan](aronia:$schema-migrations) that builds published documents again runs the getters too. If they can't compute some entries, the plan is refused once and nothing is applied. The refusal names the fields and counts the entries for every failing type, and lists up to five entry IDs (and the first exception) for the first five types only. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value.
 
@@ -230,6 +267,28 @@ A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `
 `title` and `[Sortable]` text fields sort by the language's alphabet of each document's own locale, the same on PostgreSQL and SQLite. Norwegian Bokmål, Nynorsk, Danish, Swedish and Finnish have rules of their own; German, English and other locales use the general order. Numbers in text sort by value, and `aa` sorts as `å` in Norwegian and Danish. Missing, null, and empty text sort last ascending and first descending. `where` still compares stored values as before, so a range filter and a sort can disagree (for example, on `Å`).
 
 A text field that is only `[Sortable]` is indexed by its stored language key and may be longer than 2,048 bytes. A text or slug with a value index (`[Filterable]`, or a `[Sortable]` slug) is limited to 2,048 bytes (UTF-8); longer values are refused on publish.
+
+## Validation rules
+
+Attributes on your C# records define the validation rules, and the domain core enforces them identically across the admin UI, Authoring API, CLI, and MCP:
+
+| In C# | Behavior |
+|---|---|
+| `required` | Required to publish; drafts can remain incomplete. On a shared entry, a required reference must target a shared entry (see [Sites](aronia:$sites#site-entries-and-shared-entries)). |
+| `string?`, `Ref<T>?` | Optional. |
+| `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
+| `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
+| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). Value-indexed text and slug values (`[Filterable]`, or `[Sortable]` on slug and non-text fields) hold at most 2,048 bytes (UTF-8); `[Sortable]`-only text fields are sorted by their language sort key instead. See [Sorting text](#sorting-text) for language-aware sorting. |
+| `[Searchable(SearchWeight)]` | Indexes text, slug, rich-text, or reference (`Ref<T>`, `Refs<T>`) fields anywhere on an entry type or in its embedded components and plain objects (including components in rich text) for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). References index the target's published title. Vector search is the opt-in `AddVectorSearch()` package (Postgres with pgvector), not core. |
+| `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). |
+| `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
+| `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
+| `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
+| `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
+| `StartingContent<T>` (static property) | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
+| `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
+| `[RequiresTargetLanguage]` | A `Ref<T>` or `Refs<T>` field whose targets must have a variant in every language the entry is published in (`targetLanguageMissing`; `ARN0053` on any other field). See [References](aronia:$content-model#references). |
+| `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). A computed property takes `[Display]` (without `Placeholder`) and `[Hidden]` too. |
 
 ## Diagnostics
 
@@ -299,7 +358,7 @@ Model diagnostics come from the source generator in `Aronia.Abstractions` and ru
 - **`ARN0048` (package settings):** Covers both `[AllowedIn(typeof(T), typeof(Site)…)]` and `[ContentModel(Except = […])]` on the model class.
 - **`ARN0052` (constructor assignments):** Does not warn on required fields (which have no manifest default) or assignments indistinguishable from a list or plain object's default.
 
-The same generator reports `ARN0101`–`ARN0106` for hosts declaring custom operations: an operation with zero or multiple handlers, duplicate operation names, an `[Operation]` class that does not implement `IOperation<TResult>`, or an operation that does not name its effect and scope (errors), and an operation that writes but asks for no permission (warning, `ARN0106`).
+The same generator reports `ARN0101`–`ARN0106` for hosts declaring custom operations; see [APIs](aronia:$apis).
 
 Three additional diagnostics come from packages that read the model:
 

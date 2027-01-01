@@ -47,7 +47,7 @@ public static class InlineScripts
         """;
 
     /// <summary>
-    /// Opens the docs' topic that is pressed, and the one the address names (/docs#agents), before the page paints. The browser
+    /// Opens the docs' topic that is pressed, and the one the address names (/docs#front-ends), before the page paints. The browser
     /// scrolls to it: in the accordion to its heading, beside the list to the top (scroll-margin-top in docs.css).
     /// </summary>
     public const string Topics = """

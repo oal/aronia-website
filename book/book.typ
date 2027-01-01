@@ -198,10 +198,12 @@
       let here-part = part-number.get().first()
       let rows = query(<chapter-data>).filter(m => m.value.part == here-part)
       set par(leading: .5em)
+      // A long part's rows sit closer, so its list stays on this page.
+      let dense = rows.len() > 40
       let row(m) = {
         let page = counter(page).at(m.location()).first()
         link(m.location(), block(width: 100%, breakable: false, inset: (left: if m.value.sub { 8pt } else { 0pt }), above: 0pt, below: 0pt,
-          grid(columns: (1fr, auto), column-gutter: 8pt, inset: (y: 3.4pt), align: (left, right + top),
+          grid(columns: (1fr, auto), column-gutter: 8pt, inset: (y: if dense { 2pt } else { 3.4pt }), align: (left, right + top),
             small(size: 9pt, fill: if m.value.sub { night-ink-2 } else { night-ink }, m.value.title), small(size: 9pt, fill: night-ink-3, str(page)))))
       }
       let last = none
@@ -213,10 +215,10 @@
       line(length: 100%, stroke: .5pt + night-line)
       v(3mm)
       let listed(groups) = for (i, (name, items)) in groups.enumerate() {
-        if name != "" { block(above: if i == 0 { 0pt } else { 5mm }, below: 1.5mm, small(size: 8.4pt, weight: 700, fill: peri, name)) }
+        if name != "" { block(above: if i == 0 { 0pt } else if dense { 3.2mm } else { 5mm }, below: 1.5mm, small(size: 8.4pt, weight: 700, fill: peri, name)) }
         for m in items { row(m) }
       }
-      if rows.len() <= 9 { listed(groups) } else {
+      if rows.len() <= 9 or groups.len() == 1 { listed(groups) } else {
         // Two columns, split between the groups where they are closest to the same length.
         let length(groups) = groups.map(((_, items)) => items.len() + 2).sum(default: 0)
         let split = range(1, groups.len()).sorted(key: i => calc.abs(length(groups.slice(0, i)) - length(groups.slice(i)))).first()

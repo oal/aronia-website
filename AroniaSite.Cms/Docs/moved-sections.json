@@ -1,0 +1,324 @@
+{
+  "/docs": {
+    "the-content-model": "/docs#content-model",
+    "editing-and-review": "/docs#editor-guide",
+    "agents": "/docs#tools-and-agents",
+    "the-apis": "/docs#apis",
+    "extending-the-host": "/docs#events-and-jobs",
+    "running-aronia": "/docs#deploy-and-operate"
+  },
+  "/docs/how-to": {
+    "publish-in-changesets": "/docs/how-to#changesets-and-plans",
+    "develop": "/docs/how-to#develop-and-test"
+  },
+  "/docs/ref": {
+    "tools": "/docs/ref#tools-and-agents",
+    "host": "/docs/ref#deploy-and-operate"
+  },
+  "/docs/tutorial/create-a-project": {
+    "troubleshooting": "/docs/how-to/troubleshoot-aronia-dev",
+    "the-cli-reports-that-it-signed-in-again": "/docs/how-to/troubleshoot-aronia-dev#the-cli-was-signed-in-again-the-stored-token-isn-t-valid",
+    "dotnet-aronia-dev-says-it-is-already-running": "/docs/how-to/troubleshoot-aronia-dev#dotnet-aronia-dev-says-it-is-already-running",
+    "a-port-is-already-in-use": "/docs/how-to/troubleshoot-aronia-dev#a-port-is-already-in-use",
+    "running-two-projects-at-once": "/docs/how-to/troubleshoot-aronia-dev#another-dotnet-aronia-dev-is-already-running-with-the-postgres-container",
+    "the-host-won-t-start-after-changing-the-starter-s-model": "/docs/how-to/troubleshoot-aronia-dev#the-host-won-t-start-after-changing-the-starter-s-model"
+  },
+  "/docs/how-to/sso": {
+    "how-a-provider-sign-in-works": "/docs/topics/security#how-a-provider-sign-in-works"
+  },
+  "/docs/how-to/cdn": {
+    "what-aronia-sends": "/docs/ref/cache-headers",
+    "aronia-razor-pages": "/docs/ref/cache-headers#aronia-razor-pages",
+    "query-api": "/docs/ref/cache-headers#query-api",
+    "assets": "/docs/ref/cache-headers#assets",
+    "cms-pages-and-apis": "/docs/ref/cache-headers#cms-pages-and-apis",
+    "cache-tags": "/docs/ref/cache-headers#cache-tags"
+  },
+  "/docs/how-to/testing": {
+    "how-postgresql-is-provided": "/docs/ref/testing#how-postgresql-is-provided",
+    "podman": "/docs/ref/testing#podman",
+    "test-sign-in": "/docs/ref/testing#test-sign-in",
+    "end-to-end-tests-with-aronia-cms-testing": "/docs/how-to/test-a-front-end",
+    "define-the-seed": "/docs/how-to/test-a-front-end#define-the-seed",
+    "wire-up-the-fixtures": "/docs/how-to/test-a-front-end#wire-up-the-fixtures",
+    "write-tests": "/docs/how-to/test-a-front-end#write-tests"
+  },
+  "/docs/how-to/run-devtools": {
+    "arguments": "/docs/ref/devtools#arguments",
+    "settings": "/docs/ref/devtools#settings"
+  },
+  "/docs/how-to/ef-core": {
+    "filter-and-sort-on-fields": "/docs/ref/ef-core#filter-and-sort-on-fields",
+    "field-renames": "/docs/ref/ef-core#field-renames",
+    "comparing-your-columns-with-content": "/docs/ref/ef-core#comparing-your-columns-with-content",
+    "other-differences": "/docs/ref/ef-core#other-differences-on-sqlite"
+  },
+  "/docs/how-to/semantic-search": {
+    "what-the-provider-receives": "/docs/topics/search#what-the-provider-receives",
+    "how-the-index-is-built": "/docs/topics/search#how-vector-indexing-and-fallback-work",
+    "exact-ranking-and-its-deadline": "/docs/topics/search#exact-ranking-and-its-deadline"
+  },
+  "/docs/how-to/restrict-content": {
+    "headless-front-ends": "/docs/how-to/restrict-content#pass-the-visitor-s-groups-from-your-front-end",
+    "razor": "/docs/how-to/restrict-content#pass-the-visitor-s-groups-from-your-front-end"
+  },
+  "/docs/how-to/write-mode": {
+    "add-placeholders": "/docs/how-to/field-placeholders#add-a-placeholder-to-a-field",
+    "show-placeholders-on-the-previewed-page": "/docs/how-to/field-placeholders#show-placeholders-on-the-previewed-page"
+  },
+  "/docs/how-to/contact-form": {
+    "on-a-razor-site": "/docs/how-to/contact-form#5-draw-the-form",
+    "on-a-tanstack-start-site": "/docs/how-to/contact-form#5-draw-the-form",
+    "on-an-astro-site": "/docs/how-to/contact-form#5-draw-the-form",
+    "keep-astro-s-origin-check-on": "/docs/how-to/contact-form#5-draw-the-form",
+    "an-endpoint-at-the-posted-page": "/docs/how-to/contact-form#5-draw-the-form",
+    "several-forms-or-several-copies-of-one-form": "/docs/how-to/customize-forms#put-several-forms-or-copies-on-a-page",
+    "add-messages-in-another-language": "/docs/how-to/customize-forms#add-messages-in-another-language"
+  },
+  "/docs/how-to/statistics": {
+    "tanstack-start": "/docs/how-to/statistics#3-put-the-components-on-the-site",
+    "astro": "/docs/how-to/statistics#3-put-the-components-on-the-site",
+    "razor": "/docs/how-to/statistics#3-put-the-components-on-the-site"
+  },
+  "/docs/topics/content-model": {
+    "when-it-applies": "/docs/ref/field-types#when-it-applies",
+    "permissions-locales-and-keys": "/docs/ref/field-types#permissions-locales-and-keys",
+    "what-never-applies-it": "/docs/ref/field-types#what-never-applies-it",
+    "validation": "/docs/ref/field-types#validation",
+    "default-rules-by-getter": "/docs/ref/field-types#default-rules-by-getter",
+    "validation-rules-come-from-code": "/docs/ref/field-types#validation-rules",
+    "computed-properties": "/docs/ref/field-types#computed-properties"
+  },
+  "/docs/topics/localization": {
+    "adding-a-locale-to-an-entry": "/docs/how-to/translate-content#add-a-locale-to-an-entry",
+    "publishing-variants": "/docs/how-to/translate-content#publish-the-translation",
+    "translating-in-the-admin": "/docs/how-to/translate-content#translate-in-the-admin",
+    "matched-lists-and-translator-grants": "/docs/how-to/translate-content#matched-lists-and-translator-grants"
+  },
+  "/docs/topics/schema-migrations": {
+    "removing-a-site": "/docs/how-to/remove-a-site",
+    "reusing-a-renamed-field-s-key": "/docs/topics/schema-migrations/edge-cases#reusing-a-renamed-field-s-key",
+    "in-a-later-deploy": "/docs/topics/schema-migrations/edge-cases#in-a-later-deploy",
+    "in-the-same-deploy-as-the-rename": "/docs/topics/schema-migrations/edge-cases#in-the-same-deploy-as-the-rename",
+    "enum-members": "/docs/topics/schema-migrations/edge-cases#enum-members",
+    "merging-plain-object-classes": "/docs/topics/schema-migrations/edge-cases#merging-plain-object-classes",
+    "renaming-a-removed-component-type": "/docs/topics/schema-migrations/edge-cases#renaming-a-removed-component-type",
+    "applying-plans-and-rolling-deploys": "/docs/how-to/apply-a-schema-change#applying-plans-and-rolling-deploys",
+    "compile-time-analyzers": "/docs/ref/field-types#diagnostics"
+  },
+  "/docs/topics/agents": {
+    "cli-output-contract-and-exit-codes": "/docs/ref/problems#cli-output-contract-and-exit-codes",
+    "the-generated-skill": "/docs/how-to/connect-an-mcp-client#install-the-agent-skill",
+    "scripting-confirmed-commands": "/docs/ref/problems#scripting-confirmed-commands"
+  },
+  "/docs/topics/plans": {
+    "plan-step-actions": "/docs/ref/plan-format#plan-step-actions",
+    "values-in-plans": "/docs/ref/plan-format#values-in-plans",
+    "lists-of-plain-objects": "/docs/ref/plan-format#lists-of-plain-objects",
+    "keeping-original-publish-dates": "/docs/ref/plan-format#keeping-original-publish-dates",
+    "markdown-directives-and-assets": "/docs/ref/plan-format#markdown-directives-and-assets",
+    "two-values-for-one-file": "/docs/ref/plan-format#two-values-for-one-file",
+    "refused-file-uploads": "/docs/ref/plan-format#refused-file-uploads",
+    "applying-plans-and-large-runs": "/docs/how-to/import-content#apply-validate-and-publish",
+    "incomplete-field-warnings": "/docs/how-to/import-content#incomplete-field-warnings",
+    "applying-into-an-existing-changeset": "/docs/how-to/import-content#applying-into-an-existing-changeset",
+    "replacing-a-failed-run-s-changeset": "/docs/how-to/import-content#replacing-a-failed-run-s-changeset",
+    "dry-runs-on-large-plans": "/docs/how-to/import-content#dry-runs-on-large-plans",
+    "check-a-plan-before-applying-it": "/docs/ref/plan-format#check-a-plan-before-applying-it",
+    "existing-entries-and-named-changesets": "/docs/ref/plan-format#existing-entries-and-named-changesets",
+    "what-plans-check-does-not-verify": "/docs/ref/plan-format#what-plans-check-does-not-verify",
+    "exporting-back-to-plans": "/docs/how-to/export-content",
+    "updating-an-existing-plan-with-into": "/docs/how-to/export-content#updating-an-existing-plan-with-into",
+    "how-into-compares-and-rewrites-fields": "/docs/how-to/export-content#how-into-compares-and-rewrites-fields",
+    "rewriting-changed-fields": "/docs/how-to/export-content#rewriting-changed-fields",
+    "assets-rich-text-and-lists-with-into": "/docs/how-to/export-content#assets-rich-text-and-lists-with-into",
+    "images-created-only-with-asset": "/docs/how-to/export-content#images-created-only-with-asset",
+    "rich-text-and-list-matching": "/docs/how-to/export-content#rich-text-and-list-matching"
+  },
+  "/docs/topics/routes": {
+    "automatic-redirects": "/docs/topics/redirects#automatic-redirects",
+    "manual-redirects-and-410s": "/docs/topics/redirects#manual-redirects-and-410s",
+    "paths-prefixes-and-encoding": "/docs/topics/redirects#paths-prefixes-and-encoding",
+    "collisions-loops-and-precedence": "/docs/topics/redirects#collisions-loops-and-precedence",
+    "inspecting-redirects": "/docs/topics/redirects#inspecting-redirects",
+    "addresses-in-another-letter-case": "/docs/topics/redirects#addresses-in-another-letter-case",
+    "precedence-and-loops": "/docs/topics/redirects#precedence-and-loops",
+    "encoding-caching-and-diagnostics": "/docs/topics/redirects#encoding-and-diagnostics",
+    "per-environment-site-origins": "/docs/ref/configuration#sites-aronia-sites-site"
+  },
+  "/docs/topics/razor": {
+    "setting-up-a-site": "/docs/how-to/razor-front-end#set-up-a-project",
+    "templates-and-component-views": "/docs/how-to/razor-front-end#templates",
+    "naming-conventions": "/docs/how-to/razor-front-end#naming-conventions",
+    "compile-time-view-checks": "/docs/how-to/razor-front-end#compile-time-view-checks",
+    "reading-several-things-at-once": "/docs/ref/razor#reading-several-things-at-once",
+    "share-images": "/docs/ref/razor#share-images",
+    "page-endpoints": "/docs/how-to/razor-front-end#page-endpoints",
+    "sitemap-and-robots-txt": "/docs/how-to/razor-front-end#sitemap-and-robots-txt",
+    "sitemap-xml": "/docs/how-to/razor-front-end#sitemap-and-robots-txt",
+    "robots-txt": "/docs/how-to/razor-front-end#sitemap-and-robots-txt",
+    "razorsiteoptions": "/docs/ref/razor#razorsiteoptions"
+  },
+  "/docs/topics/headless": {
+    "scaffold-a-project": "/docs/how-to/astro-front-end#set-up-a-project",
+    "the-middleware": "/docs/how-to/astro-front-end#the-middleware",
+    "the-catch-all-page-and-templates": "/docs/how-to/astro-front-end#the-catch-all-page",
+    "components": "/docs/how-to/astro-front-end#component-views",
+    "static-builds-the-content-layer-loader": "/docs/how-to/astro-front-end#static-builds",
+    "the-handler": "/docs/how-to/tanstack-start-front-end#the-handler",
+    "the-catch-all-route-and-templates": "/docs/how-to/tanstack-start-front-end#the-catch-all-page",
+    "lists-in-pages": "/docs/how-to/astro-front-end#lists-and-menus",
+    "menus-around-a-page": "/docs/how-to/astro-front-end#lists-and-menus",
+    "component-views": "/docs/how-to/astro-front-end#component-views",
+    "several-sites-in-one-app": "/docs/how-to/astro-front-end#several-sites"
+  },
+  "/docs/topics/preview": {
+    "where-each-site-is-previewed": "/docs/how-to/set-up-preview#where-each-site-is-previewed",
+    "match-the-outlines-to-your-site": "/docs/how-to/set-up-preview#match-the-outlines-to-your-site",
+    "fields-inside-components": "/docs/how-to/set-up-preview#fields-inside-components",
+    "placeholders-in-empty-fields": "/docs/how-to/field-placeholders",
+    "requesting-and-localizing-hints": "/docs/how-to/field-placeholders#how-hints-are-requested-and-localized",
+    "version-gates": "/docs/how-to/upgrading#comparing-changes-with-older-packages",
+    "preview-in-razor-and-headless-front-ends": "/docs/how-to/set-up-preview#preview-in-razor-and-headless-front-ends"
+  },
+  "/docs/topics/apis": {
+    "structured-errors": "/docs/ref/problems#how-problems-are-reported"
+  },
+  "/docs/topics/event-handlers": {
+    "definition-options": "/docs/ref/handlers-and-jobs#event-handler-options",
+    "event-types-from-modules": "/docs/ref/events#event-types-from-modules",
+    "where-a-handler-starts": "/docs/ref/handlers-and-jobs#where-a-handler-starts",
+    "what-a-handler-gets": "/docs/ref/handlers-and-jobs#what-a-handler-gets",
+    "restoring-production-databases-safely": "/docs/how-to/backups#what-restored-mode-holds-back",
+    "testing-handlers": "/docs/ref/handlers-and-jobs#testing-handlers-and-jobs"
+  },
+  "/docs/topics/jobs": {
+    "definition-options": "/docs/ref/handlers-and-jobs#job-definition-options",
+    "schedules": "/docs/ref/handlers-and-jobs#schedules",
+    "what-a-run-gets": "/docs/ref/handlers-and-jobs#what-a-run-gets",
+    "retries-timeouts-and-leases": "/docs/ref/handlers-and-jobs#retries-timeouts-and-leases",
+    "restored-databases": "/docs/how-to/backups#what-restored-mode-holds-back",
+    "running-jobs-manually": "/docs/ref/handlers-and-jobs#running-jobs-manually",
+    "aronia-s-own-jobs": "/docs/ref/handlers-and-jobs#aronia-s-own-jobs",
+    "testing-jobs": "/docs/ref/handlers-and-jobs#testing-handlers-and-jobs"
+  },
+  "/docs/topics/security": {
+    "giving-an-editor-one-section-or-language": "/docs/how-to/limit-an-editor",
+    "field-level-permissions": "/docs/ref/permissions#field-permissions",
+    "giving-the-cms-its-own-hostname": "/docs/how-to/cms-hostname",
+    "the-site-s-own-headers": "/docs/how-to/cms-hostname#the-site-s-own-headers"
+  },
+  "/docs/editor-guide/editor": {
+    "how-the-form-is-made": "/docs/ref/field-types#field-attributes"
+  },
+  "/docs/editor-guide/together": {
+    "settings": "/docs/editor-guide/together#for-developers"
+  },
+  "/docs/topics/webhooks": {
+    "revalidation-deliveries": "/docs/ref/webhook-deliveries#revalidate-webhooks",
+    "document-payloads": "/docs/ref/webhook-deliveries#documents-in-deliveries",
+    "signatures-and-verification": "/docs/ref/webhook-deliveries#signatures",
+    "retries-failures-and-safety": "/docs/ref/webhook-deliveries#retries-and-backoff"
+  },
+  "/docs/topics/sync": {
+    "restoring-production-databases-safely": "/docs/how-to/backups#what-restored-mode-holds-back"
+  },
+  "/docs/ref/devtools": {
+    "read-and-edit-an-entry": "/docs/how-to/run-devtools#read-and-edit-an-entry",
+    "find-an-entry": "/docs/how-to/run-devtools#find-an-entry",
+    "run-an-operation": "/docs/how-to/run-devtools#run-an-operation",
+    "work-with-the-project-on-this-machine": "/docs/how-to/run-devtools#work-with-the-project-on-this-machine",
+    "between-environments": "/docs/how-to/run-devtools#between-environments"
+  },
+  "/docs/ref/mcp-tools": {
+    "add-your-own-tools": "/docs/how-to/add-an-mcp-tool"
+  },
+  "/docs/ref/query-api": {
+    "the-same-reads-in-net-code": "/docs/how-to/read-content-in-dotnet#http-and-sitereader",
+    "letter-case-retry": "/docs/topics/redirects#addresses-in-another-letter-case",
+    "cache-tags": "/docs/ref/cache-headers#cache-tags"
+  },
+  "/docs/ref/authoring-api": {
+    "reasons": "/docs/ref/problems#reasons",
+    "usage": "/docs/ref/problems#usage",
+    "unauthenticated": "/docs/ref/problems#unauthenticated",
+    "refused": "/docs/ref/problems#refused",
+    "not-found": "/docs/ref/problems#not-found",
+    "conflict": "/docs/ref/problems#conflict",
+    "validation": "/docs/ref/problems#validation",
+    "needs-confirmation": "/docs/ref/problems#needs-confirmation",
+    "unavailable": "/docs/ref/problems#unavailable",
+    "rate-limited": "/docs/ref/problems#rate-limited"
+  },
+  "/docs/ref/js": {
+    "aronia-cms-client": "/docs/ref/js/client#aronia-cms-client",
+    "createclient-options": "/docs/ref/js/client#createclient-options",
+    "reading": "/docs/ref/js/client#reading",
+    "query-descriptors": "/docs/ref/js/client#query-descriptors",
+    "graphql": "/docs/ref/js/client#graphql",
+    "scoped-clients": "/docs/ref/js/client#scoped-clients",
+    "errors": "/docs/ref/js/client#errors",
+    "error-codes-and-restricted-reads": "/docs/ref/js/client#error-codes-and-restricted-reads",
+    "additional-exports": "/docs/ref/js/client#additional-exports",
+    "re-exported-types": "/docs/ref/js/client#re-exported-types",
+    "seo-sitemaps-and-structured-data": "/docs/ref/js/client#seo-sitemaps-and-structured-data",
+    "images": "/docs/ref/js/client#images",
+    "navigation-and-search": "/docs/ref/js/client#navigation-and-search",
+    "revalidation-webhooks": "/docs/ref/js/client#revalidation-webhooks",
+    "page-cache": "/docs/topics/caching#a-headless-front-end-s-page-cache",
+    "cache-lifetime-and-tag-budgeting": "/docs/topics/caching#a-headless-front-end-s-page-cache",
+    "statistics": "/docs/ref/js/client#statistics",
+    "the-authoring-client": "/docs/ref/js/client#the-authoring-client",
+    "aronia-cms-richtext": "/docs/ref/js/client#aronia-cms-richtext",
+    "markdown": "/docs/ref/js/client#markdown",
+    "aronia-cms-preview": "/docs/ref/js/client#aronia-cms-preview",
+    "stega": "/docs/ref/js/client#stega",
+    "editable-attributes": "/docs/ref/js/client#editable-attributes",
+    "field-hints": "/docs/ref/js/client#field-hints",
+    "preview-routes": "/docs/ref/js/client#preview-routes",
+    "which-site-a-request-is-for": "/docs/ref/js/client#which-site-a-request-is-for",
+    "bridge-and-overlay": "/docs/ref/js/client#bridge-and-overlay",
+    "slots": "/docs/ref/js/client#slots",
+    "aronia-cms-react": "/docs/ref/js/client#aronia-cms-react",
+    "aronia-cms-astro": "/docs/ref/js/astro#aronia-cms-astro",
+    "the-integration": "/docs/ref/js/astro#the-integration",
+    "aroniamiddleware-options": "/docs/ref/js/astro#aroniamiddleware-options",
+    "public-url-and-host-resolution": "/docs/ref/js/astro#public-url-and-host-resolution",
+    "origin-caching-and-allowed-hosts": "/docs/ref/js/astro#origin-caching-and-allowed-hosts",
+    "forms-middleware-options": "/docs/ref/js/astro#forms-middleware-options",
+    "pages-and-templates": "/docs/ref/js/astro#pages-and-templates",
+    "handling-404-and-410-responses": "/docs/ref/js/astro#handling-404-and-410-responses",
+    "template-and-head-helpers": "/docs/ref/js/astro#template-and-head-helpers",
+    "page-shell": "/docs/ref/js/astro#page-shell",
+    "components": "/docs/ref/js/astro#components",
+    "content-layer-loader": "/docs/ref/js/astro#content-layer-loader",
+    "aronia-cms-forms": "/docs/ref/js/forms#aronia-cms-forms",
+    "root-entry": "/docs/ref/js/forms#root-entry",
+    "constants-and-types": "/docs/ref/js/forms#constants-and-types",
+    "createformendpoint-options": "/docs/ref/js/forms#createformendpoint-options",
+    "aronia-cms-forms-react": "/docs/ref/js/forms#aronia-cms-forms-react",
+    "aronia-cms-forms-server": "/docs/ref/js/forms#aronia-cms-forms-server",
+    "aronia-cms-forms-astro": "/docs/ref/js/forms#aronia-cms-forms-astro",
+    "aronia-cms-tanstack-start": "/docs/ref/js/tanstack-start#aronia-cms-tanstack-start",
+    "aroniahandler-options": "/docs/ref/js/tanstack-start#aroniahandler-options",
+    "forms-handler-options": "/docs/ref/js/tanstack-start#forms-handler-options",
+    "contentsecurity": "/docs/ref/js/tanstack-start#contentsecurity",
+    "server-functions": "/docs/ref/js/tanstack-start#server-functions",
+    "forms-helpers": "/docs/ref/js/tanstack-start#forms-helpers",
+    "loader-error-sanitization": "/docs/ref/js/tanstack-start#loader-error-sanitization",
+    "components-2": "/docs/ref/js/tanstack-start#components",
+    "aronia-cms-testing": "/docs/ref/js/client#aronia-cms-testing",
+    "aronia-cms": "/docs/ref/js/client#aronia-cms"
+  },
+  "/docs/ref/events": {
+    "webhook-deliveries": "/docs/ref/webhook-deliveries#webhook-deliveries",
+    "events-webhooks": "/docs/ref/webhook-deliveries#events-webhooks",
+    "documents-in-deliveries": "/docs/ref/webhook-deliveries#documents-in-deliveries",
+    "revalidate-webhooks": "/docs/ref/webhook-deliveries#revalidate-webhooks",
+    "test-messages": "/docs/ref/webhook-deliveries#test-messages",
+    "headers": "/docs/ref/webhook-deliveries#headers",
+    "verify-a-delivery": "/docs/how-to/receive-webhooks#verify-the-signature",
+    "retries-and-backoff": "/docs/ref/webhook-deliveries#retries-and-backoff",
+    "endpoint-options": "/docs/ref/webhook-deliveries#endpoint-options"
+  }
+}

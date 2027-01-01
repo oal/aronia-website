@@ -156,15 +156,15 @@ Set `DailyBudget` to cap how many weighted tokens each user can spend per UTC da
 }
 ```
 
-Token weights approximate provider pricing: input tokens count as `1`, cache writes as `1.25`, cache reads as `0.1`, and output tokens as `5`. Cache writes count as `2` instead of `1.25` when the global `CacheTtl` is `"1h"` and the model sets no `Weights`. Override `Weights` on a model if its pricing differs. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate.
+Token weights approximate provider pricing. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate. See [Configuration](aronia:$configuration#admin-assistant-aronia-assistant) for `Weights`, `CacheTtl`, and the other assistant settings.
 
-Additional built-in limits also apply: 25 tool calls per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and 20 per actor and 20 per network per window, counted per replica. The `Assistant` policy under `Aronia:RateLimits:Assistant` sets the 20 per actor and 20 per network. A derived per-prefix limit also applies, by default 320 per IPv4 /24 or IPv6 /48 per window (`Aronia:RateLimits:PrefixFactor`, default 16, times the per-network limit). The window is `Aronia:RateLimits:Window`, 1 minute by default. Limits are off by default in development, via `Aronia:RateLimits:Enabled`. See [Configuration](aronia:$configuration) for the full list.
+Other built-in limits also apply: a tool-call limit per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and the `Assistant` rate-limit policy per actor and per network, counted per replica. [Configuration](aronia:$configuration#admin-assistant-aronia-assistant) lists their defaults and the weight formula. Limits are off by default in development via `Aronia:RateLimits:Enabled`.
 
-The daily `assistant.usage.prune` job enforces 90-day retention of daily token counts per user and model, deleting rows older than 90 days; if the job does not run (for example, with no worker role), rows persist indefinitely. The host does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
+The daily `assistant.usage.prune` job deletes token-count rows older than 90 days; if the job does not run (for example, with no worker role), rows persist indefinitely ([Background jobs](aronia:$jobs)). The host does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
 
 ## Let it use your own tools
 
-You can expose operations from your own modules to both the assistant and MCP by setting `Assistant = true` on `[McpTool]`:
+You can expose operations from your own modules to both the assistant and MCP by setting `Assistant = true` on `[McpTool]` (see [Add an MCP tool](aronia:$add-an-mcp-tool)):
 
 ```csharp
 [McpTool("check_stock", Assistant = true, Title = "Check stock", Description = "How many of a product are in stock.")]

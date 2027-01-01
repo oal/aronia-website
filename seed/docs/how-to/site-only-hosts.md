@@ -97,7 +97,7 @@ Both kinds of host sign and verify the same tokens and cookies, so they need the
 
 ### Cursor and image signing keys
 
-The CMS host creates these keys at startup and stores them in the database (`system_keys`). A site-only host reads them and never creates new ones.
+The CMS host creates these keys at startup and stores them in the database. A site-only host reads them and never creates new ones.
 
 :::callout{tone=warning title="Site-only hosts return 503 until the CMS host creates the keys"}
 Until they exist, the site-only host treats the database as unprepared and returns `503`. If you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey` yourself, set the same values on every host.
@@ -105,7 +105,7 @@ Until they exist, the site-only host treats the database as unprepared and retur
 
 ### ASP.NET Core Data Protection keys
 
-By default, the CMS host keeps its key ring in the database (`data_protection_keys`) and creates the first key at startup. A site-only host reads the ring and never creates keys. If the CMS host stores keys elsewhere using `PersistKeysTo…`, configure the site-only host the same way. Without a key, a site-only host logs an error, and form antiforgery tokens and visitor sign-in fail.
+By default, the CMS host keeps its key ring in the database and creates the first key at startup. A site-only host reads the ring and never creates keys. If the CMS host stores keys elsewhere using `PersistKeysTo…`, configure the site-only host the same way. Without a key, a site-only host logs an error, and form antiforgery tokens and visitor sign-in fail.
 
 Data Protection also isolates keys by application name, which defaults to the app's content root path. Hosts running from the same image share the same path. If you run them from different folders, call `SetApplicationName(…)` with the same name on both.
 
@@ -128,7 +128,7 @@ A site-only host's readiness check does not wait for workers or check event cons
 
 ## 5. Deploy the CMS host first
 
-A site-only host checks every ten seconds which content model the database has applied, so you can deploy the hosts in either order in most cases. Deploying the CMS host first is the better order, and it is required when the Aronia version changes:
+A site-only host notices when the database's content model changes, so you can deploy the hosts in either order in most cases. Deploying the CMS host first is the better order, and it is required when the Aronia version changes:
 
 | Site-only host build | Behavior |
 |---|---|
@@ -148,17 +148,9 @@ See [Upgrade Aronia](aronia:$upgrading) for the rest of a version upgrade.
 
 ## Caching across replicas
 
-By default, a site-only host keeps no page cache in memory: `Aronia:PageCache:Megabytes` is `0` until a size is set. If you set it, each replica keeps its own page cache in memory, purged by following the event log. Apart from that, the only rendered-content state each replica keeps in memory is the image transforms it rendered itself. Replicas also keep token-validation state in memory.
+By default, a site-only host keeps no page cache in memory: `Aronia:PageCache:Megabytes` is `0` until a size is set. If you set it, each replica keeps its own page cache in memory, purged by following the event log. [Caching](aronia:$caching) explains what the Razor host's page cache, a headless front end's page cache, and a CDN keep, how a publish clears them, and when to use which.
 
-Pages include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. By default, a public page sends `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN caches it until purged.
-
-To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag, such as a small worker at your CDN. The CMS host's worker sends one revalidation per publish, regardless of how many site-only hosts you run. A publish with more cache tags than `Aronia:Webhooks:MaxTagsPerDelivery` (default 250) is split into several deliveries, each with at most that many tags.
-
-`Aronia.Razor` has no built-in revalidation endpoint: its optional in-memory page cache is purged by following the event log, not by an endpoint. The webhook above purges the CDN, a separate cache.
-
-:::callout{tone=tip title="Shorten s-maxage if nothing purges the CDN"}
-If nothing purges your CDN, shorten `s-maxage` with `CacheControl` in `AddRazorSite<App>(site => …)` so the CDN does not serve outdated pages after a publish. To shorten it on individual pages instead of the whole site, set `CacheAtMost(TimeSpan)` on a page or component.
-:::
+Pages from a site-only host include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. A public page defaults to `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`. [Cache headers and tags](aronia:$cache-headers) lists every value. To purge the CDN on publish, register a `revalidate` [webhook](aronia:$webhooks) on the CMS host that sends the affected cache tags to an endpoint that purges your CDN by tag; [Put a CDN in front](aronia:$cdn#3-purge-by-tag-on-publish) has the steps.
 
 ## Send statistics to the CMS
 

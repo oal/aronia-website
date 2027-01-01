@@ -45,6 +45,9 @@ public sealed partial record SiteSettings : IEntry
 
     [Display("Release notes page", Description = "Where releases are listed: each release's URL starts with this page's.")]
     public Ref<ChangelogPage>? Changelog { get; init; }
+
+    [Display("Docs tags page", Description = "Where the docs' tags are listed: each tag's URL starts with this page's.")]
+    public Ref<DocTagsPage>? DocTags { get; init; }
 }
 
 /// <summary>

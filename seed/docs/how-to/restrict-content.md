@@ -1,11 +1,54 @@
-Restrict an entry so only signed-in visitors, or visitors in particular groups, can read it. Then let those visitors in from your front end, with a read token and the visitor's groups. This guide covers setting an entry's visibility and admitting readers. For how visibility works, see [Members-only content](aronia:$visibility).
+Restrict an entry so only signed-in visitors, or visitors in particular groups, can read it. Then let those visitors in from your front end, with a read token and the visitor's groups. This guide covers declaring groups in your model, setting an entry's visibility, and admitting readers. For how visibility works, see [Members-only content](aronia:$visibility).
 
 ## What you need
 
-- The groups you name are declared in the model assembly. See [Members-only content](aronia:$visibility) for declaring groups and type minimums.
+- The groups you name are declared in the model assembly. See [Declare groups in the model](#declare-groups-in-the-model).
 - Changing visibility needs the permission `content.visibility`.
 - Creating a read token needs `tokens.manage`.
 - Your front end signs visitors in with its own accounts. The CMS does not sign your visitors in.
+
+## Declare groups in the model
+
+Groups are declared once in the model assembly:
+
+```csharp
+[assembly: VisibilityGroup("members", Label = "Members", Description = "Paying subscribers")]
+[assembly: VisibilityGroup("staff", Label = "Staff")]
+```
+
+Declared group names must be 1 to 64 ASCII characters, starting with a lowercase letter followed by ASCII letters, digits, or hyphens. `public`, `signedIn`, and `nobody` are reserved.
+
+Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value.
+
+To set the least restricted visibility of a content type, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups, and an entry can narrow it, not widen it:
+
+```csharp
+[Page("report")]
+[Visibility("members")]
+public sealed partial record Report : IPage<Report>
+{
+    // ...
+}
+```
+
+`[Visibility]` on a field of an entry type restricts that field only. In REST and other JSON documents, a reader without access gets the entry without the field: it is omitted rather than `null`. GraphQL and typed reads give `null` instead, or an empty list for a list. `Visibility.Nobody` makes a field authoring-only, even in a preview:
+
+```csharp
+[Page("article")]
+public sealed partial record Article : IPage<Article>
+{
+    [Title]
+    public required string Heading { get; init; }
+
+    [Visibility("members")]
+    public RichText? MembersNote { get; init; }
+
+    [Visibility(Visibility.Nobody)]
+    public string? EditorNote { get; init; }
+}
+```
+
+[Members-only content](aronia:$visibility#declaring-groups-and-minimums) explains how declared and undeclared groups are checked, and [Field types and attributes](aronia:$field-types) lists where each attribute can go and the build errors (`ARN0036`) for a wrong one.
 
 ## Set an entry's visibility
 
@@ -64,9 +107,9 @@ One read token serves every visitor. With each request, the front end sends `Aro
 
 A preview token ignores the header and sees every visibility, except fields with `Visibility.Nobody`.
 
-### Headless front ends
+### Pass the visitor's groups from your front end
 
-`@aronia-cms/client` sends `Aronia-Visitor-Groups` automatically when you pass a `visitor` to a request or create a scoped client with `withVisitor`. Pass `{ groups: [...] }` for a signed-in visitor (use an empty array if they belong to no groups), or `null` for an anonymous visitor:
+With `@aronia-cms/client`, send `Aronia-Visitor-Groups` automatically when you pass a `visitor` to a request or create a scoped client with `withVisitor`. Pass `{ groups: [...] }` for a signed-in visitor (use an empty array if they belong to no groups), or `null` for an anonymous visitor:
 
 ```ts
 const member = cms.withVisitor({ groups: ["members"] });
@@ -81,8 +124,25 @@ Without a `visitor`, a client using a read token reads with all of the token's g
 
 The Astro and TanStack Start adapters fail closed: without a `visitor`, every client they give you reads as an anonymous visitor, including `clientForRequest` in server routes and `Astro.locals.aronia.client` on prerendered pages. To read with all of the token's groups, ask for it with `withVisitor(undefined)`.
 
-Use the group names your model and read token use. If your sign-in provider uses other names, map them first. Reads for a visitor whose group name has a comma or space fail with an error.
+A signed-in visitor's requests skip the page cache. A cacheable answer returns `private, max-age=0`, and a non-cacheable or error answer returns `no-store` (a route's own `private`/`no-store` wins on a cacheable status).
 
+:::variant{for=tanstack}
+In TanStack Start, `aroniaHandler` takes the same `visitor` hook. It is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` for a non-error answer unless already `private` or `no-store`; an error answer (status 400 or above except 404/410) is `no-store` unless already `no-store`. An answer to any request carrying a preview cookie is never public.
+
+The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
+
+```ts
+// src/server.ts
+const aronia = aroniaHandler({
+  visitor: (request) => {
+    const member = memberOf(request.headers.get("cookie"));
+    return member ? { groups: member.groups } : null;
+  },
+});
+```
+:::
+
+:::variant{for=astro}
 In Astro, pass `aroniaMiddleware` a `visitor` hook that reads your own sign-in state instead of trusting a request header:
 
 ```ts
@@ -98,24 +158,10 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-A signed-in visitor's requests skip the page cache. A cacheable answer returns `private, max-age=0`, and a non-cacheable or error answer returns `no-store` (a route's own `private`/`no-store` wins on a cacheable status). The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
+The Astro content loader has no visitor, so it reads as an anonymous visitor and excludes members-only pages from a static build.
+:::
 
-In TanStack Start, `aroniaHandler` takes the same hook: it is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` for a non-error answer unless already `private` or `no-store`; an error answer (status 400 or above except 404/410) is `no-store` unless already `no-store`. An answer to any request carrying a preview cookie is never public.
-
-The visitor reaches `loadPage` and `withRequest` of that request unless they name one themselves; a direct call can still pass `{ visitor }`:
-
-```ts
-// src/server.ts
-const aronia = aroniaHandler({
-  visitor: (request) => {
-    const member = memberOf(request.headers.get("cookie"));
-    return member ? { groups: member.groups } : null;
-  },
-});
-```
-
-### Razor
-
+:::variant{for=razor}
 In `Aronia.Razor`, map the request's user to groups with `RazorSiteOptions.VisitorGroups`. Return `null` for an anonymous visitor, and an empty list for one in no group. Sign visitors in with your own authentication scheme so they stay isolated from the CMS's editors:
 
 ```csharp
@@ -136,7 +182,10 @@ builder.AddAronia(cms => cms
     }));
 ```
 
-When the model declares any groups, the groups you return must be declared in the model. Otherwise only the name rule applies: 1–64 ASCII characters without spaces, `|`, `&` or `,`. Responses read with visitor groups are not stored by a shared cache, and pages vary by `Cookie`.
+When the model declares any groups, the groups you return must be declared in the model. Otherwise only the name rule applies: 1 to 64 ASCII characters without spaces, `|`, `&` or `,`. Responses read with visitor groups are not stored by a shared cache, and pages vary by `Cookie`.
+:::
+
+Use the group names your model and read token use. If your sign-in provider uses other names, map them first. Reads for a visitor whose group name has a comma or space fail with an error.
 
 ## Check it worked
 

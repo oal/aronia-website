@@ -1,4 +1,4 @@
-**System** manages integrations and background work. It appears at the bottom of the panel for users with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`. Each permission unlocks its corresponding tab, and **Sites** is visible to anyone with access to System.
+**System** manages integrations and background work. It appears at the bottom of the panel for users with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read` ([Permissions](aronia:$permissions#permissions)). Each permission unlocks its corresponding tab, and **Sites** is visible to anyone with access to System.
 
 ## Webhooks
 
@@ -38,7 +38,7 @@ Filters live in the panel and persist in the URL:
 - **Entry ID** and **Request ID**.
 - **From:** start date, beginning at midnight in your local time zone.
 
-Readers scoped to specific sites see only events for accessible requests and entries, plus platform events that name neither. For scoped readers, `changeset.published` payloads strip unreadable entries down to ID and type, and `changeset.failed` omits their paths.
+Readers scoped to specific sites see only events for accessible requests and entries, plus platform events that name neither. For scoped readers, `changeset.published` payloads strip unreadable entries down to ID and type, and `changeset.failed` omits their paths. See [Events](aronia:$events#reading-the-log) and [Security](aronia:$security) for the full rules.
 
 ## Sites
 

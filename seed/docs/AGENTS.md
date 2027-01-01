@@ -1,7 +1,8 @@
 # Writing the docs
 
 The docs follow [Diátaxis](https://diataxis.fr/): every page is exactly one of four kinds, and the kind is its folder and its
-first-level parent in `seed/plan.yaml`.
+first-level parent in `seed/plan.yaml`. Two sections stand beside the kinds: the editor guide, which is for one reader, and the
+comparisons.
 
 | The reader is… | Kind | Folder | Title |
 |---|---|---|---|
@@ -9,6 +10,7 @@ first-level parent in `seed/plan.yaml`.
 | working, and needs to get something done | How-to guide | `how-to/` | the goal, as an imperative: "Put a CDN in front" |
 | working, and needs a fact | Reference | `ref/` | the thing described: "Query API" |
 | studying, and wants to understand | Explanation, called **Topic guide** here | `topics/` | the subject, so that "About …" fits: "Drafts and changesets" |
+| editing content in the admin, and doesn't write code | Editor guide | `editor-guide/` | the part of the admin: "The entry editor" |
 | choosing, and needs to compare Aronia with another CMS | Comparison | `compare/` | the other CMS: "Aronia and Strapi" |
 
 ## Pick the kind first
@@ -33,8 +35,47 @@ explained in `topics/search.md`, set up in `how-to/semantic-search.md`, and its 
   `compare/<slug>.md` as the body. The hub (`compare/index.md`, a `docPage`) gives short sections for CMSs without a full page,
   and lists the full pages below its text.
 
+- **Editor guide.** For people who edit content and don't write code. What they see and where to click, in the admin's own
+  words. Options a developer sets, and the code for them, go in a how-to guide or the reference.
+
 When a passage serves another kind's reader, move it to a page of that kind and link to it. Some existing pages still mix kinds
 (topic guides with procedures and tables of options): follow this file, not them, and when you rewrite such a section, move it.
+
+## Subjects and tags
+
+Inside a kind, pages are grouped by subject. The navigation, the kind's own page and /docs build their lists from it, so no page
+keeps a list of the others by hand.
+
+- **Subject.** Every how-to guide, topic guide and reference page has one `subject`, the same in every kind: semantic search is
+  `siteFeatures` as a topic, as a guide and in the reference. The ten are in `DocSubject` in `AroniaSite.Model/Docs.cs`. A page
+  under another page, a tutorial part and a page of the editor guide have none.
+- **Tags.** Up to four `tags`, for what the page covers that its subject doesn't say: `tag-sqlite`, `tag-caching`. Don't tag a page
+  with its subject, or with something it only mentions. A tag needs at least three pages of at least two kinds. To add one,
+  create its `docTag` in the plan with one sentence on what it covers.
+
+`scripts/check-docs-structure.py` checks both, and CI runs it.
+
+## One page per fact
+
+Each fact has one page that states it in full, and the others link there. An option, default, limit, header or error code belongs in
+the reference; why it is so belongs in the topic guide. A sentence of context with a link is fine, a second copy isn't.
+
+Write what a reader building or running a site can act on. Leave out how Aronia does something inside, such as its tables, locks,
+retries and internal names, unless it changes what they should do or what they see. Then say the effect first.
+
+Split a page that serves two tasks or that readers only want parts of. When you move a section, add its old anchor to
+`AroniaSite.Cms/Docs/moved-sections.json`, so old links to it still lead to the text. When you change a page's slug or parent,
+its old address redirects, but a page already on a site only gets a new parent from a `move` step in the plan.
+
+## Front ends
+
+Readers pick TanStack Start, Astro or Razor once, in the navigation or in any tabs, and every page follows.
+
+- **Tabs** (`:::variant{for=razor}`) when the steps are the same and only the code differs. Cover all three front ends, or say in the
+  text which one it doesn't work in.
+- **A page each** when the steps differ. They share an outline, so a reader can compare them, and link to one topic guide for
+  what is common.
+- A variant holds no headings, callouts or tables. Needing one is a sign that it should be a page.
 
 ## At a glance
 
@@ -102,9 +143,8 @@ edit the result; explanations belong in the tutorial. Run the commands when you 
 
 1. Write the text in the kind's folder. A page generated from source says so at its top: change the source, not the page.
 2. Add its `docPage` to `seed/plan.yaml` with the kind as `parent`: the key
-   `tutorial`, `how-to`, `topics`, `reference` or `compare` (its folder is `ref/` for reference, and `compare/` for
-   comparison). The summary says what the reader gets from the page.
-3. Link it from the kind's `index.md`, and from a group of the `docsIndex` in the plan, so it shows on /docs. The
-   first group is the tutorial and its parts only: anything else there turns off its numbered layout.
+   `tutorial`, `how-to`, `topics`, `reference`, `admin` or `compare` (the folders are `ref/` for reference and `editor-guide/`
+   for admin). The summary says what the reader gets from the page.
+3. Give it its `subject` and `tags`. That puts it in the navigation, on its kind's page and on /docs.
 4. Link it with the pages of the other kinds on the same subject, in both directions, by plan key: `[Search](aronia:$search)`.
-5. Seed the running site and run `scripts/check-links.py`: 0 broken.
+5. Run `scripts/check-docs-structure.py`, seed the running site and run `scripts/check-links.py`: 0 broken.

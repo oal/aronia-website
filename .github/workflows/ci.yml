@@ -72,6 +72,7 @@ jobs:
       - run: dotnet aronia seed -e http://localhost:5280 --text
       - name: The docs link to the book
         run: curl -sf http://localhost:5280/docs | grep -q 'href="/aronia-book.pdf"'
+      - run: python3 scripts/check-docs-structure.py
       - run: python3 scripts/check-links.py http://localhost:5280
       - if: failure()
         run: cat host.log

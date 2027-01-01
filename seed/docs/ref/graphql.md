@@ -1,4 +1,4 @@
-GraphQL is a query syntax built on the [Query API](aronia:$query-api) engine. Every GraphQL query compiles each root field to the same engine call a REST request would make, sharing its visibility rules and cache tags, with GraphQL-specific document and cost limits on top.
+The GraphQL endpoint at `/api/query/v1/graphql` serves published content as a query over the [Query API](aronia:$query-api) engine. It is strictly read-only: all content writes go through the [Authoring API](aronia:$apis). Every GraphQL query compiles each root field to the same engine call a REST request would make, sharing its visibility rules, `ETag`s, and cache tags, with GraphQL-specific document and cost limits on top. Outside `development`, only trusted documents are accepted by default.
 
 ```graphql
 query Article($path: String!) {
@@ -64,7 +64,7 @@ Listing connections (`entries` and the per-type lists) expose `nodes`, `pageInfo
 
 In `<type>Counts`, `by` is a per-type enum (such as `PostCountBy`) of `[Filterable]` references, reference lists, lists, enums, and booleans, except lists of points (`geo`). A hidden field still appears in the enum but is refused with `fieldHidden` when read. Each item's `value` is `CountedEntry { id type title url }`, `CountedString { string }`, `CountedNumber { number: Float! }`, or `CountedBoolean { boolean }`, and `more` indicates whether `first` omitted any values.
 
-`ValueCounts` has no paging. A count costs 2,000 plus the effective page size (`first`, default 50, 1 to 500; values outside the range are refused) in the cost budget because it reads every entry it matches. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
+`ValueCounts` has no paging. A count costs 2,000 plus the effective page size (`first`, default 50, 1 to 500; values outside the range are refused) in the cost budget. The same counts are available at `GET /entries/counts` in the [Query API](aronia:$query-api).
 
 ## Schema generation
 
@@ -88,7 +88,7 @@ Outside development, the GraphQL endpoint accepts only **trusted documents** by 
 GET /api/query/v1/graphql?id=<sha256>&variables={"path":"/blog/hello"}
 ```
 
-The endpoint accepts `id`, `documentId` (with or without a `sha256:` prefix), or Apollo's `extensions.persistedQuery.sha256Hash`. Registration is idempotent and append-only so older front-end deployments keep working during rollouts.
+The endpoint accepts `id`, `documentId` (with or without a `sha256:` prefix), or Apollo's `extensions.persistedQuery.sha256Hash`. Registration is idempotent and append-only.
 
 Run `dotnet aronia graphql ls` to check a page of registered documents against the host's current schema and flag any queries broken by a model change. It checks 50 documents at a time by default (up to 200 with `--limit`); follow a `(more: …)` line with `--after <next>` until none remains.
 
@@ -106,6 +106,4 @@ Use the committed `aronia.graphql` or `GET /api/query/v1/graphql/schema` instead
 
 GraphQL responses follow the same caching contract as REST. Successful (executed) responses return a strong `ETag` (`304` on `If-None-Match`), `Cache-Control`, `Vary: Authorization` (plus `Aronia-Visitor-Groups` when the request names it), `Aronia-Schema`, and cache tags in both the configured header and `extensions.cacheTags`. Passing a preview token (`arp_…`) overlays drafts and sets `Cache-Control: private, no-store`. As in REST, a listing or count whose `where`, `sort`, or `by` uses a field with visibility restrictions is `private` for an admitted reader.
 
-Documents are bounded before and after variable binding using defaults under [`Aronia:GraphQL`](aronia:$configuration): 16,384 characters, 4,000 tokens, 4,000 syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, and 10 root fields. Separately, the executor allows at most 4 directives per location; this cap is fixed in the executor, not an `Aronia:GraphQL` default. After variables are bound, the root fields together must fit the [cost budget](aronia:$query-api#cost-budget) that REST and batches use too (`Aronia:Query:CostBudget`, 20,000). Separately, under `Aronia:Query`, `MaxWhereTerms` defaults to 1,000 and `MaxRequestBytes` to 64 KiB (the POST body limit).
-
-GraphQL is strictly read-only. All content writes go through the [Authoring API](aronia:$apis).
+Documents are bounded before and after variable binding using defaults under [`Aronia:GraphQL`](aronia:$configuration): 16,384 characters, 4,000 tokens, 4,000 syntax nodes, 500 fields, 64 aliases, 1,000 expanded selections, nesting depth 16, and 10 root fields. Separately, the executor allows at most 4 directives per location; this cap is not configurable under `Aronia:GraphQL`. After variables are bound, the root fields together must fit the [cost budget](aronia:$query-api#cost-budget) that REST and batches use too (`Aronia:Query:CostBudget`, 20,000). Separately, under `Aronia:Query`, `MaxWhereTerms` defaults to 1,000 and `MaxRequestBytes` to 64 KiB (the POST body limit).

@@ -30,7 +30,7 @@ public static class DocsSearchEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
         // The Query policy, as the site's pages have: each new query misses the edge cache and runs a full-text search.
-        app.MapMethods("/search", ["GET", "HEAD"], (string? q, string[]? kind) => new SitePageResult<SearchPage>(new { Query = q, Kinds = kind }))
+        app.MapMethods("/search", ["GET", "HEAD"], (string? q, string[]? kind, string[]? tag) => new SitePageResult<SearchPage>(new { Query = q, Kinds = kind, Tags = tag }))
             .RequireRateLimit(RateLimitPolicies.Query);
         app.MapMethods("/search.json", ["GET", "HEAD"], AnswerAsync)
             .RequireRateLimit(RateLimitPolicies.Query);
@@ -40,7 +40,7 @@ public static class DocsSearchEndpoints
     }
 
     /// <summary>
-    /// A compact index of every docs page's title, address, kind, subgroup, summary and opening excerpt for instant
+    /// A compact index of every docs page's title, address, kind, subject, summary and opening excerpt for instant
     /// client-side quick-jump filtering in the search dialog and previews of links, before escalating to full-text search
     /// on <c>/search.json</c>.
     /// </summary>

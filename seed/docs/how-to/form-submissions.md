@@ -1,6 +1,6 @@
 Forward form submissions to another system, such as a CRM or team chat, using either a host job or a webhook.
 
-You need a site [with forms configured](aronia:$add-a-form). If you only need email notifications, [add recipients to the form](aronia:$add-a-form#7-send-submissions-by-email) instead.
+You need a site [with forms configured](aronia:$add-a-form). If you only need email notifications, [add recipients to the form](aronia:$add-a-form#7-send-submissions-by-email) instead. For how forms work, see [Forms](aronia:$forms).
 
 ## How a submission is passed on
 

@@ -59,6 +59,16 @@ dotnet restore
 
 Template projects restore NuGet packages with lockfiles, and CI runs in locked mode (`ContinuousIntegrationBuild=true`). Commit the updated `packages.lock.json` files along with your npm lockfile.
 
+### Comparing changes with older packages
+
+The admin compares a changeset with the live site through the site's own packages, so a site left on an older version shows less. This goes by the version of `@aronia-cms/preview` in a headless front end, and of `Aronia.Razor` in a Razor site:
+
+| Version | What the comparison shows |
+|---|---|
+| 0.1.0-preview.21 or later | Outlines around each changed block, table row and list item. |
+| 0.1.0-preview.12 to 0.1.0-preview.20 | Outlines around the whole changed field, with both sides scrolling together. |
+| 0.1.0-preview.11 or earlier | One side at a time, with the selected entry highlighted and a note to update the site's packages. |
+
 ## 4. Build, regenerate, and test
 
 1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if they do.
@@ -77,12 +87,11 @@ Other commands warn when the versions differ too, except `dotnet aronia codegen 
 
 When the host starts on the new version, it runs the system migrations before it serves anything:
 
-- Migrations are numbered SQL files shipped in `Aronia.Postgres`. The host applies those the database doesn't have yet, each in its own transaction, and records them in `system_migrations`.
-- They run under a PostgreSQL advisory lock, so replicas that start at once wait for each other, and only one applies them.
-- With [SQLite storage](aronia:$sqlite) they ship in `Aronia.Sqlite`, and the host copies the database file before it applies them, except on a fresh or empty file, or when an unfinished upgrade already left a copy beside it. If there is not enough free room, it upgrades without one and logs a warning.
+- Each migration runs in its own transaction. Replicas that start at once wait for each other, so only one applies them.
 - They are forward-only: there are no down migrations.
 - A migration may rewrite a large table, requiring extra free disk space and time, and sometimes requiring all older hosts to stop first. The release notes call this out (for example, 0.1.0-preview.17).
 - A migration that builds an index on a large table blocks writes while it runs, so a large site's first startup on the new version can take longer. Check the release notes for what each migration does.
+- With [SQLite storage](aronia:$sqlite), the host copies the database file before it applies migrations, except on a fresh or empty file, or when an unfinished upgrade already left a copy beside it. If there is not enough free room, it upgrades without one and logs a warning.
 
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
@@ -90,7 +99,7 @@ If you added custom views, indexes, or triggers to Aronia's tables, keep their S
 
 After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
 
-Some releases also rebuild derived data at startup. The release that adds language-aware sorting stores a key per title and `[Sortable]` text field. On the first start on the new version, the host rebuilds every document's keys before it is ready. Cursors issued before the upgrade for a listing sorted by a title or a `[Sortable]` text field are refused. The Query API returns `badCursor`. `entries.find` returns `badInput` for its title sort. Cursors for other sorts still work.
+Some releases also rebuild derived data at startup, such as the sort keys for language-aware sorting. On the first start on the new version, the host rebuilds them before it is ready. Cursors issued before the upgrade for a listing sorted by a title or a `[Sortable]` text field are refused. The Query API returns `badCursor`. `entries.find` returns `badInput` for its title sort. Cursors for other sorts still work.
 
 Because an older host writing during the rollout would leave stale keys, stop all older hosts, including site-only hosts, before starting the new version.
 

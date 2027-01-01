@@ -92,7 +92,7 @@ Content types marked `[WriteMode]` open as a single document in **Edit** mode, s
 4. **All fields:** opens the full form, problems, details, and history beside the document.
 :::
 
-Ungrouped ordinary fields appear down the page in model order: text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields. Computed fields follow their `[Display]` group and order, while `[Hidden]` fields are omitted. Adding or removing a `Group` in the content model moves a field between the document flow and the chips. See [Turn on write mode](aronia:$write-mode).
+Ungrouped ordinary fields appear down the page in model order: text fields edit inline, component lists render as blocks, and image fields display the picture. Grouped fields appear as chips under the title alongside built-in, computed, and retired fields. A developer chooses which fields are grouped: see [Turn on write mode](aronia:$write-mode).
 
 Inside a write-mode document, the `/` menu can also jump to other slots. For example, typing `/ban` inserts a banner into the page's sections, and clicking **Back to where you were** (or pressing Esc) returns your cursor to where you were writing.
 
@@ -110,17 +110,17 @@ Formatting tools appear in a bar above the footer while your cursor is inside ri
 
 ## Live preview and click-to-edit
 
-The stage renders the live site with your shared draft or active request. Typing in the form updates text on the page immediately. Other changes appear on save as the page listens to `/__aronia/preview/stream` and refreshes automatically. Click-to-edit maps rendered text back to fields using stega marks added by the host (`Aronia-Stega: 1`). See [Live preview](aronia:$preview).
+The stage renders the live site with your shared draft or active request. Typing in the form updates text on the page immediately. Other changes appear on save, when the page refreshes automatically. Click-to-edit maps rendered text back to fields. See [Live preview](aronia:$preview).
 
 ## Autosave and history
 
-Edits autosave as field-level patches. The bar shows **Saved**, **Saving…**, or **Unsaved**. If your connection drops, unsaved changes remain in the browser tab and retry when you reconnect. With live updates enabled, open forms and history refresh when colleagues save; see [Editing together](aronia:$admin-together#live-updates) for polling behavior when live updates are disabled.
+Edits save by themselves, field by field. The bar shows **Saved**, **Saving…**, or **Unsaved**. If your connection drops, unsaved changes remain in the browser tab and retry when you reconnect. With live updates enabled, open forms and history refresh when colleagues save; see [Editing together](aronia:$admin-together#live-updates) for polling behavior when live updates are disabled.
 
 If two people edit the same field concurrently, neither edit is lost. Click **2 to decide** in the bar and choose **Keep mine**, **Use theirs**, or **Keep both**. Discarded values are preserved in history.
 
-Deleting an item from a matched list (such as form inputs) displays an **Undo** toast that restores the item and its text across all languages in one save. Later edits to other items are preserved, and the toast notes which changes were kept. If a language's prior version is no longer available, the item is restored empty in that language with a notice. Dismissing the toast, deleting another item, or leaving the field clears the undo option.
+Deleting an item from a matched list (such as form inputs) displays an **Undo** toast that restores the item and its text across all languages in one save, keeping later edits to other items. If a language's prior version is no longer available, the item is restored empty in that language with a notice. Dismissing the toast, deleting another item, or leaving the field clears the undo option.
 
-**History** in the drawer logs every save and publish with actor, timestamp, and changed fields. Aronia snapshots the draft on the first write in each 10-minute window (configurable in [Configuration](aronia:$configuration)), as well as on **Save version**, approval requests, and discards.
+**History** in the drawer logs every save and publish with actor, timestamp, and changed fields. Aronia snapshots the draft on the first write in each 10-minute window (see [Configuration](aronia:$configuration) to change this), as well as on **Save version**, approval requests, and discards.
 
 Select any version to preview it on the stage with differences highlighted (or as a text diff for entries without a page). **Restore** copies the full version or a single field into your draft without publishing, and **Undo** reverts the restore.
 
@@ -128,14 +128,6 @@ Select any version to preview it on the stage with differences highlighted (or a
 
 While you edit an entry, the admin broadcasts your presence and claims each field you modify. Open views, including history and requests, refresh when someone saves. Viewing a page in **Browse** mode claims nothing.
 
-Fields claimed by a colleague appear read-only with their name and **Take over**, while other fields stay editable. Structural actions, API clients, and agents use whole-part leases, which are advisory by default (`Aronia:Leases:Blocking` enforces them).
+Fields claimed by a colleague appear read-only with their name and **Take over**, while other fields stay editable. Actions on the whole entry, such as restoring a version, and agents hold all of its fields at once.
 
-See [Editing together](aronia:$admin-together) for presence, field claims, live updates, edit leases, and configuration.
-
-## How the form is made
-
-Forms are generated from your C# [content model](aronia:$content-model) using `[Display(Name, Description, Group, Order, Placeholder)]`, `[MultiLine]`, `[Format]`, `[ReadOnly]`, and `[Hidden]`. Rich-text fields typed `RichText<T>` accept inline components of type `T`.
-
-`[Computed]` properties render as read-only calculated fields. They support `[Display]` (except `Placeholder`), `[Hidden]`, and localized labels and descriptions.
-
-`[Display(Placeholder = "…")]` sets the hint displayed when a field is empty. Sites can also render that placeholder on the preview page; placeholder text is never saved as a field value. See [Placeholders in empty fields](aronia:$preview#placeholders-in-empty-fields).
+See [Editing together](aronia:$admin-together) for presence, field claims, live updates, and edit leases.

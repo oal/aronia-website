@@ -11,7 +11,7 @@ Use this list before going live. Before mapping any endpoint surface, the host r
 | Setting | Required? | What happens if it is missing or wrong |
 |---|---|---|
 | PostgreSQL connection (`ConnectionStrings:aronia`) or `UseSqlite(path)` | Yes | The host has no content store and won't start. |
-| `Aronia:Environment` | No, but set it explicitly | Defaults from the ASP.NET Core environment name (`Development`, `Staging`, `Test`, and `Testing` map to their kinds; other names map to `production`). Explicit `Aronia:Environment` accepts the four names (case-insensitively), and, via `Enum.TryParse`, their numeric forms `0-3`; any other value fails startup. |
+| `Aronia:Environment` | No, but set it explicitly | Defaults from the ASP.NET Core environment name (`Development`, `Staging`, `Test`, and `Testing` map to their kinds; other names map to `production`). Explicit `Aronia:Environment` accepts the four names (case-insensitively) or their numeric forms `0-3`; any other value fails startup. |
 | `Aronia:Identity:Issuer` | Yes outside development for a CMS host (not a site-only host) | Startup stops. OAuth metadata, passkey checks, and invitation and recovery links need the public CMS address. |
 | `Aronia:Sites:{site}:Origin` (and `Locales:{locale}:Origin` on a host-per-locale site) | Recommended (required for a host-per-locale site named under `Aronia:Sites` outside development and test) | Without origins, multi-site hostname routing fails, canonical links and sitemaps lack absolute URLs, and pages omit share image tags. On a host serving several sites, outside development, missing keys log one startup warning. A single-site host logs none. A host-per-locale site named under `Aronia:Sites` fails startup outside development and test. See [step 2](#2-configure-site-origins-and-indexability). |
 | `Aronia:Sites:{site}:Aliases` | No | Alias host names don't redirect to the origin. |
@@ -38,7 +38,7 @@ Aronia__Identity__Issuer=https://cms.example.com
 If you run staging or QA environments, assign each a distinct `Aronia:Environment` (`staging` or `test`), and a distinct `Aronia:EnvironmentName` (such as `staging-eu`) whenever two deployments share a kind: the name defaults to the kind, so two `staging` hosts without one share one identity. Aronia stamps that identity into the database on first startup.
 
 :::callout{tone=warning title="A production host does not pause outbound work on a restored database"}
-Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. While in restored mode, the host pauses outbound webhooks, jobs, email, embedding calls, and sync's blob fall-through, refuses `sync pull`, turns the assistant off, and turns statistics counting off. Event handlers that do not set `RunsWhenRestored` also pause. A host configured as `production` still detects a restored database, but keeps outbound work on. See [Back up, restore, and copy production to staging](aronia:$backups).
+Restoring a production backup into a non-production environment puts the copy into **restored mode** until you run `dotnet aronia env adopt`. A host configured as `production` still detects a restored database, but keeps outbound work on. See [What restored mode holds back](aronia:$backups#what-restored-mode-holds-back) for the list and how to adopt the copy.
 :::
 
 ## 2. Configure site origins and indexability
@@ -82,7 +82,7 @@ On a headless front end, asset URLs are relative by default (`/api/query/v1/asse
 
 ### Compress responses
 
-Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. The admin bundle and Razor's embedded script text assets are also Brotli-compressed in memory by `EmbeddedFile` when the client accepts `br`, distinct from `MapStaticAssets()` precompression. Enable compression at the reverse proxy or CDN.
+Neither the JavaScript starters (`web/`) nor Aronia's Astro and TanStack Start adapters compress responses, and a Razor host has no response compression middleware. For Razor sites, static files served through `MapStaticAssets()` get precompressed Brotli and gzip variants that the host selects by `Accept-Encoding`; HTML pages and API responses still go out uncompressed. Enable compression at the reverse proxy or CDN.
 
 :::callout{tone=warning title="Do not compress before aroniaHandler in TanStack Start"}
 Do not compress responses inside a TanStack Start app before `aroniaHandler`: the handler cannot inspect a compressed page, so it sends the response without `contentSecurity`'s policy. It still adds a `Content-Security-Policy` with only `frame-ancestors`, including any configured `frameAncestors` and preview admin origin.
@@ -115,9 +115,7 @@ server {
 }
 ```
 
-For an Astro front end, set `ARONIA_ALLOWED_HOSTS` in the build environment to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which is empty by default. Never set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page.
-
-When Astro's own request URL is a probe host such as `localhost`, the Aronia middleware uses the `Host` header for site selection, previews, and the page cache, as long as `Host` is not a probe host or matches a configured origin (host and exact port, including any locale origin). A probe `Host` that matches no configured origin serves the first site, and a failed origin lookup keeps Astro's URL with `Cache-Control: no-store`. An unknown hostname on an indexable site returns `404` with `Cache-Control: no-store`. See the [JavaScript packages reference](aronia:$js-client) for details.
+For an Astro front end, set `ARONIA_ALLOWED_HOSTS` in the build environment to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which is empty by default. Never set `security.allowedDomains` to `[{}]`. A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor poison a `Host`-keyed cache with another host's page. See [Which site a request is for](aronia:$js-core#which-site-a-request-is-for) for how Astro's probe host and the `Host` header interact.
 
 If you also put a CDN in front of the proxy, see [Put a CDN in front](aronia:$cdn) to preserve visitor IP addresses and purge cached pages on publish.
 
@@ -162,7 +160,7 @@ For enterprise SSO, configure an OIDC provider under `Aronia:Identity:Providers:
 
 ## 6. Wire up preview and front-end revalidation
 
-Each site previews at its **preview address**, which defaults to its origin (`Aronia:Sites:{site}:Origin`) plus `/__aronia/preview?path=/#token={token}`. The admin preview, MCP preview links, `dotnet aronia cs preview`, and the assistant all open this URL. Set `Aronia:Sites:{site}:PreviewUrl` only if previews are served from a different address (see [Live preview](aronia:$preview)).
+Each site previews at its **preview URL**, which defaults to its origin (`Aronia:Sites:{site}:Origin`) plus `/__aronia/preview?path=/#token={token}`. The admin preview, MCP preview links, `dotnet aronia cs preview`, and the assistant all open this URL. Set `Aronia:Sites:{site}:PreviewUrl` only if previews are served at a different URL (see [Live preview](aronia:$preview)).
 
 - **In-process Razor (`Aronia.Razor`):** Preview and click-to-edit work on the host with no extra configuration because the site's origin is where previews run.
 - **Headless front end (Astro, TanStack Start, React):**
@@ -194,7 +192,7 @@ const aronia = aroniaHandler({
 });
 ```
 
-Test the change in a production build, because development allows more. [The site's own headers](aronia:$security#the-site-s-own-headers) describes the full policy and what it doesn't cover.
+Test the change in a production build, because development allows more. [The site's own headers](aronia:$cms-hostname#the-site-s-own-headers) describes the full policy and what it doesn't cover.
 
 ## 7. Split roles when scaling (optional)
 

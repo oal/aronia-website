@@ -1,6 +1,18 @@
-Aronia includes a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), with previews reading through the Query API under a preview token. Every action runs through the same permissions, validation, and approval rules. For desktop developer tooling over the same API, see [Aronia DevTools](aronia:$devtools).
+The admin at `/admin` is where you write, review, and publish a site's content. Start by signing in, choosing where your edits go, and opening a page from the **Site** tab. This guide covers the parts of the window and the words the admin uses.
 
 The screenshots in these guides come from the admin running on demo content and are recaptured for each release. Hover over a pin to see what it marks, or expand any screenshot for a closer look.
+
+## Words in the admin
+
+Three words recur in this guide and in the admin itself:
+
+| In the admin | In the CLI, API, and MCP | Meaning |
+|---|---|---|
+| The draft | The shared draft | Unpublished edits shared by everyone working on the site. |
+| A request | A changeset | A group of edits reviewed, scheduled, or published together. |
+| A checkpoint | A checkpoint | A saved copy of an entry's edits in its history, which you can inspect and restore. |
+
+History records a checkpoint the first time you edit in each 10-minute window, on **Save version**, when you request approval, and when edits are discarded. See [Autosave and history](aronia:$admin-editor#autosave-and-history) and [Drafts and changesets](aronia:$changesets).
 
 ## Finding your way around
 
@@ -48,17 +60,6 @@ People appear in results only if you have permission to manage them.
 
 Below these sections, **Today** shows up to four [Statistics findings](aronia:$admin-statistics#to-do) (when the module is enabled) and a link to all requests.
 
-## Words in the admin
-
-The admin uses two editorial terms for concepts that the CLI, API, and MCP name differently:
-
-| In the admin | In the CLI, API, and MCP | Meaning |
-|---|---|---|
-| The draft | The shared draft | Unpublished edits shared by everyone working on the site. |
-| A request | A changeset | A group of edits reviewed, scheduled, or published together. |
-
-See [Drafts and changesets](aronia:$changesets) for how both work.
-
 ## Where your edits go
 
 **Edits go to** in the bottom bar shows where your changes are saved. It defaults to **Draft**. Select an open request or click **New request…** to save all edits in that browser tab, including moves and deletions, into that request. The bar shows a teal edge while you work inside a request.
@@ -100,4 +101,8 @@ Click your avatar at the bottom of the panel to open **Settings** or **Sign out*
 
 The admin interface, sign-in pages, and approval pages ship in **English** (`en`), **Norwegian Bokmål** (`nb`), **Danish** (`da`), **Swedish** (`sv`), **German** (`de`), and **French** (`fr`), and are tested against **WCAG 2.2 AA**. Choose your language in **Settings**.
 
-To translate your content model's `[Display]` labels, add `Labels.{language}.resx` files to your model project (computed properties use the same `{type}.{computed}` and `{type}.{computed}:description` keys). The source generator validates keys at compile time, reporting unknown keys as error `ARN0031` and missing translations as warning `ARN0032`.
+## For developers
+
+The admin is added to an ASP.NET Core host with `cms.AddAdmin()` from `Aronia.Admin`. It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), with previews reading through the Query API under a preview token, so every action runs through the same permissions, validation, and approval rules. For desktop developer tooling over the same API, see [Aronia DevTools](aronia:$devtools).
+
+The developer details behind what editors see are in [Field types](aronia:$field-types) (form attributes, computed properties, and label files), [Live preview and click-to-edit](aronia:$preview) (the preview stream, stega marks, and comparison colors), [Authoring API](aronia:$authoring-api#presence-and-live-stream) (presence, the live stream, and edit leases), and [Configuration](aronia:$configuration#platform-surfaces) (`Aronia:Live`, `Aronia:Leases`, and `Aronia:History`).

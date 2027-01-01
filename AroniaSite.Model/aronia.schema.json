@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:c6631113b01b9fca753565d308666143800fb5e41c3de65604a829ff202ebf71",
+  "hash": "sha256:b8e6f63d3803e8c3d6afa50af595462923009fc27a07bf8f56bb5056c63ac766",
   "sites": [
     {
       "id": "main",
@@ -1190,6 +1190,38 @@
           "multiLine": true
         },
         {
+          "key": "subject",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "DocSubject",
+          "filterable": true,
+          "label": "Subject",
+          "description": "What the page is about. The navigation, the lists of a kind's pages and the docs' front page group by it. Leave it empty for a kind's own page, a tutorial part, a page of the editor guide or a part of another page."
+        },
+        {
+          "key": "tags",
+          "kind": "refs",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 4
+          },
+          "builtIn": false,
+          "targets": ["docTag"],
+          "filterable": true,
+          "label": "Tags",
+          "description": "What the page also covers that its subject doesn't say, such as SQLite or caching."
+        },
+        {
           "key": "group",
           "kind": "text",
           "format": null,
@@ -1201,9 +1233,9 @@
             "maxLength": 60
           },
           "builtIn": false,
+          "retired": true,
           "stega": false,
-          "label": "Group",
-          "description": "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\"."
+          "label": "Group"
         },
         {
           "key": "atAGlance",
@@ -1251,6 +1283,118 @@
       ]
     },
     {
+      "key": "docTag",
+      "name": "DocTag",
+      "kind": "page",
+      "localized": true,
+      "titleField": "name",
+      "route": {
+        "tokens": ["mount:siteSettings:docTags", "slug"],
+        "tree": false
+      },
+      "label": "Docs tag",
+      "description": "Something docs pages of several subjects cover, such as SQLite.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "name",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Name"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 200
+          },
+          "builtIn": false,
+          "label": "Text",
+          "description": "What the pages with this tag have in common, in a sentence."
+        }
+      ]
+    },
+    {
+      "key": "docTagsPage",
+      "name": "DocTagsPage",
+      "kind": "page",
+      "localized": true,
+      "titleField": "heading",
+      "route": {
+        "tokens": ["parent", "slug"],
+        "tree": true
+      },
+      "parentTypes": ["docsIndex"],
+      "leaf": true,
+      "label": "Docs tags page",
+      "description": "Lists the docs' tags.",
+      "fields": [
+        {
+          "key": "slug",
+          "kind": "slug",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": true
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "intro",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Introduction",
+          "multiLine": true
+        }
+      ]
+    },
+    {
       "key": "docsIndex",
       "name": "DocsIndex",
       "kind": "page",
@@ -1260,7 +1404,7 @@
         "tokens": ["parent", "slug"],
         "tree": true
       },
-      "childTypes": ["comparisonsIndex", "docPage"],
+      "childTypes": ["comparisonsIndex", "docPage", "docTagsPage"],
       "label": "Docs index",
       "description": "The front page of the docs.",
       "fields": [
@@ -1352,12 +1496,12 @@
           "localized": true,
           "default": [],
           "constraints": {
-            "maxItems": 12
+            "maxItems": 14
           },
           "builtIn": false,
           "object": "DocGroup",
           "label": "Groups",
-          "description": "Links to guides, grouped by topic, in order."
+          "description": "The topics on the page, in order."
         }
       ]
     },
@@ -2823,6 +2967,20 @@
           "targets": ["changelogPage"],
           "label": "Release notes page",
           "description": "Where releases are listed: each release's URL starts with this page's."
+        },
+        {
+          "key": "docTags",
+          "kind": "ref",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["docTagsPage"],
+          "label": "Docs tags page",
+          "description": "Where the docs' tags are listed: each tag's URL starts with this page's."
         }
       ]
     },
@@ -3392,6 +3550,20 @@
           "description": "A line under the title."
         },
         {
+          "key": "subject",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "DocSubject",
+          "label": "Subject",
+          "description": "Lists every docs page of this subject, by kind. Leave it empty to pick the guides below."
+        },
+        {
           "key": "links",
           "kind": "refs",
           "format": null,
@@ -3403,9 +3575,10 @@
             "maxItems": 12
           },
           "builtIn": false,
-          "targets": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docsIndex", "page", "release"],
+          "targets": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docTag", "docTagsPage", "docsIndex", "page", "release"],
           "interface": "IPage",
-          "label": "Guides"
+          "label": "Guides",
+          "description": "For a topic without a subject. One page alone is followed by the pages under it."
         }
       ]
     },
@@ -4301,6 +4474,22 @@
       }
     },
     {
+      "name": "DocSubject",
+      "values": ["contentModel", "changesetsAndPlans", "frontEnds", "siteFeatures", "apis", "toolsAndAgents", "eventsAndJobs", "accessAndSecurity", "developAndTest", "deployAndOperate"],
+      "labels": {
+        "contentModel": "Content model",
+        "changesetsAndPlans": "Changesets and plans",
+        "frontEnds": "Front ends",
+        "siteFeatures": "Site features",
+        "apis": "APIs",
+        "toolsAndAgents": "Tools and agents",
+        "eventsAndJobs": "Events and jobs",
+        "accessAndSecurity": "Access and security",
+        "developAndTest": "Develop and test",
+        "deployAndOperate": "Deploy and operate"
+      }
+    },
+    {
       "name": "FrontEnd",
       "values": ["tanstack", "astro", "razor", "headless"],
       "labels": {
@@ -4367,7 +4556,7 @@
     {
       "name": "IPage",
       "kind": "entry",
-      "types": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docsIndex", "page", "release"],
+      "types": ["blogIndex", "blogPost", "changelogPage", "comparisonPage", "comparisonsIndex", "docPage", "docTag", "docTagsPage", "docsIndex", "page", "release"],
       "fields": ["slug"]
     },
     {

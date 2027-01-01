@@ -55,7 +55,7 @@ Confirmation prompts expire after 10 minutes. Clicking **Apply** after expiry do
 | Read entry and site statistics, search terms, and findings | |
 | List redirects and trace URLs | |
 
-The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague holds a claim or lease on an entry, host lease settings decide whether the assistant warns or is blocked; your own open form does not block it. A successful write shows the assistant as present on the entry for 60 seconds under your name, `aronia-assistant`, and the request's changeset.
+The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague holds a claim or lease on an entry, host lease settings decide whether the assistant warns or is blocked; your own open form does not block it. A successful write shows the assistant as present on the entry for a minute.
 
 ## Point at something on the page
 

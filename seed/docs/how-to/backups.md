@@ -12,8 +12,8 @@ The database commands below target PostgreSQL. If you use SQLite, see [Keep a sm
 
 Everything Aronia stores lives in one PostgreSQL schema (`aronia` by default), including keys you might expect to find elsewhere:
 
-- The ASP.NET Core Data Protection key ring (`data_protection_keys`), which protects sign-in cookies and form tokens. If you configured a different store with `PersistKeysTo…`, back that up as well.
-- Signing keys for pagination cursors and image transform URLs (`system_keys`), unless you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey`.
+- The ASP.NET Core Data Protection key ring, which protects sign-in cookies and form tokens. If you configured a different store with `PersistKeysTo…`, back that up as well.
+- Signing keys for pagination cursors and image transform URLs, unless you set `Aronia:Query:CursorKey` or `Aronia:Media:SigningKey`.
 - Signing secrets for webhooks created via the API or CLI.
 
 Back up the entire database rather than just the `aronia` schema so your own tables (if you keep any alongside Aronia's) are included.
@@ -80,7 +80,7 @@ Restoring into the original environment, such as recovering production after an 
 
 Use the same steps to move a database to another PostgreSQL server. Stop all hosts before taking the final dump so no new writes occur, and keep every host stopped until `pg_restore` finishes.
 
-On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume from where the dump left off. On a large event log, this adds time to startup: 500,000 events took 6 seconds. It logs a warning with the number of adjusted events and consumers.
+On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume from where the dump left off. On a large event log, this adds time to startup: 500,000 events took 6 seconds.
 
 External consumers that track their own cursors must reset, because the change feed rejects cursors from the old server with `badCursor`:
 
@@ -106,18 +106,18 @@ Aronia__Sites__main__Origin=https://staging.example.com
 Because site origins and the identity issuer live in configuration rather than the database, those come from staging's configuration. API-created webhook URLs are still in the database. See adoption below. Webhooks declared under `Aronia:Webhooks:Endpoints` also come from staging's configuration.
 
 :::callout{tone=warning title="Set the environment on every non-production host"}
-A host without `Aronia:Environment` whose ASP.NET Core environment is not `Development`, `Staging`, `Test`, or `Testing` is treated as production. A production host is flagged restored (`restoredOutboundOn`): it logs a warning about the mismatched stamp, but its policy keeps outbound work on, so webhooks, jobs and email continue until it is adopted. Verify `Aronia:Environment` before starting any non-production host on a copy of production.
+A host without `Aronia:Environment` whose ASP.NET Core environment is not `Development`, `Staging`, `Test`, or `Testing` is treated as production. A production host is flagged restored (`restoredOutboundOn`): it logs a warning about the mismatched stamp, but its policy keeps outbound work on, so webhooks, jobs, email, and embedding and vector work continue until it is adopted. Verify `Aronia:Environment` before starting any non-production host on a copy of production.
 :::
 
 ### What restored mode holds back
 
-Until you adopt the copy, a non-production host runs in restored mode:
+Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. Until you adopt the copy, a non-production host runs in restored mode:
 
 - Webhooks (both configured and API-created) send nothing.
 - The jobs scheduler queues and runs nothing. A job triggered manually with `jobs.run` queues a run that waits until adoption.
 - Event handlers wait unless their definition sets `RunsWhenRestored = true`.
-- Email is disabled: email invitations are rejected, and recovery requests wait.
-- The embedding provider is not called, so vector searches rank by full text alone.
+- Email is disabled: email invitations are rejected, and recovery requests wait. Recovery requests are held and dropped when the copy is adopted.
+- The embedding provider is not called and the vector indexer does not run, so vector searches rank by full text alone.
 - Environment sync's blob fall-through fetches nothing, and `sync files` is refused.
 - `sync pull` is refused (`unavailable`/`restoredDatabase`).
 - The admin assistant is off.
@@ -154,7 +154,7 @@ Run `dotnet aronia env adopt` to stamp the database with the host's identity, ge
 - API-created webhooks are disabled because their URLs belong to production. Review each webhook and re-enable the ones you want with `dotnet aronia webhooks update <id> --enabled true`.
 - Unsent webhook deliveries are marked dead. The webhook consumer and all outbound handlers (those without `RunsWhenRestored`) advance to the end of the event log, recorded failures are cleared, and all stored job-run inputs are cleared. Finished plan runs' inputs and checkpoints are cleared, and their stored plans are deleted. No pre-adoption work runs.
 - Queued and running job runs are marked failed, and pending recovery requests are cleared.
-- Copied credentials are revoked, including API tokens, OAuth connections, sessions, service client secrets, and unused invitations or recovery links. The token, connection, and session used to run `adopt` remain active so you stay signed in. Passkeys and passwords remain intact so users can sign in again.
+- Copied credentials are revoked, including API tokens, OAuth connections, sessions, service client secrets, and unused invitations or recovery links. The caller's token and its ancestry, connection, session, and client remain active so you stay signed in. Passkeys and passwords remain intact so users can sign in again.
 
 Pass `--keep-credentials` if the same users and services should retain their copied tokens and sessions.
 

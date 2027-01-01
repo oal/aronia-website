@@ -46,7 +46,7 @@ The same page metrics appear in the editor drawer's **Details** tab. Unpublish a
 
 ## Searches, missing pages, and sources
 
-- **Searches:** lists visitor search terms, latest result counts, and click-through rates. Expand a row to see which pages visitors opened. Terms with fewer than 3 searches by default (`Aronia:Statistics:MinTermSearches`) are hidden.
+- **Searches:** lists visitor search terms, latest result counts, and click-through rates. Expand a row to see which pages visitors opened. Terms with fewer than 3 searches are hidden, unless your site uses another limit.
 - **Missing pages:** lists 404 URLs requested by visitors or bots.
 - **Sources:** shows referring domains for visitors and crawler categories for bots (classified by user-agent).
 
@@ -58,7 +58,7 @@ All built-in roles can view statistics. If your grants cover only part of the si
 
 - **Nothing is counted yet:** the front end has not sent any events yet.
 - **Nothing is counted here:** statistics collection is disabled on this host (for example, in development).
-- **This is a copy, and nothing is counted here:** the database was restored from another environment. Non-production hosts pause collection and drop buffered batches until the database is adopted; production hosts keep counting. Adopting resumes counting from that point forward.
+- **This is a copy, and nothing is counted here:** the database was restored from another environment. Non-production hosts pause collection and drop buffered batches until the database is adopted; production hosts keep counting. Adopting resumes counting from that point forward. See [How statistics are counted](aronia:$statistics).
 - **Numbers suddenly drop to zero:** the front end's service token was likely revoked (for example, because its creator signed out or was disabled). An administrator must issue a new token.
 
 Aronia's totals will differ from client-side analytics tools. See [How statistics are counted](aronia:$statistics) for what is measured and stored.

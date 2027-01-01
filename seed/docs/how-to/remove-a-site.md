@@ -1,7 +1,7 @@
 Remove a site from a [multi-site](aronia:$sites) installation (for example, the help center from [Add a second site](aronia:$add-a-site)) after you have moved its content elsewhere. Because removing a site deletes everything stored for it, you do it in two stages:
 
 1. Take the site down through normal review while it is still in the code.
-2. Remove the site from the code, then apply the `removeSite` step in the [schema plan](aronia:$schema-migrations). If the site still has anything stored for it, the step is destructive and, outside development, requires human approval. Stored items include entries, routes, redirects, live (unexpired, unrevoked) tokens, grants, or webhook filters. A locale no remaining site uses does not by itself make the step destructive. Applying the step still deletes that locale and shared entries' documents in it. If nothing is stored for it, the step applies automatically, even when it has such a locale.
+2. Remove the site from the code, then apply the `removeSite` step in the [schema plan](aronia:$schema-migrations). If the site still has anything stored for it, the step is destructive and, outside development, requires human approval. Stored items include entries, routes, redirects, live (unexpired, unrevoked) tokens, grants, or webhook filters. If nothing is stored for it, the step applies automatically.
 
 Shared entries, such as authors used by multiple sites, stay because they belong to no site.
 
@@ -76,7 +76,7 @@ dotnet aronia schema plan --json
 
 ## What the step removes
 
-- The site's entries, along with their drafts, versions, checkpoints, parts, published and draft documents, routes, draft routes, route history, placements, drafted places, leases, presence, find keys, reference index, redirects, search documents, and sync bookkeeping, plus vector chunks when vector search is enabled.
+- The site's entries, along with their drafts, versions, routes, redirects, search documents, and sync bookkeeping, plus vector chunks when vector search is enabled.
 - Their drafts and changes in changesets still under way, and the history rows finished changesets kept of them. Those changesets keep any changes to other sites and shared entries, and lose any existing approval just as after a content edit. Abandon any changeset left empty.
 - Read and preview tokens for the site, which are revoked along with any tokens derived from them.
 - Grants limited to the site or to a page in it.

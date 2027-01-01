@@ -101,7 +101,7 @@ Each site uses its own origin for previews by default, so no extra preview confi
 
 ## 4. Start the host
 
-When the host starts, the [schema plan](aronia:$schema-migrations) generates an `addSite` step. Because it is non-destructive, it applies automatically in every environment. If the new site introduces a locale that no existing site has, every non-variant entry type allowed in the new site gets documents for that locale at the same time, including site-only types allowed only in the new site.
+When the host starts, the [schema plan](aronia:$schema-migrations) generates an `addSite` step. Because it is non-destructive, it applies automatically in every environment. If the new site introduces a locale that no existing site has, every non-variant entry type allowed in the new site (such as site settings) becomes live in that locale immediately.
 
 Check how the host resolved the configuration:
 

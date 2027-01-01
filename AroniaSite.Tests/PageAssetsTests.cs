@@ -26,6 +26,8 @@ public sealed class PageAssetsTests
     public void Docs_pages_load_only_the_shared_and_docs_assets()
     {
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/search.css"], PageAssets.Stylesheets("docPage", []));
+        Assert.Equal(PageAssets.Stylesheets("docPage", []), PageAssets.Stylesheets("docTag", []));
+        Assert.Equal(PageAssets.Stylesheets("docPage", []), PageAssets.Stylesheets("docTagsPage", []));
         Assert.Equal(["scripts/site.js", "scripts/tables.js", "scripts/diagrams.js", "scripts/search.js", "scripts/peeks.js"], PageAssets.Scripts("docPage", []));
         Assert.Contains("scripts/tables.js", PageAssets.Scripts("docsIndex", []));
         Assert.Contains("scripts/peeks.js", PageAssets.Scripts("docsIndex", []));

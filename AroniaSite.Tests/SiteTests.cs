@@ -440,7 +440,7 @@ public sealed class SiteTests
         await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
         var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
 
-        var all = await DocsSearch.FindPageAsync(site, "azure", 50, null, Ct);
+        var all = await DocsSearch.FindPageAsync(site, "azure", 50, null, cancellationToken: Ct);
         Assert.Equal(3, all.Total);
         Assert.Equal(3, all.Results.Count);
         Assert.Equal(1, all.Facets.Single(facet => facet.Slug == "topic-guides").Count);
@@ -450,7 +450,7 @@ public sealed class SiteTests
         Assert.DoesNotContain(all.Facets, facet => facet.Selected);
 
         // One kind only: the counts still name the whole query, and only that kind's result shows.
-        var filtered = await DocsSearch.FindPageAsync(site, "azure", 50, ["how-to-guides"], Ct);
+        var filtered = await DocsSearch.FindPageAsync(site, "azure", 50, ["how-to-guides"], cancellationToken: Ct);
         Assert.Equal(["Deploy to Azure"], filtered.Results.Select(result => result.Title));
         Assert.Equal(3, filtered.Total);
         Assert.True(filtered.Facets.Single(facet => facet.Slug == "how-to-guides").Selected);
@@ -458,12 +458,114 @@ public sealed class SiteTests
         Assert.Equal(1, filtered.Facets.Single(facet => facet.Slug == "topic-guides").Count);
 
         // Two kinds together show both; an unknown kind is ignored.
-        Assert.Equal(2, (await DocsSearch.FindPageAsync(site, "azure", 50, ["topic-guides", "release-notes"], Ct)).Results.Count);
-        Assert.Equal(3, (await DocsSearch.FindPageAsync(site, "azure", 50, ["no-such-kind"], Ct)).Results.Count);
+        Assert.Equal(2, (await DocsSearch.FindPageAsync(site, "azure", 50, ["topic-guides", "release-notes"], cancellationToken: Ct)).Results.Count);
+        Assert.Equal(3, (await DocsSearch.FindPageAsync(site, "azure", 50, ["no-such-kind"], cancellationToken: Ct)).Results.Count);
 
         // Comma-separated values, in any case, without duplicates.
-        Assert.Equal(["how-to-guides", "topic-guides"], DocsSearch.CleanKinds(["How-To-Guides, topic-guides", "how-to-guides"]));
-        Assert.Empty((await DocsSearch.FindPageAsync(site, "   ", 50, null, Ct)).Facets);
+        Assert.Equal(["how-to-guides", "topic-guides"], DocsSearch.CleanSlugs(["How-To-Guides, topic-guides", "how-to-guides"]));
+        Assert.Empty((await DocsSearch.FindPageAsync(site, "   ", 50, null, cancellationToken: Ct)).Facets);
+    }
+
+    [Fact]
+    public async Task Tags_list_their_pages_by_kind_and_filter_the_search()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
+        var howTo = await host.CreateAsync(new DocPage { Heading = "How-to guides" }, slug: "how-to", parent: docs.Entry.Id, site: "main");
+        var tagsPage = await host.CreateAsync(new DocTagsPage { Heading = "Tags" }, slug: "tags", parent: docs.Entry.Id, site: "main");
+        var settings = await host.CreateAsync(new SiteSettings { DocTags = tagsPage.Entry.Id }, site: "main");
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, howTo.Entry.Id, tagsPage.Entry.Id, settings.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        var caching = await host.CreateAsync(new DocTag { Name = "Caching", Text = "What is kept." }, slug: "caching", site: "main");
+        var unused = await host.CreateAsync(new DocTag { Name = "Unused", Text = "On no page." }, slug: "unused", site: "main");
+        await host.PublishAsync(caching.Entry.Id);
+        await host.PublishAsync(unused.Entry.Id);
+        var topic = await host.CreateAsync(new DocPage { Heading = "Azure caches", Subject = DocSubject.FrontEnds, Tags = [caching.Entry.Id] }, slug: "caches", parent: topics.Entry.Id, site: "main");
+        var guide = await host.CreateAsync(new DocPage { Heading = "Cache on Azure", Subject = DocSubject.DeployAndOperate, Tags = [caching.Entry.Id] }, slug: "cache", parent: howTo.Entry.Id, site: "main");
+        var other = await host.CreateAsync(new DocPage { Heading = "Azure sign-in", Subject = DocSubject.AccessAndSecurity }, slug: "sign-in", parent: howTo.Entry.Id, site: "main");
+        foreach (var id in new[] { topic.Entry.Id, guide.Entry.Id, other.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+
+        var tag = Assert.Single(await DocsReading.TagsAsync(site, Ct));
+        Assert.Equal(("Caching", "/docs/tags/caching", 2), (tag.Title, tag.Url, tag.Count));
+        var (tree, groups) = await DocsReading.TaggedAsync(site, caching.Entry.Id, Ct);
+        Assert.Equal(["Topic guides: Azure caches", "How-to guides: Cache on Azure"], groups.Select(group => $"{group.Title}: {string.Join(", ", group.Pages.Select(page => page.Title))}"));
+
+        // The list of tags is in the tree, but isn't a kind.
+        Assert.Contains(tree!.Children, child => child.Title == "Tags");
+        Assert.Equal(["Topic guides", "How-to guides"], tree.Kinds.Select(kind => kind.Title));
+
+        // A topic of the docs' front page lists its subject's pages.
+        var listed = Assert.Single(DocsReading.PagesOf(new DocGroup { Title = "Deploy", Subject = DocSubject.DeployAndOperate }, tree));
+        Assert.Equal(("How-to guides", "Cache on Azure"), (listed.Title, Assert.Single(listed.Pages).Title));
+
+        var all = await DocsSearch.FindPageAsync(site, "azure", 50, null, cancellationToken: Ct);
+        Assert.Equal(3, all.Results.Count);
+        Assert.Equal(("caching", 2, false), all.Tags.Select(facet => (facet.Slug, facet.Count, facet.Selected)).Single());
+        var tagged = await DocsSearch.FindPageAsync(site, "azure", 50, null, ["caching"], Ct);
+        Assert.Equal(["Azure caches", "Cache on Azure"], tagged.Results.Select(result => result.Title).Order());
+        Assert.True(Assert.Single(tagged.Tags).Selected);
+        var both = await DocsSearch.FindPageAsync(site, "azure", 50, ["how-to-guides"], ["caching"], Ct);
+        Assert.Equal(["Cache on Azure"], both.Results.Select(result => result.Title));
+        Assert.Equal(3, (await DocsSearch.FindPageAsync(site, "azure", 50, null, ["no-such-tag"], Ct)).Results.Count);
+    }
+
+    [Fact]
+    public async Task A_result_found_in_one_front_ends_text_asks_for_that_front_end()
+    {
+        await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
+        var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
+        var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
+        var page = await host.ExecuteAsync(new CreateEntry
+        {
+            Type = "docPage",
+            Site = "main",
+            Parent = new EntryRef(docs.Entry.Id),
+            Target = "shared",
+            Fields = new JsonObject
+            {
+                ["slug"] = "pages", ["heading"] = "Render pages", ["summary"] = "Write a component in Razor or Astro.",
+                ["body"] = new JsonObject
+                {
+                    ["$markdown"] = """
+                        Everyone writes a template.
+
+                        ## Write it
+
+                        :::variant{for=headless}
+                        Export a `component` from the file.
+                        :::
+
+                        :::variant{for=razor}
+                        Inherit `PageTemplate` in the component.
+                        :::
+                        """,
+                },
+            },
+        });
+        foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, page.Entry.Id })
+        {
+            await host.PublishAsync(id);
+        }
+        await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
+        var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
+
+        var razor = Assert.Single(await DocsSearch.FindAsync(site, "inherit", 8, Ct));
+        Assert.Equal(["razor"], razor.FrontEnds);
+        Assert.Equal("/docs/pages?frontend=razor#write-it", razor.Url);
+        Assert.Equal(["tanstack", "astro"], Assert.Single(await DocsSearch.FindAsync(site, "export", 8, Ct)).FrontEnds);
+        Assert.Equal("/docs/pages", Assert.Single(await DocsSearch.FindAsync(site, "everyone", 8, Ct)).Url);
+        // The summary is every reader's, and so is an excerpt with a match in each front end's text.
+        Assert.Empty(Assert.Single(await DocsSearch.FindAsync(site, "astro", 8, Ct)).FrontEnds);
+        Assert.Empty(Assert.Single(await DocsSearch.FindAsync(site, "export inherit", 8, Ct)).FrontEnds);
     }
 
     [Fact]
@@ -494,7 +596,7 @@ public sealed class SiteTests
         await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
         var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
 
-        var page = await DocsSearch.FindPageAsync(site, "azure", 50, ["release-notes"], Ct);
+        var page = await DocsSearch.FindPageAsync(site, "azure", 50, ["release-notes"], cancellationToken: Ct);
         Assert.Single(page.Facets, facet => facet.Slug == "release-notes");
         Assert.Equal(["Azure notes"], page.Results.Select(result => result.Title));
         Assert.True(page.Facets.Single(facet => facet.Slug == "release-notes").Selected);
@@ -531,7 +633,7 @@ public sealed class SiteTests
         await host.Services.GetRequiredService<SearchIndexer>().RunAsync(Ct);
         var site = await host.Services.GetRequiredService<SiteReaders>().OpenAsync(new ReadRequest { Site = "main" }, cancellationToken: Ct);
 
-        var page = await DocsSearch.FindPageAsync(site, "azure", 50, null, Ct);
+        var page = await DocsSearch.FindPageAsync(site, "azure", 50, null, cancellationToken: Ct);
         Assert.Equal(55, page.Total);
         Assert.Equal(50, page.Results.Count);
         Assert.Equal(55, page.Facets.Single(facet => facet.Slug == "topic-guides").Count);

@@ -1,0 +1,25 @@
+@* Docs pages with their summaries, in groups under a heading each: a kind's guides by subject, a tag's by kind. *@
+@foreach (var group in Groups)
+{
+    @if (group.Title is not null)
+    {
+        <h2 class="doc-list-title" id="@DocsReading.Slugify(group.Title)">@group.Title</h2>
+    }
+    <ul class="doc-list">
+        @foreach (var item in group.Pages)
+        {
+            <li>
+                <a href="@(item.Url ?? "#")">@item.Title</a>
+                @if (item.Summary is { Length: > 0 })
+                {
+                    <p>@item.Summary</p>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DocsGroup> Groups { get; set; } = [];
+}

@@ -35,21 +35,38 @@ A preview token is checked the same way as on the Query API. A token that is not
 
 ## Read entries
 
-The reader has the same methods as the `Site` member in a Razor template, and the query grammar is the same: filters, sorts, limits, projections, includes, and search. See [Typed queries](aronia:$razor-sites#typed-queries) for the full grammar.
+The reader has the same methods as the `Site` member in a Razor template, and the query grammar is the same: filters, sorts, limits, projections, includes, and search. See [Typed queries](aronia:$razor-reference#typed-queries) for the full grammar.
 
 | Method | What it reads |
 |---|---|
 | `Query<T>()` | A list of entries of a type, or of every type with an interface. |
 | `EntryAsync<T>(id, include)` | One entry by ID, or null. A live entry the reader can't access throws a `ProblemException` with reason `restricted`. |
-| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Up to 500 IDs; an ID given twice comes once. |
+| `EntriesAsync<T>(ids, include)` | Entries by ID in the order given, omitting any that aren't live or readable. Up to 500 distinct IDs; an ID given twice comes once. More than 500 distinct IDs is refused with a `usage` problem. Read in chunks of 100. |
 | `SingletonAsync<T>(key, include)` | The site's singleton of a type, by key for a keyed one, or null when none is live in the locale or its fallbacks. A type that is not a singleton throws `InvalidOperationException`. |
 | `Search<T>(text)` | Full-text search in the reader's locale, best match first. |
 | `TreeAsync(root, depth, limit, after)` | Pages in the order editors gave them, depth first. |
-| `ResolveAsync(path)` | What is at a path: a page, redirect, gone, nothing, or restricted. Later reads use the path's locale unless `ReadRequest.Locale` named one; an explicit `Locale` is kept. |
+| `ResolveAsync(path)` | What is at a path: a page, redirect, gone, nothing, or restricted. |
 
 Entries come back as `EntryRead<T>`: the record in `Entry`, and `Id`, `Type`, `Locale`, `RequestedLocale`, `Title`, `Url`, `UrlLocale`, `Alternates`, `PublishedAt`, `FirstPublishedAt`, `UpdatedAt`, and `Document`.
 
-Reads that do not depend on each other can run at the same time. Start them all, then await them together with `Task.WhenAll`. Await every read you start. Await `ResolveAsync` before starting other reads, since it adopts the path's locale for later reads when `ReadRequest.Locale` is null (an explicit `Locale` is kept).
+Reads that do not depend on each other can run at the same time. Start them all, then await them together with `Task.WhenAll`. Await every read you start. Await `ResolveAsync` before starting other reads when you want them to use the path's locale.
+
+## HTTP and SiteReader
+
+If you know the Query API endpoint, use this table to find the `SiteReader` method. The filters, sorts, and limits are the same.
+
+| HTTP | `SiteReader` |
+|---|---|
+| `GET /entries` with `type`, `where`, `sort`, `limit`, `offset`, `cursor`, `count=exact` | `Query<T>()` with `.Where(...)`, `.OrderBy(...)`, `.Take(n)`, `.Skip(n)`, `.After(cursor)`, `.WithTotal()` |
+| `select=heading,authors{name}` | `.Select(...)` and `.Include("Author")` |
+| `GET /entries/{id}` | `EntryAsync<T>(id)` |
+| `GET /sites/{site}/singletons/{type}` | `SingletonAsync<T>(key)` |
+| `GET /sites/{site}/tree` | `TreeAsync(root, depth, limit, after)` |
+| `GET /sites/{site}/resolve` | `ResolveAsync(path)` |
+| `GET /search` with `where`, `prefix`, `snippet`, `offset`, `count=exact` | `Search<T>(q)` with the same filters, `.AsYouType()`, `.Skip(n)`, `.WithSnippets()`, `.WithTotal()` |
+| `GET /entries/counts` | `.CountByAsync(p => p.Field)` |
+
+`GET /batch` has no single call; start the reads and await them together with `Task.WhenAll`. The change feed, routes, and asset endpoints stay HTTP. To join published content with your own tables in one SQL statement, use the [EF Core bridge](aronia:$ef-core) instead of `SiteReader`.
 
 ## Declare includes
 
@@ -81,9 +98,9 @@ Check the reader's state before storing a response in a shared cache:
 | Property | Meaning |
 |---|---|
 | `CacheTags` | The cache tags of everything read so far, in ordinal order. |
-| `Searched` | Anything was searched for. The search index follows a publish a moment after its cache tags are purged, so a cache that keeps what is read just then would keep old results. |
+| `Searched` | Anything was searched for. Do not store the response in a shared cache after a search; the index lags a publish. |
 | `Failed` | A read threw something other than a `badCursor` refusal. What was read may be incomplete, with no tag a later publish would purge. |
-| `Cacheable` | Every read so far may be shared by caches. `SiteReader.Search<T>` is always full-text, so vector fallback or an approximate scan does not turn it false on this surface. |
+| `Cacheable` | Every read so far may be shared by caches. `SiteReader.Search<T>` is always full-text, so `Cacheable` is unaffected. |
 | `Personal` | The response is for this visitor only: a preview, a visitor with groups, a private site, or content that isn't public. Never store it in a shared cache. |
 
 :::callout{tone=warning title="A preview reader is never public"}

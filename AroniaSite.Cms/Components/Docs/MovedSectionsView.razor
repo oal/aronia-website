@@ -1,0 +1,16 @@
+@* Where the sections that left this page are now (Docs/MovedSections.cs). A template shows nothing and its links aren't the
+   page's, but scripts/site.js reads it and scripts/check-links.py checks each one. *@
+@if (_moved.Count > 0)
+{
+    <template data-moved-sections>@foreach (var (anchor, url) in _moved) {<a data-from="@anchor" href="@url"></a>}</template>
+}
+
+@code {
+    /// <summary>The page's path, such as /docs/ref/js.</summary>
+    [Parameter]
+    public string? Path { get; set; }
+
+    private IReadOnlyDictionary<string, string> _moved = new Dictionary<string, string>();
+
+    protected override void OnParametersSet() => _moved = MovedSections.Of(Path);
+}

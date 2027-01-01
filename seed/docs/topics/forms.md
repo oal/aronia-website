@@ -6,7 +6,7 @@ To set up forms on a Razor, TanStack Start, or Astro site, see [Add a contact fo
 
 Editor-built forms suit questions whose answers a person reads, such as contact inquiries, feedback, or event sign-ups. Editors can add or change questions without a developer or a deploy.
 
-For forms that your application code acts on, such as an order or a login, write a [standard endpoint](aronia:$razor-sites#forms) instead. That keeps the fields strongly typed in C#.
+For forms that your application code acts on, such as an order or a login, write a [standard endpoint](aronia:$razor-front-end) instead. That keeps the fields strongly typed in C#.
 
 ## A form is an entry
 
@@ -25,7 +25,7 @@ Form inputs use a [matched list](aronia:$content-model#matched-lists). Every lan
 | Checkbox | A statement the visitor agrees to |
 | Rich text | None (static text between inputs) |
 
-You can also [add custom input types](aronia:$add-a-form-input).
+You can also [add custom input types](aronia:$add-a-form-input) or [change how a form looks](aronia:$customize-forms). The JavaScript package is described in the [Forms package](aronia:$js-forms) reference.
 
 An unpublished form renders nothing on the live page. To close a form at a set time, schedule its unpublish time like [any other entry](aronia:$content-model#publish-until).
 
@@ -84,7 +84,7 @@ You can scope a grant to a specific site or language. A user restricted to one l
 
 ## How long submissions are kept
 
-Submissions are deleted after 30 days by default. Change the host default with `Aronia:Forms:DefaultRetentionDays`, or let editors set a per-form retention period up to `Aronia:Forms:MaxRetentionDays` (365 days by default).
+Submissions are deleted after 30 days by default. Change the host default with `Aronia:Forms:DefaultRetentionDays`, or let editors set a per-form retention period up to `Aronia:Forms:MaxRetentionDays` (365 days by default). These settings are listed in [Configuration](aronia:$configuration).
 
 Suspected spam is deleted 7 days after it arrives or is marked as spam, or earlier if the form's normal retention period expires first.
 

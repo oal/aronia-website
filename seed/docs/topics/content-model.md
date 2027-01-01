@@ -25,56 +25,15 @@ Titles and `[Sortable]` text fields sort by the [language's alphabet](aronia:$fi
 
 Deleting an entry unpublishes it and marks it as deleted in place. Nothing is moved to a separate table, so restoring a deleted entry puts it right back where it belonged.
 
+Attributes on your C# records define the validation rules, and the domain core enforces them identically across the admin UI, Authoring API, CLI, and MCP. See [Validation rules](aronia:$field-types#validation-rules) for every attribute and what it enforces.
+
 ### Starting content
 
-A content type can declare **starting content**: one set of initial field values for new entries of that type. Declare it once per type as a static `StartingContent<T>` property (similar to `Route`), which the generator records in the manifest as `types[].startingContent`. Each type has at most one starting set rather than a menu of templates.
+A content type can declare **starting content**: one set of initial field values for new entries of that type. Declare it once per type as a static `StartingContent<T>` property (similar to `Route`). Each type has at most one starting set rather than a menu of templates.
 
-```csharp
-[Page("article"), Localized]
-public sealed partial record Article : IPage<Article>
-{
-    public static StartingContent<Article> StartingContent { get; } = StartingContent.For<Article>()
-        .Set(a => a.Summary, "What this story is about, in a sentence or two.")
-        .Markdown(a => a.Body, """
-            ## Overview
-            Start with what the reader will learn.
-            """)
-        .Set(a => a.Sections, [new Hero { Headline = "A banner" }]);
+`entries.create` applies starting content to top-level fields omitted from its input. Starting content is not a field default: a field default defines the empty value everywhere, while starting content runs only at creation time. Invalid content is `ARN0042`.
 
-    [Title] public required string Heading { get; init; }
-    public string? Summary { get; init; }
-    public RichText Body { get; init; } = RichText.Empty;
-    public Components<ISection> Sections { get; init; } = [];
-}
-```
-
-`StartingContent<T>` lives in `Aronia.Abstractions`. Because `.Set(field, value)` and `.Markdown(field, markdown)` are typed, unknown fields and incompatible value types fail C# compilation. The source generator reads the builder chain from syntax through the semantic model, so no model code runs at build time. A partial type can declare its fields and `StartingContent` in separate files.
-
-`.Set` accepts constants, collection expressions without spread elements, and nested `new T { … }` (or `new() { … }`) initializers for components and plain objects. Each selector must name a direct property on the lambda parameter (`a => a.Summary`), and each value must convert implicitly to the field's type. Use `.Markdown(…)` for rich text at the type level and `StartingMarkdown.From("…")` inside a component or plain object initializer (for both `RichText` and `RichText<T>`).
-
-#### When it applies
-
-`entries.create` applies starting content across every surface, filling only top-level fields omitted from its `fields` input. Passing `null`, `""`, `[]`, or an empty rich-text document counts as providing a value, so that field stays as sent. The normal write path validates and normalizes the result, meaning `entry.fields`, `draft.changedFields`, `changes`, and dry runs all reflect the filled values. Starting content can satisfy a `required` field, while `required` fields without starting content still need values before publishing.
-
-Starting content is not a field default. A property initializer (`fields[].default` in the manifest) defines what an empty value is everywhere: old versions, replaced parts, new locales, and added fields in schema plans. Starting content runs only at creation time, and if a top-level field is present in the create input, that value replaces the starting value completely without merging inside components or plain objects.
-
-#### Permissions, locales, and keys
-
-Starting content fills only fields the caller is permitted to write, checking permissions only for the fields and nested fields the starting value actually uses. An unused component type with a restricted field does not block the rest of the starting value. If the caller lacks permission for a field, starting content skips it rather than granting a value or failing creation (though passing that field explicitly in the input is still refused). Fields renamed by the applied model on an older host are skipped the same way.
-
-Localized starting values go into the variant for the entry's creation locale, and invariant values go into the invariant part. Adding a locale later (`entries.addLocale`) does not apply starting content, because a new locale starts as a translation; per-locale starting content is not supported.
-
-Any component keys written inside a starting component list, plain-object list, or rich-text component node (including Markdown directives) are stripped. Each new entry receives freshly generated keys so keys are never shared across entries.
-
-#### What never applies it
-
-Existing entries never change when you add or edit starting content. Plan creates and upserts, environment sync, restores, duplicates, component extraction, and schema plans never apply starting content either. A seed or import that omits a field leaves it empty, keeping repeated plan runs idempotent and exported entries identical across environments. Updating starting content changes the manifest hash without creating a schema plan step.
-
-#### Validation
-
-Markdown is stored as `{ "$markdown": "…" }` in the manifest and converted by the core on create. The build (`ARN0042`) rejects non-constant expressions, nested or static selectors, spread elements, values that do not convert implicitly, references, `[Unique]` fields, page `slug`, singleton `Key`, invalid kinds or constraint violations, integer overflows, disallowed component types, nesting beyond 16 levels, and Markdown over 200,000 characters.
-
-At startup, the host runs the core's validation once over its own compiled model's starting content (checking Markdown nodes, marks, internal links, and the configured rich-text node limit) and refuses to start if it fails. It never runs this check against stored or applied manifests, so older hosts continue running even if the database holds starting content they do not support. See [Starting content](aronia:$field-types#starting-content) in the field types reference for the full rule list.
+See [Starting content](aronia:$field-types#starting-content) for the builder, when it applies, permissions, locales, keys, and the full list of validation rules.
 
 ### Singletons, taxonomies, and plain objects
 
@@ -84,7 +43,7 @@ A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings
 Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
 :::
 
-Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes).
+Every model with pages automatically includes the built-in `Menu` (a keyed singleton) and `Redirect` types from `Aronia.Navigation`, unless the model declares a type with the same key. A `Redirect` maps a path on its site (optionally ending in `/*`) to a `Link` target and status code; with status `410` it has no target and declares the path gone for good. See [Pages and routes](aronia:$routes) and [Redirects](aronia:$redirects).
 
 A **taxonomy** type implements `ITerm<T>` (such as `ITerm<Tag>`) instead of `IEntry`. It adds an optional built-in `parent` reference to another term of the same type for hierarchical taxonomies.
 
@@ -104,17 +63,7 @@ A derived record can override or redeclare a base field. The field keeps its pos
 - **`new`:** uses only its own attributes and warns (`ARN0050`) if it drops `[Visibility]`, `[RequiresPermission<…>]`, or `[PersonalData]`.
 - **Non-field hiding:** a derived declaration that is not a stored field cannot hide or override a base field (`ARN0051`).
 
-##### Default rules by getter
-
-A field's manifest default follows its getter:
-
-- **Own backing field (`get;`, `get => field;`, `get { return field; }`):** records its initializer or the C# default. Any own or inherited `[Default(…)]` must match (`ARN0045`).
-- **`base.X` getter:** records the base declaration's default through every level, ignores this property's initializer, and checks only its own `[Default(…)]` against that base default (`ARN0045`). If the base default cannot be read, its own `[Default(…)]` is accepted unchecked (omitting it raises `ARN0012`).
-- **Any other getter:** ignores its initializer and inherited `[Default(…)]`, records its own `[Default(…)]` unchecked, and fails (`ARN0045`) without one.
-- **Lists of plain objects, `Refs`, or `Components`:** custom getters and `[Default(…)]` are rejected (`ARN0045`). Write an auto-property with `= []`, or return `base.X` when the nearest concrete base field has the same type and a readable default.
-- **Other non-`[Default]` kinds:** single plain objects, rich text, and dates inherit the base default when present; required and nullable fields record no default without one.
-- **Libraries, positional parameters, and partials:** compiled library fields keep their effective `[Default(…)]` or C# default (empty list for lists). Positional record parameters use their backing field (a positional scalar `[Default(…)]` differing from the C# default, or any positional list `[Default(…)]`, raises `ARN0045`). Partial properties take their getter from the implementation part and their initializer from either part.
-- **Constructors:** assignments to stored fields in constructors are not recorded in the manifest; site constructors (including base constructors in the same compilation and positional base arguments) warn with `ARN0052`.
+Defaults for inherited and redeclared fields follow the field's getter. See [Default rules by getter](aronia:$field-types#default-rules-by-getter).
 
 ```csharp
 public abstract record Content : IEntry
@@ -188,11 +137,11 @@ Every field on a content type is either **localized** (one value per locale) or 
 
 An entry has one **invariant part** and one **variant** for each locale in which it has been written. Each part has its own published version, shared draft, and [changeset drafts](aronia:$changesets), so publishing the Norwegian variant of a page does not touch the English one. An entry is live in a locale when its invariant part is published and, if the type has localized fields, its variant in that locale is also published. Sites declare fallback chains with `[Fallback]`, which apply when content is read.
 
-[Localization](aronia:$localization) covers sites and locales, localizing components, adding a locale to an entry, publishing and translating variants, and what reads return when content is missing in a locale.
+[Localization](aronia:$localization) covers localized fields, variants, and fallback. [Translate an entry](aronia:$translate-content) shows how to add a locale, translate in the admin, and publish a variant.
 
 ### Publish until
 
-You can schedule an entry or specific languages to unpublish automatically. Unlike a scheduled changeset, the end time attaches to the published state, is approved with it, and persists across subsequent publishes.
+You can schedule an entry or specific languages to unpublish automatically. Unlike a scheduled changeset, the end time attaches to the published state, is approved with it, and persists across subsequent publishes. The operations are `entries.publish` and `entries.setPublishUntil` in the [Authoring API](aronia:$authoring-api).
 
 - **Setting and clearing:** pass `publishUntil` to `entries.publish`, or call `entries.setPublishUntil` (MCP `set_publish_until`, or `dotnet aronia op entries.setPublishUntil`). Pass `publishUntil: null` to clear it. `entries.publish` applies the time to the published languages unless `publishUntilLocales` specifies them (`[]` targets the invariant part / whole entry). `entries.setPublishUntil` uses `locales` (omitted targets the whole entry).
 - **Precedence:** an entry-level end time belongs to the invariant part; each language unpublishes at the earlier of its own end time and the entry's. Later publishes keep the end time, unpublishing clears it, and version snapshots do not store it.
@@ -253,11 +202,11 @@ public sealed partial record EmailInput : IFormInput
 }
 ```
 
-- **Syncing across languages:** Item keys and order stay identical across all languages, though each language stores and publishes its own variant independently.
-- **Invariant item fields:** Marking an item field `[Invariant]` keeps its value identical across languages (including an entire nested list, component, or plain object). Nested component and plain-object lists inside a matched item are also matched; components inside rich text are not.
-- **Cross-language writes and undo:** Changing item structure or an `[Invariant]` field writes a draft to every language (`entry.draftSaved` per language, with `otherLocales` in the result) and requires write permission for all of them. Locale-scoped grants can edit text only. Removing an item checkpoints and deletes its text in all languages; Undo restores the item, position, and texts in one write while preserving later edits (and populates newly added languages). See [Translating in the admin](aronia:$localization#translating-in-the-admin).
-- **Changesets and publishing:** Adding the entry to a [changeset](aronia:$changesets) brings all languages with a shared draft along (`languagesEntered`). If the changeset already has a different order or `[Invariant]` value, the changeset wins and emits a `textsLost` warning. Publishing a subset of languages propagates structural changes to other languages' shared drafts; incomplete languages can be excluded or moved back to the shared draft via `changesets.removeEntry` with `parts` and `move`.
-- **Schema rules:** Enabling `[Matched]` on an existing field is blocked as `unsupported` (create a new field and migrate content); disabling it is a normal schema change. `[Matched]` applies only to localized `Components<T>` fields (`ARN0046`), and `[Invariant]` on an item type never used in a matched list warns (`ARN0047`).
+- **Syncing across languages:** item keys and order stay identical across all languages, though each language stores and publishes its own variant independently.
+- **Invariant item fields:** marking an item field `[Invariant]` keeps its value identical across languages (including an entire nested list, component, or plain object). Nested component and plain-object lists inside a matched item are also matched; components inside rich text are not.
+- **Cross-language writes and undo:** changing item structure or an `[Invariant]` field writes a draft to every language (`entry.draftSaved` per language, with `otherLocales` in the result) and requires write permission for all of them. Locale-scoped grants can edit text only. Removing an item checkpoints and deletes its text in all languages; Undo restores the item, position, and texts in one write while preserving later edits (and populates newly added languages). See [Matched lists and translator grants](aronia:$translate-content#matched-lists-and-translator-grants).
+- **Changesets and publishing:** adding the entry to a [changeset](aronia:$changesets) brings all languages with a shared draft along (`languagesEntered`). If the changeset already has a different order or `[Invariant]` value, the changeset wins and emits a `textsLost` warning. Publishing a subset of languages propagates structural changes to other languages' shared drafts; incomplete languages can be excluded or moved back to the shared draft via `changesets.removeEntry` with `parts` and `move`.
+- **Schema rules:** enabling `[Matched]` on an existing field is blocked as `unsupported` (create a new field and migrate content); disabling it is a normal schema change. `[Matched]` applies only to localized `Components<T>` fields (`ARN0046`), and `[Invariant]` on an item type never used in a matched list warns (`ARN0047`).
 
 Rich text fields can embed components as well: `RichText<T>` permits components matching `T` between paragraphs. These docs use `RichText<IDocEmbed>` to embed callout blocks.
 
@@ -286,17 +235,13 @@ public sealed partial record ArticleTeaser : ISection
 
 References, links, assets, shared components, and breadcrumbs resolve in the requested locale's reading chain, even inside a document served from a fallback locale. Each target uses its first live document in that chain, while the served document's own fields stay in the locale it was served from. See [Localization](aronia:$localization).
 
-A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
+A required reference cannot target an entry that is not live. Aronia blocks unpublishing or deleting an entry referenced by published required fields unless the same publish updates those referring entries too. A reference in a [retired](aronia:$schema-migrations) field (or nested inside one) is not treated as required, except for a shared component, which is always required, and it can resolve to `null` even though its generated type is not nullable. Optional references pointing to unpublished entries resolve to `null`, and their generated TypeScript types reflect that.
 
 A shared entry is served on every site, so a required reference on it (`Ref<T>`, `Refs<T>` or an internal `Link`) must target a shared entry. Pointing a required reference from a shared entry to a site's entry is refused with `crossSite`. Create the entry in the target's site (set `site`), or make the reference optional. See [Site entries and shared entries](aronia:$sites#site-entries-and-shared-entries).
 
 A reference marked `[RequiresTargetLanguage]` requires each target to have a variant in every language the entry is published in. The target may be a draft, unpublished, or past its end time; fallback doesn't count. The check runs when the referrer is published, in the published layer plus the shared drafts, and a refusal is `targetLanguageMissing`, naming each field, target and language. Adding the attribute stores nothing and checks nothing until the next publish.
 
-:::callout{tone=note title="A required reference in a retired field can read as null"}
-A required reference in or inside a retired field can also resolve to `null`, even though its generated type is not nullable.
-:::
-
-Every reference across every published version and each draft's changed fields is tracked in a **reference index** within the same database transaction as the write. That index powers "where is this used?" lookups, guards deletes and unpublishes, and determines which cached pages to invalidate on publish.
+Aronia tracks references across published versions and each draft's changed fields, so it can answer "where is this used?" lookups, guard deletes and unpublishes, and determine which cached pages to invalidate on publish.
 
 ## Assets
 
@@ -304,29 +249,7 @@ An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `Fi
 
 An asset's binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself, and an image's decorative mark, are invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
-## Validation rules come from code
-
-Attributes on your C# records define the validation rules, and the domain core enforces them identically across the admin UI, Authoring API, CLI, and MCP:
-
-| In C# | Behavior |
-|---|---|
-| `required` | Required to publish; drafts can remain incomplete. On a shared entry, a required reference must target a shared entry (see [Sites](aronia:$sites#site-entries-and-shared-entries)). |
-| `string?`, `Ref<T>?` | Optional. |
-| `[MinLength]`, `[MaxLength]`, `[Range]`, `[Pattern]`, `[MaxItems]`, `[Format]` | Enforced at publish time (warnings only in drafts). `[Format]` accepts `TextFormats.Email`, `Url`, or `Color`. |
-| `[Unique]` | Enforces uniqueness across live entries of the same type, site, and locale at publish time. |
-| `[Filterable]`, `[Sortable]` | Creates expression indexes and enables filtering and sorting by the field in the [Query API](aronia:$query-api). Value-indexed text and slug values (`[Filterable]`, or `[Sortable]` on slug and non-text fields) hold at most 2,048 bytes (UTF-8); `[Sortable]`-only text fields are sorted by their language sort key instead. See [Sorting text](aronia:$field-types#sorting-text) for language-aware sorting. |
-| `[Searchable(SearchWeight)]` | Indexes text, slug, rich-text, or reference (`Ref<T>`, `Refs<T>`) fields anywhere on an entry type or in its embedded components and plain objects (including components in rich text) for [full-text and vector search](aronia:$search) (`[Title]` is always weight `A`). References index the target's published title. Vector search is the opt-in `AddVectorSearch()` package (Postgres with pgvector), not core. |
-| `[Computed]` | A read-only get-only property evaluated at publish time and stored with the entry. It does not inherit the visibility of its inputs, but can have [rules of its own](aronia:$visibility). |
-| `[RichText(Allow = …)]` | Restricts allowed rich-text nodes and marks (e.g. `RichTextFeatures.Basic`). |
-| `[AllowComponents<…>]`, `[AllowedIn<…>]` | Declares an explicit union of component types without a shared interface, or restricts an entry type to specific sites. |
-| `[RequiresPermission<T>]` | Restricts editing a field to roles holding the `IPermission` type `T` (see [Identity, access, and security](aronia:$security)). |
-| `[PersonalData(Placeholder = …)]` | Marks PII fields scrubbed during [`dotnet aronia sync pull --scrub`](aronia:$sync) and never sent to the embedding provider. |
-| `StartingContent<T>` (static property) | Values a new entry of this type starts with, applied by `entries.create` to fields its input leaves out; see [Starting content](#starting-content). Invalid content is `ARN0042`. |
-| `[RenamedFrom]`, `[Retired]` | Enables zero-downtime expand/contract [schema migrations](aronia:$schema-migrations). |
-| `[RequiresTargetLanguage]` | A `Ref<T>` or `Refs<T>` field whose targets must have a variant in every language the entry is published in (`targetLanguageMissing`; `ARN0053` on any other field). See [References](#references). |
-| `[Display]`, `[MultiLine]`, `[ReadOnly]`, `[Hidden]`, `[Stega(false)]` | Controls [admin](aronia:$admin) labels, form groups/order, inputs, and click-to-edit stega marking without affecting storage (`Labels.{lang}.resx` translates labels). A computed property takes `[Display]` (without `Placeholder`) and `[Hidden]` too. |
-
-### Publish checks in code
+## Publish checks in code
 
 A content type can also have checks that run when it is published. Write a class implementing `IValidator<T>` for an entry type (or an interface it has) and register it with `cms.AddValidator<TEntry, TValidator>()`:
 
@@ -335,24 +258,10 @@ A content type can also have checks that run when it is published. Write a class
 - Keep checks quick and make no network calls. A check that throws refuses the publish with an internal error.
 - Checks run on every publish, and whenever publishing is validated ahead: `changesets.validate`, `entries.validate`, scheduling, and dry runs.
 
-See [Field types and attributes](aronia:$field-types) for the model's other rules, and the [Authoring API](aronia:$authoring-api#validation) for how a `checkFailed` problem is shaped.
+See [Field types and attributes](aronia:$field-types) for the model's other rules, and [Problems and reasons](aronia:$problems#validation) for how a `checkFailed` problem is shaped.
 
-### Computed properties
+## Schema changes
 
-A `[Computed]` property is not validated as input or localized, and is never rich text or a component field. Put `[MaxLength]`, `[MinLength]`, `[MaxItems]`, `[Range]`, `[Pattern]`, `[Unique]`, `[Localized]`, `[Invariant]`, `[RichText]`, `[Searchable]`, `[Filterable]`, `[Sortable]`, `[Retired]`, `[RenamedFrom]`, and `[AllowComponents<…>]` on the fields it is computed from; they are refused on the computed property (`ARN0025`).
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a schema plan. Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup. A destructive step holds the whole plan until it is applied.
 
-A computed property can take `[Display]` with `Name`, `Description`, `Group`, and `Order`, and `[Hidden]`. Translate its label and description in `Labels.{lang}.resx` under `{type}.{computed}` and `{type}.{computed}:description`. `[Hidden]` affects only the admin; the APIs still return the value. `Placeholder`, `[ReadOnly]`, `[MultiLine]`, and `[Format]` are `ARN0030` on it.
-
-[Field types and attributes](aronia:$field-types) lists every supported C# type, which fields each attribute applies to, and the build diagnostics for misuse.
-
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a [schema plan](aronia:$schema-migrations).
-
-Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup.
-
-Apply the plan with `dotnet aronia schema apply --allow-destructive` in development, or, with `dotnet aronia schema approve` opening the approval page for a person to approve with a passkey, apply it with `--plan <hash>` in staging and production.
-
-:::callout{tone=warning title="Destructive schema steps pause writes until the plan is applied"}
-Destructive steps hold the whole plan, including its additions and renames. Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval. Until the plan is applied, the host starts in `schemaPending`: reads continue against the previous schema and writes pause.
-:::
-
-Unapplicable steps stop the host from starting.
+See [Schema migrations](aronia:$schema-migrations) for the full rules and [Apply a schema change](aronia:$apply-a-schema-change) for the rollout steps.

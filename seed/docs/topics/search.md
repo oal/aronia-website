@@ -1,4 +1,4 @@
-Aronia includes built-in full-text search on both PostgreSQL and [SQLite storage](aronia:$sqlite), with no external search cluster. On PostgreSQL, you can also enable semantic and hybrid vector search using `pgvector` and `Microsoft.Extensions.AI`.
+Search finds published content by words on both PostgreSQL and [SQLite storage](aronia:$sqlite), with no external search cluster. On PostgreSQL, `Aronia.Search.Vector` adds semantic search by meaning and hybrid search that combines both. To set up semantic search, see [Add semantic search](aronia:$semantic-search). The settings and limits are listed in [Configuration](aronia:$configuration), and the query parameters in the [Query API](aronia:$query-api) and [GraphQL](aronia:$graphql) references.
 
 ## Marking fields as searchable
 
@@ -23,9 +23,11 @@ You can also place `[Searchable]` on fields inside embedded components and plain
 
 Rich text stops at an embedded component: its text is searched only through the component's own `[Searchable]` fields.
 
-Upgrading to a version with this rule rebuilds the search index, and rich text inside an embedded component now needs `[Searchable]` on the component's field. On PostgreSQL, a word split by a mark (`Half**word**`) is now indexed as `Halfword` rather than `Half` and `word`, even in models without components (matching SQLite). Stop old hosts before starting new ones in a rolling deploy, because old hosts disagree on the index fingerprint.
+Upgrading to a version with this rule rebuilds the search index, and rich text inside an embedded component now needs `[Searchable]` on the component's field. On PostgreSQL, a word split by a mark (`Half**word**`) is now indexed as `Halfword` rather than `Half` and `word`, even in models without components (matching SQLite). Stop old hosts before starting new ones in a rolling deploy, because old hosts disagree on the index fingerprint. See [Upgrade Aronia](aronia:$upgrading).
 
 Shared components are separate entries and are never followed, so their text stays out of the page's index. A field with a visibility, a nested field inside a component or plain object that asks for a permission, and everything nested below such a field are excluded from the index. An entry's own searchable field that asks for an edit permission is still indexed.
+
+When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
 
 ### Searchable references
 
@@ -33,9 +35,9 @@ Marking a `Ref<T>` or `Refs<T>` field with `[Searchable]` indexes the target's *
 
 Renaming, first publishing, unpublishing, deleting, restoring, changing visibility on, or moving an ancestor of a target updates the search index for its referrers. A newly restricted target can still match until the next indexer pass, though the target itself is hidden immediately.
 
-Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic ranking therefore does not use personal data, and neither does the vector side of hybrid ranking; hybrid's full-text half is ranked from the personal-inclusive full-text index. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
+## Personal data
 
-When content is published, a background search indexer in the worker role extracts plain text from rich-text nodes and updates the database search index using each locale's language rules.
+Full-text search indexes personal data too, so an entry can be found by a searchable personal field. Vector search never sends personal data to an embedding provider, and it drops a title that is a personal-data field's text. Semantic ranking therefore does not use personal data, and neither does the vector side of hybrid ranking; hybrid's full-text half is ranked from the personal-inclusive full-text index. Only an `entries.search` snippet read as an actor that withholds personal data is cut from the other searchable fields.
 
 ## Full-text search and snippets
 
@@ -47,7 +49,7 @@ GET /api/query/v1/search?site=main&locale=en&q="field-level"+merge+-draft&type=a
 
 The `q` parameter (1–256 characters) accepts web-search syntax: keywords, quoted `"phrases"`, `or`, and `-excluded` terms.
 
-Results are ranked best match first (using `ts_rank_cd` on PostgreSQL) and honor visitor visibility rules. Search reads a single locale with no cross-locale fallback, and supports `select` projection and cursor pagination. On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules; word forms work in 28 languages, while stop words apply only in English.
+Results are ranked best match first and honor visitor visibility rules. Search reads a single locale with no cross-locale fallback, and supports `select` projection and cursor pagination. On [SQLite storage](aronia:$sqlite), search takes the same queries and ranks by the same rules; word forms work in 28 languages, while stop words apply only in English.
 
 Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results to a section, a category, a date range, or any other filterable field:
 
@@ -55,7 +57,7 @@ Search accepts a listing's [`where` filter](aronia:$query-api) to narrow results
 GET /api/query/v1/search?site=main&locale=en&q=merge&type=article&where[ancestor]=<section-id>&where[publishedOn][gte]=2026-01-01
 ```
 
-The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. A vector search ranks at most `Candidates` documents, each by its nearest matching chunk; if its approximate index scan returns too few chunks, or groups them into fewer documents while more matching chunks exist, Aronia ranks every matching document by its nearest matching chunk instead, within `Aronia:Query:ExactSearchTimeout` (default 1 second) or the search's remaining statement timeout. If that runs out, the approximate scan's answer is returned with a `searchApproximate` warning.
+The filter runs before candidates are chosen (the newest 1,000 full-text matches or the nearest vector documents), so excluded documents do not crowd out matches. A vector search ranks at most `Candidates` documents, each by its nearest matching chunk; see [Exact ranking and its deadline](#exact-ranking-and-its-deadline).
 
 Content fields must be `[Filterable]` in every searched type. Filtering on a hidden field returns `fieldHidden`, and filtering on a field with a visibility marks the response `private`. The filter is also bound to the pagination cursor.
 
@@ -86,47 +88,44 @@ To search drafts and unpublished entries in the active changeset or shared draft
 
 ## Semantic and hybrid vector search
 
-Add the `Aronia.Search.Vector` package to enable semantic (`mode=semantic`) and hybrid (`mode=hybrid`) search on PostgreSQL with the `pgvector` extension. Hybrid mode combines full-text and vector results using reciprocal-rank fusion. Referenced titles are never sent to the embedding provider, so renaming a referenced entry does not re-embed its referrers; hybrid search still finds them through its full-text half.
+`Aronia.Search.Vector` enables semantic (`mode=semantic`) and hybrid (`mode=hybrid`) search on PostgreSQL with the `pgvector` extension. Semantic mode ranks by meaning alone. Hybrid mode combines full-text and vector results using reciprocal-rank fusion. The JavaScript client's `search` and the Razor `SiteReader`'s `Search` run full-text search only; to search by meaning from a front end, call the REST endpoint or GraphQL.
 
-```csharp
-builder.AddAronia(cms => cms
-    .UsePostgres(connectionString)
-    .AddContentModel<SiteModel>()
-    .AddSite<MainSite>()
-    .AddVectorSearch());
-```
+Referenced titles are never sent to the embedding provider, so renaming a referenced entry does not re-embed its referrers; hybrid search still finds them through its full-text half.
 
-Configure an OpenAI-compatible endpoint (OpenAI, Azure OpenAI, vLLM, LM Studio) or Ollama under `Aronia:Search:Vector`:
+What vector search embeds is each entry's `[Title]` and its `[Searchable]` fields without a visibility, including those of embedded components and plain objects (shared components are not followed). It drops `[PersonalData]` fields, a title that is a `[PersonalData]` field's text, and `[Searchable]` fields inside components or plain objects that ask for a permission (and everything below such a field). Only published entries have embeddings.
 
-```json
-{
-  "Aronia": {
-    "Search": {
-      "Vector": {
-        "Provider": "openai",
-        "Model": "text-embedding-3-small",
-        "Dimensions": 1536
-      }
-    }
-  }
-}
-```
+### What the provider receives
 
-Alternatively, register your own `IEmbeddingGenerator<string, Embedding<float>>` (`Microsoft.Extensions.AI`) in DI and Aronia will use it directly.
+- The title and `[Searchable]` text of every published entry, **including members-only entries**, so members can find them by meaning.
+- What visitors search for in `semantic` and `hybrid` mode.
+
+Fields with `[Visibility]` or `[PersonalData]` are never sent. Full-text search, which stays in your database, still indexes `[PersonalData]` fields marked `[Searchable]`. If members-only text must not leave your network, use a model on your own machine, such as with [Ollama](aronia:$semantic-search#ollama).
 
 ### How vector indexing and fallback work
 
-Long rich-text documents are split into overlapping chunks (`ChunkCharacters`: `1500`, `ChunkOverlap`: `200`, up to `MaxChunksPerDocument`: `64`) and indexed in an HNSW index (up to 2,000 dimensions).
+The first time a host starts with vector search enabled, it creates the index and the worker embeds every published document. After that, the indexer embeds changed entries a few seconds after each publish and removes unpublished entries from the index. Until a document is embedded, semantic search will not find it, so vector search trails publishing just as full-text search does.
+
+Long text is split into overlapping chunks, and a document ranks by its nearest chunk. The chunk length, overlap, and the most chunks embedded per document are `Aronia:Search:Vector` settings in [Configuration](aronia:$configuration). Text past `MaxChunksPerDocument` chunks is not embedded, though full-text search still finds it. The index is HNSW and accepts up to 2,000 dimensions.
 
 :::callout{tone=note title="Changing the model or dimensions rebuilds the index"}
-Changing `Model` or `Dimensions` triggers an automatic index rebuild on startup.
+Changing `Model` or `Dimensions` drops the index at the next startup of a host with the CMS and rebuilds it from the published documents, which embeds every published document again.
 :::
+
+Unchanged text is not re-embedded, so republishing an entry or rebuilding after a schema change asks the provider only for text it has not embedded yet.
+
+If the provider fails, the indexer fails that pass and retries on the next pass without losing changes. While retrying, the indexer lags. Once the oldest pending event is older than `Aronia:Health:MaxOutboxLag` (10 minutes by default), `/health/ready` reports degraded status while the host stays ready.
 
 Each chunk stores its entry's visibility, so semantic nearest-neighbor scans only consider documents the caller is allowed to see.
 
-Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The REST Query API response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`; GraphQL instead adds a `searchFallback` warning to `extensions.warnings`. If the embedding provider fails or returns the wrong vector size, the REST Query API returns `503` (`unavailable` / `embeddingsUnavailable`); GraphQL returns the same problem in `errors` with HTTP 200. See [Add semantic search](aronia:$semantic-search).
+Query embeddings are cached in memory (`QueryCacheSize`: `1024`). Each replica also limits calls with `MaxQueryEmbeddingsPerMinute` (`120`) and `MaxConcurrentQueryEmbeddings` (`4`). When that budget runs out, `semantic` and `hybrid` queries fall back to full-text search instead of failing. The REST Query API response includes `Aronia-Search-Fallback: fts` and `Cache-Control: no-store`; GraphQL instead adds a `searchFallback` warning to `extensions.warnings`. If the embedding provider fails or returns the wrong vector size, the REST Query API returns `503` (`unavailable` / `embeddingsUnavailable`); GraphQL returns the same problem in `errors` with HTTP 200. The full list of budgets and limits is in [Add semantic search](aronia:$semantic-search).
 
-A non-production host whose database was restored from another environment behaves the same way until it is adopted with `dotnet aronia env adopt`: the vector indexer makes no provider calls, and uncached query embeddings are skipped. A production host keeps calling providers on a restored database. Full-text indexing runs either way.
+### Exact ranking and its deadline
+
+A semantic search ranks at most `Candidates` nearest documents (200 by default), each by its nearest matching chunk. Its approximate index scan reads up to `Candidates * 4` chunks (800 by default) and groups them into documents. If that leaves fewer than `Candidates` documents while more matching chunks exist, the host ranks every matching document by its nearest chunk instead, taking at most `Candidates` documents.
+
+The exact ranking has its own deadline: `Aronia:Query:ExactSearchTimeout` (default 1 second, or what is left of `Aronia:Query:StatementTimeout` if that is less). If the deadline runs out, the search returns the hits its vector index scan found instead of failing. A hybrid search keeps its full-text hits too. The response has `Cache-Control: no-store` and a `searchApproximate` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL), beside `searchFallback`.
+
+A non-production host with a database restored from another environment does not call the embedding provider until the database is adopted: the indexer pauses, and semantic and hybrid searches fall back to full text. A production host keeps calling providers. Full-text indexing runs either way. See [Restored databases](aronia:$semantic-search#restored-databases).
 
 In a preview session, `hybrid` ranks drafted entries by full text while published entries keep their vector scores. In `semantic` mode, drafted entries are not returned: only published documents have embeddings.
 

@@ -9,9 +9,9 @@ dotnet MySite.Cms.dll schema check --json
 
 `AddAronia` reads `schema check` from the command-line arguments, so your `Program.cs` needs no changes. Only `schema` followed by `check` (and their options) trigger the check. Any other arguments start the host as usual.
 
-During the check, `MapAronia` maps no endpoints, and no hosted services or background workers are resolved or started. Code in `Program.cs` before `Run()` still runs, and code after `Run()` does not. Guard your own pre-start work so it runs only when `schema check` is followed by options only (the first extra token starting with `-`); a bare third word starts the host and does not trigger the check. Or move the work into a hosted service.
+During the check, `MapAronia` maps no endpoints, and no hosted services or background workers are resolved or started. Code in `Program.cs` before `Run()` still runs, and code after `Run()` does not. Guard your own pre-start work so it runs only when `schema check` is followed by options only (the first extra token starting with `-`); a bare third word starts the host instead. Or move the work into a hosted service.
 
-If your program registers its own host lifetime after `AddAronia`, `MapAronia` runs the check itself before the host starts. If the program also never calls `MapAronia`, the check exits with an error instead of serving. Published hosts run the check the same way, including ReadyToRun builds and native AOT binaries.
+If your program registers its own host lifetime after `AddAronia`, `MapAronia` runs the check itself before the host starts. If it never calls `MapAronia`, the check exits with an error instead of serving. Published hosts run the check the same way, including ReadyToRun builds and native AOT binaries.
 
 ### Configuration sources
 
@@ -39,16 +39,7 @@ On PostgreSQL, the check only reads and takes no lock that a running host waits 
 
 ### SQLite
 
-On [SQLite](aronia:$sqlite), only one process can hold the database file at a time. Stop the running host before checking, or check a copy made with `storage.backup` or `VACUUM INTO`. If another process holds the file, the check exits with code `4` and tells you to stop the host or check a copy.
-
-The check follows startup's file-header rules:
-
-- A file that is not a SQLite database is refused.
-- A copy whose header specifies rollback journal mode ignores a `-wal` file beside it and warns that startup moves that log aside to `-wal-replaced`.
-- Without a `-wal` holding changes, the check opens the file immutable and writes nothing beside it, even on a read-only copy.
-- With a `-wal` left by a killed host, the check reads the log and may write the `-shm` file SQLite rebuilds, while leaving the database and `-wal` unchanged. If that folder is not writable, the check exits with code `4` and tells you to copy the database and `-wal` to a writable folder.
-- A nonempty `-journal` file beside the database exits with code `4` because an immutable read would see uncommitted changes. Let SQLite finish or roll back the transaction, or copy the database afterward.
-- A folder the check cannot enter exits with code `4`. A missing file or folder stays missing.
+On [SQLite](aronia:$sqlite), only one process can hold the database file at a time. Stop the running host before checking, or check a copy made with `storage.backup` or `VACUUM INTO`. If another process holds the file, the check exits with code `4` and tells you to stop the host or check a copy. [Keep a small site in SQLite](aronia:$sqlite#check-the-schema-on-sqlite) lists the file-header rules the check follows.
 
 ## What it checks
 
@@ -63,7 +54,7 @@ The check runs the host's options validators and reads the storage configuration
 - An older system schema is read as-is and passes with a warning. If the new build needs tables or columns that are missing, the check exits with code `4` because startup upgrades the schema first (or the `web,worker` host does, for a site-only host).
 - A system schema upgraded by a newer version is refused with code `3`, unless `Aronia:Storage:AllowNewerDatabase` allows startup, which produces a warning.
 - An unreachable database or rejected sign-in exits with code `4`.
-- A database stamped by another environment passes with a warning that the host would start in restored mode. The schema plan is the same.
+- A database stamped by another environment passes with a warning that the host would start in restored mode (see [What restored mode holds back](aronia:$backups#what-restored-mode-holds-back)). The schema plan is the same.
 
 ### Schema plan and destructive steps
 
@@ -77,7 +68,7 @@ Outside development, destructive steps need a person's approval of `planHash`, r
 
 For every content type with `[Computed]` properties, the check computes the values of live entries, or active entries when the plan adds variants to the type, even when no plan step touches that type. The sweep runs only after an applied model has been read. This catches a getter whose body changed and now throws, which changes no schema manifest.
 
-For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters. The check reads IDs in pages of 500, computes getters outside the read transaction, and prints progress to stderr every five seconds on long runs.
+For each failing type and field, the report lists how many entries failed, the first five entry IDs, and the first exception truncated to 200 characters.
 
 ### Read-only guarantees
 

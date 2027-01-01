@@ -20,15 +20,15 @@ public sealed class DocsNavigationTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Guides_of_one_group_share_a_heading_in_the_admins_preview()
+    public async Task Guides_fold_by_subject_in_the_admins_preview()
     {
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms => cms.AddSite<MainSite>());
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
         var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
-        var model = await host.CreateAsync(new DocPage { Heading = "The content model", Group = "Content" }, slug: "model", parent: topics.Entry.Id, site: "main");
-        var drafts = await host.CreateAsync(new DocPage { Heading = "Drafts", Group = "Editing" }, slug: "drafts", parent: topics.Entry.Id, site: "main");
-        var plans = await host.CreateAsync(new DocPage { Heading = "Plans", Group = "Content" }, slug: "plans", parent: topics.Entry.Id, site: "main");
+        var model = await host.CreateAsync(new DocPage { Heading = "The content model", Subject = DocSubject.ContentModel }, slug: "model", parent: topics.Entry.Id, site: "main");
+        var drafts = await host.CreateAsync(new DocPage { Heading = "Drafts", Subject = DocSubject.ChangesetsAndPlans }, slug: "drafts", parent: topics.Entry.Id, site: "main");
+        var plans = await host.CreateAsync(new DocPage { Heading = "Plans", Subject = DocSubject.ContentModel }, slug: "plans", parent: topics.Entry.Id, site: "main");
         foreach (var page in new[] { home, docs, topics, model, drafts, plans })
         {
             await host.PublishAsync(page.Entry.Id);
@@ -42,12 +42,33 @@ public sealed class DocsNavigationTests
         Assert.Equal("Plans", Stega.Clean(marked.Entry.Heading));
         var tree = await DocsReading.TreeAsync(site, docs.Entry.Id, "Documentation", "/docs", Ct);
 
+        // The pages are read in the same order: by subject, not by where they are under the kind.
+        Assert.Equal(["The content model", "Plans", "Drafts"], tree.Children[0].Children.Select(page => Stega.Clean(page.Title!)));
+
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<DocsShell>(ParameterView.FromDictionary(
             new Dictionary<string, object?> { [nameof(DocsShell.Tree)] = tree, [nameof(DocsShell.Current)] = plans.Entry.Id }))).ToHtmlString());
 
-        Assert.Equal(["Content", "Editing"], Regex.Matches(html, "<p class=\"docs-nav-group-title\">(.*?)</p>").Select(match => match.Groups[1].Value));
+        // Each subject once, in DocSubject's order, and only the current page's is open.
+        Assert.Equal(["Content model", "Changesets and plans"], Regex.Matches(html, "<summary class=\"docs-nav-group-title\">(.*?)</summary>").Select(match => match.Groups[1].Value));
+        Assert.Equal([" open", ""], Regex.Matches(html, "<details class=\"docs-nav-group\"( open)?[^>]*>").Select(match => match.Groups[1].Value));
+    }
+
+    [Fact]
+    public void Sections_that_moved_lead_to_where_they_are_now()
+    {
+        foreach (var page in MovedSections.Pages)
+        {
+            Assert.StartsWith("/docs", page, StringComparison.Ordinal);
+            Assert.All(MovedSections.Of(page), moved =>
+            {
+                Assert.DoesNotContain('#', moved.Key);
+                Assert.StartsWith("/docs", moved.Value, StringComparison.Ordinal);
+                Assert.NotEqual($"{page}#{moved.Key}", moved.Value);
+            });
+        }
+        Assert.Empty(MovedSections.Of("/docs/no-such-page"));
     }
 
     private static async Task<string> PreviewTokenAsync(AroniaTestHost host)

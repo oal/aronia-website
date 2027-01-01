@@ -27,7 +27,7 @@ public sealed class KeptSummaryTests
         var home = await host.CreateAsync(new Page { Heading = "Home" }, slug: "home", site: "main");
         var docs = await host.CreateAsync(new DocsIndex { Heading = "Documentation" }, slug: "docs", parent: home.Entry.Id, site: "main");
         var topics = await host.CreateAsync(new DocPage { Heading = "Topic guides" }, slug: "topics", parent: docs.Entry.Id, site: "main");
-        var routes = await host.CreateAsync(new DocPage { Heading = "Routes", Summary = "How pages get their addresses.", Group = "Content" }, slug: "routes", parent: topics.Entry.Id, site: "main");
+        var routes = await host.CreateAsync(new DocPage { Heading = "Routes", Summary = "How pages get their addresses.", Subject = DocSubject.ContentModel }, slug: "routes", parent: topics.Entry.Id, site: "main");
         foreach (var id in new[] { home.Entry.Id, docs.Entry.Id, topics.Entry.Id, routes.Entry.Id })
         {
             await host.PublishAsync(id);
@@ -48,7 +48,7 @@ public sealed class KeptSummaryTests
         // still carries the list's tag and the shown page's.
         var (first, tags) = await ReadAsync();
         Assert.Equal(["How pages get their addresses."], first);
-        Assert.Equal("Content", (await KeptAsync())[routes.Entry.Id].Group);
+        Assert.Equal(DocSubject.ContentModel, (await KeptAsync())[routes.Entry.Id].Subject);
         Assert.Contains("l:main:docPage:en", tags);
         Assert.Contains($"e:{routes.Entry.Id}", tags);
         var (second, hitTags) = await ReadAsync();
@@ -66,7 +66,7 @@ public sealed class KeptSummaryTests
 
         // A new page published, then one taken down: each shows at once.
         host.Clock.Advance(TimeSpan.FromSeconds(1));
-        var redirects = await host.CreateAsync(new DocPage { Heading = "Redirects", Summary = "Old links keep working." }, slug: "redirects", parent: topics.Entry.Id, site: "main");
+        var redirects = await host.CreateAsync(new DocPage { Heading = "Redirects", Summary = "Old links keep working.", Subject = DocSubject.ContentModel }, slug: "redirects", parent: topics.Entry.Id, site: "main");
         await host.PublishAsync(redirects.Entry.Id);
         Assert.Equal(["Where pages live.", "Old links keep working."], (await ReadAsync()).Summaries);
         host.Clock.Advance(TimeSpan.FromSeconds(1));

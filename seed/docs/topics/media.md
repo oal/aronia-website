@@ -33,7 +33,7 @@ The color profile, animation frames, and credits (artist, copyright, description
 The coordinate check runs when a file is uploaded. Images already stored (including those uploaded before 0.1.0-preview.20) keep what they have, so upload the image again to have its coordinates removed.
 :::
 
-Raster images require an image processor on the host (`cms.UseNetVips()`). Without one, the host cannot check raster images and refuses them with `usage`/`notSupported`, while documents, video, and audio still work. An image file with an abnormal number of segments (more than 4,096 segments in a JPEG) is refused with `badUpload`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths.
+Raster images require an image processor on the host (`cms.UseNetVips()`). Without one, the host cannot check raster images and refuses them with `usage`/`notSupported`, while documents, video, and audio still work. An image file with an abnormal number of segments (more than 4,096 segments in a JPEG) is refused with `badUpload`. If the image processor cannot decode an upload, Aronia refuses it with `usage`/`badUpload`, returning the decoder error without temporary staging paths. The upload limits are listed in [Configuration](aronia:$configuration).
 
 ## Image presets and transforms
 
@@ -59,6 +59,8 @@ Pass the result to a template's `head` as `image`; the head helpers write the Op
 |---|---|
 | Unsigned | Any named `preset` (with an optional width bucket and one of the preset's formats), or a configured width bucket `w` (default 64, 128, 256, 384, 640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2560, 3840) with `fmt=avif`, `webp`, or `jpeg` (AVIF within its CPU budget) and `dpr` 1–2. Never enlarges past the source dimensions. |
 | Signed (`sig`) | Height bounded by `Aronia:Media:MaxDimension` (default 8192 pixels on a side, after `dpr`), crop fit (`cover`, `contain`, `fill`, `inside`), `fmt=png`, quality (`q`), `dpr=3`, custom focal points (`fp=x,y`), and may enlarge the source. |
+
+To sign a transform that is outside the unsigned policy, see [Sign image URLs](aronia:$signed-image-urls).
 
 Editors can set a focal point (`x` and `y` from `0` to `1`) on an image's `Blob` in the admin UI. `cover` crops use it automatically so subjects stay centered across aspect ratios.
 
@@ -88,12 +90,6 @@ To make thumbnails another way, register your own `IThumbnailer` instead of the 
 
 ## Blob stores and cleanup
 
-Configure blob storage in `Program.cs`:
+Set up local disk, S3, or Azure in [Store uploads in S3 or Azure Blob Storage](aronia:$blob-storage). New projects store uploads on local disk with `cms.UseFileSystemBlobs(path)` by default.
 
-| Store | Setup |
-|---|---|
-| Local filesystem | Call `cms.UseFileSystemBlobs(path)`. Simplest for local development and single-node deployments. |
-| S3 or S3-compatible (R2, MinIO, Spaces) | Install `Aronia.Blobs.S3`, call `cms.UseS3Blobs()`, and configure `Aronia:Blobs:S3`. |
-| Azure Blob Storage | Install `Aronia.Blobs.Azure`, call `cms.UseAzureBlobs()`, and configure `Aronia:Blobs:Azure` with Managed Identity (`ServiceUri` and `DefaultAzureCredential`) or a `ConnectionString`. |
-
-Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove cached image transforms unused for `Aronia:Media:TransformCacheRetention` (default 30 days), measured from last use, not creation. Pregenerated AVIF preset renders are the exception: they go with their blob.
+Built-in background jobs delete unreferenced blobs after `Aronia:Media:BlobGracePeriod` (default 1 day) from when they were last uploaded. They also remove cached image transforms unused for `Aronia:Media:TransformCacheRetention` (default 30 days), measured from last use, not creation.

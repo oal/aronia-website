@@ -76,7 +76,9 @@ Before publishing, Aronia validates the changeset's projected published state in
 
 `changesets.validate` returns every problem from the first failing phase instead of stopping at the first error. Its response includes `valid`, `problem` (the first problem), `contentHash`, `problems` (up to 100 items, each with `entry` or `null` and `problem`), and `problemCount` (the total). All field problems on an entry are returned together, and route problems are collected across every page and redirect.
 
-Some checks still stop their phase at the first failure: a path that can't be planned at all, the moves check after the route checks, and the scheduled-changeset phase (which reports the first scheduled changeset the change would break, as publishing does). `[PersonalData]` values are withheld from problem details for actors that don't read personal data; actors that can write but not read content have all field values withheld instead.
+Some checks still stop their phase at the first failure: a path that can't be planned at all, the followed-page (moved-under) reserved/taken check, the moves check after the route checks, and the scheduled-changeset phase (which reports the first scheduled changeset the change would break, as publishing does). `[PersonalData]` values are withheld from problem details for actors that don't read personal data; actors that can write but not read content have all field values withheld instead.
+
+A warning `pictureWithoutText` names a new picture without alt text that is not marked decorative. It is a reminder and stops nothing.
 
 Validation also evaluates `[Computed]` properties against the projected published state. If a getter throws, `changesets.validate`, review requests, approvals, scheduling, and dry runs report the same `fieldInvalid` problem as publishing, naming the entry. This check runs for every locale where the entry will be live, because publishing an entry rewrites all of its published documents.
 
@@ -86,7 +88,9 @@ A changeset's move can be fine when you make it and still fail later. If the cha
 
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`, which the `dotnet aronia cs validate` command runs.
 
-In the admin, **Publishing blockers** on a request's page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when this entry has no problems but others do. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+In the admin, **Publishing blockers** on a request's page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when this entry has no problems but others do.
+
+In the CLI, `dotnet aronia cs validate` prints one line per problem, naming the entry's ID (and its type when that can be resolved) or the message alone when a problem names no entry. At most the first 100 problems are listed; when there were more, the total count is appended. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 

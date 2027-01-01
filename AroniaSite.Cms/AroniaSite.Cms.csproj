@@ -57,6 +57,7 @@
     <EmbeddedResource Include="Performance/releases.json" LogicalName="Performance/releases.json" />
     <!-- What each model and host diagnostic means, for the docs' name peeks (scripts/import-diagnostics.py). -->
     <EmbeddedResource Include="Docs/diagnostics.json" LogicalName="Docs/diagnostics.json" />
+    <EmbeddedResource Include="Docs/moved-sections.json" LogicalName="Docs/moved-sections.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AroniaSite.Tests" />

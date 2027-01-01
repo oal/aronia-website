@@ -7,6 +7,10 @@ Pages open on the stage as rendered by the live site, with your unpublished edit
 4. **The panel toggle:** collapses or expands the left panel so the page can fill the window.
 :::
 
+## What it needs
+
+On-page editing requires a site configured for [live preview](aronia:$preview) (built in for Razor sites). Without a preview URL or permission to create preview tokens, the stage shows the entry form instead.
+
 ## Open it
 
 Select a page from the **Site** tab or jump to it with `Ctrl+K`. From a request page, choose **Preview** in the bar's "…" menu to open the request's first page with its changes applied.
@@ -21,7 +25,7 @@ Entries without a page of their own (such as authors) open on a page that refere
 |---|---|
 | **Browse** | The page behaves like the live site. Follow links to navigate between pages, or double-click text for **Edit this**. |
 | **Edit** | Click any region to edit it. Types with [write mode](aronia:$admin-editor#write-mode) open as a document instead of the rendered page. |
-| **Translate** | Opens the form with a reference language beside each field. See [Translating in the admin](aronia:$localization#translating-in-the-admin). |
+| **Translate** | Opens the form with a reference language beside each field. See [Translating in the admin](aronia:$translate-content#translate-in-the-admin). |
 
 Existing entries open in **Browse** mode; new entries open in **Edit** mode. Your selected mode persists as you move between entries, and unavailable modes are hidden. While you are in **Browse** mode, colleagues can still edit the page.
 
@@ -50,7 +54,7 @@ Other fields mapped on the page, such as images, formatted text, links, lists, n
 
 Inside a list, click **All of …** to view the entire list instead of one item. Closing a field keeps your edits because they autosave to the draft. **Undo changes** reverts edits made since you opened the field while preserving concurrent saves from colleagues. If a field contains an incomplete value (such as a partial number), the admin warns you before closing.
 
-When **All fields** is open beside the page, clicking a region focuses that field in the form drawer instead. Sites running an older preview package also fall back to the form drawer.
+When **All fields** is open beside the page, clicking a region focuses that field in the form drawer instead. On a site with an older preview package, clicking a region also opens the form drawer.
 
 ### Content from another entry
 
@@ -60,6 +64,3 @@ If a region belongs to a different entry (such as an author or menu), clicking i
 
 Fields claimed by another editor cannot be edited inline on the page. Open the form to see who holds the claim and click **Take over** if needed; unclaimed fields remain editable. If someone holds a whole-entry lease, a banner above the bar names them. See [Editing together](aronia:$admin-together).
 
-## What it needs
-
-On-page editing requires a site configured for [live preview](aronia:$preview) (built in for Razor sites). Without a preview URL or permission to create preview tokens, the stage shows the entry form instead.
