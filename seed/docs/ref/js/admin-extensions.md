@@ -23,7 +23,7 @@ The entry module's default export is `defineExtension({ editors })`. `editors` m
 | Prop | Type | What it is |
 |---|---|---|
 | `value` | `V \| null` | The field's value, `null` when it is empty |
-| `onChange` | `(value: V \| null) => void` | Gives back the whole value. `null` clears the field. The core refuses `null` for a field that can't be empty. |
+| `onChange` | `(value: V \| null) => void` | Gives back the whole value. `null` clears the field. A field that can't be empty goes back to having no value, so one with a default shows its default again. |
 | `readOnly` | `boolean` | The person can't change the field now. Changes are ignored. |
 | `id`, `label`, `describedBy` | `string` | The control's id, its label, and the ids of the texts that describe it (`describedBy` may be `undefined`) |
 | `placeholder` | `string \| null` | The hint for an empty field |
