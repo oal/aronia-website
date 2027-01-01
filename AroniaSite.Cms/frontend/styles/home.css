@@ -93,14 +93,17 @@
 .record-rules h3 { margin: 0 0 14px; font: 720 clamp(24px, 2.3vw, 32px)/1.1 var(--display); letter-spacing: -0.03em; text-wrap: balance; }
 .record-rules-head p, .record-rule-copy p { margin: 0 0 12px; max-width: 36em; color: var(--ink-2); text-wrap: pretty; }
 .record-rule-copy a, .record-rules-head a { color: var(--ink); }
-.record-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px clamp(12px, 2.6vw, 40px); align-items: start; }
+/* The code gets the width its longest line needs. Without room for both windows side by side, the response goes under the record. */
+.record-rule { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(0, max-content); gap: 20px clamp(12px, 2.6vw, 40px); align-items: start; }
 .record-rule-copy .record-rule-note p { font-size: 15px; }
-.record-rule-show { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.record-rule-show { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; min-width: 0; }
+.record-rule-show > * { flex: 1 1 auto; max-width: 100%; }
+.record-rule-show > .record-reader { flex-basis: 334px; }
 .rule-codewin { min-width: 0; overflow: hidden; border-radius: 12px; background: #120f29; box-shadow: inset 0 0 0 1px var(--line); }
 .rule-codebar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 40px; margin: 0; padding: 8px 6px; border-bottom: 1px solid #2a2650; background: #1a1638; color: var(--ink-3); font: 13px/1.4 var(--mono); }
 .rule-codebar > span { padding: 0 10px; white-space: nowrap; }
 .rule-codebar .rule-file { padding: 0 10px; color: var(--ink-2); }
-.rule-codepane pre { margin: 0; padding: 11px 14px; overflow-x: auto; color: #eceefa; font: 13px/1.5 var(--mono); tab-size: 2; white-space: pre-wrap; }
+.rule-codepane pre { margin: 0; padding: 11px 14px; overflow-x: auto; color: #eceefa; font: 13px/1.5 var(--mono); tab-size: 2; }
 .rule-codepane pre code { color: inherit; font: inherit; }
 .record-rule .c { color: var(--ink-3); }
 .rule-codewin .rule-codebar .rule-copy { flex: none; margin: 0 2px 0 auto; padding: 5px 10px; border: 0; border-radius: 8px; background: rgb(195 201 242 / .12); color: var(--ink); font: 650 12px/1.2 var(--text); cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
@@ -204,7 +207,7 @@
 }
 @media (max-width: 720px) {
   .tour-note .tour-note-text { display: none; }
-  .record-outs, .record-fields, .record-rule-show { grid-template-columns: minmax(0, 1fr); }
+  .record-outs, .record-fields { grid-template-columns: minmax(0, 1fr); }
   .record-code pre, .record-code button { font-size: 12.5px; }
   .record-out pre { font-size: 12.5px; }
   /* A table of three columns has no room, so each row stacks. */
