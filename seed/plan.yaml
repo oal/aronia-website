@@ -560,7 +560,7 @@ steps:
         $markdown: |
           Aronia runs inside your ASP.NET Core app and stores content in Postgres, or in a SQLite file for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js.
 
-          - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and `--storage` (`postgres` or `sqlite`) when you [create the project](#create-the-project). The agent files (`AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`) are on by default; `--skill false` leaves them out.
+          - [Create the project](#create-the-project) with one command. It uses PostgreSQL and adds files for coding agents unless you choose otherwise.
           - Run `dotnet aronia dev` (or `aspire run`) to [start the dev loop](#start-the-dev-loop) on `http://localhost:5180` (and `5181` for a headless front end), with no local sign-in required.
           - Run `git init` and commit everything, including `aronia.schema.json` and `aronia.graphql` and, for headless sites, `web/src/aronia.gen.ts`, from the [project layout](#project-layout), and add `dotnet aronia codegen --check` to CI, since committing alone does not check `aronia.gen.ts`.
           - If a port is busy or the host refuses to start after editing the starter model, see [Fix a local host that does not start](aronia:$troubleshoot-dev) for custom port flags and `dotnet aronia dev --reset`.

@@ -2,7 +2,9 @@
 
 ## Run the command
 
-Start the host (`dotnet aronia dev` or `aspire run`), then run this from the folder with `aronia.json`:
+You need version `0.1.0-preview.28` or later. An older CLI writes only `.claude/skills/aronia`, so [upgrade the project](aronia:$upgrading) first.
+
+Start the host with `dotnet aronia dev` or `aspire run`. In a second terminal, run this from the folder with `aronia.json`:
 
 ```sh
 dotnet aronia skill install
@@ -26,6 +28,6 @@ If `aronia.json` is in a subfolder of a git repository, the command prints two `
 
 `dotnet aronia doctor` warns about stale or edited skill copies and blocks, and when a user-folder copy hides the project's.
 
-`dotnet aronia dev` keeps existing skill copies and the existing `AGENTS.md` block current with the host, and creates no missing files.
+While it runs, `dotnet aronia dev` updates stale skill copies and a stale `AGENTS.md` block. It leaves files with local edits alone and creates no missing files.
 
 See [`aronia skill install`](aronia:$cli#aronia-skill-install) for every option.
