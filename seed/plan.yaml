@@ -5539,6 +5539,11 @@ steps:
     parent: { $key: reference }
     after: { $key: query-api }
 
+  # The tags are created first, since the pages name them, and listed last.
+  - move: { $key: doc-tags }
+    parent: { $key: docs }
+    after: { $key: comparisons }
+
   # Addresses the docs had before the editor guide was a section of its own. A database that had the pages there redirects by
   # itself, and a new one has only these.
   - create: redirect
