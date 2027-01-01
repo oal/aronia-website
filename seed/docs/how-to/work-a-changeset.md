@@ -100,6 +100,8 @@ dotnet aronia op changesets.updateScheduled changeset=<id> --dry-run
 
 It takes in the shared drafts of the changeset's entries where they differ, and schedules it again for the same time, in one transaction. The shared draft's changed fields win. `entries` limits it to some entries. By default it takes in only the parts the changeset already has, and `locales` names others. The dry run says which fields are taken in and which are replaced. Where approval is required, the changeset goes to `in_review` and keeps the time as `wantedPublishAt`. Schedule it again once it is approved.
 
+An entry the changeset takes down is skipped with a warning, unless `locales` names it (or `locales` is omitted and `entries` names its whole entry); asking for it is refused with `badInput`. An unresolved conflict in a part being taken in is refused with `fieldConflict`.
+
 In the admin, open the entry and choose [Update scheduled request…](aronia:$admin-editor#update-a-scheduled-request).
 
 ## Abandon a changeset
