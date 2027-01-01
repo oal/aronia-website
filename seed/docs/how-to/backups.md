@@ -74,7 +74,7 @@ Next, restore the blob store to its configured location and start the host. On s
 If the backup came from a newer version of Aronia than the host binary and that version upgraded the system schema (added system migrations), startup fails unless `Aronia:Storage:AllowNewerDatabase` is enabled (see [Configuration](aronia:$configuration)).
 :::
 
-When you restore into the original environment, such as recovering production after an outage, normal operation resumes immediately, including webhooks and jobs. Purge your CDN afterward so visitors do not see stale cached pages.
+When you restore into the original environment, such as recovering production after an outage, normal operation resumes immediately, including webhooks and jobs. [Purge your CDN](aronia:$cdn) afterward so visitors do not see stale cached pages.
 
 ### Restore on another database server
 

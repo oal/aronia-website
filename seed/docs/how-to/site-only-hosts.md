@@ -1,4 +1,4 @@
-A site rendered with `Aronia.Razor` usually runs in the same host as the CMS. You can also run the same app a second time as a **site-only host** that serves only the public site. Use a site-only host when you want to:
+A site rendered with `Aronia.Razor` usually runs in the same host as the CMS. You can also run the same app a second time as a [**site-only host**](aronia:$razor-sites#site-only-hosts) that serves only the public site. Use a site-only host when you want to:
 
 - keep `/admin`, sign-in, `/api`, and `/mcp` off the public network on an internal hostname for editors;
 - scale or restart the public site separately from the CMS;

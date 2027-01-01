@@ -68,7 +68,7 @@ A result is one text content block holding JSON. The tools declare no output sch
 
 ### Problems
 
-A refusal or error is a result with `isError: true` and `{ "error": { … } }` holding `code`, `reason`, `message`, `hint`, and, where applicable, a `fix`, with the same codes and reasons as the Authoring API. The remote server adds field-level `errors`, and the stdio server adds the problem's `details`. An unknown tool name is a protocol error on the stdio server and an `isError` result on the remote server.
+A refusal or error is a result with `isError: true` and `{ "error": { … } }` holding `code`, `reason`, `message`, `hint`, and, where applicable, a `fix`, with the same [codes and reasons](aronia:$problems) as the Authoring API. The remote server adds field-level `errors`, and the stdio server adds the problem's `details`. An unknown tool name is a protocol error on the stdio server and an `isError` result on the remote server.
 
 ### Paging
 

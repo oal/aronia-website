@@ -83,7 +83,7 @@ Scheduled requests cannot be edited directly. If you continue editing the entry 
 
 ## Write mode
 
-Content types marked `[WriteMode]` open as a single document in **Edit** mode, suited to articles, guides, and long-form writing. Switch to **Browse** to view the rendered page.
+Content types marked [`WriteMode`](aronia:$write-mode) open as a single document in **Edit** mode, suited to articles, guides, and long-form writing. Switch to **Browse** to view the rendered page.
 
 :::adminShot{shot=write pins="title chips modes details"}
 1. **Title:** the first text field, rendered large with the subtitle below. Press Enter to advance to the next field.

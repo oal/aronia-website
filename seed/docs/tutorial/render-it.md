@@ -77,7 +77,7 @@ You already registered the template in the previous part by inheriting `PageTemp
 
 In a headless front end, `entry.fields` is fully typed from your C# model. A `DateOnly` arrives as an ISO date string, rich text arrives as a typed document, and references arrive as stubs carrying `sys.title` and `sys.url` (either may be `null`). In Razor, `Entry` is your C# record itself: `Entry.PublishedOn` is a `DateOnly` and `Entry.Body` is `RichText`, with no codegen step.
 
-To make clicking a field in the admin's preview open it in the editor, mark it as editable.
+To make clicking a field in the admin's preview open it in the editor, [mark it as editable](aronia:$set-up-preview#mark-what-an-editor-can-click).
 
 :::variant{for=tanstack}
 `useEditable` marks fields. Save the template at `web/src/templates/PostTemplate.tsx`:

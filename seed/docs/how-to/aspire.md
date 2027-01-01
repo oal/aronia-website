@@ -179,7 +179,7 @@ Each wired front end gets its own webhook keyed by its sanitized resource name (
 
 ## Sign in through an identity provider
 
-By default, the host's remote MCP server (`/mcp`) signs in as the local developer. To authenticate users through an OpenID Connect provider instead, pass its authority URL, client ID, and optional client secret:
+By default, the host's remote MCP server (`/mcp`) signs in as the local developer. To [sign in with your identity provider](aronia:$sso) instead, pass its authority URL, client ID, and optional client secret:
 
 ```csharp
 var aronia = builder.AddAronia<Projects.Example_Cms>("cms")
