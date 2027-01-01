@@ -1,0 +1,40 @@
+@* A page's head (PageHead) with what link previews read: Open Graph's title, description, address and kind, and a picture, the
+   page's own or the site's. *@
+@inject SiteRequest Request
+
+<PageHead Title="@Title" Description="@Description" Image="@(Image ?? Default)">
+    <meta property="og:title" content="@(Heading ?? Title)" />
+    @if (Description is { Length: > 0 })
+    {
+        <meta property="og:description" content="@Description" />
+    }
+    <meta property="og:type" content="@Type" />
+    <meta property="og:site_name" content="Aronia" />
+    @if (Request.CanonicalUrl is { } url)
+    {
+        <meta property="og:url" content="@url" />
+    }
+</PageHead>
+
+@code {
+    private static readonly ShareImage Default = new(StructuredData.SharePath, "Aronia, content management for people and agents", 1200, 630);
+
+    /// <summary>The document's title.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>The title without the site's name, which a link preview shows by itself.</summary>
+    [Parameter]
+    public string? Heading { get; set; }
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>The page's own picture; null for the site's.</summary>
+    [Parameter]
+    public ShareImage? Image { get; set; }
+
+    /// <summary>Open Graph's kind of page.</summary>
+    [Parameter]
+    public string Type { get; set; } = "website";
+}

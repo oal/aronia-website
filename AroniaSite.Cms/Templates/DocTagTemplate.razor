@@ -1,7 +1,7 @@
 @* A docs tag: every docs page that has it, by kind. *@
 @inherits PageTemplate<DocTag>
 
-<PageHead Title="@Titles.Of(Request, $"{Entry.Name} in the docs")" Description="@Entry.Text" />
+<PageMeta Title="@Titles.Of(Request, $"{Entry.Name} in the docs")" Description="@Entry.Text" />
 <DocsShell Tree="_tree">
     <nav class="crumbs" aria-label="Breadcrumbs">
         <ol>
@@ -29,4 +29,21 @@
     private IReadOnlyList<DocsGroup> _groups = [];
 
     protected override async Task OnInitializedAsync() => (_tree, _groups) = await DocsReading.TaggedAsync(Site, Page!.Page.Id);
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        foreach (var node in StructuredData.Collection(context, _groups.SelectMany(group => group.Pages).Select(page => (page.Title, page.Url))))
+        {
+            yield return node;
+        }
+        var tags = context.Absolute(Page!.Breadcrumbs.LastOrDefault()?.Url);
+        yield return new JsonObject
+        {
+            ["@type"] = "DefinedTerm",
+            ["name"] = Entry.Name,
+            ["description"] = Entry.Text,
+            ["url"] = context.Url,
+            ["inDefinedTermSet"] = tags is null ? null : new JsonObject { ["@type"] = "DefinedTermSet", ["@id"] = tags + "#definedtermset", ["url"] = tags },
+        };
+    }
 }

@@ -17,6 +17,9 @@ public sealed partial record Author : IEntry
     [MaxLength(300), MultiLine, Display("Bio", Description = "Optional short bio shown at the end of a post.")]
     public string? Bio { get; init; }
 
+    [Invariant, MaxLength(200), Pattern(@"^https://\S+$"), Stega(false), Display("Web address", Description = "Optional: a page about the author, such as a website or GitHub profile. Their name links to it under a post, and search engines read it.")]
+    public string? Url { get; init; }
+
     [Invariant, Display("Photo", Description = "Portrait shown beside the byline and author bio. Set a focal point on the face for square crops.")]
     public Asset<Aronia.Assets.Image>? Photo { get; init; }
 }

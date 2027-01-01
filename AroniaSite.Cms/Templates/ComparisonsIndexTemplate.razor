@@ -2,7 +2,7 @@
    below it, outside the shell, so thirteen columns have room and the sticky first column never fights the nav. *@
 @inherits PageTemplate<ComparisonsIndex>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Summary" />
 <DocsShell Tree="_tree" Current="Page!.Page.Id" Toc="_toc">
     @if (_crumbs.Count > 0)
     {
@@ -127,4 +127,7 @@
         "unknown" => "?",
         _ => "Part",
     };
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context) =>
+        StructuredData.Collection(context, _children.Select(child => (child.Title, child.Url)));
 }

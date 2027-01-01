@@ -9,6 +9,7 @@ using AroniaSite.Cms;
 using AroniaSite.Cms.Blog;
 using AroniaSite.Cms.Docs;
 using AroniaSite.Cms.Highlighting;
+using AroniaSite.Cms.Performance;
 using AroniaSite.Cms.Security;
 using AroniaSite.Model;
 
@@ -60,7 +61,7 @@ builder.AddAronia(cms => cms
     {
         // For the structured data in every page's head.
         site.SiteName = "Aronia";
-        site.Organization = new() { ["@type"] = "Organization", ["name"] = "Aronia", ["url"] = "https://github.com/oal/aronia" };
+        site.Organization = StructuredData.Organization(builder.Configuration["Aronia:Sites:main:Origin"]);
     }));
 // Code blocks: highlighted in a child process and kept as files (Highlighting/), in Highlighting:Directory (a volume in production).
 // Highlighting:Enabled=false shows them as plain text, for a server too small for a run beside the host.
@@ -112,6 +113,8 @@ app.UseAdminDemoCaching();
 app.MapStaticAssets();
 // /llms.txt and every page's Markdown view at its path plus .md.
 app.MapMarkdownViews();
+// The releases' measurements as a file, which the performance page links to.
+app.MapReleaseResults();
 // The blog's Atom feed at /blog/feed.xml.
 app.MapBlogFeed();
 // The docs search: its results page at /search (in the site's layout, without JavaScript too) and what the search box asks,

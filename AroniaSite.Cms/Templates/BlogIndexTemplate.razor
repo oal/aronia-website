@@ -2,7 +2,7 @@
    adaptive hairline grid (2 columns when there are two, 3 columns for three or more). *@
 @inherits PageTemplate<BlogIndex>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Intro" />
 <article class="blog-index">
     <header class="blog-head">
         <div>
@@ -137,4 +137,19 @@
 
     private static string IsoDate(DateOnly date) =>
         date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        yield return new JsonObject
+        {
+            ["@type"] = "Blog",
+            ["name"] = Entry.Heading,
+            ["description"] = Entry.Intro,
+            ["url"] = context.Url,
+            ["about"] = StructuredData.Aronia(context),
+            ["publisher"] = StructuredData.Reference(context.Ids.Organization),
+            ["blogPost"] = StructuredData.Nodes(_posts.Where(post => post.Url is not null).Select(post =>
+                StructuredData.Post(context, context.Absolute(post.Url)!, post.Entry, AuthorOf(post), ShareImageOf(post.Entry.Cover, "blogCover")?.Url, post.UpdatedAt))),
+        };
+    }
 }

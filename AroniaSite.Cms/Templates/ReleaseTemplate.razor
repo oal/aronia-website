@@ -5,7 +5,7 @@
 @inherits PageTemplate<Release>
 
 @* The title names Aronia already, so it goes without the site's name after it. *@
-<PageHead Title="@($"Aronia {Entry.Version} release notes")" Description="@(Entry.Summary ?? Entry.Headline)" />
+<PageMeta Type="article" Title="@($"Aronia {Entry.Version} release notes")" Description="@(Entry.Summary ?? Entry.Headline)" />
 <article class="rn">
     <header class="rn-wrap rn-open">
         @* A release is mounted under the release notes page, which is its nearest breadcrumb. *@
@@ -178,4 +178,16 @@
             builder.AddContent(0, @<a class="@name" href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")"><span>@label · @release.Value.Name</span>@(release.Value.Headline ?? release.Value.Version)</a>);
         }
     };
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        var released = StructuredData.Date(Entry.ReleasedOn);
+        var article = StructuredData.Article(context, Entry.Headline ?? $"Aronia {Entry.Version} release notes", Entry.Summary, released, null);
+        article["name"] = $"Aronia {Entry.Version} release notes";
+        article["articleSection"] = "Release notes";
+        article["isPartOf"] = Page!.Breadcrumbs.LastOrDefault() is { } list ? StructuredData.Page(context, list.Title, list.Url) : null;
+        yield return article;
+        // The page shows the day of the release, not the day its notes were added to the CMS. Merged into the page's own node.
+        yield return new JsonObject { ["@type"] = "WebPage", ["@id"] = context.Ids.Page, ["datePublished"] = released };
+    }
 }

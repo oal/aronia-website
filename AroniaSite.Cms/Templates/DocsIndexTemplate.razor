@@ -8,7 +8,7 @@
 @inherits PageTemplate<DocsIndex>
 @inject IWebHostEnvironment Environment
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Intro" />
 <div class="docs-index">
     <h1 @attributes="Edit(d => d.Heading)">@Entry.Heading</h1>
     @if (Entry.Intro is not null)
@@ -138,6 +138,28 @@
             var course = _topics.Count == 0 && group.Subject is null && kinds is [{ Pages: [{ Children.Count: > 0 } first, ..] }] && group.Links.Count == 1 ? first : null;
             var id = DocsReading.Slugify(Stega.Clean(group.Title));
             _topics.Add(new Topic(_topics.Any(topic => topic.Id == id) ? $"{id}-{_topics.Count + 1}" : id, group.Title, group.Text, course, kinds));
+        }
+    }
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        foreach (var node in StructuredData.Collection(context, _kinds.Select(kind => (kind.Title, kind.Url))))
+        {
+            yield return node;
+        }
+        if (_book is not null)
+        {
+            yield return new JsonObject
+            {
+                ["@type"] = "Book",
+                ["name"] = "The Aronia docs as a book",
+                ["bookFormat"] = "https://schema.org/EBook",
+                ["encodingFormat"] = "application/pdf",
+                ["numberOfPages"] = Book.PageCount(Environment.WebRootFileProvider.GetFileInfo(Book.FileName)),
+                ["url"] = context.Absolute("/" + Book.FileName),
+                ["about"] = StructuredData.Aronia(context),
+                ["publisher"] = StructuredData.Reference(context.Ids.Organization),
+            };
         }
     }
 }

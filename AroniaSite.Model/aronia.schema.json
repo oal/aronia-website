@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:8f7995283577e8e56044e2d225fe4a5ee93efedf7fc23d08a47851fc2edd0654",
+  "hash": "sha256:2062855ae4b21147d59e5607d8f688c4f61d591e21d9dbcc071b8a4fc755d98e",
   "sites": [
     {
       "id": "main",
@@ -230,6 +230,23 @@
           "label": "Bio",
           "description": "Optional short bio shown at the end of a post.",
           "multiLine": true
+        },
+        {
+          "key": "url",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 200,
+            "pattern": "^https://\\S+$"
+          },
+          "builtIn": false,
+          "stega": false,
+          "label": "Web address",
+          "description": "Optional: a page about the author, such as a website or GitHub profile. Their name links to it under a post, and search engines read it."
         },
         {
           "key": "photo",

@@ -3,7 +3,7 @@
    for both systems. The body below them holds the prose, migration and sources. *@
 @inherits PageTemplate<ComparisonPage>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Type="article" Description="@Entry.Summary" />
 <DocsShell Tree="_tree" Current="Page!.Page.Id" Toc="_toc">
     @if (_crumbs.Count > 0)
     {
@@ -89,5 +89,16 @@
             // The breadcrumbs from the docs index down, without the site's front page.
             _crumbs = [.. page.Breadcrumbs.SkipWhile(crumb => crumb.Id != index.Id)];
         }
+    }
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        var article = StructuredData.Article(context, Entry.Heading, Entry.Summary, Page!.Page.FirstPublishedAt, Page.Page.UpdatedAt ?? Page.Page.PublishedAt);
+        article["about"] = new JsonArray(StructuredData.Aronia(context), new JsonObject { ["@type"] = "Thing", ["name"] = Entry.OtherCms });
+        article["articleSection"] = Page.Breadcrumbs.LastOrDefault()?.Title;
+        article["isPartOf"] = Page.Breadcrumbs.LastOrDefault() is { } parent ? StructuredData.Page(context, parent.Title, parent.Url) : null;
+        yield return article;
+        // Merged into the page's own node.
+        yield return new JsonObject { ["@type"] = "WebPage", ["@id"] = context.Ids.Page, ["lastReviewed"] = StructuredData.Date(Entry.CheckedOn) };
     }
 }
