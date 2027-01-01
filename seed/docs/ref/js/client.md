@@ -205,7 +205,7 @@ These helpers make URLs absolute using an explicit `baseUrl`, or the site's orig
 | `sitemap(routes, { baseUrl, site, locale })` | A sitemaps.org XML sitemap with `xhtml:link` alternates. Requires absolute URLs and throws a `TypeError` without an origin. With a host per locale, `locale` keeps one origin's routes. |
 | `routesByLocale(routes)` | Routes grouped by locale. |
 | `robots(site, { sitemap, baseUrl, locale })` | A `robots.txt` that disallows everything when the site is not indexable, or allows everything otherwise. Includes a `Sitemap:` line when `sitemap` names one. |
-| `jsonLd(page, options)` | One schema.org graph containing `WebSite`, the publisher (`organization`), `WebPage`, `BreadcrumbList`, and any nodes added by `pieces`. Returns `null` when the page has no absolute URL. |
+| `jsonLd(page, options)` | One schema.org graph containing `WebSite`, the publisher (`organization`), `WebPage`, `BreadcrumbList`, and any nodes added by `pieces`. The last breadcrumb is the entry's title, and the root uses `siteName` when set; `WebPage.name` is the page's title. Returns `null` when the page has no absolute URL. |
 | `jsonLdText(graph)` | The graph formatted for `<script type="application/ld+json">`, escaped so content cannot close the element. |
 | `urlOf(target, { site, locale })` | The href of a reference stub, entry, internal link, or breadcrumb. Uses an absolute URL on another locale's origin when the site has a host per locale. |
 | `redirectLocation(redirect, { site, locale })` | Target URL for a redirect returned by `resolve`, on the right origin. |
