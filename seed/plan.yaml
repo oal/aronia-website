@@ -959,15 +959,16 @@ steps:
     fields:
       slug: contact-form
       heading: Add a contact form
-      summary: "Let editors build forms in the admin, draw them on a Razor or TanStack Start site, and read what visitors send."
+      summary: "Let editors build forms in the admin, draw them on a Razor, TanStack Start or Astro site, and read what visitors send."
       group: "Develop"
       atAGlance:
         $markdown: |
-          Editors build the form in the admin. A Razor page draws it with `<FormView>`, and a TanStack Start page with `<Form>` from `@aronia-cms/forms`. Both work with and without JavaScript.
+          Editors build the form in the admin. A Razor page draws it with `<FormView>`, and a TanStack Start or Astro page with `<Form>` from `@aronia-cms/forms`. All three work with and without JavaScript.
 
-          - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#5-give-someone-access-to-the-submissions).
+          - Create the form in the admin, or from the page it will be on. A form made from a page gets the page's languages.
+          - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#6-give-someone-access-to-the-submissions).
           - [Email](#7-send-submissions-by-email) is optional, and needs an SMTP server.
-          - Behind a reverse proxy, configure `Aronia:ForwardedHeaders` first. Otherwise all visitors share one limit on how often they can post.
+          - Behind a reverse proxy, make sure the visitor's address reaches the site. Use `Aronia:ForwardedHeaders` on Razor, `visitorAddress` on TanStack Start, and the adapter's proxy trust with `security.allowedDomains` on Astro. Otherwise all visitors share one limit on how often they can post.
       body: { $markdown: "@docs/how-to/contact-form.md" }
 
   - create: docPage

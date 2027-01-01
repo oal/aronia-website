@@ -12,6 +12,8 @@ Write an [ordinary endpoint](aronia:$razor-sites#forms) for a form that your cod
 
 A form is an entry of the type `form`, with drafts, versions, changesets, and languages like any other. It belongs to one site. A page refers to it, so one form can be on several pages.
 
+A form created from a page gets every language of the page. A form created on its own offers the editor a choice of languages only when the site has several languages and a `[RequiresTargetLanguage]` field can refer to a form. With `[RequiresTargetLanguage]` on the page's form field, a page cannot be published in a language its form does not have. A form that has the language but is not live does not stop the page, and the page then shows no form.
+
 The inputs are a [matched list](aronia:$content-model#matched-lists). Every language has the same inputs in the same order, with its own labels, help texts, and options. Adding a question in one language adds it in the others, where its texts are to be translated.
 
 | Input | Answer |
