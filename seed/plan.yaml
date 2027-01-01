@@ -257,7 +257,7 @@ steps:
               - { key: peakmemor-10, fields: { measure: peakMemory, release: preview.10, text: "New projects use defaults that release unused memory" } }
             note:
               $markdown: |-
-                These are the numbers from the first preview to 0.1.0-preview.27, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
+                These are the numbers from the first preview to 0.1.0-preview.28, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
 
                 Aronia and PostgreSQL may hit their peaks at different points in the run, and the OS file cache is excluded. See the [full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) in the repository.
         - type: steps
