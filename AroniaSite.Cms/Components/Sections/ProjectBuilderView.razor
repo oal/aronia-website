@@ -32,12 +32,12 @@
                 }
             </fieldset>
         }
-        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Include a project skill for coding agents</span></label>
+        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Files for coding agents</span></label>
     </form>
     <div class="builder-result">
         <div class="builder-commands">
             <div class="cmd" tabindex="0" role="group" aria-label="Commands" data-commands>
-                <code><span aria-hidden="true">$</span> <b data-new data-version="@Value.TemplateVersion">dnx Aronia.Cli@(At)@Value.TemplateVersion -y -- new @DefaultName <span>--frontend razor</span> <span>--storage sqlite</span> <span>--starter blog</span></b></code>
+                <code><span aria-hidden="true">$</span> <b data-new data-version="@Value.TemplateVersion">dnx Aronia.Cli@(At)@Value.TemplateVersion -y -- new @DefaultName <span>--frontend razor</span> <span>--storage sqlite</span> <span>--starter blog</span> <span>--yes</span></b></code>
                 <code><span aria-hidden="true">$</span> cd <b data-dir>@DefaultName</b></code>
                 <code><span aria-hidden="true">$</span> dotnet aronia dev</code>
             </div>

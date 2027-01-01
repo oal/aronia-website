@@ -29,10 +29,12 @@ Store your app's own tables in a separate SQLite file, never in Aronia's databas
 Add `--storage sqlite` with any `--frontend`:
 
 ```sh
-aronia new Example --storage sqlite
+aronia new Example --storage sqlite --yes
 cd Example
 dotnet aronia dev
 ```
+
+Without the CLI installed, [Create a project](aronia:$create-a-project) shows the `dnx` command.
 
 No database container starts. Content is stored in `Example.Cms/data/aronia.db` with uploads next to it (both ignored by Git), and the project's tests also run on SQLite.
 

@@ -16,6 +16,7 @@
     "host": "/docs/ref#deploy-and-operate"
   },
   "/docs/tutorial/create-a-project": {
+    "install-the-template": "/docs/tutorial/create-a-project#create-the-project",
     "troubleshooting": "/docs/how-to/troubleshoot-aronia-dev",
     "the-cli-reports-that-it-signed-in-again": "/docs/how-to/troubleshoot-aronia-dev#the-cli-was-signed-in-again-the-stored-token-isn-t-valid",
     "dotnet-aronia-dev-says-it-is-already-running": "/docs/how-to/troubleshoot-aronia-dev#dotnet-aronia-dev-says-it-is-already-running",
@@ -106,9 +107,16 @@
     "applying-plans-and-rolling-deploys": "/docs/how-to/apply-a-schema-change#applying-plans-and-rolling-deploys",
     "compile-time-analyzers": "/docs/ref/field-types#diagnostics"
   },
+  "/docs/how-to/connect-an-mcp-client": {
+    "install-the-agent-skill": "/docs/how-to/agent-files",
+    "what-it-writes": "/docs/how-to/agent-files",
+    "what-it-never-touches": "/docs/how-to/agent-files",
+    "keep-the-files-current-with-aronia-dev": "/docs/how-to/agent-files",
+    "check-the-files-with-aronia-doctor": "/docs/how-to/agent-files"
+  },
   "/docs/topics/agents": {
     "cli-output-contract-and-exit-codes": "/docs/ref/problems#cli-output-contract-and-exit-codes",
-    "the-generated-skill": "/docs/how-to/connect-an-mcp-client#install-the-agent-skill",
+    "the-generated-skill": "/docs/how-to/agent-files",
     "scripting-confirmed-commands": "/docs/ref/problems#scripting-confirmed-commands"
   },
   "/docs/topics/plans": {

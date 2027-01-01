@@ -205,7 +205,7 @@
       const chosen = Object.fromEntries(new FormData(form)), typed = (chosen.name || '').trim(), name = nameOf(typed) || 'MySite';
       hint.textContent = typed && name !== typed ? (typed.split('.').some((part) => words.has(part)) ? 'C# keywords can’t be names.' : 'Project names have letters, digits, dots, and underscores.') + ' Using ' + name + '.' : '';
       // Each option is a span, which the line doesn't break inside.
-      const options = ['--frontend ' + chosen.frontend, '--storage ' + chosen.storage, '--starter ' + chosen.starter, ...(chosen.skill ? [] : ['--skill false'])];
+      const options = ['--frontend ' + chosen.frontend, '--storage ' + chosen.storage, '--starter ' + chosen.starter, ...(chosen.skill ? [] : ['--skill false']), '--yes'];
       const command = $('[data-new]', builder);
       command.replaceChildren('dnx Aronia.Cli@' + command.dataset.version + ' -y -- new ' + name, ...options.flatMap((option) => {
         const span = document.createElement('span');

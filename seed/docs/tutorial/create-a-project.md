@@ -2,50 +2,30 @@ Aronia runs as a library inside your own ASP.NET Core app. It stores content in 
 
 ## Create the project
 
-`aronia new` creates a project from the template. It installs the template into a private folder of the CLI, runs `dotnet new aronia` with every choice explicit, and restores the project's tools.
+This command creates the project and restores its tools. It needs the .NET 10 SDK. `--yes` takes the defaults for the rest: PostgreSQL, the starter with one page type and two pages, and [files for coding agents](aronia:$agents).
 
-Without a name or options, it asks for each choice in order: the project name, the front end, the storage, the starter, and whether to add files for coding agents. It never asks for ports.
-
-```sh
-aronia new
-```
-
-Pass the choices as options to create the project in one command, for scripts and agents. A name, `--frontend` and `--storage` are needed when no terminal can answer; `--starter` defaults to `minimal`, and `--skill` defaults to `true`.
-
-```sh
-aronia new Example --frontend tanstack --storage postgres
-```
-
-The front end is `tanstack` (the default), `astro`, `razor`, or `none`. With `none`, you get the host, the model, and the tests, and no front end. Razor renders inside the host and does not need Node.js. `--storage sqlite` keeps content in [a SQLite file](aronia:$sqlite) instead of Postgres. `--starter blog` starts with a finished blog instead of one page type and two pages. `--skill false` leaves out the files for coding agents.
-
-Without the CLI installed, use `dnx Aronia.Cli@0.1.0-preview.27 -y -- new` in place of `aronia new`. The template also still works with `dotnet new install Aronia.Templates@0.1.0-preview.27` followed by `dotnet new aronia`.
-
-Every project includes `.mcp.json` to connect coding agents to the host's MCP server. With the default `--skill true`, it also writes `AGENTS.md`, `CLAUDE.md` and the Aronia skill in `.claude/skills/aronia` and `.agents/skills/aronia`. The skill documents the CLI, the rules, and your project's content types. [Agents](aronia:$agents) explains what each file is for.
-
-This tutorial uses the defaults, with the starter's one page type.
+To choose each option yourself, leave out the name and the options, and the command asks. [CLI](aronia:$cli#aronia-new-name) lists them. With the CLI installed, `aronia new` does the same. `dotnet new aronia` also works after `dotnet new install Aronia.Templates@<version>`.
 
 :::variant{for=tanstack}
 ```sh
-aronia new Example --frontend tanstack
+dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend tanstack --yes
 cd Example
 ```
 :::
 
 :::variant{for=astro}
 ```sh
-aronia new Example --frontend astro
+dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend astro --yes
 cd Example
 ```
 :::
 
 :::variant{for=razor}
 ```sh
-aronia new Example --frontend razor
+dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend razor --yes
 cd Example
 ```
 :::
-
-`aronia new` already restored the project's tools. On a terminal, it also offers to start `dotnet aronia dev` when it finishes.
 
 ## Start the dev loop
 

@@ -16,23 +16,21 @@ The `AGENTS.md` block between `<!-- aronia:begin version=… hash=… -->` and `
 The `aronia` CLI bundles the documentation. An agent reads it with:
 
 ```sh
-dotnet aronia docs ls [prefix]
-dotnet aronia docs search <words>
+dotnet aronia docs ls [prefix] --text
+dotnet aronia docs search <words> --text
 dotnet aronia docs read <page>#<section> --text
 dotnet aronia docs read <page> --outline --text
 ```
 
 Use these commands instead of the website when you work in a project: the bundled docs match the installed CLI version, and they work offline without a host, sign-in or `aronia.json`. The website at getaronia.com may describe a different version. `docs read` takes a page name such as `topics/content-model`, with an optional `#section`; `--outline` lists a long page's headings with anchors and sizes. When output is piped, the CLI writes JSON unless you pass `--text`. [CLI](aronia:$cli) lists every `aronia docs` option.
 
-In an existing project, `dotnet aronia skill install` writes or updates the agent files. [Install the agent skill](aronia:$connect-an-mcp-client#install-the-agent-skill) covers what it writes, what it never touches, and how `aronia dev` and `aronia doctor` treat them.
+In an existing project, `dotnet aronia skill install` writes or updates the agent files. [Add agent files to an existing project](aronia:$agent-files) covers what it writes, what it never touches, and how `aronia dev` and `aronia doctor` treat them.
 
 ## Three ways to work with an agent
 
 ### The CLI
 
 Coding agents working inside your repo run [`dotnet aronia`](aronia:$cli) directly. When the CLI detects an agent environment (`CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `GEMINI_CLI`, or `ARONIA_AGENT=1`), it automatically switches to an agent token instead of your personal token. Set `ARONIA_AGENT=0` to force personal mode.
-
-To write or update the agent files in an existing project, run `dotnet aronia skill install`. See [Install the agent skill](aronia:$connect-an-mcp-client#install-the-agent-skill).
 
 ### MCP
 

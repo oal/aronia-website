@@ -16,7 +16,7 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
 | `aronia-cms` | The `aronia` CLI for JavaScript projects (`npx aronia-cms`). | The `aronia` binary | Node 18 or later |
 
-`aronia new Example --frontend astro` and `aronia new Example --frontend tanstack` scaffold a front end with these packages, pinned to the release the template came from.
+`aronia new Example --frontend astro --yes` and `aronia new Example --frontend tanstack --yes` scaffold a front end with these packages, pinned to the release the template came from.
 
 :::callout{tone=note title="Keep every @aronia-cms package at one version"}
 The packages are released together at one version.
