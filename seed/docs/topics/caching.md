@@ -136,7 +136,7 @@ A CDN helps when visitors are far from your server, when traffic exceeds what th
 
 ## Site-only hosts and replicas
 
-A site-only host is a Razor host with `Aronia:Roles=site`. It keeps no in-memory page cache by default because `Aronia:PageCache:Megabytes` is `0`. If you raise that setting, each replica keeps its own in-memory page cache and purges it by following the event log. Apart from that, the only rendered-content state each replica keeps in memory is the image transforms it rendered itself. Replicas also keep token-validation state in memory.
+A [site-only host](aronia:$site-only-hosts) is a Razor host with `Aronia:Roles=site`. It keeps no in-memory page cache by default because `Aronia:PageCache:Megabytes` is `0`. If you raise that setting, each replica keeps its own in-memory page cache and purges it by following the event log. Apart from that, the only rendered-content state each replica keeps in memory is the image transforms it rendered itself. Replicas also keep token-validation state in memory.
 
 Pages from a site-only host include `Cache-Tag` and `Cache-Control` headers for a shared cache or CDN in front of them. A public page defaults to `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`, so a CDN caches it until purged.
 

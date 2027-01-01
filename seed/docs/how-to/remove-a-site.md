@@ -72,7 +72,7 @@ dotnet aronia schema plan --json
 ```
 
 - In development, run `dotnet aronia schema apply --allow-destructive`.
-- In any non-development environment, including staging and production, `--allow-destructive` alone is refused. The host starts with the plan pending. The Query API keeps serving while authoring waits. Have a person approve the plan in the browser after stepping up (`dotnet aronia schema approve`), then run `dotnet aronia schema apply --plan <planHash>`.
+- In any non-development environment, including staging and production, `--allow-destructive` alone is refused. The host starts with the plan pending. The Query API keeps serving while authoring waits. Have a person [approve the plan](aronia:$apply-a-schema-change) in the browser after stepping up (`dotnet aronia schema approve`), then run `dotnet aronia schema apply --plan <planHash>`.
 
 ## What the step removes
 

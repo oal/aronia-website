@@ -22,6 +22,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | `Aronia:Plans:CheckStepLimit` | `50000` | Maximum steps `plans.check` accepts in one plan. |
 | `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30,000,000 bytes`, `30,000,000 bytes` | Maximum request body of `plans.apply`, `plans.check` and `sync.push`. |
 | `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names the non-advisory (critical) lagging consumers. Advisory-only lag reports `degraded` instead and keeps `/health/ready` ready; when both advisory and non-advisory consumers lag, the host is unhealthy and the advisory consumers are not named in that result. |
+| `Aronia:JitProfile` | `aronia/jit` in the platform's local application data folder (`~/.local/share/aronia/jit` on Linux) | Folder for the runtime's multi-core JIT profile. `0`, `false`, or `off` turns it off. `ARONIA_JIT_PROFILE` overrides it, even when empty; `1`, `true`, `on`, or an empty value uses the default. Tests, `schema check`, and native AOT hosts don't start it. Relative paths use the working directory; `~` isn't expanded. |
 
 ### PostgreSQL storage options
 
