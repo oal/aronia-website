@@ -549,7 +549,7 @@ steps:
           - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and pass `--skill` when you [install the template](#install-the-template) so coding agents get the project skill.
           - Run `dotnet aronia dev` (or `aspire run`) to [start the dev loop](#start-the-dev-loop) on `http://localhost:5180` (and `5181` for a headless front end), with no local sign-in required.
           - Run `git init` and commit everything, including `aronia.schema.json` and `aronia.graphql` and, for headless sites, `web/src/aronia.gen.ts`, from the [project layout](#project-layout), and add `dotnet aronia codegen --check` to CI, since committing alone does not check `aronia.gen.ts`.
-          - If a port is busy or the host refuses to start after editing the starter model, see [troubleshooting](#troubleshooting) for custom port flags and `dotnet aronia dev --reset`.
+          - If a port is busy or the host refuses to start after editing the starter model, see [Fix a local host that does not start](aronia:$troubleshoot-dev) for custom port flags and `dotnet aronia dev --reset`.
       body: { $markdown: "@docs/tutorial/create-a-project.md" }
 
   - create: docPage
@@ -586,7 +586,7 @@ steps:
 
           - Missing templates fail at build or typecheck time until you [register a template per page type](#register-a-template-per-page-type) (`web/src/templates/index.ts` for headless, or inheriting `PageTemplate<T>` for Razor). In headless front ends, missing templates are allowed only when the registry has a `fallback`. In the generated Razor project, `ARN0034` is a warning treated as an error.
           - Mark fields with `useEditable`, `editableFor`, or `Edit(...)` when you [write the template](#write-the-template) so clicking them in the admin preview opens the field in the editor.
-          - [After a publish](#after-a-publish), headless front ends purge the cache tags of affected pages via a signed revalidate webhook (when configured), so affected pages re-render on the next request, while Razor serves the updated content immediately.
+          - [After a publish](#after-a-publish), a headless front end with a `revalidate` webhook configured purges only the pages affected by that publish so they re-render on the next request, while Razor serves the updated content immediately.
       body: { $markdown: "@docs/tutorial/render-it.md" }
 
   - create: docPage
@@ -602,7 +602,7 @@ steps:
         $markdown: |
           Coding agents use the same operations as human editors, with guardrails enforced by the domain core across the CLI, MCP, and admin UI.
 
-          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up); when an agent runs the CLI, Aronia detects the agent's environment markers (`ARONIA_AGENT=1` or `ARONIA_AGENT=true`, `CLAUDECODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, or `GEMINI_CLI`) and switches to an agent token.
+          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up). When an agent runs the CLI, Aronia detects the agent environment and switches to an agent token ([Agents](aronia:$agents)).
           - You can [ask for a revision](#ask-for-a-revision) in plain language or simulate an agent with `ARONIA_AGENT=1`, then, in JSON output (piped, or with `--json`), check `meta.changeset` to see where the draft landed.
           - Under the [Guardrails](#guardrails), agents write to an isolated changeset by default, must confirm destructive operations, any change to published content, and external calls with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
@@ -690,6 +690,15 @@ steps:
       summary: "Add a language to an entry from the admin, the CLI or an agent, translate its fields and publish it."
       subject: contentModel
       tags: [ { $key: tag-localization } ]
+      atAGlance:
+        $markdown: |
+          Add a language to an entry, translate its fields in the admin or by API, and publish the variant. Start from an entry whose type has localized fields and whose site lists the locale in `[Site]`.
+
+          - Creating a variant with `entries.addLocale` (CLI `dotnet aronia locale add`) can copy another locale's values with `--from`; it starts as a draft and nothing is published ([add a locale to an entry](#add-a-locale-to-an-entry)).
+          - In the admin, **Translate** shows a reference locale beside each localized field with **Copy** per field, and the language menu lists missing languages under **Not translated yet** ([translate in the admin](#translate-in-the-admin)).
+          - In a matched list, adding, reordering, or removing an item updates every language; locale-scoped grants can edit only their languages' text ([matched lists and translator grants](#matched-lists-and-translator-grants)).
+          - `entries.publish` publishes every variant with unpublished changes unless you pass `locales`, and `entries.unpublish` keeps a variant's values as a draft ([publish the translation](#publish-the-translation)).
+          - A tree page's variant cannot publish while its parent is not live in that locale (`parentNotLive`).
       body: { $markdown: "@docs/how-to/translate-content.md" }
 
   - create: docPage
@@ -725,6 +734,15 @@ steps:
       summary: "Roll out a changed content model: read the schema plan, approve what destroys data and deploy without stopping the site."
       subject: contentModel
       tags: [ { $key: tag-schema-changes } ]
+      atAGlance:
+        $markdown: |
+          Roll out a changed content model without stopping the site: read the schema plan, approve a plan that destroys data, and deploy safely with rolling replicas.
+
+          - A destructive step holds the whole plan in `schemaPending`: reads keep serving the previous schema while authoring writes pause (`503 schemaPending`) until you apply it ([applying plans and rolling deploys](#applying-plans-and-rolling-deploys)).
+          - In development, run `dotnet aronia schema apply --allow-destructive`; in staging and production, approve the plan hash with `dotnet aronia schema approve` and then run `dotnet aronia schema apply --plan <planHash>`.
+          - Run `dotnet MySite.Cms.dll schema check` against the database before deploying to catch a refused plan or a throwing `[Computed]` getter without starting the host.
+          - An unapplicable step stops the host from starting; during rolling deploys a host behind an incompatible change refuses writes as `schemaAhead`, and a diverged replica refuses to start.
+          - Check with `dotnet aronia schema status` and `GET /api/query/v1/health` that nothing is pending and writes work again.
       body: { $markdown: "@docs/how-to/apply-a-schema-change.md" }
 
   - create: docPage
@@ -743,9 +761,8 @@ steps:
 
           - Add `[WriteMode]` to the record when you [mark the type](#mark-the-type), and keep at least one ungrouped text, rich-text, or component-list field that is not hidden or retired or the build fails with `ARN0039`.
           - Control what flows down the document and what sits in chips under the title using `Group` (built-in, computed and retired fields are chips even without one) when you [arrange the fields](#arrange-the-fields).
-          - Set `Placeholder` on `[Display]` to [add placeholders](#add-placeholders) for any non-computed field (with or without write mode). The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors and in the empty first paragraph of rich text; write-mode places use the same editors. Other editors show no hint in the admin, but an empty asset, component or component-list field can still surface its hint on the previewed page.
-          - Translate a type's field with `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first.
           - When you [check that it worked](#check-that-it-worked), **Edit** in the bar shows the document, and **Browse** shows the entry's page.
+          - For placeholder hints in empty fields, in the admin and on the previewed page, see [Show placeholders in empty fields](aronia:$field-placeholders).
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
@@ -759,6 +776,15 @@ steps:
       summary: "Give empty fields a placeholder in the admin, and show it on the previewed page in Razor, Astro or TanStack Start."
       subject: contentModel
       tags: [ { $key: tag-preview }, { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
+      atAGlance:
+        $markdown: |
+          `Placeholder` on `[Display]` sets the hint shown when a field is empty, in the admin and on the previewed page in Razor, Astro, or TanStack Start.
+
+          - Set `Placeholder` on any field except a computed property, with or without write mode, in [Add a placeholder to a field](#add-a-placeholder-to-a-field).
+          - Translate it with `{type}.{field}:placeholder`, `{object}.{field}:placeholder`, or `{type}.{field}.{field}:placeholder` in [Translate a placeholder](#translate-a-placeholder).
+          - Render it on the previewed page with `<FieldHint>` in React and Astro or `@Hint` in Razor in [Show placeholders on the previewed page](#show-placeholders-on-the-previewed-page), and guard optional field elements so they render in preview.
+          - Hints cover text, rich text, asset, component, and component-list fields that are empty; adjust their look with `--aronia-hint-*` in [Style hints](#style-hints).
+          - Check the admin, preview, and published page in [Check that it worked](#check-that-it-worked).
       body: { $markdown: "@docs/how-to/field-placeholders.md" }
 
   - create: docPage
@@ -795,12 +821,12 @@ steps:
       tags: [ { $key: tag-images } ]
       atAGlance:
         $markdown: |
-          A single plan file can import any number of entries and assets into one changeset, and re-applying it with the same `namespace` and keys updates only drifted fields. Use `dotnet aronia export` on existing entries if you want a template showing your model's exact field shapes (exported steps are by `id`, without `namespace` or `key`).
+          A single plan file can import any number of entries and assets into one changeset, and re-applying it with the same `namespace` and keys updates only drifted fields.
 
-          - Put every entry in [one plan](#write-one-plan-for-the-whole-import) with a permanent `namespace` UUID; changing a `key` on a step with no explicit `id` later creates a new entry instead of updating the old one; an explicit `id` wins over the key.
+          - Put every entry in [one plan](#write-one-plan-for-the-whole-import) with a permanent `namespace` UUID; changing a `key` on a step with no explicit `id` creates a new entry instead of updating the old one, and an explicit `id` wins over the key.
+          - Check the plan with `dotnet aronia apply import/plan.yaml --check` ([check the plan](#check-the-plan-before-applying-it)) and apply with `--no-publish` when you [apply, validate, and publish](#apply-validate-and-publish), especially if approvals are required or the plan exceeds the default 500-step dry-run limit (`Aronia:Plans:DryRunStepLimit`).
           - To [keep original publish dates](#keep-original-publish-dates), grant `content.backdate` (not included in the `admin` role's `*`) and use a non-future `publishedAt` consistent across locales.
-          - Apply with `--no-publish` when you [apply, validate, and publish](#apply-validate-and-publish), especially if approvals are required or the plan exceeds the default 500-step dry-run limit (`Aronia:Plans:DryRunStepLimit`).
-          - Any refused upload aborts the plan unless you pass `--skip-refused-files` to [handle refused files](#handle-refused-files) in optional fields or reference lists (required-field, new-asset, and rich-text refusals still abort the plan, as do refusals in a field the model doesn't name, in a value holding more than the file, or in a required reference list when skipping it would leave the list empty); if an earlier apply left an open changeset, after fixing them set `changeset: { id: ... }` to [apply again](#fix-a-file-and-apply-again) into that changeset.
+          - Pass `--skip-refused-files` to [handle refused files](#handle-refused-files) in optional fields or reference lists; [Refused file uploads](aronia:$plan-format#refused-file-uploads) lists every case. If an earlier apply left an open changeset, set `changeset: { id: ... }` to [apply again](#fix-a-file-and-apply-again) into it.
       body: { $markdown: "@docs/how-to/import-content.md" }
 
   - create: docPage
@@ -813,6 +839,13 @@ steps:
       heading: "Export content to a plan"
       summary: "Write entries to a plan, and bring edits made in the CMS back into the plan and Markdown files they came from."
       subject: changesetsAndPlans
+      atAGlance:
+        $markdown: |
+          Use `dotnet aronia export` to write entries into a plan folder for another environment, or `--into` to write CMS edits back into an existing seed plan and its Markdown files.
+
+          - Exporting with `--type`, `--with-refs` or `--out` writes `plan.yaml` and `files/` with `publish: false`, so applying it opens a changeset for review; `--published-at` keeps each entry's first publish time ([Export entries to a plan](#export-entries-to-a-plan)).
+          - `--into seed/plan.yaml` updates a key-based plan in place without rewriting unchanged parts, preserving formatting and comments ([Updating an existing plan with `--into`](#updating-an-existing-plan-with-into)).
+          - `--into` rewrites only changed fields, preserves `$asset`, `$markdown` and text files, and keeps existing splits of writers ([How `--into` compares and rewrites fields](#how-into-compares-and-rewrites-fields)).
       body: { $markdown: "@docs/how-to/export-content.md" }
 
   - create: docPage
@@ -826,6 +859,15 @@ steps:
       summary: "Set up Aronia.Razor in the host, write templates and component views, and add your own page endpoints."
       subject: frontEnds
       tags: [ { $key: tag-razor } ]
+      atAGlance:
+        $markdown: |
+          `Aronia.Razor` renders the site inside the host from `App.razor` and templates that inherit `PageTemplate<T>`. Register it with `AddRazorSite<App>()` and map it with `MapAronia()`.
+
+          - Register the site with [AddRazorSite and MapAronia](#register-the-site-in-the-host); `MapAronia()` maps the site behind your own endpoints and static files, and `RequireHostName` restricts your own endpoints to one host.
+          - Put `<SiteHead />` and `<PageView />` in [the catch-all page](#the-catch-all-page) document `App.razor`, and serve feeds and fragments under a page with `MapPageEndpoint<TPage>` ([Page endpoints](#page-endpoints)).
+          - [Templates](#templates) inherit `PageTemplate<T>` and [component views](#component-views) inherit `ComponentView<T>`; `ARN0034` and `ARN0035` check both at build time.
+          - Read content with `Site` in [Lists and menus](#lists-and-menus); [Razor reference](aronia:$razor-reference) covers every query, projection, include, and component.
+          - Check `/sitemap.xml` and `/robots.txt` under [Check that it works](#check-that-it-works); `Aronia:PageCache:Megabytes` turns on the host page cache ([Caching](aronia:$caching)).
       body: { $markdown: "@docs/how-to/razor-front-end.md" }
 
   - create: docPage
@@ -839,6 +881,15 @@ steps:
       summary: "Connect an Astro project: the middleware, the catch-all page, templates, component views and static builds."
       subject: frontEnds
       tags: [ { $key: tag-astro }, { $key: tag-caching } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/astro` connects an Astro site to an Aronia host with middleware, a `[...path].astro` catch-all page, and a template registry.
+
+          - Create the client in a server-only module using `ARONIA_URL` and, when needed, `ARONIA_READ_TOKEN` ([Set up a project](#set-up-a-project)).
+          - The [middleware](#the-middleware) handles preview, revalidation, and statistics, attaches `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control`. In production set `ARONIA_ALLOWED_HOSTS` and never set `security.allowedDomains` to `[{}]`.
+          - [The catch-all page](#the-catch-all-page) calls `resolvePage`; 404 and 410 use `src/pages/404.astro`, 500 uses `src/pages/500.astro`, and static builds use `@aronia-cms/astro/loader` ([Static builds](#static-builds)).
+          - Declare templates with `defineTemplates` in [Templates](#templates) and render components with `RichText`, `ComponentList`, and `ComponentItem` in [Component views](#component-views). Missing templates and views are TypeScript errors unless you add a `fallback` or map a type to `null`.
+          - Omit `site` to serve [Several sites](#several-sites) by hostname, and read lists in the page frontmatter under [Lists and menus](#lists-and-menus). Options are in [Astro package](aronia:$js-astro).
       body: { $markdown: "@docs/how-to/astro-front-end.md" }
 
   - create: docPage
@@ -852,6 +903,15 @@ steps:
       summary: "Connect a TanStack Start project: the handler, the catch-all route, templates and component views."
       subject: frontEnds
       tags: [ { $key: tag-tanstack-start }, { $key: tag-caching } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/tanstack-start` connects a TanStack Start app to an Aronia host with a server handler, a `$.tsx` catch-all route, and a template registry.
+
+          - Create the client in `src/server/cms.ts` using `ARONIA_URL` and, when needed, `ARONIA_READ_TOKEN` ([Set up a project](#set-up-a-project)).
+          - Wrap the server entry with `aroniaHandler` in [The handler](#the-handler). It runs preview, revalidation, statistics, and the page cache; its options are in [TanStack Start package](aronia:$js-tanstack-start).
+          - Resolve paths with `loadPage` in a server function, then render templates in [The catch-all page](#the-catch-all-page). Missing routes throw `notFound`, gone paths throw `notFound` with status `410`, and redirects throw `redirect`.
+          - In [Templates](#templates), a template's `head` is a static property. In [Component views](#component-views), `RichText` requires `components` whenever the field allows components, and `usePage` reads the current page.
+          - Wrap extra reads such as menus in `withRequest` ([Lists and menus](#lists-and-menus)); omit `site` and use `clientForRequest` for server routes in [Several sites](#several-sites).
       body: { $markdown: "@docs/how-to/tanstack-start-front-end.md" }
 
   - create: docPage
@@ -865,6 +925,15 @@ steps:
       summary: "Tell Aronia where each site is previewed, mark what an editor can click, and check that the preview follows a draft."
       subject: frontEnds
       tags: [ { $key: tag-preview }, { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
+      atAGlance:
+        $markdown: |
+          Tell Aronia where each site is previewed, add the preview badge and bridge, and mark what an editor can click in Razor, Astro, or TanStack Start.
+
+          - Each site previews at its origin with `/__aronia/preview?path=/#token={token}` unless you set `Aronia:Sites:{site}:PreviewUrl` (or a per-locale address on a host-per-locale site) in [Where each site is previewed](#where-each-site-is-previewed).
+          - `<PageView>` adds the badge, bridge, and overlay in Razor, while Astro and TanStack Start render `<AroniaPreview>` in [Add the preview badge and the bridge](#add-the-preview-badge-and-the-bridge).
+          - Text is marked automatically; add `Edit(...)` in Razor or `editable(...)` in JavaScript to structure when you [mark what an editor can click](#mark-what-an-editor-can-click), and clean marked text with `stegaClean`.
+          - [Match the outlines to your site](#match-the-outlines-to-your-site) with `--aronia-region-*` and `--aronia-highlight-fill` custom properties.
+          - Check the result with a preview link in [Check that it worked](#check-that-it-worked).
       body: { $markdown: "@docs/how-to/set-up-preview.md" }
 
   - create: docPage
@@ -920,6 +989,14 @@ steps:
       summary: "Replace the markup of an input or a whole form, style it, put several forms on a page and translate its messages."
       subject: siteFeatures
       tags: [ { $key: tag-forms }, { $key: tag-localization }, { $key: tag-razor }, { $key: tag-astro } ]
+      atAGlance:
+        $markdown: |
+          Customize how an editor-built form renders without changing how it is set up or its submissions. Forms ship unstyled on every front end, with CSS classes and messages you can replace.
+
+          - Replace one input's [markup](#replace-one-input-s-markup) with `FormInputView<T>` in Razor, or the `components` map on TanStack Start and Astro.
+          - Replace the [whole form's markup](#replace-the-whole-form-s-markup) for the error summary, retry notice, and confirmation message, but keep the hidden fields and honeypot.
+          - Style the [CSS classes](#style-the-form) that every front end emits, or [put several forms or copies on a page](#put-several-forms-or-copies-on-a-page) with distinct instances.
+          - Add [messages in another language](#add-messages-in-another-language), or override the English and Norwegian text, with `AddMessages` on Razor or the `messages` option on TanStack Start and Astro.
       body: { $markdown: "@docs/how-to/customize-forms.md" }
 
   - create: docPage
@@ -1060,7 +1137,7 @@ steps:
           The EF Core bridge is a read-only bridge for application screens, reports, and internal APIs running inside the Aronia host. It supports PostgreSQL and SQLite and leaves Aronia tables out of your EF Core migrations.
 
           - [Add Aronia to your DbContext](#add-aronia-to-your-dbcontext) with `UseNpgsql(…, x => x.UseAronia(sp))` on Aronia's database, or [on SQLite](#on-sqlite-storage) with `UseSqlite` on a separate file.
-          - Store entry links as `Ref<T>` (`uuid` columns on PostgreSQL, lowercase uuid `TEXT` columns on SQLite, with no foreign key) and [filter and sort on fields](#filter-and-sort-on-fields) with `d.Field(...)`, or select `d.Entry` for full typed records.
+          - Store entry links as `Ref<T>` (`uuid` columns on PostgreSQL, lowercase uuid `TEXT` columns on SQLite, with no foreign key). Select `d.Entry` for full typed records, or filter and sort on fields with `d.Field(...)`: see the [EF Core bridge reference](aronia:$ef-core-reference) for field translation, limits, renames, and the SQLite comparison rules.
           - Pass a `Reader` to control [visibility](#visibility-what-the-bridge-reads); it defaults to `Reader.Anonymous` and filters entries only, not `[Visibility]`-restricted fields.
           - Keep front-end pages on the Query API or Razor `SiteReader`, because of [what the bridge leaves out](#what-the-bridge-leaves-out) such as previews, routes, and cache tags.
       body: { $markdown: "@docs/how-to/ef-core.md" }
@@ -1088,6 +1165,15 @@ steps:
       heading: "Connect an MCP client"
       summary: "Connect Claude Code or another MCP client to a host, sign it in and check which tools it can use."
       subject: toolsAndAgents
+      atAGlance:
+        $markdown: |
+          Connect Claude Code, Codex, Cursor, Gemini CLI, or another MCP client to a remote `/mcp` server or the stdio server, sign in, and confirm which tools the client can use.
+
+          - Remote clients use streamable HTTP at `/mcp` and sign in with OAuth 2.1; add `AddMcp()` on the host and run `claude mcp add --transport http aronia https://cms.example.com/mcp` ([Connect to the remote server](#connect-to-the-remote-server)).
+          - Local coding agents can run `dotnet aronia mcp`, which uses `ARONIA_TOKEN`, a stored agent token, the local developer identity, or the user's sign-in, in that order ([Connect to the stdio server](#connect-to-the-stdio-server)).
+          - Run `dotnet aronia skill install` to generate the agent skill; by default it writes `.claude/skills/aronia` next to `aronia.json`, and `--user` writes `~/.claude/skills/aronia` ([Install the agent skill](#install-the-agent-skill)).
+          - If no credentials are present the stdio server still starts, but listing or calling tools fails; a token from one API is refused by the other ([Troubleshooting](#troubleshooting)).
+          - Check the setup by listing tools, calling `whoami` and `describe_schema`, and confirming that stdio-only tools appear only on the stdio server ([Check that it worked](#check-that-it-worked)).
       body: { $markdown: "@docs/how-to/connect-an-mcp-client.md" }
 
   - create: docPage
@@ -1100,6 +1186,15 @@ steps:
       heading: "Add an MCP tool"
       summary: "Give agents a tool of your own, written in C#, with the same permissions and confirmations as the built-in ones."
       subject: toolsAndAgents
+      atAGlance:
+        $markdown: |
+          Give agents a C# tool of your own by declaring an operation and marking it `[McpTool]`; both MCP servers then apply the same permissions and confirmations as the built-in tools.
+
+          - `[McpTool(name)]` sets the snake-case tool name; `Title` defaults to the name with spaces and `Description` to the operation's `Summary` ([Declare the operation](#declare-the-operation)).
+          - Every `[Operation]` must set `Effect` and `Scope` or the build fails with `ARN0105`; name `Permissions` too for `admin`, custom, or `Scopes.None`, or the build warns `ARN0106` ([Rules the build checks](#rules-the-build-checks)).
+          - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there; `Assistant = true` offers it to the admin assistant too.
+          - Raw MCP C# SDK tools with `WithTools<T>()` work only on the remote server and bypass the operation executor; use `[McpTool]` for anything that changes content ([Add an SDK tool on the remote server](#add-an-sdk-tool-on-the-remote-server)).
+          - Check the work by building without the warnings, listing the server's tools, calling the tool, and confirming that it appears only where expected ([Check that it worked](#check-that-it-worked)).
       body: { $markdown: "@docs/how-to/add-an-mcp-tool.md" }
 
   - create: docPage
@@ -1146,6 +1241,15 @@ steps:
       summary: "Create an endpoint for content events, verify the signature, answer in time and test a delivery."
       subject: eventsAndJobs
       tags: [ { $key: tag-webhooks } ]
+      atAGlance:
+        $markdown: |
+          These steps create a webhook endpoint, verify each delivery's signature, answer in time, send a test message and check the delivery. You need a URL Aronia can reach and a CLI session with the `admin` scope for a user who has the `webhooks.manage` permission.
+
+          - [Create the endpoint](#create-the-endpoint) with `dotnet aronia webhooks create`, or in the admin under System → Webhooks, and save the signing secret: it is printed once.
+          - [Include the entry document](#include-the-entry-document) with `--include document`, optionally shaped by `--select` and filtered by `--where`.
+          - [Verify the signature](#verify-the-signature) against the raw body before parsing and reject timestamps more than five minutes off; `@aronia-cms/client` provides `verifyWebhook`.
+          - [Answer in time](#answer-in-time): return any `2xx` within `Aronia:Webhooks:Timeout` (10 seconds by default), and deduplicate retries with `webhook-id`.
+          - [Send a test](#send-a-test) with `dotnet aronia webhooks test <id>`, then [check it worked](#check-it-worked) with `dotnet aronia webhooks deliveries <id>`.
       body: { $markdown: "@docs/how-to/receive-webhooks.md" }
 
   - create: docPage
@@ -1186,7 +1290,7 @@ steps:
           - Changing visibility needs `content.visibility`, and widening requires a dry-run confirm token when you [set an entry's visibility](#set-an-entry-s-visibility); in the shared draft, changing a live entry publishes immediately.
           - Publishing fails with `referenceRestricted` if a required reference points to a more restricted target; see the [publishing check](#publishing-check).
           - Create one server-side read token per site and narrow it per request with [the visitor header](#the-visitor-header) (`Aronia-Visitor-Groups`).
-          - In [headless front ends](#headless-front-ends), always pass `visitor` on `@aronia-cms/client` (omitting it reads with all of the token's groups; the Astro and TanStack Start adapters instead fail closed, reading as an anonymous visitor without one), or map your own visitor auth scheme in [Razor](#razor).
+          - In [your front end](#pass-the-visitor-s-groups-from-your-front-end), always pass `visitor` on `@aronia-cms/client` (omitting it reads with all of the token's groups; the Astro and TanStack Start adapters instead fail closed, reading as an anonymous visitor without one), or map your own visitor auth scheme in Razor.
       body: { $markdown: "@docs/how-to/restrict-content.md" }
 
   - create: docPage
@@ -1200,6 +1304,15 @@ steps:
       summary: "Give someone a role for one section, content type, site or language, and check what they can do."
       subject: accessAndSecurity
       tags: [ { $key: tag-localization }, { $key: tag-multi-site } ]
+      atAGlance:
+        $markdown: |
+          Give someone a role that works only in part of your content: one site, a page and its descendants, specific content types, specific locales, or only entries they created. To give the role itself its permissions, see [Permissions and scopes](aronia:$permissions).
+
+          - Every limit on one grant applies together and several grants add up. A site limit narrows reading too; subtree, type, locale and own-entry limits narrow only what the person can change, so they still read the rest of the site.
+          - Use `--grant "role,site=main,subtree=<page id>"` with `users invite` or `users set-roles`, or configure `Aronia:Access:Grants:{name}` alongside `Roles`. `set-roles` replaces assigned grants.
+          - A locale limit does not cover invariant fields, the page's place in the tree, or deleting and moving it. Entries without a route, such as authors and tags, need a `types=` limit, and shared entries need a grant without a site limit.
+          - A limited grant gives content permissions only, never platform permissions such as `users.manage` or `schema.apply`, even with the `admin` role. You can give only a grant your own grants contain.
+          - Check the result with `dotnet aronia whoami` and the `access.mine` operation; [Permissions and scopes](aronia:$permissions#grant-limits) lists every limit key and rule.
       body: { $markdown: "@docs/how-to/limit-an-editor.md" }
 
   - create: docPage
@@ -1213,6 +1326,15 @@ steps:
       summary: "Serve the admin and the APIs from another host name than the public site."
       subject: accessAndSecurity
       tags: [ { $key: tag-caching } ]
+      atAGlance:
+        $markdown: |
+          Serve the admin, APIs and sign-in from a CMS hostname that is separate from the public site's hostname, and send security headers with site pages. You can keep both on one hostname, but scripts injected into public pages then share the admin's browser origin.
+
+          - Set `Aronia:Admin:Origin` and `Aronia:Identity:Issuer` to the same CMS hostname, and `Aronia:Sites:{site}:Origin` to the site; a proxy must pass the `Host` header.
+          - With separate hostnames, admin, APIs, sign-in, MCP and `/.well-known` answer on the CMS hostname, the site's pages on the site hostname, and `/health` on any hostname; see [Give the CMS its own hostname](#give-the-cms-its-own-hostname).
+          - [The site's own headers](#the-site-s-own-headers) lists the headers `Aronia.Razor` and the Astro and TanStack Start adapters send, how `frameAncestors` and `contentSecurity` change them, and what they do not cover.
+          - If you keep one hostname, avoid third-party scripts on public pages and send a strict Content Security Policy.
+          - Check with `dotnet aronia doctor`: a shared hostname is reported as the note `sharedHostName`, not as a warning.
       body: { $markdown: "@docs/how-to/cms-hostname.md" }
 
   - create: docPage
@@ -1249,12 +1371,12 @@ steps:
       tags: [ { $key: tag-testing }, { $key: tag-postgresql }, { $key: tag-razor } ]
       atAGlance:
         $markdown: |
-          `Aronia.Testing` runs .NET tests in-process against a real database and fake clock without mocks, while `@aronia-cms/testing` isolates parallel Playwright workers on a running host.
+          `Aronia.Testing` runs .NET tests in-process against a real database and fake clock without mocks. For Playwright tests of a front end, see [Test a front end with Playwright](aronia:$test-a-front-end).
 
           - `AroniaTestHost.StartAsync<TModel>` skips `Program.cs`, so register sites, handlers, and jobs in the callback when you [start a host](#start-a-host), and keep it deterministic for the shared template database.
-          - PostgreSQL starts automatically in a container unless you call `AroniaSqlite.UseInTests()` to [test on SQLite](#test-on-sqlite) or `ARONIA_TEST_POSTGRES` names a server you run; a test that names a PostgreSQL server still runs on PostgreSQL after `UseInTests()`.
+          - PostgreSQL starts automatically in a container unless you call `AroniaSqlite.UseInTests()` to [test on SQLite](#test-on-sqlite) or `ARONIA_TEST_POSTGRES` names a server you run; a test that names a PostgreSQL server still runs on PostgreSQL after `UseInTests()`. [How PostgreSQL is provided](aronia:$testing-reference#how-postgresql-is-provided) lists the environment variables.
           - The test host runs only the `web` role by default, so trigger [scheduled publishing](#control-time-and-scheduled-publishing), [event handlers and jobs](#run-event-handlers-and-jobs), and search indexing directly in tests.
-          - For JavaScript front ends, [end-to-end tests with `@aronia-cms/testing`](#end-to-end-tests-with-aronia-cms-testing) by default use `ARONIA_URL` and `ARONIA_TOKEN` to give each worker its own previewed changeset, and a published sandbox when one is configured and first used.
+          - [Seed content](#seed-content) with `CreateAsync` and `PublishAsync`, or build a typed plan; `host.Query` reads published content back in [Read it back](#read-it-back).
       body: { $markdown: "@docs/how-to/testing.md" }
 
   - create: docPage
@@ -1268,6 +1390,13 @@ steps:
       summary: "Run end-to-end tests against a real host with @aronia-cms/testing, with a changeset per worker."
       subject: developAndTest
       tags: [ { $key: tag-testing }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/testing` runs parallel Playwright tests against one running host, giving each worker its own previewed changeset and an optional published sandbox.
+
+          - Global setup applies a seed plan whose deterministic IDs repair drift on every run, and each worker gets its own changeset and preview token in the `aronia_preview` cookie ([Define the seed](#define-the-seed)).
+          - Write tests against the `cms`, `page`, and `sandbox` fixtures ([Wire up the fixtures](#wire-up-the-fixtures)); the fixtures need `baseURL` and reach the host at `ARONIA_URL` with `ARONIA_TOKEN`.
+          - Pass `leftovers: false` or `leftovers: { olderThanMs }` to `aroniaGlobalSetup` to change how older crashed runs' changesets and sandboxes are cleaned up ([Write tests](#write-tests)).
       body: { $markdown: "@docs/how-to/test-a-front-end.md" }
 
   - create: docPage
@@ -1281,6 +1410,14 @@ steps:
       summary: "What to do when aronia dev reports a busy port, a second copy, another project or a stale database."
       subject: developAndTest
       tags: [ { $key: tag-sqlite }, { $key: tag-postgresql } ]
+      atAGlance:
+        $markdown: |
+          Use this page when `dotnet aronia dev` stops with a conflict or a busy port, when a second project clashes with the first, or when the host will not start after you change the starter model. Each section names the message you see and what to do.
+
+          - Only one `dotnet aronia dev` runs per project; stop it with `Ctrl+C` and wait for it to exit before starting another or running `--reset` ([`dotnet aronia dev` says it is already running](#dotnet-aronia-dev-says-it-is-already-running)).
+          - An occupied host or Postgres port reports `usage`/`portInUse`; pass `--cms-port`, `--web-port`, `--pg-port`, or set `dev.pgPort` ([A port is already in use](#a-port-is-already-in-use)).
+          - Two projects with the same folder name share the Postgres container name `aronia-dev-<folder>`; rename one folder or give each its own `dev.pgPort` ([Another dotnet aronia dev is already running with the Postgres container](#another-dotnet-aronia-dev-is-already-running-with-the-postgres-container)).
+          - If your first model change removes or renames the starter's seeded site or page type, run `dotnet aronia dev --reset`, which deletes all content, local users, passkeys, and API tokens but keeps uploaded files ([The host won't start after changing the starter's model](#the-host-won-t-start-after-changing-the-starter-s-model)).
       body: { $markdown: "@docs/how-to/troubleshoot-aronia-dev.md" }
 
   - create: docPage
@@ -1520,7 +1657,7 @@ steps:
           - Every [entry](#entries) keeps a permanent ID, and [references](#references) store IDs rather than paths so moving or renaming a page never breaks links.
           - Fields are invariant by default unless the type or the field is marked `[Localized]` (`[Invariant]` opts a field of a localized type out); an entry's invariant part and each locale [variant](#variants) have their own drafts and published versions (a variant can't go live before the invariant part).
           - Use [components](#components) for embedded blocks (addressed by a stable key across reorders) and references to link separate entries; required references block unpublishing or deleting their target, unless the same publish also updates those references.
-          - Attributes like `required`, `[Unique]`, and `[MaxLength]` are [enforced at publish time](#validation-rules-come-from-code) rather than in drafts; destructive model changes pause writes in `schemaPending` until applied.
+          - Attributes like `required`, `[Unique]`, and `[MaxLength]` are [enforced at publish time](aronia:$field-types#validation-rules) rather than in drafts; destructive model changes pause writes in `schemaPending` until applied.
       body: { $markdown: "@docs/topics/content-model.md" }
 
   - create: docPage
@@ -1538,7 +1675,7 @@ steps:
         $markdown: |
           Declare a site's locales on `[Site]`, where the first locale is the default for reads and writes that omit one. Fields are invariant unless marked `[Localized]` on the type or the field, and `[Invariant]` opts a field out on a localized type.
 
-          - An entry is live in a locale only when its invariant part is published and, if the type has localized fields, that locale's [variant](#variants) is published; a tree page also needs its parent live in that locale ([publishing variants](#publishing-variants)).
+          - An entry is live in a locale only when its invariant part is published and, if the type has localized fields, that locale's [variant](#variants) is published; a tree page also needs its parent live in that locale ([publishing a translation](aronia:$translate-content#publish-the-translation)).
           - Embedded [components, objects, and lists](#components-objects-and-lists) inherit localization from the field holding them; `[Localized]` on a non-standalone component type, and `[Localized]`/`[Invariant]` on its fields or a plain object's, are refused (`ARN0021`).
           - [Fallback](#fallback) runs on read without copying data and defaults to the site's default locale; untranslated page paths return 404 unless you set [`FallbackRouting`](#fallback-routing), and search never falls back.
           - Localizing an invariant field applies automatically, while making a localized field invariant ([changing a field's localization](#changing-a-field-s-localization)) or removing a locale from [`[Site]`](#sites-and-locales) requires a content migration.
@@ -1560,9 +1697,9 @@ steps:
           Every page's URL comes from a typed C# `RoutePattern` on its content type, so broken patterns fail at build time (`ARN0009`). Routes are computed strictly from published state, and publishing is refused (`routeTaken`) if two pages would get the same URL.
 
           - Omit `Route` for a [tree page](#tree-pages-vs-mounted-collections) arranged by editors, or define a pattern with `.MountedAt` on a `[Singleton]` settings type, optionally `.Segment`, and `.Slug()` for a collection mounted under the tree page that reference points to.
-          - Changing a published page's slug, moving it, or moving a collection mount records [automatic redirects](#automatic-redirects); use the built-in `Redirect` entry type for manual redirects (including `/*` prefixes) and trace them with `dotnet aronia redirects check`.
+          - Changing a published page's slug, moving it, or moving a collection mount records [automatic redirects](aronia:$redirects#automatic-redirects); use the built-in `Redirect` entry type for manual redirects (including `/*` prefixes) and trace them with `dotnet aronia redirects check`.
           - `/__aronia` is always a [reserved URL prefix](#reserved-url-prefixes), and when a site shares a hostname with the CMS, `/admin`, `/api`, `/auth`, `/oauth`, `/mcp`, `/.well-known` (plus `/health` for in-process sites) fail publish with `addressReserved`.
-          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a non-root tree page requires its parent to have a canonical route (live, not a fallback route) in the same locale), and configure [per-environment site origins](#per-environment-site-origins), aliases, and `Indexable` in settings rather than in code.
+          - Set `UrlStrategy` on `[Site]` for [locale URLs](#locale-url-strategies) (a non-root tree page requires its parent to have a canonical route (live, not a fallback route) in the same locale), and configure [site origins, aliases, and `Indexable`](aronia:$configuration#sites-aronia-sites-site) in settings rather than in code.
       body: { $markdown: "@docs/topics/routes.md" }
 
   - create: docPage
@@ -1575,6 +1712,15 @@ steps:
       heading: "Redirects"
       summary: "How old addresses keep working: automatic redirects, manual ones, prefixes, retired paths and what happens when two rules meet."
       subject: contentModel
+      atAGlance:
+        $markdown: |
+          Old addresses keep working through automatic redirects when pages move and manual `Redirect` entries for legacy paths. This page covers prefixes, encoding, collisions, and letter-case matching.
+
+          - A slug change, page move, mount move, or referenced entry slug change records an automatic redirect; dry-running a live move in the shared draft previews the first 100 changed URLs ([automatic redirects](#automatic-redirects)).
+          - The built-in `Aronia.Navigation.Redirect` type maps `from` to a `Link` with status `301`, `302`, `307`, or `308`; status `410` retires a path or prefix and returns gone with no target ([manual redirects and 410s](#manual-redirects-and-410s)).
+          - `from` may end in `/*`, must have no query or fragment, and is decoded once; `%2F` stays encoded ([paths, prefixes, and encoding](#paths-prefixes-and-encoding)).
+          - A second redirect from the same path returns `routeTaken`, a loop returns `redirectLoop`, and live pages win over redirects; a prefix redirect published after an exact redirect can still loop undetected ([collisions, loops, and precedence](#collisions-loops-and-precedence)).
+          - Exact matches win before an uppercase path is retried folded, and `dotnet aronia redirects ls` and `dotnet aronia redirects check` list and trace redirects ([addresses in another letter case](#addresses-in-another-letter-case), [inspecting redirects](#inspecting-redirects)).
       body: { $markdown: "@docs/topics/redirects.md" }
 
   - create: docPage
@@ -1611,11 +1757,11 @@ steps:
       tags: [ { $key: tag-schema-changes } ]
       atAGlance:
         $markdown: |
-          On startup, the host diffs your compiled `aronia.schema.json` against the latest revision in `schema_revisions` to build a schema plan. Non-destructive steps apply automatically, while any destructive step holds the entire plan until you approve and apply it.
+          On startup, the host diffs your compiled `aronia.schema.json` against the last applied manifest to build a schema plan. Non-destructive steps apply automatically, while any destructive step holds the entire plan until you approve and apply it.
 
           - Commit `aronia.schema.json` and `aronia.graphql` to git, and inspect pending changes anytime with `dotnet aronia schema plan` ([from C# build to schema plan](#from-c-build-to-schema-plan)).
           - Use `[RenamedFrom("oldKey")]` for renames and `[Retired]` before removing fields so old front ends keep working; renaming without `[RenamedFrom]` plans as an `addField` plus a `prune`, destructive when stored values exist ([safe schema evolution](#safe-schema-evolution-expand-contract)).
-          - When a plan has a destructive step, the host starts in `schemaPending`: reads keep serving the previous schema while writes return `503` until you approve it and run `dotnet aronia schema apply --allow-destructive` (in development) or, outside development, `dotnet aronia schema apply --plan <planHash>` after a person approves the plan ([applying plans and rolling deploys](#applying-plans-and-rolling-deploys)).
+          - When a plan has a destructive step, the host starts in `schemaPending`: reads keep serving the previous schema while writes return `503` until you approve it and run `dotnet aronia schema apply --allow-destructive` (in development) or, outside development, `dotnet aronia schema apply --plan <planHash>` after a person approves the plan ([applying plans and rolling deploys](aronia:$apply-a-schema-change#applying-plans-and-rolling-deploys)).
           - For field-kind changes, `localized` to `invariant`, or backfilling newly required fields, run a typed `ContentMigration<T>`, which stages a reviewable changeset instead of mutating published history directly ([content migrations](#content-migrations)).
       body: { $markdown: "@docs/topics/schema-migrations.md" }
 
@@ -1629,6 +1775,14 @@ steps:
       heading: "Less common schema changes"
       summary: "Reusing a renamed key, merging plain object classes, renaming a removed component and keeping a retired field."
       tags: [ { $key: tag-schema-changes } ]
+      atAGlance:
+        $markdown: |
+          These are the rare schema changes that need more than one deploy or an extra attribute. Read [Schema migrations](aronia:$schema-migrations) first for expand/contract, renames, retirements, and how schema plans apply.
+
+          - Give a renamed field's old key to a new field only in a later deploy; the same deploy is refused with `unsupported` even when no values are stored ([reusing a renamed field's key](#reusing-a-renamed-field-s-key)).
+          - Two plain object classes merge only when every shared key has the same history in both; otherwise keep the old class, add a new field, and move values with a content migration ([merging plain object classes](#merging-plain-object-classes)).
+          - Renaming a removed component type with `[RenamedFrom("oldKey")]` works when no history conflicts, otherwise bring the removed type back and move its components with a content migration ([renaming a removed component type](#renaming-a-removed-component-type)).
+          - A retired field that a route pattern, collection mount, or singleton key still needs blocks publishing new content, and the build warns with `ARN0040` ([retired fields that are still needed](#retired-fields-that-are-still-needed)).
       body: { $markdown: "@docs/topics/schema-migrations/edge-cases.md" }
 
   - create: docPage
@@ -1665,12 +1819,12 @@ steps:
       subject: changesetsAndPlans
       atAGlance:
         $markdown: |
-          Plans let you declare content creates, updates, moves, unpublishes, and deletes in YAML or JSON (`.json` files) and apply them together in one changeset. A `create` step with a `key` gets a deterministic UUIDv5 entry ID from the plan's `namespace` and `key` (an explicit `id` wins instead), so re-applying an unchanged keyed plan is a no-op; a `create` with neither `key` nor `id` gets a fresh ID each time.
+          A plan declares content changes in YAML or JSON and applies them in one changeset. A keyed step's entry ID is a deterministic UUIDv5 from the plan's `namespace` and key, so re-applying a plan updates only drifted fields.
 
-          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to stage a reviewable changeset; plans over 500 steps run in 100-step async chunks and cannot be dry-run, except an agent's dry run of a publishing plan, which applies nothing and returns just a confirm token ([applying plans and large runs](#applying-plans-and-large-runs)).
-          - Reference entries forward or backward with `$key`, and load local files with `@file` paths relative to the plan folder (use `--files <dir>` to redirect `$asset` and `$blob` lookups) ([Markdown, directives, and assets](#markdown-directives-and-assets)).
-          - Preserve original publish dates on imports by setting `publishedAt` on `create` steps; this requires the `content.backdate` permission, which `admin`'s `*` does not include ([keeping original publish dates](#keeping-original-publish-dates)).
-          - Use `dotnet aronia export` to serialize content into a reviewable plan (`publish: false`), or `--into seed/plan.yaml` to write CMS edits back into your seed ([exporting back to plans](#exporting-back-to-plans)).
+          - Run `dotnet aronia apply` (or `dotnet aronia seed`) with `--dry-run` to preview or `--no-publish` to keep the changeset open; [Import content](aronia:$import-content) covers apply commands, large runs, and failed runs.
+          - [Plan format](aronia:$plan-format) lists every step action and value, original publish dates, Markdown and asset files, and what `--check` verifies before you apply.
+          - `publish: true` publishes the changeset when every step validates; `publish: false` (the default) or `--no-publish` keeps it open for review ([how a plan applies as a changeset](#how-a-plan-applies-as-a-changeset)).
+          - Use [Export content to a plan](aronia:$export-content) to serialize entries into a plan, or `--into seed/plan.yaml` to write CMS edits back into your seed.
       body: { $markdown: "@docs/topics/plans.md" }
 
   - create: docPage
@@ -1691,7 +1845,7 @@ steps:
           - [Pulling from a source](#pulling-content-from-a-source-environment) applies changes in a changeset, leaves locally modified entries untouched on conflict unless you pass `--theirs`, and fetches asset files lazily on demand (run `dotnet aronia sync files` before retiring the source).
           - [Pushing changes](#pushing-changes-to-another-environment) uploads missing asset blobs first and lands as a changeset awaiting human approval on any target except `development`.
           - Outside `development`, `Aronia:Sync:RequireScrub` is on by default so [personal data is scrubbed](#scrubbing-personal-data-personaldata) on the source before leaving the host, unless you disable it and grant `sync.readPersonalData`.
-          - [Restoring a production backup](#restoring-production-databases-safely) into a non-`production` environment automatically enters restored mode and pauses outbound work until you run `dotnet aronia env adopt`; a production host whose stamp differs also enters restored mode, but its outbound work stays on. The pause covers jobs, webhooks, email, embeddings, sync's blob fall-through, the admin assistant, statistics counting, `sync pull` refusal, and `sync files`. Event handlers pause too, except handlers marked `RunsWhenRestored`.
+          - Restoring a production database backup into another environment enters restored mode, which holds back outbound work including sync's blob fall-through and `sync files`, and refuses `sync pull` until the copy is adopted; see [Backups](aronia:$backups#what-restored-mode-holds-back).
       body: { $markdown: "@docs/topics/sync.md" }
 
   - create: docPage
@@ -1728,13 +1882,13 @@ steps:
       tags: [ { $key: tag-razor }, { $key: tag-caching } ]
       atAGlance:
         $markdown: |
-          `Aronia.Razor` renders server-side HTML inside the CMS host using static Razor components typed directly against your C# model, with no Node.js runtime or codegen step. Register it with `AddRazorSite<App>()` and `MapAronia()`, which maps CMS routes behind your own endpoints and static files.
+          `Aronia.Razor` renders server-side HTML inside the CMS host using static Razor components typed against your C# model, with no Node.js runtime, no second deployment, and no codegen step.
 
-          - Inherit `PageTemplate<T>` for page types and `ComponentView<T>` for component types; the analyzer flags missing views (`ARN0034`) and invalid `[Include]` paths (`ARN0035`) at build time ([templates and component views](#templates-and-component-views)).
-          - Query content through `Site` (`Query<T>()`, `SingletonAsync<T>()`, `Search<T>()`, `TreeAsync()`), which records cache tags automatically; `Query<T>()` filters and sorts are checked at build time (`ARN0038`) ([typed queries](#typed-queries)).
-          - Accessing `Ref<T>.Entry` requires an explicit `[Include]` attribute or `.Include(...)` call (up to three levels deep), or it throws `NotIncludedException` to prevent N+1 queries ([includes](#includes)).
-          - Serve RSS feeds, JSON, or HTML fragments under any page type with `MapPageEndpoint<TPage>`, and let the host serve `/sitemap.xml` and `/robots.txt` automatically ([page endpoints](#page-endpoints), [sitemap and robots.txt](#sitemap-and-robots-txt)).
-          - Scale front ends separately by running the same image with `Aronia:Roles` set to `site` and a read-only PostgreSQL user ([site-only hosts](#site-only-hosts)).
+          - `App.razor` is the site's document: `<SiteHead />` in the head and `<PageView />` in the body. `MapAronia()` maps the site behind every other endpoint, and `/admin`, `/api`, and `/mcp` are never pages ([How a page renders](#how-a-page-renders)).
+          - Templates inherit `PageTemplate<T>` and component views inherit `ComponentView<T>`. Duplicate templates or conflicting views stop the host at startup, and a component without a view is omitted with a warning ([How a page renders](#how-a-page-renders)).
+          - `Site` reads as the visitor or preview sees it and records cache tags automatically. Queries, projections, includes, and components are also listed in [Razor reference](aronia:$razor-reference) ([Typed queries](#typed-queries)).
+          - A page renders in its locale's culture; set `options.Culture` in `AddRazorSite` to choose another ([The page's culture](#the-page-s-culture)).
+          - By default each request renders from the database. `Aronia:PageCache:Megabytes` caches pages in host memory and purges them on publish ([Page cache](#page-cache)). The steps are in [Render a site with Razor](aronia:$razor-front-end).
       body: { $markdown: "@docs/topics/razor-sites.md" }
 
   - create: docPage
@@ -1750,12 +1904,13 @@ steps:
       tags: [ { $key: tag-astro }, { $key: tag-tanstack-start }, { $key: tag-caching } ]
       atAGlance:
         $markdown: |
-          Create the Aronia client in a server-only module using `ARONIA_URL` (and `ARONIA_READ_TOKEN` if needed) so credentials never reach the browser, and run `npm run codegen` after C# model changes to refresh `src/aronia.gen.ts`.
+          A headless front end runs separately from the CMS host and reads published content over the Query API. Aronia has adapters for Astro (`@aronia-cms/astro`) and TanStack Start (`@aronia-cms/tanstack-start`), and framework-agnostic packages for any other framework.
 
-          - Both [`@aronia-cms/astro`](#astro) and [`@aronia-cms/tanstack-start`](#tanstack-start) wire a single catch-all route to a typed `defineTemplates` registry, where missing page templates are TypeScript errors unless the registry has a `fallback`, and missing [component views](#component-views) are TypeScript errors in `ComponentList`/`ComponentItem` (and in React `RichText`; in Astro `RichText`, only when typed with `RichTextComponents<C>`).
-          - The in-memory page cache (1,000 pages or 64 MiB per process) and `/__aronia/revalidate` endpoint are off by default until revalidation is configured: via `ARONIA_REVALIDATE_SECRET` or the adapter's `revalidateSecret` option (an explicit `cache` is used regardless, and there is no default cache in development); for multi-replica deployments, pass `cache: null` and a `purge` callback to purge a CDN instead ([caching and revalidation](#caching-and-revalidation)).
-          - In Astro production builds, set `ARONIA_ALLOWED_HOSTS` rather than allowing all hosts in `security.allowedDomains`, and for static Astro builds use `@aronia-cms/astro/loader`, triggering a rebuild with an `events` publish webhook ([the middleware](#the-middleware), [static builds](#static-builds-the-content-layer-loader)).
-          - Omit `site` on the client to serve [several sites from one app](#several-sites-in-one-app) by hostname. Set `Aronia:Sites:{site}:Origin` for a non-`HostPerLocale` site, and `Aronia:Sites:{site}:Locales:{locale}:Origin` for each locale of a `HostPerLocale` site instead of a site-level `Origin`. A named `HostPerLocale` site with a site-level `Origin` or `:Aliases` fails validation, and one missing a locale origin fails outside development and test. An unnamed site is not refused; it warns only on a multi-site host outside development. The host renders no Razor views, so it can compile as a native AOT binary ([the host on its own](#the-host-on-its-own)).
+          - Each adapter gives a catch-all helper (`resolvePage` for Astro, `loadPage` for TanStack Start) with a template registry per page type, a request-scoped client that sets `Cache-Tag` and `Cache-Control`, a page cache purged by tag through `/__aronia/revalidate`, and preview routes, badge, and click-to-edit ([Astro](#astro), [TanStack Start](#tanstack-start)).
+          - Follow [Render a site with Astro](aronia:$astro-front-end) or [Render a site with TanStack Start](aronia:$tanstack-start-front-end) to set up a project. Every option is in the [JavaScript packages reference](aronia:$js-client), [Astro package](aronia:$js-astro), and [TanStack Start package](aronia:$js-tanstack-start).
+          - Every page view in Astro, TanStack Start, and Razor shares a 10-second request deadline by default. Configure `deadlineMs` or `RazorSiteOptions.PageTimeout`, or pass `0` to disable it ([Time limits](#time-limits)).
+          - Other frameworks wire `@aronia-cms/client`, `@aronia-cms/richtext`, `@aronia-cms/preview`, `@aronia-cms/react`, and `@aronia-cms/forms` directly ([Other frameworks](#other-frameworks)).
+          - With pages rendered elsewhere, the host serves only the APIs, the admin, and sign-in, so it can compile as a native AOT binary ([The host on its own](#the-host-on-its-own)).
       body: { $markdown: "@docs/topics/headless.md" }
 
   - create: docPage
@@ -1774,9 +1929,10 @@ steps:
           Preview renders the live site with unpublished drafts overlaid across every query, listing, menu, and route, returning `private, no-store` so shared caches never store drafts.
 
           - A [preview link](#preview-links-and-tokens) carries its token in the URL fragment, exchanges it for an HttpOnly cookie (1 hour default, 24 hours max), and can overlay a single changeset, up to 10 stacked changesets (over the shared draft by default), or the shared draft alone.
-          - Set `Aronia:Sites:{site}:PreviewUrl` when the preview address differs from the site's origin with the standard route (a different deployment, or a `{token}` URL on the same origin); `<PageView>` enables [the badge and live-refresh bridge](#the-preview-badge-and-the-bridge) automatically in Razor, while Astro and TanStack Start render `<AroniaPreview>` ([where each site is previewed](#where-each-site-is-previewed)).
           - Readable text fields (no `[Format]`, not `[Unique]`, not `[Hidden]`/`[Stega(false)]`) support [click-to-edit](#click-to-edit) automatically via invisible [stega marks](#stega-marks), including the items of a list of such text, while images, sections, and structure with no text to mark need `Edit(...)` (Razor) or `editable(...)` (JavaScript). Always pass marked text through `stegaClean` before comparing, slicing, or using it in URLs or keys.
+          - [What the markup looks like](#what-the-markup-looks-like) lists the exact `data-aronia` value, the `Aronia-Stega` and `Aronia-Hints` headers, and the hint element for a custom front end.
           - Up to sixteen slots can preview different stacks at once using [slots](#slots), and [side-by-side comparison](#comparing-a-changeset) reuses the same marks and `data-aronia` attributes to outline changes.
+          - Where each site is previewed, the badge and the bridge per front end, and marking fields are set up in [Set up preview and click-to-edit](aronia:$set-up-preview).
       body: { $markdown: "@docs/topics/preview.md" }
 
   - create: docPage
@@ -1790,6 +1946,15 @@ steps:
       summary: "The three places a page can be cached, what each one keeps, and how a publish clears them."
       subject: frontEnds
       tags: [ { $key: tag-caching }, { $key: tag-razor }, { $key: tag-webhooks } ]
+      atAGlance:
+        $markdown: |
+          A page can be cached in the Razor host's memory, in a headless front end's memory, or at a CDN. Decide which cache you are configuring before you set a lifetime or a purge.
+
+          - The Razor host's page cache is off by default (`Aronia:PageCache:Megabytes` is `0`). Set it above `0`, and a publish clears the pages that read the changed content from the event log ([The Razor host's page cache](#the-razor-host-s-page-cache)).
+          - A headless front end's page cache is on only with a revalidation secret, outside development. A signed `revalidate` webhook to `/__aronia/revalidate` clears the changed tags ([A headless front end's page cache](#a-headless-front-end-s-page-cache)).
+          - A CDN caches public responses for the lifetime in `Cache-Control`. Razor pages default to one year, so set up tag purging first or shorten `s-maxage` ([A CDN cache](#a-cdn-cache)).
+          - Previews and signed-in readers are never cached by any of the three caches. Bypass them at the CDN too ([What is never cached](#what-is-never-cached)).
+          - Use a CDN instead of the front-end page cache when you run several replicas, serve many pages, or need pages cached across restarts ([Which cache you need](#which-cache-you-need)).
       body: { $markdown: "@docs/topics/caching.md" }
 
   - create: docPage
@@ -1810,7 +1975,7 @@ steps:
           - Use the four built-in [asset types](#asset-types) (`Image`, `Video`, `Audio`, `File`) or declare custom `[Asset]` records; raster images containing location coordinates are stripped before storage, and hosts without an image processor refuse raster image uploads.
           - Call `cms.UseNetVips()` and define `[ImagePreset]` attributes for unsigned [on-the-fly transforms](#image-presets-and-transforms) that never enlarge past the source size and apply focal points automatically on `Cover` crops.
           - Unsigned URLs only serve declared presets (in a preset's formats, which may include `png`) or configured width buckets (`avif`, `webp`, `jpeg`), while arbitrary crops, width-bucket `png`, `dpr=3`, and custom quality require a signed URL (`sig`).
-          - Configure local disk, S3, or Azure in [blob storage](#blob-stores-and-cleanup); background jobs prune unreferenced blobs after 1 day and unused cached transforms after 30 days by default (pregenerated AVIF preset renders excepted, and they go with their blob).
+          - Configure local disk, S3, or Azure in [blob storage](#blob-stores-and-cleanup); background jobs prune unreferenced blobs after 1 day and unused cached transforms after 30 days by default.
       body: { $markdown: "@docs/topics/media.md" }
 
   - create: docPage
@@ -1888,13 +2053,13 @@ steps:
       subject: apis
       atAGlance:
         $markdown: |
-          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication and caching, and separate database connections on PostgreSQL. Pick the API that matches whether you are serving a site or changing content.
+          Aronia keeps published reads and content writes on separate HTTP surfaces with separate authentication and caching. Pick the API that matches whether you are serving a site or changing content.
 
           - Use [the Query API](#the-query-api) (`/api/query/v1`) for published reads over REST or read-only GraphQL; public reads need no token unless the site is in `Aronia:Query:PrivateSites` or the content is restricted; outside development, ad-hoc GraphQL documents need a read or preview token for an `AdHoc`-enabled site even for public published content, while trusted documents by id do not.
           - Use [the Authoring API](#the-authoring-api) (`/api/authoring/v1`) for creating, editing, reviewing, and publishing content; it requires a bearer token and refuses Query API read and preview tokens.
           - Every authoring action comes from one operation catalog that generates HTTP routes and an OpenAPI document, and drives the generic `dotnet aronia op` / `dotnet aronia ops` commands, with support for field patches, idempotency keys, and rolled-back dry runs.
           - Operations marked `[McpTool]` become MCP tools, alongside hand-written tools `whoami`, `describe_schema`, and `preview_link`. The CLI stdio server also adds `upload_asset`, `schema_status`, `schema_plan`, and `codegen`.
-          - REST endpoints return RFC 9457 [structured errors](#structured-errors) with stable `code` and `reason` values; GraphQL reports the same `code` and `reason` in `errors[].extensions`, so clients do not have to parse message text.
+          - Both APIs, GraphQL, the CLI and MCP use stable `code` and `reason` values; see [Problems and reasons](aronia:$problems) for every code and reason and for the CLI's exit codes.
       body: { $markdown: "@docs/topics/apis.md" }
 
   - create: docPage
@@ -1913,9 +2078,9 @@ steps:
           Agents run the same shared operation catalog as the admin UI and Authoring API, so they follow the same permissions, validation rules, and review gates as your team.
 
           - Connect coding agents through [`dotnet aronia`](#the-cli) (which auto-switches to an agent token in detected agent environments), remote clients via OAuth 2.1 at [`/mcp`](#mcp), or editors through [the admin assistant](#the-admin-assistant).
-          - Run `dotnet aronia skill install` to write [the generated skill](#the-generated-skill) (`SKILL.md` and `reference.md`) with your project's content types, plan formats, and safety rules.
+          - Run `dotnet aronia skill install` to write [the generated skill](aronia:$connect-an-mcp-client#install-the-agent-skill) (`SKILL.md` and `reference.md`) with your project's content types, plan formats, and safety rules.
           - By default, untargeted agent edits land in an isolated changeset. In the CLI, when piped, with `--json`, or for an agent, publishing or destructive commands that need a confirm token stop with exit code `6` (`needs_confirmation`) until confirmed with a single-use `--confirm <token>`; on an interactive terminal the CLI shows the dry run and asks first ([built-in guardrails](#built-in-guardrails)).
-          - Non-terminal CLI runs (or `--json`) return a single JSON object with stable [exit codes](#cli-output-contract-and-exit-codes); exit code `3` (`refused`) is a final permission or policy refusal that agents should report rather than retry.
+          - Non-terminal CLI runs (or `--json`) return a single JSON object with stable [exit codes](aronia:$problems#cli-output-contract-and-exit-codes); exit code `3` (`refused`) is a final permission or policy refusal that agents should report rather than retry.
       body: { $markdown: "@docs/topics/agents.md" }
 
   - create: docPage
@@ -1933,9 +2098,10 @@ steps:
           Event handlers run asynchronously on the background worker after a write commits, so they cannot block or reject the triggering change. Each handler keeps its own cursor in the event log.
 
           - Queue slow or outbound work into a job instead of calling external systems directly; [separating handlers from jobs](#why-separate-handlers-from-jobs) commits the job insert with the cursor move, while handlers themselves run at least once.
-          - New handlers start at the end of the log by default (`HandlerStart.End`); set `HandlerStart.Beginning` when [choosing where a handler starts](#where-a-handler-starts) if you need to backfill past events.
+          - A new handler starts at the end of the log by default (`HandlerStart.End`); set `HandlerStart.Beginning` when you need to backfill past events.
           - [Writing content from handlers](#writing-content-from-handlers) runs as `system:{name}`, which starts read-only until you grant it roles in `Aronia:Access:Grants`, and needs `context.IdempotencyKey` so retries do not act twice.
           - Failing events retry with backoff and are [parked after five attempts](#failure-handling-and-parked-events) by default so newer events keep moving; inspect or replay them with `dotnet aronia handlers`.
+          - A handler does not receive events caused by its own writes or by the jobs it queued unless you set `IncludeOwnEvents = true`.
       body: { $markdown: "@docs/topics/event-handlers.md" }
 
   - create: docPage
@@ -1950,12 +2116,13 @@ steps:
       subject: eventsAndJobs
       atAGlance:
         $markdown: |
-          Put slow or outbound work such as HTTP calls, emails, and external syncs into a background job. Implement `IJob` or `IJob<TInput>` and register it in the CMS host with a name unique across both jobs and event handlers.
+          A job runs your own code in the background on the worker, on a schedule, queued by code or triggered manually. Each run records its input, attempts and result or error.
 
-          - By default, each job runs one at a time (`ConcurrencyKey` defaults to the job name), times out after 10 minutes, and runs up to 3 attempts total; make side effects safe to repeat because [retries and lease expiration](#retries-timeouts-and-leases) can run a job more than once.
-          - When [queuing a run from code](#queuing-a-run-from-code), use `Key` to collapse duplicate queued requests into one run, or `ConcurrencyKey` to serialize runs per item.
+          - Implement `IJob` or `IJob<TInput>` and register it in the CMS host with a name unique across jobs and event handlers; see [Defining a job](#defining-a-job).
+          - [Queuing a run from code](#queuing-a-run-from-code) accepts `Key` to collapse duplicate queued requests into one run, or `ConcurrencyKey` to serialize runs per item.
           - To [change content from a job](#change-content-from-a-job), call `context.ExecuteAsync` with an idempotency key and grant roles to `system:{job name}` in `Aronia:Access:Grants`.
-          - Jobs run on replicas with the `worker` role; outside `production`, they pause on [restored databases](#restored-databases) until you run `dotnet aronia env adopt`.
+          - A failed attempt retries with backoff, and a dead worker's run is picked up again, so a job can run more than once for one run; see [retries, timeouts and concurrency](#retries-timeouts-and-concurrency).
+          - Jobs run on replicas with the `worker` role; outside `production`, they pause on restored databases until you run `dotnet aronia env adopt`; see [Where jobs run](#where-jobs-run).
       body: { $markdown: "@docs/topics/jobs.md" }
 
   - create: docPage
@@ -1971,12 +2138,13 @@ steps:
       tags: [ { $key: tag-webhooks } ]
       atAGlance:
         $markdown: |
-          Webhooks deliver signed HTTP `POST` notifications from Aronia's event log so you can purge front-end caches or trigger external systems without writing C# event handlers.
+          Webhooks send signed HTTP `POST` notifications from Aronia's event log to another service. Use them when the code that reacts to content runs outside the CMS host instead of in a C# event handler or job.
 
-          - Pick from [two webhook kinds](#two-webhook-kinds): `events` for lifecycle notifications like `entry.published` or `changeset.published`, and `revalidate` for batched cache tags sent to a headless front end's `/__aronia/revalidate` endpoint.
-          - Add `--include document` for [document payloads](#document-payloads) shaped with `--select` and filtered with `--where`; set `Include: document` and `Visibility` to `public` on config-declared webhooks to deliver only public content.
-          - Follow [Standard Webhooks verification](#signatures-and-verification) by checking both `webhook-signature` and a short tolerance on `webhook-timestamp`, and save the signing secret when you create the webhook because it is printed only once.
-          - Deliveries run at least once and endpoints auto-disable after 20 consecutive failed attempts spanning at least 24 hours; [safety rules](#retries-failures-and-safety) require `https` and block private or loopback addresses outside `development`, unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, and pause deliveries when a database stamped by another environment is restored into a non-production host until `dotnet aronia env adopt`.
+          - [When to choose a handler, a job or a webhook](#when-to-choose-a-handler-a-job-or-a-webhook) compares the three; an event handler often queues a job for slow work.
+          - [Two webhook kinds](#two-webhook-kinds): `events` for lifecycle notifications such as `entry.published` or `changeset.published`, and `revalidate` for batched cache tags sent to a headless front end's `/__aronia/revalidate` endpoint.
+          - [Deliveries, signatures and safety](#deliveries-signatures-and-safety): deliveries are at least once and out of order, so verify signatures, check timestamps, deduplicate with `webhook-id` and answer in time.
+          - Outside `development`, URLs must use `https`, and loopback or private addresses need `Aronia:Webhooks:AllowPrivateTargets`; webhooks cannot target the Authoring API.
+          - Restoring a production database into staging or local development holds back outbound deliveries until `dotnet aronia env adopt`.
       body: { $markdown: "@docs/topics/webhooks.md" }
 
   - create: docPage
@@ -1992,12 +2160,13 @@ steps:
       tags: [ { $key: tag-approvals }, { $key: tag-personal-data } ]
       atAGlance:
         $markdown: |
-          Every write from the admin UI, Authoring API, CLI, MCP, or event handlers goes through the same operation executor. Effective access is always the intersection of the user's grants, the token's scopes, and environment policy.
+          Aronia checks every authentication, authorization, and approval rule in one operation executor, so no surface can bypass a permission check. Effective access is the intersection of a user's grants, the token's scopes, and the policy for the client kind and environment.
 
-          - [Built-in users use passkeys](#built-in-users-and-passkeys) by default (passwords are off until enabled), or you can sign in through [OIDC providers](#oidc-providers-and-sso); local developer accounts are refused outside `development`.
-          - Built-in roles (`admin`, `editor`, `author`, `viewer`) can be [limited to a site, subtree, type, locale, or only their own entries](#giving-an-editor-one-section-or-language). No actor can grant a permission they do not hold themselves, except `assistant.use` and `statistics.read` when granting a role. When issuing a service token or client, the exception is only `statistics.read`.
-          - In `production`, publishes by agent clients require human approval by default, and [sensitive browser actions require step-up verification](#approvals-and-passkey-step-up) within 10 minutes by default.
-          - [Give the CMS its own hostname](#giving-the-cms-its-own-hostname) (`Aronia:Admin:Origin` and `Aronia:Identity:Issuer`) so third-party or injected scripts on public pages cannot share the admin's browser origin.
+          - People sign in with [built-in passkey users](#built-in-users-and-passkeys) (passwords are off until enabled) or [OIDC providers](#oidc-providers-and-sso); [provider sign-in](#how-a-provider-sign-in-works) runs in the authorization code flow with PKCE and reads only the ID token. Local developer access is refused outside `development`.
+          - [Roles and grants](#roles-permissions-and-grants) are listed in [Permissions and scopes](aronia:$permissions); to scope one person to a section, type, site or language, follow [Limit an editor to part of the site](aronia:$limit-an-editor).
+          - Approvals bind to the changeset's `contentHash` (or the plan's `planHash`), and [sensitive browser actions require step-up](#approvals-and-passkey-step-up) within 10 minutes by default. In `production`, publishes by agent clients require human approval by default.
+          - Successful writes and refusals go to the [audit trail and event log](#audit-trail-and-visitor-visibility), which keeps audit events indefinitely and prunes draft events after 90 days.
+          - Serve the CMS on its own hostname with [Give the CMS its own host name](aronia:$cms-hostname) so scripts on public pages cannot share the admin's browser origin.
       body: { $markdown: "@docs/topics/security.md" }
 
   - create: docPage
@@ -2066,6 +2235,14 @@ steps:
       summary: "Every step action and value a plan can hold, and what aronia apply --check looks for."
       subject: changesetsAndPlans
       tags: [ { $key: tag-images } ]
+      atAGlance:
+        $markdown: |
+          Every step action, field value and file rule a plan can hold, plus what `dotnet aronia apply --check` (`plans.check`) verifies and what it does not.
+
+          - A step takes one action: `create`, `set`, `move`, `unpublish` or `delete`; [Plan step actions](#plan-step-actions) lists how targets and parents resolve and which keys are refused.
+          - [Values in plans](#values-in-plans) maps every field kind to its plan value, including references, components, rich text, assets and blobs; [Markdown, directives, and assets](#markdown-directives-and-assets) covers `@file` paths, `--files`, and refused uploads.
+          - Give a `create` step `publishedAt` to import its original publish date; it needs `content.backdate`, the time cannot be later than now, and every `create` step for the entry must give the same time ([Keeping original publish dates](#keeping-original-publish-dates)).
+          - `--check` writes nothing and has no transaction or dry-run limit, but caps steps at `Aronia:Plans:CheckStepLimit` (50,000 by default) ([Check a plan before applying it](#check-a-plan-before-applying-it)); it exits `0` when valid and `5` on problems, and lists what it did not check in `notChecked`.
       body: { $markdown: "@docs/ref/plan-format.md" }
 
   - create: docPage
@@ -2079,6 +2256,15 @@ steps:
       summary: "The options, queries, components and helpers of Aronia.Razor."
       subject: frontEnds
       tags: [ { $key: tag-razor }, { $key: tag-search } ]
+      atAGlance:
+        $markdown: |
+          This reference lists `Aronia.Razor`'s site options, `SiteReader` queries, components, results, forms, and build diagnostics.
+
+          - [`RazorSiteOptions`](#razorsiteoptions) covers the site ID, visitor groups, search hiding, security headers, `PageTimeout` (10 seconds), and `Culture`.
+          - Templates and component views get `Site`, `Page`, `Request`, `UrlOf`, `Edit`, and `Hint` ([SiteComponent members](#sitecomponent-members)).
+          - [Typed queries](#typed-queries) lists every `SiteReader` method, filter, sort, cursor and limit, with [projections](#projections), [search](#search), [tree](#tree), [includes](#includes), and [parallel reads](#reading-several-things-at-once).
+          - [Built-in components](#built-in-components) lists `SiteHead`, `PageView`, `PageHead`, `RichTextView`, `ComponentList`, `ComponentItem`, `Picture`, `SiteStatistics`, and `SearchStatistics`, plus [share images](#share-images).
+          - [Page results](#page-results) and [Forms](#forms) describe `SitePageResult<TComponent>`, `SiteFragmentResult<TComponent>`, and `AntiforgeryToken`. [Build diagnostics](#build-diagnostics) lists `ARN0034`, `ARN0035`, and `ARN0038`.
       body: { $markdown: "@docs/ref/razor.md" }
 
   - create: docPage
@@ -2094,12 +2280,12 @@ steps:
       tags: [ { $key: tag-astro }, { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
-          All `@aronia-cms/*` packages are ES modules with TypeScript types and should stay at the same version. The core packages (`@aronia-cms/client`, `@aronia-cms/richtext`, and `@aronia-cms/preview`) have no runtime dependencies beyond each other and run on any `fetch` runtime.
+          All `@aronia-cms/*` packages are ES modules with TypeScript types and should stay at the same version. The framework-free core packages have no runtime dependencies beyond each other and run on any `fetch` runtime.
 
-          - Keep [`@aronia-cms/client`](#aronia-cms-client) on the server so read tokens never reach a browser; pass the `schema` generated by `dotnet aronia codegen` to enable typed `select`, and omit `site` in multi-site apps so adapters bind each request with `forSite`.
-          - Queries a batch can hold over `batchGetLimit` (4,000 characters) automatically fall back to a `POST` batch of one, which is not retried or cached by shared caches, and failed reads throw [`AroniaError`](#errors) (or `RestrictedError` for restricted content).
-          - In the admin's preview, text values carry invisible [stega marks](#stega) for click-to-edit; strip them with `stegaClean` before comparing text, slicing strings, or placing values in URLs or attributes.
-          - In [`@aronia-cms/astro`](#aronia-cms-astro) and [`@aronia-cms/tanstack-start`](#aronia-cms-tanstack-start), the built-in [page cache](#page-cache) turns on outside development only when a revalidate secret is configured (by default via `ARONIA_REVALIDATE_SECRET`); pass `cache: null` if a CDN caches pages instead.
+          - [Client, React and shared packages](aronia:$js-core) covers `@aronia-cms/client`, `@aronia-cms/richtext`, `@aronia-cms/preview`, `@aronia-cms/react`, `@aronia-cms/testing`, and the `aronia` CLI launcher.
+          - [`@aronia-cms/astro`](aronia:$js-astro) and [`@aronia-cms/tanstack-start`](aronia:$js-tanstack-start) are the framework adapters; their guides are [Render a site with Astro](aronia:$astro-front-end) and [Render a site with TanStack Start](aronia:$tanstack-start-front-end).
+          - [`@aronia-cms/forms`](aronia:$js-forms) draws and sends the forms editors build.
+          - Keep every `@aronia-cms` package at the same version: they are released together.
       body: { $markdown: "@docs/ref/js.md" }
 
   - create: docPage
@@ -2112,6 +2298,15 @@ steps:
       heading: "Client, React and shared packages"
       summary: "@aronia-cms/client, richtext, preview, react and testing: every export, option and default."
       tags: [ { $key: tag-preview }, { $key: tag-search }, { $key: tag-images } ]
+      atAGlance:
+        $markdown: |
+          The framework-free packages of a JavaScript front end: the Query API and Authoring API clients, rich text, preview, React components, testing helpers, and the `aronia` CLI launcher.
+
+          - Keep `@aronia-cms/client` on the server so read tokens never reach a browser, and pass the `schema` from `dotnet aronia codegen` to type `select` queries.
+          - Queries over `batchGetLimit` (4,000 characters) fall back to a `POST` batch of one; failed reads throw [`AroniaError`](#errors) or `RestrictedError`.
+          - In the admin's preview, strip stega marks with `stegaClean` before comparing text, slicing strings, or putting values in URLs or attributes ([Stega](#stega)).
+          - The [page cache](#page-cache) is an in-memory cache keyed by URL and indexed by cache tag; for how it fits host caching and a CDN, see [Caching](aronia:$caching).
+          - Use `@aronia-cms/testing` for Playwright fixtures and `aronia-cms` to run the CLI without .NET.
       body: { $markdown: "@docs/ref/js/client.md" }
 
   - create: docPage
@@ -2124,6 +2319,15 @@ steps:
       heading: "Astro package"
       summary: "@aronia-cms/astro: the integration, the middleware and its options, templates, components and the content loader."
       tags: [ { $key: tag-astro }, { $key: tag-caching }, { $key: tag-preview } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/astro` provides the integration, middleware, page resolution, templates, components, and the content layer loader for an on-demand Astro site.
+
+          - Mount the middleware with `aroniaMiddleware(cms)`; its options include `forms`, `cache`, `revalidateSecret`, `visitor`, `statistics`, and `deadlineMs` ([`aroniaMiddleware` options](#aroniamiddleware-options)).
+          - The integration in `astro.config.mjs` is optional, but adds `contentSecurity` and the startup check for `ARONIA_URL` ([The integration](#the-integration)).
+          - The default page cache turns on outside development only when a revalidate secret is configured; pass `cache: null` when a CDN caches pages ([Development and page cache](#development-and-page-cache)).
+          - Resolve pages in `src/pages/[...path].astro` with `resolvePage`, and read menus and settings with a page shell ([Pages and templates](#pages-and-templates), [Page shell](#page-shell)).
+          - Static builds can use `aroniaLoader` from `@aronia-cms/astro/loader` ([Content layer loader](#content-layer-loader)); for the steps see [Render a site with Astro](aronia:$astro-front-end).
       body: { $markdown: "@docs/ref/js/astro.md" }
 
   - create: docPage
@@ -2136,6 +2340,15 @@ steps:
       heading: "TanStack Start package"
       summary: "@aronia-cms/tanstack-start: the handler and its options, server functions, error handling and components."
       tags: [ { $key: tag-tanstack-start }, { $key: tag-caching }, { $key: tag-preview } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/tanstack-start` provides the browser-safe components and hooks plus the server entry that mounts preview, revalidation, forms, and the page cache.
+
+          - Wrap the app's fetch handler with `aroniaHandler(options)`; it mounts the preview routes, the revalidate endpoint, then the page cache ([`aroniaHandler` options](#aroniahandler-options)).
+          - Forms need `forms.visitorAddress(request)`; the token is `forms.token` or `ARONIA_FORMS_TOKEN` ([Forms handler options](#forms-handler-options)).
+          - Set `contentSecurity` to allow extra scripts, styles, images, media, fonts, connect targets, frames, or forms; in TanStack Start give the router its nonce with `routerNonce()` ([`contentSecurity`](#contentsecurity)).
+          - Resolve pages with `loadPage`, run other reads with `withRequest`, and shorten a page's cache with `cacheAtMost` ([Server functions](#server-functions)).
+          - Loader errors are sanitized in production; always `await` reads inside the handler ([Loader error sanitization](#loader-error-sanitization)).
       body: { $markdown: "@docs/ref/js/tanstack-start.md" }
 
   - create: docPage
@@ -2148,6 +2361,15 @@ steps:
       heading: "Forms package"
       summary: "@aronia-cms/forms: the endpoint, the React and Astro components, and the server helpers."
       tags: [ { $key: tag-forms }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
+      atAGlance:
+        $markdown: |
+          `@aronia-cms/forms` draws and sends the forms editors build, with framework-free helpers, React and Astro components, and a server request scope.
+
+          - Pick an entry: the root for the `POST /__aronia/form` contract, `/react` for React, `/server` for server-rendered front ends, and `/astro` for Astro ([Root entry](#root-entry)).
+          - `createFormEndpoint(options)` needs `cmsUrl`, a `forms:submit` `token`, and `visitorAddress` ([`createFormEndpoint` options](#createformendpoint-options)).
+          - The `<Form>` components draw nothing for a stub, a draft, or `null`, and need a form read whole ([`@aronia-cms/forms/react`](#aronia-cms-forms-react), [`@aronia-cms/forms/astro`](#aronia-cms-forms-astro)).
+          - Keep forms on pages rendered on demand: a prerendered page cannot be drawn again after a plain post ([`@aronia-cms/forms/astro`](#aronia-cms-forms-astro)).
+          - See [Add a contact form](aronia:$add-a-form) for the content model and CMS, and [Forms](aronia:$forms) for what is stored.
       body: { $markdown: "@docs/ref/js/forms.md" }
 
   - create: docPage
@@ -2161,6 +2383,15 @@ steps:
       summary: "The cache headers and tags on pages, Query API answers, images and the CMS itself."
       subject: frontEnds
       tags: [ { $key: tag-caching }, { $key: tag-images } ]
+      atAGlance:
+        $markdown: |
+          The complete list of `Cache-Control` values, ETags, and cache tags Aronia sends for Razor pages, Query API responses, assets, and the CMS itself. Use it when you configure a CDN, proxy, or page cache.
+
+          - Razor pages default to `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60`; previews are `private, no-store` and signed-in readers get `private, max-age=0` ([`Aronia.Razor` pages](#aronia-razor-pages)).
+          - Query API public reads default to `s-maxage=60` with `stale-while-revalidate=300`; change them with `Aronia:Cache:SharedMaxAge` and `Aronia:Cache:StaleWhileRevalidate` ([Query API](#query-api)).
+          - Versioned asset URLs are immutable for a year; other asset requests get shorter or private lifetimes ([Assets](#assets)).
+          - Admin, Authoring API, and sign-in pages are `no-store` ([CMS pages and APIs](#cms-pages-and-apis)).
+          - Over `Aronia:Cache:MaxTags` (200), the tag header collapses to `s:{site}` and `x:{site}`. Both must be purged ([Cache tags](#cache-tags)).
       body: { $markdown: "@docs/ref/cache-headers.md" }
 
   - create: docPage
@@ -2176,12 +2407,12 @@ steps:
       tags: [ { $key: tag-search }, { $key: tag-images } ]
       atAGlance:
         $markdown: |
-          All endpoints live under `/api/query/v1` (under `/__aronia/api/query/v1` in a Razor/site-only host) and serve published content without a token. Pass a read token (`arr_…`) for private sites or members-only content, or a preview token (`arp_…`) to overlay drafts.
+          The REST Query API serves published content under `/api/query/v1` (under `/__aronia/api/query/v1` in a Razor or site-only host) without a token, unless the site is listed in `Aronia:Query:PrivateSites`. Pass a read token (`arr_…`) for a private site or members-only content, or a preview token (`arp_…`) to overlay drafts, and read the same content from .NET code with [SiteReader](aronia:$read-content-in-dotnet).
 
-          - [Path and URL resolution](#resolve-a-path-or-url) returns redirects as JSON (`kind: "redirect"`) instead of HTTP redirects, so the front end controls the response.
+          - [Path and URL resolution](#resolve-a-path-or-url) returns redirects as JSON (`kind: "redirect"`) instead of HTTP redirects, so the front end controls the response, and retries a path in another letter case once.
           - [`where` filters](#filtering-where) only accept system fields and fields marked `[Filterable]`, and `sort` only system fields and fields marked `[Sortable]` (not decimals, references, or lists); references return as stubs unless expanded with [`select`](#field-selection-select) (up to 3 levels deep).
-          - Public engine reads include strong `ETag` headers and [cache tags](#caching-and-limits) (`e:`, `l:`, `r:`, `a:`, `s:`, `x:`) that collapse to `s:{site}` and `x:{site}` past the default 200 tags, while preview responses are `private, no-store` and restricted responses (and token / private-site reads) are `private, max-age=0`.
-          - [Batched queries](#batching) run up to 10 sub-queries in one round trip (use `GET` with canonical JSON for shared caching), and reads enforce a default 5-second statement timeout and a default 16,000,000-character expanded size limit.
+          - Public engine reads include a strong `ETag` header (`304` on `If-None-Match`), and preview responses are `private, no-store`. See [Cache headers and tags](aronia:$cache-headers) for the cache headers and tags of every response.
+          - Reads enforce a default 5-second statement timeout and a default 16,000,000-character expanded size limit, and [batched queries](#batching) run up to 10 sub-queries in one round trip (use `GET` with canonical JSON for shared caching).
       body: { $markdown: "@docs/ref/query-api.md" }
 
   - create: docPage
@@ -2235,6 +2466,14 @@ steps:
       heading: "Problems and reasons"
       summary: "Every error code and reason the APIs, the CLI and the MCP tools answer with, and what to do about it."
       subject: apis
+      atAGlance:
+        $markdown: |
+          Every error from the Authoring API, Query API, GraphQL, CLI and MCP tools carries a stable `code` and typed `reason`; switch on those, never on message text.
+
+          - REST returns RFC 9457 `application/problem+json`; GraphQL puts `code`, `reason` and `hint` in `errors[].extensions` ([How problems are reported](#how-problems-are-reported)).
+          - The [problem codes](#problem-codes) table gives each code's HTTP status, and [Reasons](#reasons) lists every reason by code with what to do about it.
+          - The [CLI output contract and exit codes](#cli-output-contract-and-exit-codes) table maps exit codes to problem codes; exit `3` is a final refusal, and exit `6` means run a dry run and confirm.
+          - Scripts should read `meta.confirmToken` or `error.details.confirmToken` from JSON output and pass it with `--confirm` ([Scripting confirmed commands](#scripting-confirmed-commands)).
       body: { $markdown: "@docs/ref/problems.md" }
 
   - create: docPage
@@ -2248,6 +2487,15 @@ steps:
       summary: "How content fields translate to SQL in the EF Core bridge, with the differences on SQLite."
       subject: apis
       tags: [ { $key: tag-sqlite }, { $key: tag-postgresql } ]
+      atAGlance:
+        $markdown: |
+          The EF Core bridge reference lists how `d.Field(...)` translates to SQL, which field kinds can be filtered and sorted, and what differs on SQLite. For setup and joins, see [Query published content from EF Core](aronia:$ef-core).
+
+          - [`d.Field(...)`](#filter-and-sort-on-fields) reads one field in a LINQ query, uses the value index for `[Filterable]` fields, and matches the Query API's `where` and `sort`.
+          - Booleans work as conditions, but a null or missing value matches neither `== true` nor `== false`; decimals allow equality only; references, lists, components, and rich text are rejected when the query compiles.
+          - [Field renames](#field-renames) follow the applied model, and a rename another host applied reaches this host within ten seconds.
+          - On SQLite, [compare your columns with content](#comparing-your-columns-with-content) using SQLite's text forms, and check [the other differences](#other-differences-on-sqlite) for sort order, transactions, long reads, connections, and unqualified names.
+          - A compiled query keeps its old SQL after a schema plan, so build it again or restart the app.
       body: { $markdown: "@docs/ref/ef-core.md" }
 
   - create: docPage
@@ -2288,7 +2536,7 @@ steps:
           - Tokens for [the remote server](#remote-server-authentication) are bound to `/mcp` and rejected by the Authoring API (and vice versa); because sessions are stateful, run one replica or enable [session affinity](#one-replica-or-session-affinity).
           - Tools that publish, delete, or act externally, when called without `dryRun` or `confirmToken`, run a dry run first; where the dry run returns a confirm token, they require [user confirmation](#dry-runs-confirmations-and-approvals) via elicitation or a 10-minute `confirmToken`, while [approvals](#approvals) always require a person in the browser.
           - Local developer tools (`upload_asset`, `schema_status`, `schema_plan`, and `codegen`) are [stdio-only](#stdio-only-tools) and are not exposed on `/mcp`.
-          - To [add your own tools](#add-your-own-tools) with permissions and confirmations on both servers, mark an operation with `[McpTool]` (and `[HttpEndpoint]` for stdio) rather than using raw SDK `WithTools<T>()`.
+          - Connect a client with [Connect an MCP client](aronia:$connect-an-mcp-client); to [add your own tools](aronia:$add-an-mcp-tool) with permissions and confirmations on both servers, mark an operation with `[McpTool]` (and `[HttpEndpoint]` for stdio) rather than using raw SDK `WithTools<T>()`.
       body: { $markdown: "@docs/ref/mcp-tools.md" }
 
   - create: docPage
@@ -2305,8 +2553,8 @@ steps:
         $markdown: |
           Aronia DevTools is for developers who build and run an Aronia site. It reads and edits content through the Authoring API with the same sign-ins and permissions as the `aronia` CLI.
 
-          - Download a build for Windows, macOS or Linux from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1), or run it from source with `dotnet run -c Release --project src/DevTools`; add `-- --demo` for made-up content without a network. [Run Aronia DevTools](aronia:$run-devtools) lists the flags.
-          - The [Content place](#find-your-way-around-the-window) shows each type's entries, with a query line, facet counts, a drawer and a page tree. It reads at most 20,000 entries of a type.
+          - Download a build for Windows, macOS or Linux from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1), or run it from source with `dotnet run -c Release --project src/DevTools`; add `-- --demo` for made-up content without a network. See [Arguments](#arguments) for every flag.
+          - The [Content view](#find-your-way-around-the-window) shows each type's entries, with a query line, facet counts, a drawer and a page tree. It reads at most 20,000 entries of a type.
           - Saves go into a changeset as drafts, never straight to live content. Operations that write run only after a dry-run review; an operation that reads answers at once.
           - Production has a red frame and asks for its name before a write. Development and test hosts on this machine ask less.
           - The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0.
@@ -2333,9 +2581,10 @@ steps:
           Every change appends an `EventRecord` to the event log in the same database transaction. `Audit` events are kept permanently, `Draft` events are kept for 90 days by default, and payloads never contain secrets.
 
           - [Filters](#how-filters-match) on `Sites`, `Types`, `Kinds` (event handlers only), and `Locales` only narrow events that carry those fields; narrow `Events` too, or `*` with `Types = ["article"]` will still deliver user and token events.
-          - A [changeset publish](#changeset-publishes) emits entry events for changed entries plus one `changeset.published` event; `revalidate` webhooks skip the per-entry events and send the combined cache tags (split at 250 tags per delivery).
-          - [Verify deliveries](#verify-a-delivery) against the raw body before parsing JSON using HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{body}` and reject timestamps more than five minutes off.
-          - [Deliveries](#retries-and-backoff) are at least once and can arrive out of order: deduplicate with `webhook-id`, return `2xx` within 10 seconds, and watch for webhooks disabled after 20 consecutive failures over 24 hours.
+          - Every event type and payload record is listed under [Event types](#event-types) and [Payloads](#payloads); `dotnet aronia webhooks events` lists the same types from the running host.
+          - A [changeset publish](#changeset-publishes) emits entry events for changed entries plus one `changeset.published` event; `revalidate` webhooks skip the per-entry events and send the combined cache tags.
+          - Modules can add their own event types; see [Event types from modules](#event-types-from-modules).
+          - Only events after a webhook is created are delivered to it, and filters pass events that name no checked field.
       body: { $markdown: "@docs/ref/events.md" }
 
   - create: docPage
@@ -2349,6 +2598,15 @@ steps:
       summary: "The body, headers, signature, retries and endpoint options of a webhook."
       subject: eventsAndJobs
       tags: [ { $key: tag-webhooks } ]
+      atAGlance:
+        $markdown: |
+          A webhook delivery is an HTTP `POST` with a JSON body in the Standard Webhooks shape, signed with HMAC-SHA256. This page owns the delivery bodies, headers, signature format, retries and endpoint options.
+
+          - [Webhook deliveries](#webhook-deliveries): `events` webhooks send one delivery per matching event; `revalidate` webhooks send batched cache tags and ignore `Events`, `Sites`, `Types` and `Locales`.
+          - Use `--include document` for one delivery per event and locale with [documents in deliveries](#documents-in-deliveries); `--where` and `--select` filter and shape them.
+          - Verify the [signature](#signatures) against the raw body before parsing and reject timestamps more than five minutes off. The signing secret is printed once when the webhook is created.
+          - Deliveries are [at least once and out of order](#retries-and-backoff): deduplicate with `webhook-id`, return `2xx` within `Aronia:Webhooks:Timeout` (10 seconds by default), and watch for webhooks disabled after 20 consecutive failures over 24 hours.
+          - [Endpoint options](#endpoint-options) lists URLs, filters, secrets, document options and headers; outside `development`, URLs must use `https` and cannot target loopback or private addresses without `AllowPrivateTargets`.
       body: { $markdown: "@docs/ref/webhook-deliveries.md" }
 
   - create: docPage
@@ -2361,6 +2619,15 @@ steps:
       heading: "Event handler and job options"
       summary: "Every option of event handlers and background jobs, with schedules, retries and the jobs Aronia runs itself."
       subject: eventsAndJobs
+      atAGlance:
+        $markdown: |
+          An event handler reacts to events in C#, and a job runs background work with retries, a timeout and a run record. This page lists every option, default, setting and command for both.
+
+          - [Event handler options](#event-handler-options): `HandlerStart.End` by default, `MaxAttempts` 5, `OnFailure` `Park`, and `Timeout` 30 seconds.
+          - [Job definition options](#job-definition-options): `Timeout` 10 minutes, `MaxAttempts` 3, and `ConcurrencyKey` defaults to the job name; [Schedules](#schedules) take a UTC cron expression or an interval.
+          - [Changing content from a handler or job](#changing-content-from-a-handler-or-job) runs as `system:{name}` and needs roles in `Aronia:Access:Grants`; pass an idempotency key so retries do not act twice.
+          - [Retries, timeouts and leases](#retries-timeouts-and-leases) can run a job more than once for one run; make side effects safe to repeat.
+          - [Running jobs manually](#running-jobs-manually) and [Aronia's own jobs](#aronia-s-own-jobs) list the CLI commands and built-in maintenance jobs; [Settings](#settings) lists the configuration keys.
       body: { $markdown: "@docs/ref/handlers-and-jobs.md" }
 
   - create: docPage
@@ -2395,6 +2662,14 @@ steps:
       summary: "The test host: its parameters, members, environment variables and sign-in helpers."
       subject: developAndTest
       tags: [ { $key: tag-testing }, { $key: tag-postgresql } ]
+      atAGlance:
+        $markdown: |
+          `Aronia.Testing` starts an in-process test host per test against a real database and a fake clock. This reference lists its parameters, members, database environment variables, and sign-in helpers; [Test your site](aronia:$testing) shows how to use them.
+
+          - `StartAsync<TModel>` takes `configure`, `start`, `configuration`, `listen`, `server`, and `contentRoot` ([StartAsync parameters](#startasync-parameters)).
+          - The host exposes Authoring and Query clients, `ExecuteAsync`, `ExecuteConfirmedAsync`, `Clock`, `Services`, `ConnectionString`, `CreateHandler()`, and `RemoteAddress` ([Host members](#host-members)).
+          - PostgreSQL runs in a shared container with a template database per content model and a cloned database per test unless you set `ARONIA_TEST_POSTGRES` or use SQLite ([How PostgreSQL is provided](#how-postgresql-is-provided)).
+          - `FakeOidcProvider`, `SoftwarePasskey`, and `SignInBrowser` test sign-in ([Test sign-in](#test-sign-in)).
       body: { $markdown: "@docs/ref/testing.md" }
 
   - create: docPage
@@ -2429,13 +2704,13 @@ steps:
       summary: "The editorial interface at /admin, part by part: the page tree, editing on the page, editing together, requests and review, media, People, Statistics, and System."
       atAGlance:
         $markdown: |
-          The admin UI (`cms.AddAdmin()`) runs on the same Authoring API as the CLI and MCP, except previews, which read through the Query API under a preview token, so every action enforces the same permissions, validation, and approval rules.
+          The admin at `/admin` is where you write, review, and publish a site's content. Start by choosing where your edits go, then open a page from the **Site** tab.
 
-          - The [panel, the stage, and the bar](#finding-your-way-around) make up the whole admin: find something in the panel, see and edit it on the stage, and act on it from the bar.
-          - The admin has [its own words](#words-in-the-admin) for two things: a **request** is what the CLI and the APIs call a changeset, and the **draft** is the shared draft.
-          - Choose [where your edits go](#where-your-edits-go): the draft, or a request.
+          - The [panel, the stage, and the bar](#finding-your-way-around) make up the whole window: find something in the panel, see and edit it on the stage, and act on it from the bar.
+          - [Words in the admin](#words-in-the-admin): the draft is the shared draft, a request is what the CLI and APIs call a changeset, and a checkpoint is a saved copy of an entry's edits in its history.
+          - [Where your edits go](#where-your-edits-go): save to the shared draft, or pick a request so moves and deletions stay with it.
           - On hosts with [several sites](#several-sites), the site switcher is in the panel.
-          - For [languages and accessibility](#languages-and-accessibility), the UI ships in English, Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
+          - [Languages and accessibility](#languages-and-accessibility): the UI ships in six languages and is tested against WCAG 2.2 AA.
       body: { $markdown: "@docs/editor-guide/index.md" }
 
   # Re-applying a create changes a page's fields and never its place, so a database from before the editor guide was a section
@@ -2477,8 +2752,7 @@ steps:
         $markdown: |
           An entry opens on its page, with [the form](#the-form) beside it when you want every field. Types marked `[WriteMode]` are edited as one document.
 
-          - [The bar](#the-bar-and-its-main-action) shows one main action, the next step for the entry.
-          - Use [Check for problems](#check-for-problems) to find what would stop publishing.
+          - [The bar](#the-bar-and-its-main-action) shows one main action, the next step for the entry, and [Check for problems](#check-for-problems) finds what would stop publishing.
           - [Request approval](#request-approval) names who can approve. [Publish](#publish) and Schedule can also [take a page off the site at a time](#take-a-page-off-the-site-at-a-time), for each language.
           - When an entry is scheduled, [update the scheduled request](#update-a-scheduled-request) to take newer edits with it.
           - Type `/` in rich text to [insert headings, tables, or embedded components](#typing-and-adding-anywhere).
@@ -2496,13 +2770,13 @@ steps:
       summary: "Presence, field claims, live updates, and edit leases for concurrent editing by people and agents."
       atAGlance:
         $markdown: |
-          People and agents can edit the same entry concurrently.
+          People and agents can edit the same entry at the same time.
 
           - The [page tree, lists, and editor](#presence) show who has an entry open for editing and which agents wrote to it in the last minute.
           - Open screens [refresh automatically](#live-updates) over one live stream shared across browser tabs, falling back to polling when unavailable.
           - Fields you edit are [claimed for you](#field-claims). Colleagues see them read-only with your name and **Take over**, while other fields remain editable.
           - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and are advisory unless `Aronia:Leases:Blocking` is `true`.
-          - `Aronia:Live:Enabled: false` turns off presence and live updates ([Settings](#settings)); field claims stay on.
+          - [Settings](#settings) for presence, live updates, field claims, and edit leases are in Configuration.
       body: { $markdown: "@docs/editor-guide/together.md" }
 
   - create: docPage
@@ -2516,13 +2790,13 @@ steps:
       summary: "Browse the site as it will be, and edit text, images, links, and lists directly on the page."
       atAGlance:
         $markdown: |
-          The stage shows your real site with the draft or a request applied, and you edit on it.
+          Pages open on the stage as rendered by the live site, with your unpublished edits applied, and you can edit them there.
 
           - [Open it](#open-it) by choosing a page in the panel.
           - [The modes](#the-modes) in the bar choose what a click does: Browse follows links, and Edit opens what you click.
           - [Edit on the page](#edit-on-the-page): plain text is edited where it stands, and [other fields](#other-fields) open over the page.
           - [How the page is shown](#how-the-page-is-shown) has the screen widths and the address to share.
-          - It requires [live preview](#what-it-needs) on your site, which in-process Razor sites already include.
+          - It requires [live preview](#what-it-needs) on your site, which is built in for Razor sites.
       body: { $markdown: "@docs/editor-guide/preview.md" }
 
   - create: docPage

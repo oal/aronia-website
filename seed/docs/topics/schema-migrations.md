@@ -85,6 +85,10 @@ For a reference, asset, or link field, the step also lists entries whose target 
 
 Tightening `[Range]`, `[MaxLength]`, or `[Unique]`, or allowing fewer enum members, component types, reference targets, or rich-text nodes and marks, is non-destructive. Published entries breaking the new rules stay live and unchanged, but publishing the part of the entry holding that value is refused (`fieldInvalid`) until you change or remove it. Values in or inside a retired field are neither listed nor refused. Moving, unpublishing, and deleting still work. Removing an enum member, component type, or target is consumer-breaking.
 
+### Retired fields that are still needed
+
+See [Retired fields that are still needed](aronia:$schema-edge-cases#retired-fields-that-are-still-needed) for which retired fields and types block publishing new content, and how to avoid the `ARN0040` warning.
+
 For rare changes that need more than one deploy or an extra attribute, see [Less common schema changes](aronia:$schema-edge-cases).
 
 ## Applying a plan

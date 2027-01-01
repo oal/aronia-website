@@ -1,4 +1,4 @@
-`Aronia.Razor` renders your site inside the CMS host with static Razor components typed against your C# model. This guide registers the site, sets up its document and templates, reads lists and menus, and shows how to check the result. [Razor sites](aronia:$razor-sites) explains how the pieces fit, and [Razor reference](aronia:$razor-reference) lists every option, query method, and component.
+`Aronia.Razor` renders your site inside the CMS host with static Razor components typed against your C# model. To set one up, register the site, set up its document and templates, read lists and menus, and check the result. [Razor sites](aronia:$razor-sites) explains how the pieces fit, and [Razor reference](aronia:$razor-reference) lists every option, query method, and component.
 
 You need an ASP.NET Core host with an Aronia content model. The project template includes one, with tests.
 

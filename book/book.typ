@@ -216,7 +216,7 @@
         if name != "" { block(above: if i == 0 { 0pt } else { 5mm }, below: 1.5mm, small(size: 8.4pt, weight: 700, fill: peri, name)) }
         for m in items { row(m) }
       }
-      if rows.len() <= 9 { listed(groups) } else {
+      if rows.len() <= 9 or groups.len() == 1 { listed(groups) } else {
         // Two columns, split between the groups where they are closest to the same length.
         let length(groups) = groups.map(((_, items)) => items.len() + 2).sum(default: 0)
         let split = range(1, groups.len()).sorted(key: i => calc.abs(length(groups.slice(0, i)) - length(groups.slice(i)))).first()

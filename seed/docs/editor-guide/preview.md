@@ -25,7 +25,7 @@ Entries without a page of their own (such as authors) open on a page that refere
 |---|---|
 | **Browse** | The page behaves like the live site. Follow links to navigate between pages, or double-click text for **Edit this**. |
 | **Edit** | Click any region to edit it. Types with [write mode](aronia:$admin-editor#write-mode) open as a document instead of the rendered page. |
-| **Translate** | Opens the form with a reference language beside each field. See [Translating in the admin](aronia:$localization#translating-in-the-admin). |
+| **Translate** | Opens the form with a reference language beside each field. See [Translating in the admin](aronia:$translate-content#translate-in-the-admin). |
 
 Existing entries open in **Browse** mode; new entries open in **Edit** mode. Your selected mode persists as you move between entries, and unavailable modes are hidden. While you are in **Browse** mode, colleagues can still edit the page.
 

@@ -5,7 +5,7 @@ A headless front end runs separately from the CMS host and reads published conte
 - a page cache that a publish purges by tag, through a signed revalidation endpoint;
 - the preview routes, the preview badge, and click-to-edit (see [Live preview and click-to-edit](aronia:$preview)).
 
-This page explains what each adapter provides and how to wire another framework. The steps for each framework are in [Render a site with Astro](aronia:$astro-front-end) and [Render a site with TanStack Start](aronia:$tanstack-start-front-end), and every option is in the [JavaScript packages reference](aronia:$js-client), the [Astro package](aronia:$js-astro), and the [TanStack Start package](aronia:$js-tanstack-start).
+The steps for each framework are in [Render a site with Astro](aronia:$astro-front-end) and [Render a site with TanStack Start](aronia:$tanstack-start-front-end). Every option is in the [JavaScript packages reference](aronia:$js-client), the [Astro package](aronia:$js-astro), and the [TanStack Start package](aronia:$js-tanstack-start).
 
 ## Astro
 

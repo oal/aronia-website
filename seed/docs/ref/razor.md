@@ -1,4 +1,4 @@
-`Aronia.Razor` renders a site inside the CMS host. This reference lists the site options, the `SiteReader` queries, the components and helpers that templates and component views can use, and the build diagnostics. For the steps, see [Render a site with Razor](aronia:$razor-front-end); for the design, see [Razor sites](aronia:$razor-sites).
+`Aronia.Razor` renders a site inside the CMS host. Use this reference for its site options, the `SiteReader` queries, the components and helpers that templates and component views can use, and the build diagnostics. For the steps, see [Render a site with Razor](aronia:$razor-front-end); for the design, see [Razor sites](aronia:$razor-sites).
 
 ## `RazorSiteOptions`
 
