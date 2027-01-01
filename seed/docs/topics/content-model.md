@@ -37,7 +37,7 @@ See [Starting content](aronia:$field-types#starting-content) for the builder, wh
 
 ### Singletons, taxonomies, and plain objects
 
-A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field of at most 2,048 bytes. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry.
+A **singleton** (`[Singleton]`) allows one entry per site, such as `SiteSettings`. Passing `Key` (`[Singleton(Key = "key")]`) creates a keyed singleton with one entry per site and key value, such as navigation menus. The key must be a required, invariant text field. An unkeyed singleton cannot be deleted; a keyed singleton can be deleted, freeing its key for a new entry.
 
 :::callout{tone=note title="A singleton key is fixed at creation"}
 Because a singleton's key cannot be changed later, Aronia checks its validation rules (such as `[Pattern]` or `[MaxLength]`) on create rather than waiting for publish.
@@ -262,6 +262,6 @@ See [Field types and attributes](aronia:$field-types) for the model's other rule
 
 ## Schema changes
 
-Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a schema plan. Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup. A destructive step holds the whole plan until it is applied.
+Building your model project writes `aronia.schema.json`. On startup, the host compares that manifest with the last applied schema and generates a schema plan. Non-destructive steps, such as adding types or fields, renaming with `[RenamedFrom]`, or retiring with `[Retired]`, apply automatically at startup. A destructive step holds the whole plan until it is applied. Until it is applied, writes are refused with `unavailable`/`schemaPending`.
 
 See [Schema migrations](aronia:$schema-migrations) for the full rules and [Apply a schema change](aronia:$apply-a-schema-change) for the rollout steps.

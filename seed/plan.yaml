@@ -45,7 +45,7 @@ steps:
                 fields:
                   scene: editor
                   name: Edit on the real page
-                  text: "Click any text on the page to edit it, or open the side form for structured fields. Everything autosaves with full history."
+                  text: "Click any text on the page to edit it, or open the side form for structured fields. Edits autosave, and history keeps a checkpoint per autosave interval (10 minutes by default)."
                   target: { kind: internal, ref: { $key: admin-editor } }
               - key: tour-write
                 fields:
@@ -69,7 +69,7 @@ steps:
                 fields:
                   scene: media
                   name: Manage images
-                  text: "Set a focal point once and every crop respects it. Aronia generates AVIF and WebP formats automatically."
+                  text: "Set a focal point once and every crop respects it. With `Aronia.Media.NetVips`, crops come in WebP and AVIF, with WebP as the fallback."
                   target: { kind: internal, ref: { $key: admin-media } }
               - key: tour-pages
                 fields:
@@ -109,10 +109,10 @@ steps:
             anchor: agents
             text:
               $markdown: |
-                Every agent works in its own [changeset](aronia:$changesets), so edits stay off the live site. In production, a person must approve the changeset before it publishes.
+                Every agent works in its own [changeset](aronia:$changesets), so edits stay off the live site. In production, an agent client must get a person's approval before it publishes.
 
                 [Connect](aronia:$agents) Claude Code, Codex, Cursor, Gemini CLI, or any MCP client. You can also enable the built-in [admin assistant](aronia:$admin-assistant) using your own AI provider.
-            tableText: Every action in the admin is also an MCP tool and a CLI command, generated from a single operation catalog.
+            tableText: Operations behind the admin are also MCP tools and CLI commands, from one operation catalog. The CLI also has `aronia op` for operations without a named verb.
             items:
               - { key: op-edit, fields: { action: Edit a field, tool: update_entry, command: aronia set } }
               - { key: op-translate, fields: { action: Add a language, tool: add_locale, command: aronia locale add } }
@@ -181,7 +181,7 @@ steps:
     fields:
       slug: performance
       heading: Performance across every release
-      summary: Every Aronia release runs the same benchmark suite on the same small VM running on a 2015 mini-PC. Below are the timings, peak memory, and changes over time.
+      summary: Every release is measured on the same small machine with today's harness, so actions a release did not have are left out. Below are the timings, peak memory, and changes over time.
       sections:
         - type: benchmarks
           key: visitors
@@ -205,7 +205,7 @@ steps:
               - { key: searchasy-21, fields: { measure: searchAsYouType, release: preview.21, text: "Text inside components became searchable", storage: postgres } }
             note:
               $markdown: |-
-                Each time is the median server-side time, excluding network latency. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run the suite yourself.
+                Each time is the p50 of the measured calls. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run the suite yourself.
 
                 These benchmarks use the Razor front end, whose [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) is off until you configure a size. When enabled, the first visitor after a publish gets a fresh render. The TanStack Start and Astro adapters have their own in-memory page cache, enabled outside development when a revalidate secret is set.
         - type: benchmarks
@@ -216,7 +216,7 @@ steps:
             shows: editors
             text: "The content list opens in {contentList}, down from {contentList:preview.9} in preview.9. Autosaving a draft edit takes {autosave}."
             changes:
-              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL no longer compiles queries that take only a few milliseconds", storage: postgres } }
+              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL keeps plans for lookups by key, once per connection; listings, searches and previews are still planned each time", storage: postgres } }
               - { key: publishma-27, fields: { measure: publishMany, release: preview.27, text: "Publishing reads each value once" } }
               - { key: contentli-19, fields: { measure: contentList, release: preview.19, text: "Lists fetch only the fields they display" } }
               - { key: adminsear-11, fields: { measure: adminSearch, release: preview.11, text: "The sample site's article text became searchable" } }
@@ -253,9 +253,9 @@ steps:
             anchor: method
             text: A dedicated machine runs the same benchmark harness against every release.
             items:
-              - { key: processor, fields: { title: Processor, text: "A VM with two cores of an Intel Core i5-6500T (2015)" } }
-              - { key: machine-memory, fields: { title: Memory, text: "2 GB total; capped at 1 GB for Aronia and PostgreSQL combined, or 384 MB for Aronia with SQLite" } }
-              - { key: content, fields: { title: Content, text: "60 articles (some localized in Norwegian), pages, menus, photos, and long manuals for search" } }
+              - { key: processor, fields: { title: Processor, text: "PostgreSQL runs on 2 cores, capped at 1 GB together (448 MB Postgres, 576 MB host). SQLite runs on 1 core, capped at 384 MB." } }
+              - { key: machine-memory, fields: { title: Memory, text: "2 GB total for the VM; the profile caps above apply per run." } }
+              - { key: content, fields: { title: Content, text: "60 articles (some localized in Norwegian), pages, menus, photos, and long manuals for search. The sample site has 13 pages, a 48-link menu, two photographs, and 40 manuals of 10,000 to 100,000 characters for snippet searches." } }
               - { key: runs, fields: { title: Runs, text: "Three full runs per release, each starting from an empty database" } }
 
   # The docs: the index under the front page, then a page per kind (tutorial, topic guides, reference) with the guides
@@ -316,7 +316,7 @@ steps:
         - key: toolsAndAgents
           fields:
             title: Tools and agents
-            text: Work from the command line, a desktop app or a coding agent, under the same rules as your team.
+            text: Work from the command line, a desktop app in the separate DevTools repository, or a coding agent, under the same rules as your team.
             subject: toolsAndAgents
         - key: eventsAndJobs
           fields:
@@ -544,7 +544,7 @@ steps:
       summary: "Install the template, start the dev loop, and tour the generated solution."
       atAGlance:
         $markdown: |
-          Aronia runs inside your ASP.NET Core app with Postgres as its only external dependency, or a SQLite file for a small site.
+          Aronia runs inside your ASP.NET Core app with Postgres as its stateful dependency, or a SQLite file for a small site. Developing with Postgres needs Podman or Docker; a headless front end needs Node.js.
 
           - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and pass `--skill` when you [install the template](#install-the-template) so coding agents get the project skill.
           - Run `dotnet aronia dev` (or `aspire run`) to [start the dev loop](#start-the-dev-loop) on `http://localhost:5180` (and `5181` for a headless front end), with no local sign-in required.
@@ -888,7 +888,7 @@ steps:
 
           - Create the client in a server-only module with `ARONIA_URL` and, when needed, `ARONIA_READ_TOKEN` ([Set up a project](#set-up-a-project)).
           - The [middleware](#the-middleware) handles preview, revalidation, and statistics, attaches `Astro.locals.aronia`, and sets `Cache-Tag` and `Cache-Control`. In production, set `ARONIA_ALLOWED_HOSTS` and never set `security.allowedDomains` to `[{}]`.
-          - [The catch-all page](#the-catch-all-page) calls `resolvePage`. `404` and `410` render `src/pages/404.astro`, `500` renders `src/pages/500.astro`, and static builds use `@aronia-cms/astro/loader` ([Static builds](#static-builds)).
+          - [The catch-all page](#the-catch-all-page) calls `resolvePage`. `404` and `410` render `src/pages/404.astro`, `500` renders `src/pages/500.astro`, and static builds use `@aronia-cms/astro/loader` ([Static builds](#static-builds)). Unless `404.astro` is prerendered, a `410` is a short plain response.
           - Register templates with `defineTemplates` ([Templates](#templates)) and render components with `RichText`, `ComponentList`, and `ComponentItem` ([Component views](#component-views)). Missing templates and views fail TypeScript compilation unless you add a `fallback` or map a type to `null`.
           - Omit `site` to serve [several sites](#several-sites) by hostname, and read lists in page frontmatter ([Lists and menus](#lists-and-menus)). See [Astro package](aronia:$js-astro) for all options.
       body: { $markdown: "@docs/how-to/astro-front-end.md" }
@@ -1192,7 +1192,7 @@ steps:
           Declare an `[Operation]` and mark it with `[McpTool]` so both the remote and stdio MCP servers enforce the same permissions and confirmations as built-in tools.
 
           - `[McpTool(name)]` sets the snake-case tool name. `Title` defaults to the name with spaces, and `Description` defaults to the operation's `Summary` ([Declare the operation](#declare-the-operation)).
-          - Every `[Operation]` must set `Effect` and `Scope`, or the build fails with `ARN0105`. Set `Permissions` for `admin`, custom scopes, or `Scopes.None`, or the build warns `ARN0106` ([Rules the build checks](#rules-the-build-checks)).
+          - Every `[Operation]` must set `Effect` and `Scope`, or the build fails with `ARN0105`. Set `Permissions` for `admin`, custom scopes, or `Scopes.None` when the operation writes, or the build warns `ARN0106` ([Rules the build checks](#rules-the-build-checks)).
           - The stdio server calls operations over the Authoring API, so a tool needs `[HttpEndpoint]` to appear there. Set `Assistant = true` to expose it to the admin assistant as well.
           - Raw MCP C# SDK tools registered with `WithTools<T>()` work only on the remote server and bypass the operation executor. Use `[McpTool]` for anything that changes content ([Add an SDK tool on the remote server](#add-an-sdk-tool-on-the-remote-server)).
           - Verify by building without analyzer warnings, listing the server's tools, and calling the new tool ([Check that it worked](#check-that-it-worked)).
@@ -1213,7 +1213,7 @@ steps:
         $markdown: |
           `Aronia.Assistant` runs inside your host with server-side API keys and content writes only into a changeset under the signed-in user's permissions. It has no tool to publish or approve changes, and its edits count as agent work for approval policies.
 
-          - Check data handling [before you start](#before-you-start): user prompts and readable content go to your model provider, while `[PersonalData]` fields are stripped by default on a best-effort basis.
+          - Check data handling [before you start](#before-you-start): user prompts and readable content go to your model provider, while `[PersonalData]` fields are stripped by default on a best-effort basis, though values can still appear in titles or slugs.
           - Call `AddAssistant()` alongside `AddAdmin()` and configure at least one model under `Aronia:Assistant:Models` when you [choose a model](#choose-a-model); otherwise the assistant stays off.
           - Built-in `admin`, `editor`, and `author` roles include `assistant.use`, but you must add it to custom or overridden roles when you [decide who may use it](#decide-who-may-use-it).
           - Set `DailyBudget` to [limit the cost](#limit-the-cost) (there is no default cap), run the admin host as a single replica, and disable proxy buffering on `/api/authoring/v1/assistant/` when you [check that it works](#check-that-it-works).
@@ -1675,7 +1675,7 @@ steps:
           Declare a site's locales on `[Site]`, where the first locale is the default for reads and writes that omit one. Fields are invariant unless marked `[Localized]` on the type or the field, and `[Invariant]` opts a field out on a localized type.
 
           - An entry is live in a locale only when its invariant part is published and, if the type has localized fields, that locale's [variant](#variants) is published; a tree page also needs its parent live in that locale ([publishing a translation](aronia:$translate-content#publish-the-translation)).
-          - Embedded [components, objects, and lists](#components-objects-and-lists) inherit localization from the field holding them; `[Localized]` on a non-standalone component type, and `[Localized]`/`[Invariant]` on its fields or a plain object's, are refused (`ARN0021`).
+          - Embedded [components, objects, and lists](#components-objects-and-lists) inherit localization from the field holding them; `[Localized]` on a non-standalone component type, and `[Localized]` on its fields or a plain object's, are refused (`ARN0021`); `[Invariant]` on such a field marks a matched-list item field.
           - [Fallback](#fallback) runs on read without copying data and defaults to the site's default locale; untranslated page paths return 404 unless you set [`FallbackRouting`](#fallback-routing), and search never falls back.
           - Localizing an invariant field applies automatically, while making a localized field invariant ([changing a field's localization](#changing-a-field-s-localization)) or removing a locale from [`[Site]`](#sites-and-locales) requires a content migration.
       body: { $markdown: "@docs/topics/localization.md" }
@@ -2872,7 +2872,8 @@ steps:
         $markdown: |
           When the optional statistics module is installed, **Statistics** tracks per-site visitor views, searches, missing pages, and bot fetches by kind (AI kinds headlined in To do/Pages, search/other bots in Sources and missing-page detail), turning them into editorial tasks.
 
-          - [To do](#to-do) highlights findings from the last 28 days (such as zero-result searches, 404s, and stale popular pages) with action buttons that, for some findings, start a create-page or create-redirect flow (when the viewer may create entries), while low-click-through and page findings open the results or the page for inspection; dismissed findings return if their count doubles or after 90 days.
+          - [To do](#to-do) highlights findings from the last 28 days (such as zero-result searches, 404s, and stale popular pages) with action buttons that, for some findings, start a create-page or create-redirect flow (when the viewer may create entries), while low-click-through and page findings open the results or the page for inspection.
+          - Dismissed findings return if their count doubles or after 90 days.
           - [Pages](#pages) covers every published page across 7, 28, or 90 days (including zero-view pages), and those metrics also appear in the drawer's **Details** tab when you edit an entry, for published page/routed entries and, in unpublish or delete confirmations, only when the entry was viewed or fetched in the last 28 days.
           - Under [what you can see](#what-you-can-see), every built-in role can view statistics, though roles scoped to part of a site only see the pages their grant covers and do not see site-wide tabs.
           - If counts suddenly drop to zero, check [when something looks wrong](#when-something-looks-wrong): the front end's service token was likely revoked and needs to be recreated by someone with `tokens.manage`.
@@ -3810,7 +3811,7 @@ steps:
           - Drupal is licensed under [GPL-2.0 or later](#how-drupal-works) and runs self-hosted or on Acquia Cloud Platform; Aronia is MPL-2.0 and self-hosted only.
           - Content types are [bundles on entity types](#difference-3), edited in Field UI and exported to YAML, while Aronia uses C# records.
           - [Revisions and Content Moderation](#editing-drafts-and-review) are in Drupal core, while scheduled publishing uses contributed modules.
-          - [MCP support](#agents-cli-and-mcp) comes from a contributed module in beta with no first-party server; Aronia projects the `[McpTool]`-marked subset of MCP tools from its core operation catalog; both MCP servers also add hand-written composite tools (`whoami`, `describe_schema`, `preview_link`, and on the stdio server `upload_asset`, `schema_status`, `schema_plan`, `codegen`).
+          - [MCP support](#agents-cli-and-mcp) comes from a contributed module in beta with no first-party server. Aronia projects the `[McpTool]`-marked subset of MCP tools from its core operation catalog; Aronia's remote and stdio MCP servers also add hand-written composite tools: `whoami`, `describe_schema`, `preview_link`, and on the stdio server `upload_asset`, `schema_status`, `schema_plan`, `codegen`.
           - Drupal supports [MySQL, MariaDB, PostgreSQL, and SQLite](#difference-2), whereas Aronia supports PostgreSQL and SQLite only.
       otherCms: "Drupal"
       checkedOn: "2026-12-26"
@@ -4108,7 +4109,7 @@ steps:
           Payload is a TypeScript-first headless CMS that runs inside a Next.js app.
 
           - Payload is MIT-licensed and [self-hosted in Next.js](#how-payload-works); Payload Cloud is paused for new projects.
-          - Collections and Globals are defined in TypeScript config without a visual schema builder ([the two systems](#two-systems)).
+          - Collections and Globals are defined in TypeScript config without a visual schema builder ([How Payload works](#how-payload-works)).
           - [Drafts and versions](#editing-drafts-and-review) include autosave, while Publishing Workflows are an Enterprise feature.
           - The [first-party MCP plugin](#agents-cli-and-mcp) enforces per-collection permissions, with no human approval gate documented.
           - Payload supports [MongoDB alongside PostgreSQL and SQLite](#difference-1); Aronia supports PostgreSQL and SQLite only.
@@ -4790,7 +4791,7 @@ steps:
                 **[Field-level changesets](aronia:$changesets).** Every publish records an immutable version and merges only changed fields. [Approval](aronia:$admin-review) can be required (on by default for agent publishing in production).
             other:
               $markdown: |
-                **Core drafts and rollback; add-on approval.** Multi-stage approval uses Umbraco Workflow (free up to five approval groups; licensed at €2,800/year per installation). Alternate Versions also requires a licence.
+                **Core drafts and rollback; add-on approval.** Multi-stage approval uses Umbraco Workflow (free up to five approval groups; licensed at €2,900/year per installation). Alternate Versions also requires a licence.
             matters:
               $markdown: |
                 Matters if you need multi-stage approval out of the box, or need two editors to edit different fields on the same page without overwriting each other.
@@ -4859,7 +4860,7 @@ steps:
 
           - WordPress [runs on PHP](#how-wordpress-works) with MariaDB or MySQL, while Aronia runs on .NET with PostgreSQL or SQLite.
           - [Custom fields](#difference-1) are not a typed core schema in WordPress (usually added via plugins such as ACF); Aronia defines content types as C# records.
-          - GraphQL comes from the WPGraphQL plugin in WordPress, while Aronia includes read-only GraphQL in core ([the two systems](#two-systems)).
+          - GraphQL comes from the WPGraphQL plugin in WordPress, while Aronia includes read-only GraphQL in core ([How WordPress works](#how-wordpress-works)).
           - Multi-stage [approval workflows](#editing-drafts-and-review) rely on plugins in WordPress; Aronia supports required approval in core (on by default for agent publishing in production).
           - WordPress has a large plugin, theme, and hosting ecosystem, whereas Aronia is self-hosted with no marketplace ([editor, hosting and ecosystem](#difference-5)).
       otherCms: "WordPress"
@@ -5079,7 +5080,7 @@ steps:
     fields:
       slug: release-notes
       heading: Release notes
-      intro: "Features are grouped by audience: editors, developers, and operations."
+      intro: "Each release lists what is new, what to do on upgrade, what was fixed, and breaking changes where there are any."
 
   - create: release
     key: release-0-1-0-preview-27
@@ -5088,9 +5089,9 @@ steps:
     fields:
       slug: 0-1-0-preview-27
       version: 0.1.0-preview.27
-      releasedOn: 2026-12-31
+      releasedOn: 2027-01-01
       headline: Live collaboration, per-language publishing, and decorative images
-      summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, play video and audio in the admin, and draw forms on Astro. Stop older hosts before you upgrade."
+      summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, play video and audio in the admin, and draw forms on Astro."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.27.md" }
 
@@ -5103,7 +5104,7 @@ steps:
       version: 0.1.0-preview.26
       releasedOn: 2026-12-31
       headline: Editor-built forms, a redesigned admin, and matched-list editing
-      summary: "Let editors build forms and draw them on Razor and TanStack Start sites, work in the redesigned admin, and edit and publish matched lists across languages. Stop older hosts before you upgrade."
+      summary: "Let editors build forms and draw them on Razor and TanStack Start sites, work in the redesigned admin, and edit and publish matched lists across languages."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.26.md" }
 
@@ -5116,7 +5117,7 @@ steps:
       version: 0.1.0-preview.25
       releasedOn: 2026-12-30
       headline: Content packages, matched lists, and scheduled unpublishing
-      summary: "Bring content types from NuGet packages into a site's model, keep a list's items in step across languages, and take entries down at a time you set. The release also cuts allocations across the host. Stop older hosts before you upgrade."
+      summary: "Bring content types from NuGet packages into a site's model, keep a list's items in step across languages, and take entries down at a time you set. The release also cuts allocations across the host."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.25.md" }
 
@@ -5129,7 +5130,7 @@ steps:
       version: 0.1.0-preview.24
       releasedOn: 2026-12-27
       headline: Pre-deploy checks, site-scoped changesets, and plan-preserving exports
-      summary: "A new command checks a build against the site's database before it starts. Changesets follow the sites a person can read, and exporting into a plan changes only what differs. Stop older hosts before you upgrade."
+      summary: "A new command checks a build against the site's database before it starts. Changesets follow the sites a person can read, and exporting into a plan changes only what differs."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.24.md" }
 
@@ -5142,7 +5143,7 @@ steps:
       version: 0.1.0-preview.23
       releasedOn: 2026-12-26
       headline: Cache limits, page time limits, and computed values in the admin
-      summary: "A page can shorten how long caches keep it, every page view has one time limit, and computed values show in the admin with labels and groups. Jobs and event handlers can confirm operations, and the EF Core bridge reads more on SQLite. Stop older hosts before you upgrade."
+      summary: "A page can shorten how long caches keep it, every page view has one time limit, and computed values show in the admin with labels and groups. Jobs and event handlers can confirm operations, and the EF Core bridge reads more on SQLite."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.23.md" }
 
@@ -5155,7 +5156,7 @@ steps:
       version: 0.1.0-preview.22
       releasedOn: 2026-12-25
       headline: Faster lists and searches, and EF Core on SQLite
-      summary: "Lists, searches, and pages that many visitors ask for at once take less work, above all on sites with many pages. The EF Core bridge works on SQLite and has a package for each storage. On PostgreSQL, stop older hosts before you upgrade."
+      summary: "Lists, searches, and pages that many visitors ask for at once take less work, above all on sites with many pages. The EF Core bridge works on SQLite and has a package for each storage."
       upgradeNote: On PostgreSQL, stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.22.md" }
 
@@ -5168,7 +5169,7 @@ steps:
       version: 0.1.0-preview.21
       releasedOn: 2026-12-25
       headline: Sorting by language, and search inside components
-      summary: "Lists sort by the alphabet of the content's language, and search finds text inside a page's components. Rich text takes HTML, redirects can say a page is gone, and front ends send protective headers. Stop older hosts before you upgrade, and check how people get their roles."
+      summary: "Lists sort by the alphabet of the content's language, and search finds text inside a page's components. Rich text takes HTML, redirects can say a page is gone, and front ends send protective headers. Check how people get their roles."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.21.md" }
 
@@ -5179,7 +5180,7 @@ steps:
     fields:
       slug: 0-1-0-preview-20
       version: 0.1.0-preview.20
-      releasedOn: 2026-12-24
+      releasedOn: 2026-12-23
       headline: Filtered search and identity checks before granting access
       summary: "Search takes the same filters as listings, and references follow the language being read. The admin asks you to verify your identity before you give someone access, and shared components have limits. A database must have been started on preview.19 first."
       upgradeNote: Start preview.19 once on PostgreSQL databases from preview.18 or earlier (or SQLite from preview.16 or earlier) first.
@@ -5194,7 +5195,7 @@ steps:
       version: 0.1.0-preview.19
       releasedOn: 2026-12-23
       headline: A faster admin, and fewer trips to the database
-      summary: "The admin's scripts are a quarter of the size to download, and its lists and pages read less from the database. Redirects that lead in circles are refused, and tokens with limited rights get back only what they may read. Every database must go through this version before a later one."
+      summary: "The admin's scripts are a quarter of the size to download, and its lists and pages read less from the database. Redirects that lead in circles are refused, and tokens with limited rights get back only what they may read."
       upgradeNote: Every PostgreSQL database must upgrade through this version before moving to a later release.
       body: { $markdown: "@changelog/0.1.0-preview.19.md" }
 
@@ -5353,7 +5354,7 @@ steps:
       version: 0.1.0-preview.6
       releasedOn: 2026-12-13
       headline: Search-as-you-type and search in Razor templates
-      summary: "Search now supports as-you-type prefix matching on the last query word, section headings on snippets, and typed search queries in Razor front ends. This site's own docs search is built on it."
+      summary: "Search now supports as-you-type prefix matching on the last query word, section headings on snippets, and typed search queries in Razor front ends."
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
   - create: release
@@ -5446,7 +5447,6 @@ steps:
       key: main
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
-        - { type: menuItem, key: blog, fields: { label: Blog, link: { kind: internal, ref: { $key: blog } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
 
@@ -5458,7 +5458,6 @@ steps:
       key: footer
       items:
         - { type: menuItem, key: docs, fields: { label: Docs, link: { kind: internal, ref: { $key: docs } } } }
-        - { type: menuItem, key: blog, fields: { label: Blog, link: { kind: internal, ref: { $key: blog } } } }
         - { type: menuItem, key: github, fields: { label: GitHub, link: { kind: external, href: "https://github.com/oal/aronia" } } }
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
         - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: performance } } } }

@@ -34,7 +34,7 @@ Without a preset, an unsigned URL requires a bucket `w`. Passing `fmt` or `dpr` 
 
 Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Duplicate query parameters return `400` before asset or signature checks run. Once a request passes asset, `v`, and any `access` or `preview` checks and reaches transform parsing, an invalid or unknown parameter such as `fit=stretch` returns `400` (`usage`, reason `badTransform`), whether signed or not.
+A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Duplicate query parameters return `400` before asset or signature checks run. An invalid parameter such as `fit=stretch` returns `400` (`usage`, reason `badTransform`) once the asset, `v`, and `access` or `preview` checks pass. This applies to signed and unsigned URLs.
 
 ### Read the policy
 

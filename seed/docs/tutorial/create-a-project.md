@@ -1,4 +1,4 @@
-Aronia runs as a library inside your own ASP.NET Core app. Its only external dependency is Postgres, though a small site can use [a SQLite file](aronia:$sqlite) instead. The project template sets up the content model, the host, the front end, and starter content.
+Aronia runs as a library inside your own ASP.NET Core app. Its stateful dependency is Postgres, or [a SQLite file](aronia:$sqlite) for a small site. Developing with Postgres needs Podman or Docker; a headless front end needs Node.js. The project template sets up the content model, the host, the front end, and starter content.
 
 ## Install the template
 
@@ -38,7 +38,7 @@ dotnet tool restore
 ## Start the dev loop
 
 :::variant{for=headless}
-One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, the starter seed when the database is empty, TypeScript codegen in watch mode, and the front-end dev server.
+One command starts the local stack: Postgres in a container with a persistent volume, the CMS host under `dotnet watch`, the starter seed when the database is empty, TypeScript codegen in watch mode, `npm install` the first time, and the front-end dev server.
 
 ```sh
 dotnet aronia dev        # or: aspire run
@@ -126,7 +126,7 @@ Every Aronia project has four main pieces:
 - **The seed**: a [plan](aronia:$plans) file defining the initial content for a fresh database.
 
 :::callout{tone=tip title="Commit the generated files"}
-The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json` and, with a headless front end, the generated `web/src/aronia.gen.ts`. The template ships no CI workflow. With `ContinuousIntegrationBuild=true` in CI, a stale `aronia.schema.json` or `aronia.graphql` fails the build. Add `dotnet aronia codegen --check` to CI to fail on a stale `web/src/aronia.gen.ts`.
+The template does not initialize a Git repository, so run `git init` first. Commit everything, including `aronia.schema.json`, `aronia.graphql`, and, with a headless front end, the generated `web/src/aronia.gen.ts`. The template ships no CI workflow. With `ContinuousIntegrationBuild=true` in CI, a stale `aronia.schema.json` or `aronia.graphql` fails the build. Add `dotnet aronia codegen --check` to CI to fail on a stale `web/src/aronia.gen.ts`.
 :::
 
 If `dotnet aronia dev` reports a conflict or a busy port, or the host will not start after a model change, see [Fix a local host that does not start](aronia:$troubleshoot-dev).

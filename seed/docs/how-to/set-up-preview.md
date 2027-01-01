@@ -32,7 +32,7 @@ For another framework, use `mountPreviewOverlay` and `startPreviewBridge` from `
 
 ## Mark what an editor can click
 
-Text needs no template code. The host appends invisible stega marks to readable plain-text fields (excluding `[Format]`, `[Unique]`, `[Hidden]`, and `[Stega(false)]` fields) and to the first text node of each top-level rich-text block. Clicking marked text in the admin's Edit mode opens its field.
+Text needs no template code. The host appends invisible stega marks to readable plain-text fields (excluding `[Format]`, `[Unique]`, `[Hidden]`, and `[Stega(false)]` fields), to each item of a list of readable text, and to the first text node of each top-level rich-text block. Slugs, links, enums, numbers, dates, references, assets, computed values, and `sys` are never marked. Clicking marked text in the admin's Edit mode opens its field.
 
 For non-text elements such as an image, a list, or a section without marked text, add a `data-aronia` attribute to the element. The helper differs per front end:
 
@@ -97,8 +97,8 @@ In Razor, pass `Field` to `<ComponentList>`:
 Each component's view then gets the `Edit` helper, which already knows the address, so `Edit(c => ...)` addresses the component wherever it is placed.
 :::
 
-:::variant{for=headless}
-In React and Astro, pass `field`, with `of` for the entry the field is in:
+:::variant{for=tanstack}
+In TanStack Start, pass `field`, with `of` for the entry the field is in:
 
 ```tsx
 <ComponentList items={entry.fields.sections} of={entry} field="sections" components={{ hero: HeroView }} />
@@ -106,6 +106,14 @@ In React and Astro, pass `field`, with `of` for the entry the field is in:
 function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
   return <h2 {...edit("headline")}>{fields.headline}</h2>;
 }
+```
+:::
+
+:::variant{for=astro}
+In Astro, import `ComponentList` from `@aronia-cms/astro/ComponentList.astro` and pass `field`, with `of` for the entry the field is in. A view is an `.astro` file that declares `type Props = ComponentViewProps<Hero>`:
+
+```astro
+<ComponentList items={entry.fields.sections} of={entry} field="sections" components={{ hero: HeroView }} />
 ```
 :::
 

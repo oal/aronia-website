@@ -102,7 +102,7 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `syncPushNotAccepted` | The target environment does not list the sender in `Aronia:Sync:PushFrom`. | Add the sender's name to `Aronia:Sync:PushFrom` on the target and restart it. |
 | `stepUpRequired` | Privileged session actions (approving, changing passkeys, inviting, recovering, enabling or deleting a person, changing roles, running a destructive job, or minting a token or client secret) require a recent step-up via a passkey with user verification or the identity provider's multi-factor sign-in. | Confirm it is you on the step-up page (the problem's `stepUp` link), then try again. |
 | `authorCannotApprove` | Four-eyes approval is on. Anyone who wrote to the changeset (directly or through an agent) cannot approve it. | Ask a colleague who did not write to it to approve. |
-| `adHocDocumentsOff` | Ad-hoc GraphQL documents are accepted in development. Elsewhere they require a read or preview token on a site that enables them (trusted documents come with M9-B2). | Send a read token for a site with `Aronia:GraphQL:Sites:{site}:AdHoc` on, or use the REST endpoints. |
+| `adHocDocumentsOff` | Ad-hoc GraphQL documents are accepted in development. Elsewhere they require a read or preview token on a site that enables them; otherwise use trusted documents. | Send a read token for a site with `Aronia:GraphQL:Sites:{site}:AdHoc` on, or use the REST endpoints. |
 | `introspectionOff` | GraphQL introspection is only enabled in development. | Read the committed `aronia.graphql` next to `aronia.schema.json` (or `GET /api/query/v1/graphql/schema`). |
 | `lastSignInMethod` | Removing the passkey would leave the user with no other passkey, password, or identity provider to sign in. | Add another passkey first, or pass `allowLastSignInMethod` and sign in again through a recovery link (sent by email where configured, from an administrator, or with the host's `recovery-link` command). |
 | `serviceClient` | A service client acting with its own access token cannot create tokens or clients, because they would outlive its secret rotation and deletion. | Sign in as a person, or use a service token. |
@@ -138,6 +138,7 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `handler` | No event handler of the name is declared here, and none has a cursor. | List the event handlers with `handlers.list` (`aronia handlers ls`). |
 | `handlerFailure` | The event handler has no parked event (or failing one) with the ID. | List its parked events with `handlers.failures` (`aronia handlers failures`). |
 | `finding` | No active finding with that ID exists for the site. | List current findings with `statistics.findings`. Findings clear automatically once resolved. |
+| `submission` | No form submission has the ID, it is past its time, or the actor's grant for `forms.readSubmissions` does not reach its site or form. | List a form's submissions with `forms.listSubmissions`. A submission outside the grant answers as one that does not exist. |
 | `delivery` | There is no webhook delivery with the ID (deliveries are kept 30 days). | List a webhook's deliveries with `webhooks.deliveries`. |
 | `blob` | No uploaded file has the SHA-256. | Upload the file first (`POST /uploads`, `aronia upload`). |
 | `asset` | The asset is not published, has no file, or its file changed since the URL was made. | Read the asset again for its current URL, and publish it to serve it. |
@@ -194,6 +195,8 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `referenced` | Published content requires the entry, so it cannot be unpublished or deleted. | Remove the references first (`entries.whereUsed` lists them). |
 | `liveChildren` | A page with live children cannot stop being live in their locale. | Unpublish or move the children first. |
 | `draftedChildren` | Pages created in the changeset are drafted under the page being removed from it. | Remove those pages from the changeset first, or move them elsewhere. |
+| `createdInChangeset` | What is moved out of the changeset refers to, or is under, entries that exist only there. | Move the entries in `entries` out first (`changesets.removeEntry` with `move`). |
+| `visibilityLeftOut` | The entry has a narrower visibility in the changeset, which cannot go along into the shared draft. | Set it outside the changeset first (`entries.setVisibility`), then move the entry out. |
 | `notUnique` | Another live entry of the type has the value (`[Unique]`). | Choose another value. |
 | `breaksScheduled` | The change would make a scheduled changeset fail when it comes due. | Unschedule that changeset (the fix does), or change it. A scheduled changeset whose sites the caller cannot read is named only by its due time and the kind of failure. |
 | `entryDeleted` | The entry is deleted, so its drafts cannot be published. | Restore it first. |

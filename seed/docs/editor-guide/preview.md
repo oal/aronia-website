@@ -33,7 +33,7 @@ On phones, the bar shows a single **Edit** toggle (tap again to return to browsi
 
 ## How the page is shown
 
-Click the screen icon in the bar to switch between **Desktop**, **Tablet**, and **Phone** viewports. The page renders at that width and scales to fit. The same menu includes **Reload** and **Open in a new tab**.
+Click the screen icon in the bar to switch between **Desktop** (1280 px), **Tablet** (768 px), and **Phone** (390 px) viewports. The page renders at that width and scales to fit. A stage wider than 1280 px uses its own width instead. The same menu includes **Reload** and **Open in a new tab**.
 
 On routes that do not correspond to an entry (such as a search page), the bar notes that there is nothing to edit there.
 

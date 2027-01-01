@@ -58,7 +58,7 @@ Unsupported `Field` usage throws when EF Core compiles the query (on first execu
 
 On a host running an older model than the database's applied model, `Field` follows the applied model. It finds the field by key history under its applied key and uses the applied model's kind and sort rule. If the applied model removed the field or it cannot be identified unambiguously, query compilation fails with an error naming the field and stating that the host runs an older model. Once the host has followed the plan, the field never silently returns empty.
 
-The schema follower checks for applied plans every ten seconds. Between another host applying a plan and this host noticing it, this host still reads with its previous view. During that window, a newly renamed field reads as `null` and filters on it match nothing.
+The schema follower checks for applied plans every ten seconds once ready, and every two seconds until then. Between another host applying a plan and this host noticing it, this host still reads with its previous view. During that window, a newly renamed field reads as `null` and filters on it match nothing.
 
 ## Comparing your columns with content
 

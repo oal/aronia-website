@@ -36,7 +36,3 @@ Some actions need the whole entry for a moment: reordering components, restoring
 - Your browser tabs count as one editor. An agent acting for you counts as another, separate from your own open form.
 - If you write to an entry someone else holds, you get a warning that names them. Your site can be set to refuse the write instead.
 - Publishing isn't stopped by a lease, but the publish dialog names anyone who is still editing.
-
-## For developers
-
-Presence, live updates, and leases are set with `Aronia:Live` and `Aronia:Leases` (see [Configuration](aronia:$configuration#platform-surfaces)). [Authoring API](aronia:$authoring-api#presence-and-live-stream) has the live stream's events and the lease operations.

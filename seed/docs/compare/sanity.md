@@ -16,7 +16,7 @@ Aronia runs on ASP.NET Core with PostgreSQL or a single [SQLite](aronia:$sqlite)
 
 Sanity Studio includes a form editor, Portable Text, custom React field components, real-time multiplayer editing, comments, tasks, and Visual Editing. Live preview and visual editing are included on Free plans.
 
-Each document has at most one draft. Content Releases group changes into version documents that can be previewed, validated, scheduled, and published as a unit. Review Changes history keeps 3 days on Free, 90 days on Growth, and 365 days on Enterprise. Comments and tasks require Growth or Enterprise; full history, audit trails, and Content Releases require Enterprise.
+Each document has at most one draft. Content Releases group changes into version documents that can be previewed, validated, scheduled, and published as a unit. Review Changes drafts are kept 3 days on Free, 90 days on Growth, and 365 days on Enterprise; complete history is Enterprise only. Comments and tasks require Growth or Enterprise; full history, audit trails, and Content Releases require Enterprise.
 
 Sanity Workflows use TypeScript definitions so people, agents, and apps trigger the same actions, though Workflows is in early access rather than stable.
 

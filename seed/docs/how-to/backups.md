@@ -80,7 +80,7 @@ When you restore into the original environment, such as recovering production af
 
 Use the same steps to move a database to another PostgreSQL server. Stop all hosts before taking the final dump so no new writes occur, and keep every host stopped until `pg_restore` finishes.
 
-On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume where the dump left off. On a large event log, this adds startup time. For reference, 500,000 events took 6 seconds.
+On first startup, the CMS host renumbers the event log for the new server so webhooks, event handlers, and search resume where the dump left off. On a large event log, this adds startup time.
 
 External consumers that track their own cursors must reset, because the change feed rejects cursors from the old server with `badCursor`:
 
@@ -88,7 +88,7 @@ External consumers that track their own cursors must reset, because the change f
 - Environments pulling from this one need `dotnet aronia sync pull --reset` once.
 - Run `dotnet aronia sync push --reset` once from this (source) environment for each environment this one pushes to.
 
-If the new PostgreSQL server already has higher transaction IDs than the old server, existing cursors keep working and no reset is needed.
+Renumbering is skipped only when no restored event or consumer id is at or above the new server's snapshot `xmax`. External cursors are still checked against their event before they are trusted.
 
 ## Copy production to staging from a backup
 

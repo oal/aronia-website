@@ -28,7 +28,7 @@ The admin window has three fixed regions:
 3. **Site tab.** Holds the quick search box and the site's page tree.
 :::
 
-`/admin` opens the site's home page. On your first visit, the panel opens to **Today**. After that, it remembers your last tab and whether the panel was open or collapsed. Below 1180 px width and on phones, the panel overlays the page until you select an item.
+`/admin` opens the first page you can read. On your first visit, the panel opens to **Today**. After that, it remembers your last tab and whether the panel was open or collapsed. Below 1180 px width and on phones, the panel overlays the page until you select an item.
 
 Navigation shows only sections your role can access:
 
@@ -42,7 +42,7 @@ Press `F6` to cycle focus between the panel, stage, bottom bar, and open field d
 
 ### Find anything
 
-The search box at the top of the **Site** tab searches pages, entries, requests, people, and sections. Press `Ctrl+K`, or `⌘K` on macOS, from anywhere to focus it.
+The search box at the top of the **Site** tab searches pages, entries, requests, people, and sections. Press `Ctrl+K`, or `⌘K` on macOS, to focus it. In rich text it opens the link picker, and in a dialog it stays with the dialog.
 
 - Title matches rank above body matches. Press Enter to open the top result.
 - Paste a path or full URL to jump straight to that page.
@@ -76,7 +76,7 @@ When a request you are working in is scheduled or published, your tab returns to
 
 ## Several sites
 
-When a host serves [multiple sites](aronia:$sites), the switcher in the **Site** tab lists each site by its localized label, host, or ID. If you have access to more than one site, **All sites** also appears. The admin remembers your selection per browser tab.
+When a host serves [multiple sites](aronia:$sites), the switcher in the **Site** tab lists each site by its localized label, host, or ID. If you have access to more than one site, **All sites** also appears. The admin remembers your selection per browser tab. A new tab starts on the site you last used on this device, or on **All sites** if you reach several sites.
 
 Each site shows its favicon from `/favicon.ico`. If that file is missing, it falls back to `/favicon.svg` or the site's initials on a colored badge.
 
@@ -107,15 +107,4 @@ Click your avatar at the bottom of the panel to open **Settings** or **Sign out*
 
 ## Languages and accessibility
 
-The admin interface, sign-in pages, and approval pages ship in English (`en`), Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`). They are tested against WCAG 2.2 AA. Choose your language in **Settings**.
-
-## For developers
-
-Add the admin to an ASP.NET Core host with `cms.AddAdmin()` from `Aronia.Admin`. It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents). Previews read through the Query API under a preview token. Every action runs through the same permissions, validation, and approval rules. For desktop developer tooling over the same API, see [Aronia DevTools](aronia:$devtools).
-
-For the developer details behind what editors see, read these references:
-
-- [Field types](aronia:$field-types) for form attributes, computed properties, and label files.
-- [Live preview and click-to-edit](aronia:$preview) for the preview stream, stega marks, and comparison colors.
-- [Authoring API](aronia:$authoring-api#presence-and-live-stream) for presence, the live stream, and edit leases.
-- [Configuration](aronia:$configuration#platform-surfaces) for `Aronia:Live`, `Aronia:Leases`, and `Aronia:History`.
+The admin interface, sign-in pages, and approval pages ship in English (`en`), Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`). WCAG 2.2 AA is checked in English and Norwegian, in light and dark themes. Choose your language in **Settings**.

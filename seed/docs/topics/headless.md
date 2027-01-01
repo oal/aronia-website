@@ -55,7 +55,7 @@ Any server-rendering framework can use the framework-agnostic packages directly:
 | `@aronia-cms/react` | Provides React components for any React framework. |
 | `@aronia-cms/forms` | The framework-free contract of `POST /__aronia/form` and React and Astro components that draw the forms editors build; see [Add a contact form](aronia:$add-a-form). |
 
-Wire them as the adapters do: run `handlePreviewRequest` and the revalidation handler first, read through a client bound to the request's preview token and a tag collector, and copy the tags to the response's `Cache-Tag` header. When you wire `createTagCache` and `handleRevalidate` yourself, call `forgetReads()` from `@aronia-cms/client` in the `purge` callback before `cache.purge(tags)`, so a page rendered after the webhook does not join a read that began before it. The [JavaScript packages reference](aronia:$js-client) lists every export.
+Preview and revalidation run before rendering a page, so a preview request answers its own routes and a purge forgets in-flight reads before the cache can store a render that joined one; see the [JavaScript packages reference](aronia:$js-client) for `handlePreviewRequest`, the revalidation handler, and the page cache.
 
 ## The host on its own
 

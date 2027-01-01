@@ -236,9 +236,7 @@ One TanStack Start app can serve [several sites](aronia:$sites) from a single ho
 
 The handler and `withRequest` bind the request's client with `forSite`, so a page's menus, singletons, and listings read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
-For a site named under `Aronia:Sites`, host-based selection requires `Aronia:Sites:{site}:Origin` for each non-host-per-locale site, and `Aronia:Sites:{site}:Locales:{locale}:Origin` for every locale on a `HostPerLocale` site. A site-level `Origin` on a `HostPerLocale` site is a startup problem. A missing `Origin` on a non-`HostPerLocale` site only warns, outside development and when more than one site is served.
-
-Outside development, a host serving several sites logs one warning naming each missing origin key, and API-only hosts still start. A site named under `Aronia:Sites` and missing a locale origin is refused at startup only outside development and test. An unnamed one only warns. Without origins, a multi-site front end cannot pick a site by hostname, and canonical links and sitemaps lack absolute URLs.
+For the origin keys host-based selection requires, and the startup warnings and refusals for missing ones, see [Several sites](aronia:$astro-front-end#several-sites).
 
 Server routes outside a page, such as `/sitemap.xml` and `/robots.txt`, get their client from `clientForRequest`, which binds it to the request's site. To pin the app to one specific site, pass `site` in the options of `loadPage` or `withRequest`. See [Add a second site](aronia:$add-a-site) for a walkthrough.
 
