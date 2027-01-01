@@ -4,21 +4,19 @@
 @preservewhitespace true
 @inherits SectionView<RecordDemo>
 
-<section class="record" id="@Value.Anchor" aria-labelledby="@HeadingId" data-record>
-    <div class="record-head">
-        <h2 id="@HeadingId" @attributes="Edit(r => r.Heading)">@Value.Heading</h2>
-        <div>
+<section class="record on-wine" id="@Value.Anchor" aria-labelledby="@HeadingId" data-record>
+    <div class="record-bench">
+        <div class="record-lead">
+            <h2 id="@HeadingId" @attributes="Edit(r => r.Heading)">@Value.Heading</h2>
             @if (Value.Text is not null)
             {
                 <p @attributes="Edit(r => r.Text)">@Value.Text</p>
             }
             @if (Value.Action is { } action)
             {
-                <p><SiteLink Link="action.Target" @attributes="Edit(r => r.Action)">@action.Label</SiteLink></p>
+                <p class="record-more"><SiteLink Link="action.Target" @attributes="Edit(r => r.Action)">@action.Label</SiteLink></p>
             }
         </div>
-    </div>
-    <div class="record-bench">
         <div class="record-source">
             <p class="record-file">Post.cs<span class="record-hint">Pick a field</span></p>
             <div class="record-code" tabindex="-1">
@@ -36,7 +34,7 @@
             </div>
             <p class="record-why" aria-live="polite" data-why-text>Required, at most 120 characters, and the title the post goes by. The same rule holds in the admin, the API, the CLI, and for agents.</p>
             <div class="record-save">
-                <p><b>Save the file, and the running project catches up.</b> <code>aronia dev</code> rebuilds it, updates the database, and generates the types. A change that would delete data waits for you to confirm it.</p>
+                <p><b>Save the file, and <code>aronia dev</code> rebuilds the project.</b> It updates the database and generates the types. A change that would delete data waits for you to confirm it.</p>
             </div>
         </div>
         <div class="record-outs">
@@ -54,23 +52,31 @@
             <div class="record-out record-wide"><p class="record-file">What an agent sends, over MCP</p><pre tabindex="0" aria-label="MCP tool call"><span><span class="ty">create_entry</span> { <span class="s">"type"</span>: <span class="s">"post"</span>, <span class="s">"parent"</span>: <span class="s">"/blog"</span>, <span class="s">"fields"</span>: {</span><span>  <span class="s">"slug"</span>: <span class="s">"fish-market"</span>,</span><span class="on" data-for="heading">  <span class="s">"heading"</span>: <span class="s">"Fish market at sunrise"</span>,</span><span data-for="body">  <span class="s">"body"</span>: { <span class="s">"$markdown"</span>: <span class="s">"**Come early.** The boats land at six…"</span> },</span><span data-for="publishedOn">  <span class="s">"publishedOn"</span>: <span class="s">"2027-03-12"</span> } }</span></pre></div>
         </div>
     </div>
-    @if (Value.RulesHeading is not null || !Value.RulesText.IsEmpty || Value.PersonalDataHeading is not null
-        || !Value.PersonalDataText.IsEmpty || !Value.PersonalDataNote.IsEmpty || Value.MembersHeading is not null
-        || !Value.MembersText.IsEmpty || !Value.MembersNote.IsEmpty)
+    @if (Value.RulesHeading is not null || Value.PersonalDataHeading is not null || Value.MembersHeading is not null)
     {
         <div class="record-rules">
-            <div class="record-rules-head">
-                @if (Value.RulesHeading is not null)
-                {
+            @if (Value.RulesHeading is not null)
+            {
+                <div class="record-rules-head">
                     <h3 @attributes="Edit(r => r.RulesHeading)">@Value.RulesHeading</h3>
-                }
-                @if (!Value.RulesText.IsEmpty)
-                {
                     <div @attributes="Edit(r => r.RulesText)"><RichTextView Value="Value.RulesText" /></div>
-                }
-            </div>
-            <div class="record-rules-grid">
+                </div>
+            }
+            @if (Value.PersonalDataHeading is not null)
+            {
                 <article class="record-rule">
+                    <div class="record-rule-copy">
+                        <h3 @attributes="Edit(r => r.PersonalDataHeading)">@Value.PersonalDataHeading</h3>
+                    @if (!Value.PersonalDataText.IsEmpty)
+                    {
+                        <div class="record-rule-text" @attributes="Edit(r => r.PersonalDataText)"><RichTextView Value="Value.PersonalDataText" /></div>
+                    }
+                    @if (!Value.PersonalDataNote.IsEmpty)
+                    {
+                        <div class="record-rule-note" @attributes="Edit(r => r.PersonalDataNote)"><RichTextView Value="Value.PersonalDataNote" /></div>
+                    }
+                    </div>
+                    <div class="record-rule-show">
                     <div class="rule-codewin">
                         <p class="rule-codebar"><span class="rule-file">Person.cs</span><span>Personal information</span><button type="button" class="rule-copy" data-copy hidden>Copy</button></p>
                         <div class="rule-codepane">
@@ -86,20 +92,24 @@
 }</code></pre>
                         </div>
                     </div>
-                    @if (Value.PersonalDataHeading is not null)
-                    {
-                        <h4 @attributes="Edit(r => r.PersonalDataHeading)">@Value.PersonalDataHeading</h4>
-                    }
-                    @if (!Value.PersonalDataText.IsEmpty)
-                    {
-                        <div class="record-rule-text" @attributes="Edit(r => r.PersonalDataText)"><RichTextView Value="Value.PersonalDataText" /></div>
-                    }
-                    @if (!Value.PersonalDataNote.IsEmpty)
-                    {
-                        <div class="record-rule-note" @attributes="Edit(r => r.PersonalDataNote)"><RichTextView Value="Value.PersonalDataNote" /></div>
-                    }
+                    </div>
                 </article>
+            }
+            @if (Value.MembersHeading is not null)
+            {
                 <article class="record-rule">
+                    <div class="record-rule-copy">
+                        <h3 @attributes="Edit(r => r.MembersHeading)">@Value.MembersHeading</h3>
+                    @if (!Value.MembersText.IsEmpty)
+                    {
+                        <div class="record-rule-text" @attributes="Edit(r => r.MembersText)"><RichTextView Value="Value.MembersText" /></div>
+                    }
+                    @if (!Value.MembersNote.IsEmpty)
+                    {
+                        <div class="record-rule-note" @attributes="Edit(r => r.MembersNote)"><RichTextView Value="Value.MembersNote" /></div>
+                    }
+                    </div>
+                    <div class="record-rule-show">
                     <div class="rule-codewin">
                         <p class="rule-codebar"><span class="rule-file">Article.cs</span><span>Members-only fields</span><button type="button" class="rule-copy" data-copy hidden>Copy</button></p>
                         <div class="rule-codepane">
@@ -116,14 +126,6 @@
 }</code></pre>
                         </div>
                     </div>
-                    @if (Value.MembersHeading is not null)
-                    {
-                        <h4 @attributes="Edit(r => r.MembersHeading)">@Value.MembersHeading</h4>
-                    }
-                    @if (!Value.MembersText.IsEmpty)
-                    {
-                        <div class="record-rule-text" @attributes="Edit(r => r.MembersText)"><RichTextView Value="Value.MembersText" /></div>
-                    }
                     <div class="record-reader" data-tabs>
                         <div class="rule-tabs" role="tablist" aria-label="Query API response by reader">
                             <button type="button" role="tab" id="@($"{HeadingId}-reader-public-tab")" aria-controls="@($"{HeadingId}-reader-public")" aria-selected="true" data-tab>Public reader</button>
@@ -152,12 +154,9 @@
                             </div>
                         </div>
                     </div>
-                    @if (!Value.MembersNote.IsEmpty)
-                    {
-                        <div class="record-rule-note" @attributes="Edit(r => r.MembersNote)"><RichTextView Value="Value.MembersNote" /></div>
-                    }
+                    </div>
                 </article>
-            </div>
+            }
         </div>
     }
 </section>

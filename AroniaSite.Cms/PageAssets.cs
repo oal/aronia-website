@@ -5,7 +5,7 @@ namespace AroniaSite.Cms;
 
 /// <summary>
 /// Which stylesheets and scripts a page needs: the shared core plus only the parts its type or sections use.
-/// The docs pages use the docs shell; the front page's sections use home.css and home.js; the role switcher uses
+/// The docs pages use the docs shell; the front page's sections use home.css and home.js, and its videos front.css and front.js; the role switcher uses
 /// demos.css and the demo scripts. Everything else (including the berry) is loaded by site.js when it is needed.
 /// </summary>
 public static class PageAssets
@@ -15,10 +15,12 @@ public static class PageAssets
         new Dictionary<string, SectionAssets>(StringComparer.Ordinal)
         {
             ["hero"] = new([], []),
+            ["videoHero"] = new(["styles/home.css", "styles/front.css"], ["scripts/front.js"]),
+            ["speed"] = new(["styles/home.css"], []),
             ["roleSwitcher"] = new(["styles/demos.css"], ["scripts/devdemo.js", "scripts/demos.js", "scripts/switcher.js"]),
             ["steps"] = new([], []),
             ["figures"] = new([], []),
-            ["featureGroups"] = new([], []),
+            ["featureGroups"] = new(["styles/home.css"], []),
             ["getStarted"] = new([], []),
             ["adminTour"] = new(["styles/home.css"], ["scripts/home.js"]),
             ["recordDemo"] = new(["styles/home.css"], ["scripts/home.js"]),
@@ -49,6 +51,10 @@ public static class PageAssets
         {
             sheets.Add("styles/home.css");
         }
+        if (assets.Stylesheets.Contains("styles/front.css"))
+        {
+            sheets.Add("styles/front.css");
+        }
         if (assets.Stylesheets.Contains("styles/demos.css"))
         {
             sheets.Add("styles/demos.css");
@@ -76,6 +82,10 @@ public static class PageAssets
         if (assets.Scripts.Contains("scripts/home.js"))
         {
             scripts.Add("scripts/home.js");
+        }
+        if (assets.Scripts.Contains("scripts/front.js"))
+        {
+            scripts.Add("scripts/front.js");
         }
         if (assets.Scripts.Contains("scripts/performance.js"))
         {

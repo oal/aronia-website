@@ -59,6 +59,7 @@ public sealed class SiteSecurityHeadersTests
         Assert.Contains("font-src 'self'", policy);
         Assert.Contains("frame-ancestors 'self'", policy);
         Assert.Contains("object-src 'none'", policy);
+        Assert.Contains("frame-src 'self';", policy);
         Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);
 
         foreach (var script in InlineScripts.All)

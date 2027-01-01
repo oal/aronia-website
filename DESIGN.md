@@ -162,17 +162,17 @@ components:
 
 **Creative North Star: "Midnight"**
 
-The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows only in small moments (text selection, a changeset's "In review" state). The front page opens with the product itself: one headline, and under it the real admin, running on demonstration content, beside a list of jobs that each open a part of it. Then it turns to developers: a C# record and what comes from it (with the field privacy and access rules beneath it, including the `[PersonalData]` and `[Visibility("members")]` guardrails and a Public reader / Member Query API response switch), the operations agents share with the admin, what else is in the box, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
+The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows in small moments (text selection, a changeset's "In review" state). The front page alone uses both as full grounds: periwinkle for what editors read, wine for what developers read, and night for agents and everything else. It opens with a headline over two videos, one for each of them, edge to edge. Then come the real admin on demonstration content, a C# record and what comes from it, an agent at work and the operations it shares with the admin, one measured number, an index of the other features, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
 
 The world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.
 
 The berry is the logo and nothing more: the live WebGL berry (the "Midnight" preset, with a stronger rim light on dark grounds) sits in the header beside the wordmark. Copy markets the CMS in glossary words; there are no berry, health or botanical metaphors.
 
 **Key Characteristics:**
-- One flat black-violet ground (`night`) with a single raised step (`night-2`) for containers.
+- One flat black-violet ground (`night`) with a single raised step (`night-2`) for containers. On the front page, periwinkle and wine grounds too, one per reader.
 - Figtree throughout, heavy (700-750) and tightly tracked at display sizes; one accent, periwinkle.
 - White pill buttons that turn periwinkle on hover; a ghost pill as the secondary action.
-- A front page that opens on the real admin, and demos the visitor works: a job list, a record's fields with its privacy and access rules, a project form.
+- A front page with demos the visitor works: two videos, the real admin, a record's fields and who may read them, a project form.
 - Copy beside its evidence: heading and text in one column, points, commands or a demo in the other.
 
 ## Colors
@@ -200,9 +200,11 @@ A near-black violet ground, three steps of cool lilac-white ink, one periwinkle 
 Code windows, the hero's command reveal and docs code blocks share one dark scheme: `code-bg` ground, `code-bar` title bar, `code-line` dividers, `code-ink` text, `ink-3` for comments and dim text, and syntax in `syntax-keyword`, `syntax-type`, `syntax-string` and `syntax-number`. The server-side highlighter uses the same values.
 
 ### Named Rules
-**The One Accent Rule.** Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, and the numbered pins on the docs' admin screenshots. The one exception is a tip or warning callout (in the docs, release notes and blog posts), tinted in the code scheme's green (`syntax-string`) or amber (`syntax-number`) so its kind shows at a glance; use those colours nowhere else outside code.
+**The One Accent Rule.** Periwinkle is the only accent on the site's own surfaces. Wine is an undertone, not a second accent: selection, one state label, and the numbered pins on the docs' admin screenshots. Two exceptions. A tip or warning callout (in the docs, release notes and blog posts) is tinted in the code scheme's green (`syntax-string`) or amber (`syntax-number`) so its kind shows at a glance, and so is a refusal or approval in the agent demo; use those colours nowhere else outside code. The front page's grounds follow the next rule.
 
-**The Flat Night Rule.** No gradient, glow or coloured light on any section. Depth is the step from `night` to `night-2`, inset hairlines, and one long soft shadow under the objects that show the product.
+**The Three Grounds Rule.** On the front page only, a ground says who a section is for: `.on-peri` (#c3c9f2) for editors, `.on-wine` (#8a1a4e) for developers, night for agents and the rest. The classes (`home.css`) turn the tokens over, so text, hairlines and focus rings follow: night ink on periwinkle, white on wine. What shows the product (code windows, commands) keeps its own night on both. Never use a ground as decoration, or for a second meaning.
+
+**The Flat Night Rule.** No gradient, glow or coloured light on any section. Depth is the step from `night` to `night-2`, inset hairlines, and one long soft shadow under the objects that show the product. Nothing on the front page has a shadow.
 
 **The Demos in Admin Tokens Rule.** The editor demo is the Aronia admin's own build (the `Aronia.Admin.Demo` package, at `/admin-demo/`), so it brings its Enamel tokens (violet actions `#4a40b4`, light surfaces). Any drawing of an admin control on the site uses those colours (the hero card's "Open preview" button is that violet); code is drawn in the code scheme above.
 
@@ -215,15 +217,17 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 **Character:** one modern grotesque, the admin's own face, set heavy and tight at the top and plain at reading size; mono marks only what a visitor would type or read as code.
 
 ### Hierarchy
-- **Display** (750, clamp 44-84px, 0.98, -0.04em): the hero headline, max 14em, balanced; the accent line in `peri`. Beside a demo it is clamp 44-76px. Over the admin tour it is clamp 36-54px at line height 1, so the admin is in the first screen.
-- **Headline** (750, clamp 32-56px, 1.02, -0.035em): every section's `h2`, 36px below it (20px in a two-column section, where text follows).
+- **Display** (750, clamp 44-84px, 0.98, -0.04em): a page's headline, max 14em, balanced; the accent line in `peri`. Beside a demo it is clamp 44-76px. On the front page it is 780 at clamp 42-96px, all in `peri`, at the content's full width.
+- **Statement** (780, clamp 38-88px, 0.98, -0.04em): one `h2` on the front page, the measured number. Nothing else between the headline and the footer is this large.
+- **Headline** (750, clamp 34-56px on the front page and 32-56px elsewhere, 1.02, -0.035em): every section's `h2`, with the text 18px under it.
+- **Subheading** (720, clamp 24-32px, 1.1, -0.03em): a second heading inside a section, and the feature index's.
 - **Picker** (700, clamp 32-52px, 1.1, -0.03em): the "I am" sentence; clamp(26px, 8vw, 32px) at 360px and below.
 - **Request** (600, clamp 22-30px, 1.25, -0.02em): the agent request quoted in the hero, in `peri`.
 - **Numeral** (700, clamp 56-96px, 1, -0.045em, tabular figures): measured numbers; the unit is clamp 20-34px in `peri`.
-- **Title** (700, 19px, 1.25): point titles; feature names are 650 at 18px; the changeset title 700 at 21px.
+- **Title** (700, 19px, 1.25): point titles; the changeset title 700 at 21px.
 - **Lead** (400, clamp 17-19px): the hero sub, max 36em (33em beside a demo).
 - **Body** (400, 17px/1.55): default text, antialiased.
-- **Label** (15px): nav links 500, pills 650; group headings 700 at 16px in `peri`.
+- **Label** (15px): nav links 500, pills 650.
 - **Small** (13.5-15px): credit, hero note, status and source lines in `ink-3`.
 - **Mono** (400): inline `code` at .86em, in `peri` on the front page and in `ink` on a faint fill in long text (see Docs); the command block at 15px; code windows 12-13px; docs code 14.5px.
 - **Wordmark** (680, 30px in the header, 26px in the footer, -0.035em): the word "aronia" in lower case, set as text.
@@ -238,14 +242,15 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 - **Gutter:** `clamp(16px, 3.4vw, 48px)` on every block (header, hero, sections, footer).
 - **Measure:** the header, hero and every section are capped at 1320px plus gutters and centred. Reading pages (docs, changelog, prose pages) use a 44-46rem column.
 - **Rhythm:** sections start `clamp(80px, 10vw, 140px)` below the previous; the start block has `clamp(96px, 11vw, 160px)` above and below; the hero top is `clamp(28px, 6svh, 80px)` beside a demo.
-- **Two columns, copy beside evidence:** the hero with a demo is `1.05fr | 1fr` (gap `clamp(40px, 6vw, 96px)`); steps are `.8fr | 1fr`, the heading and text beside a 2 x 2 grid of points; start is `1fr | 1.1fr`, the copy beside the commands; the selector is `auto | 1fr`, the picker beside role copy; the admin tour is `230-290px | 1fr`, the jobs beside the admin; the content type demo is `1fr | 1.35fr`, the record beside what it gives, with its privacy and access rules in two equal columns beneath; operations and the project builder are `.8fr | 1.2fr`. Numbers and feature groups are 3 equal columns. All tracks `minmax(0, 1fr)`.
+- **Two columns, copy beside evidence:** the hero with a demo is `1.05fr | 1fr` (gap `clamp(40px, 6vw, 96px)`); steps are `.8fr | 1fr`, the heading and text beside a 2 x 2 grid of points; start is `1fr | 1.1fr`, the copy beside the commands; the selector is `auto | 1fr`, the picker beside role copy; the content type demo is `1fr | 1.35fr`, the heading and the record beside what the record gives; the agent demo and the project builder are `.8fr | 1.2fr`. Numbers are 3 equal columns. The admin tour and the operations table take the whole width. All tracks `minmax(0, 1fr)`.
+- **The front page's sections** are full-width bands with `clamp(72px, 8.4vw, 128px)` above and below. Each opens in its own way: the admin under its heading, the record under its own, the agent beside a text. Don't give them one shared opening.
 - **Equal space per role:** role copy and demos each share one grid cell; hidden panels stay `visibility: hidden`, so switching never moves the page. Inside a container under 760px, hidden demos are removed instead, because their heights differ too much.
 - **Breakpoints:**
   - **1000px:** steps, start, selector, groups and numbers stack to one column.
   - **1000px:** the hero with a demo stacks too, gap 48px.
   - **720px:** on-page nav links (`.wide`) hide; points go to one column; the demo frame drops its padding, fill and shadow; the footer stacks.
   - **520px:** the changeset card tightens and drops the type column.
-  - **540px:** the header's Get started pill hides. **400px:** off-page links after the first two hide. If the header still doesn't fit (large system text), the nav wraps under the logo instead of widening the page.
+  - **540px:** the header keeps the logo, Docs, search and Get started on one row, and the other links are in the footer. **345px:** Docs goes too.
   - **360px:** the picker type shrinks.
   - Demos respond to their own width with container queries (760px), not the viewport. The editor demo renders the admin at 1280 x 800 and scales it to the frame.
 
@@ -265,7 +270,7 @@ Flat surfaces on a flat ground. Depth comes from the step to `night-2`, inset ha
 
 ## Shapes
 
-Round where you press, soft where you look. Actions and state labels are full pills (999px); the demo frame is 14px; the changeset card, code windows, command block and docs code 12px; the drawn admin button 8px; the step chevrons and wheel focus rings 6px; the global focus ring 4px; the picker band .36em so it scales with the type. Icons are inline SVG strokes (2.2 on the chevrons, 1.8 in demos), never glyphs or icon fonts.
+Round where you press, soft where you look. Actions and state labels are full pills (999px); the demo frame is 14px; the changeset card, code windows, command block and docs code 12px; the drawn admin button 8px; the step chevrons and wheel focus rings 6px; the global focus ring 4px; the picker band .36em so it scales with the type. The front page keeps to three: 8px on controls, 12px on what shows the product, and the pill on actions. A switch between views is a square control like the admin's (`#2b2560`, the chosen part white), not a pair of pills. Icons are inline SVG strokes (2.2 on the chevrons, 1.8 in demos), never glyphs or icon fonts.
 
 ## Components
 
@@ -306,22 +311,28 @@ The steps section: heading and an `ink-2` paragraph (max 28em) beside an ordered
 ### Numbers
 A `dl` in three columns, each under a `rule` line: the numeral first visually, unit in `peri`, then the description in `ink-2`, max 22em. A 15px `ink-3` source line with a link to the method follows. Only measured figures with a named source.
 
+### Video Hero (signature)
+The front page's opening: the headline, then two halves edge to edge, editors on periwinkle and developers on wine. Each has a heading, a pill with the video's length and a line of text over a 16:9 screen. Before Play a screen shows a still, then a silent preview of about ten seconds. The two take turns, the one under the pointer plays, and a 44px button pauses them. On Play the video plays in its half with the browser's own controls, which grows to 2.3 times the other (`.6s`), and the pill becomes "Close video". The narrow half stacks its heading, text and pill. At 720px the halves stack. With reduced motion or Save-Data the stills stay. The files come from the CMS's media. Without scripts Play is a link to the file, and to YouTube when the CMS has none.
+
 ### Admin Tour (signature)
-The front page's opening. The headline and a short intro with a big pill pair share a row (`1.6fr | 1fr`, aligned at the bottom), over a job list and the demo. The jobs are hairline rows (600 at 18px, `ink-2`, `ink` when open); the open one unfolds a 15.5px text with a "Read more" link (`.4s`, house ease). One job opens the agent demo instead of the admin: an agent translating an article, with an MCP tools / CLI switch, in the code scheme; the admin window and its full-screen link hide while it is open. The admin is 1280 x 800, scaled to its frame (12px radius, the Seat shadow without its inset edge): the scene's screenshot at once, then the live admin over it when it has drawn (`.25s` fade). The admin window and the agent demo take turns in the same spot, the closed one removed from layout so its caption cannot show through or stretch the admin window; the two agent panes do the same. Choosing a job leaves focus on its button. At 1000px the jobs become a row of pills that scrolls sideways (`peri` when open), with the text and its link under the picture. Below 720px only the screenshot or the open demo shows, and "Open it full screen" opens the admin at the phone's own width. Without scripts every job's text shows, over the first job's demo.
+On periwinkle: a heading and a line of text, then the jobs as a row of text tabs (600 at 16px, a 3px underline on the open one) that scrolls sideways when it doesn't fit, the open job's text with a "Read more" link, and the admin at the content's full width. The admin is 1280 x 800, scaled to its frame (12px radius, no window chrome): the scene's screenshot at once, then the live admin over it when it has drawn (`.25s` fade). The live admin loads when most of its frame is on screen, because it takes focus and the browser scrolls to it. Choosing a job leaves focus on its button. Below 720px only the screenshot shows, and "Open it full screen" opens the admin at the phone's own width. Without scripts every job's text shows, over the first job's picture.
 
 ### Content Type Demo (signature)
 A C# record in the code scheme, its fields as buttons (periwinkle at 16% when chosen, 7% on hover), with what each rule means under it. Beside it, what comes from the record: the editor's form on `paper`, the TypeScript type, the query and the MCP call. The chosen field lights up in all of them at once (`.25s`). Every sample is what Aronia really generates or accepts; check them against the package when its output changes. At 1000px the record is over its results; at 720px they are one column.
 
-Below the bench, a hairline rule introduces the privacy and access rules a field can carry: a heading and text, then two equal columns of code windows. The first shows `Person.cs` with `[PersonalData]`, the second `Article.cs` with `[Visibility("members")]` and a `string?` note, each with a Copy button in its bar, a `h4` heading, text and an `ink-3` note with a left rule and top spacing. Below the members text, a quiet 44px tab pair (Public reader / Member) switches the Query API response in panels that share one grid cell, so neither height moves the page; the note sits below it. Without scripts the tabs hide and both responses stack. At 1000px the rules header stacks and at 720px the code columns stack.
+Under the bench, each access or privacy rule with a heading gets a row: a subheading and text beside a code window and what comes of it. For `[Visibility("members")]` that is a switch (Public reader / Member) over the Query API's response, in panels that share one grid cell, so switching never moves the page. Without scripts the switch hides and both responses stack. The `[PersonalData]` row shows when its heading is filled in; the front page leaves it out and links to the docs.
 
-### Operations Table
-Heading and text beside a real table: what a person does (650 at 18px), the MCP tool and the CLI command in mono, in hairline rows under a `rule`. It scrolls sideways in its own box on a phone.
+### Agent Demo and Operations Table
+A heading and text, which stay in view beside an agent translating an article, in the code scheme with an MCP tools / CLI switch. The request is the largest thing in it (700, clamp 21-30px, on periwinkle), and the refused publish is outlined in amber. Under both, a line of text and a real table at full width: what a person does (650 at 19px), the MCP tool and the CLI command in mono, in hairline rows under a `rule`. On a phone each row stacks.
+
+### Speed
+One measured number as the page's only Statement, with how it was measured and a link to every release. The numbers are filled in from `Performance/releases.json`, so the sentence follows the releases.
 
 ### Project Builder
-Heading and text beside a form: a name field (`night-2`, 10px radius, the ghost ring), and choices as radio tiles (10px radius, the ghost ring; `peri` with `night` text when chosen). The tiles are boxed because they are pressed. Under them, at full width, the command block beside a code window with a post's template in the chosen front end. The changing command wraps between options, unlike other command blocks, so nothing chosen is out of sight. What the project needs and a Copy pill sit under the commands. The templates share one grid cell, so no choice moves the page. Without scripts the form is hidden and the commands are the first choices'.
+Heading and text beside a form: on wine: a name field (`#6f123d`, 8px radius, a white ring at 60%), and choices as radio tiles (8px radius, the same ring; periwinkle with night text when chosen). The tiles are boxed because they are pressed. Under them, at full width, the command block beside a code window with a post's template in the chosen front end. The changing command wraps between options, unlike other command blocks, so nothing chosen is out of sight. What the project needs and a Copy pill sit under the commands. The templates share one grid cell, so no choice moves the page. Without scripts the form is hidden and the commands are the first choices'.
 
 ### Feature Groups
-Three columns: a 700 16px `peri` `h3` over a `rule` line, then rows separated by hairlines (16px block padding): name 650 at 18px in `ink`, description 15.5px in `ink-2`.
+An index, in a table: the group's name (500, `ink-2`) in the first column, then each feature (650 at 16.5px, a link to its guide) and a line about it in `ink-2`. A `rule` line over each group, none between rows. On a phone the group's name sits over its features, and each feature over its line.
 
 ### Start
 Two columns: the heading, an `ink-2` paragraph (max 32em), the big pill pair and a 15px `ink-3` status line, beside the command block (`night-2`, inset edge, 12px radius, 24px 28px padding, mono 15px, one command per line, scrolls sideways rather than wrapping, a `peri` `$` that is not selectable).
@@ -367,8 +378,8 @@ Wrap row, gap 16px by 32px, padding 28px by the gutter, 14px `ink-3`, hairline a
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the page dark only, on the flat `night` ground, with `color-scheme: dark`.
-- **Do** use periwinkle as the only accent, and wine only for selection, a state label or the admin screenshots' pins.
+- **Do** keep the page dark only, on the flat `night` ground, with `color-scheme: dark`. The front page's periwinkle and wine bands are the exception.
+- **Do** use periwinkle as the only accent, and wine only for selection, a state label, the admin screenshots' pins or the front page's developer ground.
 - **Do** set a section's heading and text beside the evidence (points, commands, a demo) and stack at 1000px.
 - **Do** separate rows, points and numbers with 1px hairlines (`line` or `rule`) and reserve containers for the product, for code and keys, for "At a glance" and for callouts.
 - **Do** give role-switched elements of a similar height a shared grid cell so the page does not move; take taller, different panels out of layout so they cannot stretch or show through.

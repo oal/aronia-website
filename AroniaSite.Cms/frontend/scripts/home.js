@@ -9,12 +9,11 @@
     const frame = $('[data-frame]', tour), buttons = $$('[data-scene]', tour);
     let poster = $('[data-poster]', tour);
     const caption = $('[data-caption]', tour), open = $('[data-open]', tour);
-    const stage = $('[data-tour-mode]', tour);
     if (!frame || !buttons.length) return;
     const fit = () => frame.style.setProperty('--s', String(frame.clientWidth / 1280));
     fit(); new ResizeObserver(fit).observe(frame);
     const wide = matchMedia('(min-width: 720px)');
-    let timer, reveal, target = 0;
+    let timer, reveal, target = 0, seen = false;
 
     // Each scene's screenshot, decoded before it is shown. Without that, switching scenes faded in the old frame's
     // empty background while the new image loaded. A job's shot starts loading as soon as the pointer or focus is on it.
@@ -33,8 +32,7 @@
     const drop = () => { clearInterval(timer); clearTimeout(reveal); frame.classList.remove('live'); $('iframe', frame)?.remove(); };
     const live = (button, token) => {
       drop();
-      if (button.hasAttribute('data-tour-agent')) return;
-      if (!wide.matches || navigator.connection?.saveData) return;
+      if (!seen || !wide.matches || navigator.connection?.saveData) return;
       const admin = document.createElement('iframe');
       admin.title = 'Aronia admin, demonstration: ' + button.textContent;
       admin.width = '1280'; admin.height = '800'; admin.referrerPolicy = 'no-referrer';
@@ -58,10 +56,8 @@
     };
     const choose = async (button) => {
       const token = ++target;
-      const agent = button.hasAttribute('data-tour-agent');
       buttons.forEach((b) => b.setAttribute('aria-expanded', String(b === button)));
-      if (!agent) open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
-      if (stage) stage.setAttribute('data-tour-mode', agent ? 'agent' : 'admin');
+      open.href = open.href.replace(/scene=.*/, 'scene=' + button.dataset.scene);
       caption.replaceChildren(...$('.tour-more p', button.closest('li')).cloneNode(true).childNodes);
       if (button.dataset.shot) {
         const next = await shotOf(button.dataset);
@@ -75,9 +71,7 @@
           poster = next;
         }
       }
-      // The old frame stayed up while the new screenshot decoded, so the switch is opaque either way.
-      drop();
-      if (agent) return;
+      // The old frame stays up while the new screenshot decoded, so the switch is opaque either way.
       live(button, token);
     };
     const chosen = () => buttons.find((b) => b.getAttribute('aria-expanded') === 'true') || buttons[0];
@@ -89,17 +83,16 @@
       b.addEventListener('focus', warm);
     });
     wide.addEventListener('change', () => live(chosen(), target));
-    // Where the jobs are a row (home.css), their text is in the caption under the admin, not under each button.
-    const row = matchMedia('(max-width: 1000px)'), panels = buttons.map((b) => b.getAttribute('aria-controls'));
-    const control = () => buttons.forEach((b, i) => b.setAttribute('aria-controls', row.matches ? caption.id : panels[i]));
-    control(); row.addEventListener('change', control);
-
-    // The first one loads after the page has, so it never holds up the headline and the picture.
-    const start = () => (window.requestIdleCallback || setTimeout)(() => { if (!$('iframe', frame)) live(chosen(), target); });
-    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+    // The admin takes focus when it has drawn, and the browser scrolls to what has focus. So it loads when most of its frame is
+    // on screen, or the frame fills most of the screen, and never while the visitor is reading something above it.
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < .75 && entry.intersectionRect.height < innerHeight * .75) return;
+      watch.disconnect(); seen = true; live(chosen(), target);
+    }, { threshold: [.25, .4, .5, .6, .75, .9] });
+    watch.observe(frame);
   });
 
-  // The agent slide in the admin tour (Components/Sections/AgentDemo.razor): the MCP tools / CLI switch. The inactive
+  // The agent demo in the operations section (AgentDemo.razor): the MCP tools / CLI switch. The inactive
   // pane is out of layout (home.css), so the open one sets the height under its caption.
   document.querySelectorAll('[data-agent-demo]').forEach((demo) => {
     const tabs = $$('[data-agent-tab]', demo);

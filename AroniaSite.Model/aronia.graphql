@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:4e313705ad1dd8d044f5da372a698a526a33c173c357959e0694a6582b31a9d3). The model build writes it; don't edit it by hand.
+# manifest (sha256:cc17a8fff81e55dff5366a41afef07a5db28c59cca9598aeb625dca61bc3271b). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -247,7 +247,7 @@ interface IPage implements Entry {
 }
 
 "Components of the interface ISection."
-union Section = AdminTour | Benchmarks | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Steps
+union Section = AdminTour | Benchmarks | FeatureGroups | Figures | GetStarted | Hero | Operations | ProjectBuilder | RecordDemo | RoleSwitcher | Speed | Steps | VideoHero
 
 enum AdminScene {
   home
@@ -341,6 +341,19 @@ input RoleFilter {
   exists: Boolean
 }
 
+enum VideoAudience {
+  editors
+  developers
+}
+
+input VideoAudienceFilter {
+  eq: VideoAudience
+  ne: VideoAudience
+  in: [VideoAudience!]
+  nin: [VideoAudience!]
+  exists: Boolean
+}
+
 "The plain object CallToAction."
 type CallToAction {
   "In a list of objects: the item's key."
@@ -408,6 +421,17 @@ type Figure {
   value: String
   unit: String
   label: String
+}
+
+"The plain object HeroVideo."
+type HeroVideo {
+  "In a list of objects: the item's key."
+  key: String
+  audience: VideoAudience
+  heading: String
+  text: String
+  youTubeId: String
+  length: String
 }
 
 "The plain object Highlight."
@@ -951,6 +975,17 @@ type Figures {
   source: RichText
 }
 
+"FrontVideos: the entry type 'frontVideos' (a singleton)."
+type FrontVideos implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  editors: Video
+  editorsPreview: Video
+  developers: Video
+  developersPreview: Video
+}
+
 "GetStarted: the component type 'getStarted'."
 type GetStarted {
   key: String
@@ -1051,6 +1086,7 @@ type Operations {
   heading: String
   anchor: String
   text: RichText
+  tableText: String
   items: [OperationRow!]!
 }
 
@@ -1248,6 +1284,15 @@ type SiteSettings implements Entry {
   changelog: ChangelogPage
 }
 
+"Speed: the component type 'speed'."
+type Speed {
+  key: String
+  heading: String
+  anchor: String
+  text: String
+  action: CallToAction
+}
+
 "Steps: the component type 'steps'."
 type Steps {
   key: String
@@ -1264,6 +1309,65 @@ type Variant {
   text: RichText
 }
 
+"Video: the asset type 'video'."
+type Video implements Entry {
+  id: ID!
+  locale: String
+  sys: Sys!
+  "The file's URL."
+  url: String
+  mediaType: String
+  width: Int
+  height: Int
+  focalPoint: JSON
+  "The image presets' URLs, by preset (each one asked for is returned)."
+  presets: ImagePresets
+  title: String
+  caption: String
+}
+
+input VideoWhere {
+  and: [VideoWhere!]
+  or: [VideoWhere!]
+  not: VideoWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum VideoSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'video' entries."
+type VideoConnection {
+  nodes: [Video!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"VideoHero: the component type 'videoHero'."
+type VideoHero {
+  key: String
+  headline: String
+  videos: [HeroVideo!]!
+}
+
 "The entry types, as entries and search take them."
 enum EntryType {
   author
@@ -1274,12 +1378,14 @@ enum EntryType {
   comparisonsIndex
   docPage
   docsIndex
+  frontVideos
   image
   menu
   page
   redirect
   release
   siteSettings
+  video
 }
 
 "What a listing of several types filters on: the fields every entry has."
@@ -1405,6 +1511,8 @@ type Query {
   docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String, offset: Int): DocPageConnection
   "A listing of 'docsIndex' entries, filtered, sorted and paged."
   docsIndexes(site: String, locale: String, where: DocsIndexWhere, sort: [DocsIndexSort!], first: Int, after: String, offset: Int): DocsIndexConnection
+  "The site's 'frontVideos'."
+  frontVideos(site: String, locale: String): FrontVideos
   "A listing of 'image' entries, filtered, sorted and paged."
   images(site: String, locale: String, where: ImageWhere, sort: [ImageSort!], first: Int, after: String, offset: Int): ImageConnection
   "The site's 'menu'."
@@ -1417,4 +1525,6 @@ type Query {
   releases(site: String, locale: String, where: ReleaseWhere, sort: [ReleaseSort!], first: Int, after: String, offset: Int): ReleaseConnection
   "The site's 'siteSettings'."
   siteSettings(site: String, locale: String): SiteSettings
+  "A listing of 'video' entries, filtered, sorted and paged."
+  videos(site: String, locale: String, where: VideoWhere, sort: [VideoSort!], first: Int, after: String, offset: Int): VideoConnection
 }

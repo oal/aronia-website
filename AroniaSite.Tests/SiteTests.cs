@@ -29,6 +29,11 @@ public sealed class SiteTests
             Heading = "Home",
             Sections =
             [
+                new(new VideoHero
+                {
+                    Headline = "A CMS for people and agents",
+                    Videos = [new HeroVideo { Audience = VideoAudience.Editors, Heading = "For editors", Text = "Write a post.", YouTubeId = "XjMXV63Zu58", Length = "1:53" }],
+                }, "videos"),
                 new(new AdminTour
                 {
                     Headline = "A CMS for people and agents",
@@ -47,6 +52,7 @@ public sealed class SiteTests
                     Heading = "Open to agents too",
                     Items = [new OperationRow { Action = "Edit a field", Tool = "update_entry", Command = "aronia set" }],
                 }, "operations"),
+                new(new Speed { Heading = "An article in {time}", Anchor = "speed" }, "speed"),
                 new(new ProjectBuilder { Heading = "Start a project", Anchor = "start", TemplateVersion = "0.1.0-preview.9" }, "start"),
             ],
         }, slug: "home", site: "main");
@@ -54,13 +60,14 @@ public sealed class SiteTests
 
         var resolved = JsonNode.Parse(await host.Query.GetStringAsync(new Uri("sites/main/resolve?path=/", UriKind.Relative), Ct))!;
         var sections = resolved["entry"]!["fields"]!["sections"]!.AsArray();
-        Assert.Equal(["adminTour", "recordDemo", "operations", "projectBuilder"], sections.Select(s => (string?)s!["type"]));
-        Assert.Equal("review", (string?)sections[0]!["fields"]!["jobs"]![0]!["fields"]!["scene"]);
-        Assert.Equal("model", (string?)sections[1]!["fields"]!["anchor"]);
-        Assert.Equal("Personal information is scrubbed at the source.", (string?)sections[1]!["fields"]!["personalDataHeading"]);
-        Assert.Equal("Members-only fields are omitted, not blanked.", (string?)sections[1]!["fields"]!["membersHeading"]);
-        Assert.Equal("update_entry", (string?)sections[2]!["fields"]!["items"]![0]!["fields"]!["tool"]);
-        Assert.Equal("0.1.0-preview.9", (string?)sections[3]!["fields"]!["templateVersion"]);
+        Assert.Equal(["videoHero", "adminTour", "recordDemo", "operations", "speed", "projectBuilder"], sections.Select(s => (string?)s!["type"]));
+        Assert.Equal("editors", (string?)sections[0]!["fields"]!["videos"]![0]!["fields"]!["audience"]);
+        Assert.Equal("review", (string?)sections[1]!["fields"]!["jobs"]![0]!["fields"]!["scene"]);
+        Assert.Equal("model", (string?)sections[2]!["fields"]!["anchor"]);
+        Assert.Equal("Personal information is scrubbed at the source.", (string?)sections[2]!["fields"]!["personalDataHeading"]);
+        Assert.Equal("Members-only fields are omitted, not blanked.", (string?)sections[2]!["fields"]!["membersHeading"]);
+        Assert.Equal("update_entry", (string?)sections[3]!["fields"]!["items"]![0]!["fields"]!["tool"]);
+        Assert.Equal("0.1.0-preview.9", (string?)sections[5]!["fields"]!["templateVersion"]);
     }
 
     [Fact]

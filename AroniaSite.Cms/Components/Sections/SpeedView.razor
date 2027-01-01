@@ -1,0 +1,20 @@
+@* One measured number as a large heading, from the latest release's measurements (Performance/releases.json), so that it follows the
+   releases. A preview shows the placeholders, because typing there writes the field. *@
+@using AroniaSite.Cms.Performance
+@inherits SectionView<Speed>
+
+<section class="speed" id="@Value.Anchor" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" @attributes="Edit(s => s.Heading)">@Fill(Value.Heading)</h2>
+    @if (Value.Text is not null)
+    {
+        <p @attributes="Edit(s => s.Text)">@Fill(Value.Text)</p>
+    }
+    @if (Value.Action is { } action)
+    {
+        <p><SiteLink Link="action.Target" @attributes="Edit(s => s.Action)">@action.Label</SiteLink></p>
+    }
+</section>
+
+@code {
+    private string Fill(string text) => Request.Preview is null ? SpeedText.Fill(text, ReleaseResults.Latest) : text;
+}

@@ -14,3 +14,5 @@ AroniaSite.Cms/wwwroot/scripts/*.js
 AroniaSite.Cms/wwwroot/styles/*.css
 # The docs as a PDF, built with -p:BuildBook=true.
 AroniaSite.Cms/wwwroot/aronia-book.pdf
+# The front page's videos, made by scripts/front-videos.sh and uploaded to the CMS.
+seed/videos/files/

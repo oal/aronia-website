@@ -1,11 +1,10 @@
-@* The front page's opening: the headline over the demo (the live admin, or the agent demo for its slide), and a list
-   of jobs that each open a part of it. Each admin job has the package's screenshot of its scene (Docs/AdminShots.cs);
-   wwwroot/scripts/home.js puts the live admin (/admin-demo/?scene=…) over it where there is room to use it. Without
-   scripts every job's text shows, over the first job's demo. *@
+@* A heading over the live admin, and a row of jobs that each open a part of it. Each job has the package's screenshot of its scene
+   (Docs/AdminShots.cs); frontend/scripts/home.js puts the live admin (/admin-demo/?scene=…) over it when it is on screen and there
+   is room to use it. Without scripts every job's text shows, over the first job's picture. *@
 @inherits SectionView<AdminTour>
 @inject AdminShots Shots
 
-<section class="tour" aria-labelledby="@HeadingId" data-tour>
+<section class="tour on-peri" aria-labelledby="@HeadingId" data-tour>
     <div class="tour-head">
         @if (Index == 0)
         {
@@ -15,82 +14,48 @@
         {
             <h2 id="@HeadingId" @attributes="Edit(t => t.Headline)">@Value.Headline</h2>
         }
-        <div class="tour-intro">
-            @if (Value.Text is not null)
-            {
-                <p @attributes="Edit(t => t.Text)">@Value.Text</p>
-            }
-            <SectionActions Primary="Value.PrimaryAction" Secondary="Value.SecondaryAction" PrimaryEdit="Edit(t => t.PrimaryAction)" SecondaryEdit="Edit(t => t.SecondaryAction)" />
-        </div>
+        @if (Value.Text is not null)
+        {
+            <p @attributes="Edit(t => t.Text)">@Value.Text</p>
+        }
+        <SectionActions Primary="Value.PrimaryAction" Secondary="Value.SecondaryAction" PrimaryEdit="Edit(t => t.PrimaryAction)" SecondaryEdit="Edit(t => t.SecondaryAction)" />
     </div>
-    @if (Value.Jobs.Count > 0)
+    @if (Jobs.Count > 0)
     {
-        var first = SceneOf(Value.Jobs[0]);
-        var firstIsAgent = Value.Jobs[0].Scene == AdminScene.Agent;
-        var hasAgent = Value.Jobs.Any(job => job.Scene == AdminScene.Agent);
-        <div class="tour-body">
-            <ul class="tour-jobs" aria-label="Parts of the demo">
-                @for (var i = 0; i < Value.Jobs.Count; i++)
-                {
-                    var job = Value.Jobs[i];
-                    var scene = SceneOf(job);
-                    var isAgent = job.Scene == AdminScene.Agent;
-                    <li>
-                        @if (isAgent)
-                        {
-                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-tour-agent>@job.Name</button>
-                        }
-                        else
-                        {
-                            <button type="button" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@($"{HeadingId}-job-{i}")" data-scene="@scene" data-shot="@Shots.Find(scene)?.Url(Assets)" data-srcset="@Shots.Find(scene)?.SrcSet(Assets)" data-alt="@Shots.Find(scene)?.Alt">@job.Name</button>
-                        }
-                        @* Not on the li: in the preview a click inside what can be edited edits it, and the button has to open the job. *@
-                        <div class="tour-more" id="@($"{HeadingId}-job-{i}")" @attributes='EditItem("jobs", i)'><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
-                    </li>
-                }
-            </ul>
-            <div class="tour-stage" data-tour-mode="@(firstIsAgent ? "agent" : "admin")">
-                <div class="tour-media">
-                    <div class="admin-shot-window tour-window" data-tour-admin>
-                        <div class="admin-shot-bar" aria-hidden="true">
-                            <span class="admin-shot-dots"><i></i><i></i><i></i></span>
-                            <span class="admin-shot-url">example.com/admin</span>
-                            <span></span>
-                        </div>
-                        <div class="tour-frame" data-frame data-sizes="@Sizes">
-                            @if (Shots.Find(first) is { } shot)
-                            {
-                                <img src="@shot.Url(Assets)" srcset="@shot.SrcSet(Assets)" sizes="@(shot.Sources.Count > 0 ? Sizes : null)" width="1280" height="800" alt="@shot.Alt" fetchpriority="high" data-poster />
-                            }
-                        </div>
-                    </div>
-                    @if (hasAgent)
-                    {
-                        <div class="tour-agent" data-tour-agent-stage>
-                            <AgentDemo Variant="mcp" />
-                        </div>
-                    }
-                </div>
-                <p class="tour-caption" id="@($"{HeadingId}-caption")" role="status" data-caption>@Value.Jobs[0].Text@(" ")@if (Value.Jobs[0].Target is { } target) {<SiteLink Link="target">Read more<span class="vh">: @Value.Jobs[0].Name</span></SiteLink>}</p>
-                <p class="tour-note">
-                    <span class="tour-note-part" data-tour-note-admin>
-                        @if (Value.Note is not null) {<span class="tour-note-text" @attributes="Edit(t => t.Note)">@Value.Note</span>}
-                        <a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a>
-                    </span>
-                    @if (hasAgent)
-                    {
-                        <span class="tour-note-part" data-tour-note-agent><span class="tour-note-text">Pick MCP tools or the CLI to see how the agent works.</span></span>
-                    }
-                </p>
-            </div>
+        var open = Jobs[0].Job;
+        var first = SceneOf(open);
+        <ul class="tour-jobs" aria-label="Parts of the demo">
+            @foreach (var (job, i) in Jobs)
+            {
+                var shot = Shots.Find(SceneOf(job));
+                <li>
+                    <button type="button" aria-expanded="@(job == open ? "true" : "false")" aria-controls="@($"{HeadingId}-caption")" data-scene="@SceneOf(job)" data-shot="@shot?.Url(Assets)" data-srcset="@shot?.SrcSet(Assets)" data-alt="@shot?.Alt">@job.Name</button>
+                    @* Not on the li: in the preview a click inside what can be edited edits it, and the button has to open the job. *@
+                    <div class="tour-more" @attributes='EditItem("jobs", i)'><p>@job.Text@(" ")@if (job.Target is not null) {<SiteLink Link="job.Target">Read more<span class="vh">: @job.Name</span></SiteLink>}</p></div>
+                </li>
+            }
+        </ul>
+        <p class="tour-caption" id="@($"{HeadingId}-caption")" role="status" data-caption>@open.Text@(" ")@if (open.Target is { } target) {<SiteLink Link="target">Read more<span class="vh">: @open.Name</span></SiteLink>}</p>
+        <div class="tour-frame" data-frame data-sizes="@Sizes">
+            @if (Shots.Find(first) is { } shown)
+            {
+                <img src="@shown.Url(Assets)" srcset="@shown.SrcSet(Assets)" sizes="@(shown.Sources.Count > 0 ? Sizes : null)" width="1280" height="800" alt="@shown.Alt" loading="lazy" data-poster />
+            }
         </div>
+        <p class="tour-note">
+            @if (Value.Note is not null) {<span class="tour-note-text" @attributes="Edit(t => t.Note)">@Value.Note</span>}
+            <a href="@($"/{AdminShots.Root}index.html?scene={first}")" target="_blank" rel="noopener" data-open>Open it full screen</a>
+        </p>
     }
 </section>
 
 @code {
+    /// <summary>The jobs with a scene in the admin, and where each is in the list. The agent demo is in the operations section.</summary>
+    private IReadOnlyList<(TourJob Job, int Index)> Jobs => [.. Value.Jobs.Select((job, i) => (job, i)).Where(entry => entry.job.Scene != AdminScene.Agent)];
+
     /// <summary>A scene by the name the admin demo and its screenshots have for it.</summary>
     private static string SceneOf(TourJob job) => job.Scene.ToString().ToLowerInvariant();
 
-    /// <summary>How wide the frame is (home.css): beside the jobs, and under them from 1000px down. home.js gives it to the other jobs' pictures.</summary>
-    private const string Sizes = "(min-width: 1420px) 978px, (min-width: 1001px) calc(90.6vw - 302px), calc(93.2vw - 12px)";
+    /// <summary>How wide the frame is: the content's width (home.css). home.js gives it to the other jobs' pictures.</summary>
+    private const string Sizes = "(min-width: 1416px) 1320px, 93.2vw";
 }

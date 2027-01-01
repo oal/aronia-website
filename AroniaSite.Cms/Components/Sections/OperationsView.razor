@@ -1,11 +1,18 @@
-@* The same operations from the admin, an agent and the terminal. *@
+@* How agents work: a text beside an agent doing a job, then the same operations from the admin, an agent and the terminal. *@
 @inherits SectionView<Operations>
 
 <section class="ops" id="@Value.Anchor" aria-labelledby="@HeadingId">
-    <div class="ops-copy">
-        <h2 id="@HeadingId" @attributes="Edit(o => o.Heading)">@Value.Heading</h2>
-        <div @attributes="Edit(o => o.Text)"><RichTextView Value="Value.Text" /></div>
+    <div class="ops-agent">
+        <div class="ops-copy">
+            <h2 id="@HeadingId" @attributes="Edit(o => o.Heading)">@Value.Heading</h2>
+            <div @attributes="Edit(o => o.Text)"><RichTextView Value="Value.Text" /></div>
+        </div>
+        <AgentDemo Variant="mcp" />
     </div>
+    @if (Value.TableText is not null)
+    {
+        <p class="ops-lead" @attributes="Edit(o => o.TableText)">@Value.TableText</p>
+    }
     <div class="ops-table" tabindex="0" role="region" aria-label="Operations and their names">
         <table>
             <thead><tr><th scope="col">In the admin</th><th scope="col">From an agent (MCP)</th><th scope="col">In the terminal</th></tr></thead>

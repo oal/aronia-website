@@ -4,12 +4,16 @@
 @inherits SectionView<ProjectBuilder>
 @inject HighlightedCode Highlighter
 
-<section class="builder" id="@Value.Anchor" aria-labelledby="@HeadingId" data-builder>
+<section class="builder on-wine" id="@Value.Anchor" aria-labelledby="@HeadingId" data-builder>
     <div class="builder-copy">
         <h2 id="@HeadingId" @attributes="Edit(b => b.Heading)">@Value.Heading</h2>
         @if (Value.Text is not null)
         {
             <p @attributes="Edit(b => b.Text)">@Value.Text</p>
+        }
+        @if (Value.Status is not null)
+        {
+            <p class="status" @attributes="Edit(b => b.Status)">@Value.Status</p>
         }
     </div>
     <form class="builder-form" autocomplete="off">
@@ -56,10 +60,6 @@
     </div>
     <div class="builder-end">
         <SectionActions Primary="Value.PrimaryAction" Secondary="Value.SecondaryAction" PrimaryEdit="Edit(b => b.PrimaryAction)" SecondaryEdit="Edit(b => b.SecondaryAction)" />
-        @if (Value.Status is not null)
-        {
-            <p class="status" @attributes="Edit(b => b.Status)">@Value.Status</p>
-        }
     </div>
 </section>
 
