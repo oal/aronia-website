@@ -1,16 +1,16 @@
 Every Aronia package shares one version number across the NuGet packages, the `aronia` CLI, and the `@aronia-cms/*` npm packages. To upgrade, update all of them to the new version together, regenerate build and CLI artifacts, and deploy the CMS host before anything that reads its database.
 
-There is no upgrade command: update the version numbers yourself using the steps below.
+There is no automatic upgrade command. Update the version numbers yourself by following these steps.
 
 ## 1. Read the release notes
 
-Recent releases in the [Release notes](aronia:$changelog) have an **Upgrade** section with the steps for that version, and, where they break something, a **Breaking changes** section explaining who each change affects and what to do. Aronia is in preview, so a release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
+Recent entries in the [Release notes](aronia:$changelog) include an **Upgrade** section with version-specific steps. Releases with breaking changes also include a **Breaking changes** section explaining who is affected and what to update. Because Aronia is in preview, any release can introduce breaking changes. If you skip versions, read every release in between, oldest first.
 
 :::callout{tone=warning title="Start preview.19 first on some older databases"}
-On PostgreSQL, a database last started on 0.1.0-preview.18 or earlier can't go straight to 0.1.0-preview.20 or later, so start 0.1.0-preview.19 on it once first, which runs the older migrations. On SQLite, only a database last started on 0.1.0-preview.16 or earlier needs preview.19 first, because its schema version is below 9. Preview.17 and preview.18 already reach version 9 and can go straight to preview.20 or later.
+On PostgreSQL, a database last started on 0.1.0-preview.18 or earlier cannot upgrade straight to 0.1.0-preview.20 or later. Start 0.1.0-preview.19 on it once first to run the older migrations. On SQLite, only databases last started on 0.1.0-preview.16 or earlier need preview.19 first, because their schema version is below 9. Preview.17 and preview.18 already reach version 9 and can upgrade straight to preview.20 or later.
 :::
 
-If you reused a renamed field's or enum member's key on 0.1.0-preview.16 or earlier, and then skipped preview.17 and preview.18, start preview.18 first, then preview.19. Preview.19 removed the correction for such reuse. A later version starts on such a database without refusing it and without naming a version to start first, so go through preview.18 first to put the history right. The same goes for an older backup you restore.
+If you reused the key of a renamed field or enum member on 0.1.0-preview.16 or earlier, and then skipped preview.17 and preview.18, start preview.18 first and then preview.19. Preview.19 removed the fix for reused keys. Later versions start on that database without an error or warning, so step through preview.18 first to fix the history. The same rule applies when you restore an older backup.
 
 ## 2. Back up production
 
@@ -18,7 +18,7 @@ If you reused a renamed field's or enum member's key on 0.1.0-preview.16 or earl
 The host migrates the database when it starts on the new version, and there are no down migrations. Back up the database and blob store first, as in [Back up, restore, and copy production to staging](aronia:$backups).
 :::
 
-That backup is also how you roll back (see [If you need to roll back](#if-you-need-to-roll-back)).
+You also need that backup if you have to roll back. See [If you need to roll back](#if-you-need-to-roll-back).
 
 ## 3. Move every package to the new version
 
@@ -71,33 +71,35 @@ The admin compares a changeset with the live site through the site's own package
 
 ## 4. Build, regenerate, and test
 
-1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change; commit them if they do.
+1. **Build.** `dotnet build` also writes the model project's `aronia.schema.json` and `aronia.graphql`. A new version can change them even when your model didn't change. Commit any changes.
 2. **Fix what the build reports.** Breaking changes to the C# API and new analyzer rules show up here. Check the release notes' breaking changes section for what to change.
 3. **Regenerate the front end's types**, if you have a JavaScript front end. `dotnet aronia codegen` rewrites `aronia.gen.ts` for the new version. When `codegen.graphql` is configured, or you pass `--graphql` / `--graphql-documents`, it also rewrites the introspection and trusted documents. In CI, `dotnet aronia codegen --check` fails when the module is out of date.
 4. **Refresh the agent skill**, if you use one. The skill is generated from the host's operation catalog, which can change between versions. Run `dotnet aronia skill install` for a project-level skill, or add `--user` for the copy in your home folder. Existing copies with local edits are kept unless you pass `--force`.
-5. **Run your tests.** `dotnet test` runs against the new packages and a real database: PostgreSQL 18, or SQLite if your tests are [set up for it](aronia:$testing).
+5. **Run your tests.** `dotnet test` runs against the new packages and a real database, using PostgreSQL 18 or SQLite if your tests are [set up for it](aronia:$testing).
 
-Then start the host locally (`dotnet aronia dev`) and run `dotnet aronia doctor`. It checks the manifest, `aronia.gen.ts` when `codegen.output` is configured or the default `src/aronia.gen.ts` exists (otherwise it reports that the project has no codegen), and the skill only when one is installed. It also warns when the CLI's and host's versions differ, including the preview number (build metadata after `+` is ignored), and prints the fix for each issue.
+### Verify locally with doctor
+
+Next, start the host locally with `dotnet aronia dev` and run `dotnet aronia doctor`. It checks the manifest, `aronia.gen.ts`, and any installed agent skill. It checks `aronia.gen.ts` when `codegen.output` is configured or the default `src/aronia.gen.ts` exists, and otherwise reports that the project has no codegen. It also warns when the CLI and host versions differ, including the preview number while ignoring build metadata after `+`, and prints the fix for each issue.
 
 When the host is the older one, the fix says to update the host. When the CLI is older, the fix command updates it the way it was installed, as the project's local tool, a global tool, or the `aronia-cms` npm package.
 
-Other commands warn when the versions differ too, except `dotnet aronia codegen --from`, which doesn't sign in to the host. The stdio MCP server puts it in the `initialize` instructions once, and `dotnet aronia dev` prints the warnings it collects while seeding and writing the skill once.
+Other commands warn when the versions differ too, except `dotnet aronia codegen --from`, which doesn't sign in to the host. The stdio MCP server includes the version warning once in its `initialize` instructions, and `dotnet aronia dev` prints the warnings it collects while seeding and writing the skill once.
 
 ## 5. Deploy the CMS host first
 
 When the host starts on the new version, it runs the system migrations before it serves anything:
 
 - Each migration runs in its own transaction. Replicas that start at once wait for each other, so only one applies them.
-- They are forward-only: there are no down migrations.
+- Migrations are forward-only, with no down migrations.
 - A migration may rewrite a large table, requiring extra free disk space and time, and sometimes requiring all older hosts to stop first. The release notes call this out (for example, 0.1.0-preview.17).
 - A migration that builds an index on a large table blocks writes while it runs, so a large site's first startup on the new version can take longer. Check the release notes for what each migration does.
-- With [SQLite storage](aronia:$sqlite), the host copies the database file before it applies migrations, except on a fresh or empty file, or when an unfinished upgrade already left a copy beside it. If there is not enough free room, it upgrades without one and logs a warning.
+- With [SQLite storage](aronia:$sqlite), the host copies the database file before running migrations. It skips the copy if the file is fresh or empty, or if an unfinished upgrade already left a backup beside it. If free disk space is too low, it upgrades without a copy and logs a warning.
 
 If you added custom views, indexes, or triggers to Aronia's tables, keep their SQL definitions handy. A release that rewrites a table may require dropping and recreating them.
 
 ### Schema plans and derived data
 
-After the migrations, the host applies the schema plan if your model changed, as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, including a destructive plan awaiting confirmation (in that case the server is already accepting requests, reads work, and writes are refused), so a load balancer that waits for `/health/ready` keeps traffic on the old version until then.
+After running system migrations, the host applies the schema plan if your model changed, just as on any deploy (see [Schema migrations](aronia:$schema-migrations)). The server accepts no requests until startup finishes. `/health/ready` stays unhealthy until the schema plan is applied, so a load balancer waiting on `/health/ready` keeps traffic on the old version. If a destructive plan is waiting for confirmation, `/health/ready` also stays unhealthy, though the server accepts read requests and refuses writes.
 
 Some releases also rebuild derived data at startup, such as the sort keys for language-aware sorting. On the first start on the new version, the host rebuilds them before it is ready. Cursors issued before the upgrade for a listing sorted by a title or a `[Sortable]` text field are refused. The Query API returns `badCursor`. `entries.find` returns `badInput` for its title sort. Cursors for other sorts still work.
 
@@ -110,11 +112,11 @@ Deploy the host before updating front ends or tools that rely on new fields or f
 Deploy in this order.
 
 :::callout{tone=warning title="Stopping older hosts first takes the site down"}
-If the release notes require stopping older hosts first, stop all of them (including site-only hosts) before starting the new version; the site will be unavailable until the new host is ready.
+If the release notes require stopping older hosts first, stop all of them, including site-only hosts, before starting the new version. The site stays unavailable until the new host is ready.
 :::
 
 1. **The host with the CMS** (the `web` and `worker` roles). Wait until `/health/ready` is healthy.
-2. **Site-only hosts**, if you run any. A site-only host of a newer version returns `503` until the CMS host has applied the schema plan, prepared system keys, rebuilt sort keys, and migrated the database, so it must come second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+2. **Site-only hosts**, if you run any. A newer site-only host returns `503` until the CMS host finishes migrating the database, applying the schema plan, preparing system keys, and rebuilding sort keys. Deploy it second (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 3. **A headless front end.** If it uses GraphQL, run `dotnet aronia graphql register` against the environment before rolling it out, so the host knows its trusted documents. Registering a document again changes nothing.
 4. **Purge your CDN** if the release changed how pages render.
 

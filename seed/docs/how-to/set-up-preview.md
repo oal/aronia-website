@@ -1,10 +1,10 @@
-This guide sets up live preview and click-to-edit on a Razor, Astro, or TanStack Start site: where the site is previewed, the preview badge and live-refresh bridge, and the attributes that make fields clickable. For how preview works, see [Live preview and click-to-edit](aronia:$preview). For the package API, see [Client, React and shared packages](aronia:$js-core) and [Razor](aronia:$razor-reference).
+Configure where your Razor, Astro, or TanStack Start site previews, add the preview badge and live-refresh bridge, and mark fields for click-to-edit. For how preview works, see [Live preview and click-to-edit](aronia:$preview). For the package API, see [Client, React and shared packages](aronia:$js-core) and [Razor](aronia:$razor-reference).
 
-You need a running Aronia host with the admin (`AddAdmin()`), a site with an origin or a preview address, and a front end serving that site: Razor pages in the host, or an Astro or TanStack Start app with the Aronia adapter. You also need entries you can open in the admin.
+You need a running Aronia host with the admin (`AddAdmin()`), a site with an origin or a preview address, and a front end serving that site (Razor pages in the host, or an Astro or TanStack Start app with the Aronia adapter). You also need entries you can open in the admin.
 
 ## Where each site is previewed
 
-Each site has a **preview address** in each environment. By default, it is the site's origin with the standard route (`{origin}/__aronia/preview?path=/#token={token}`). Set `Aronia:Sites:{site}:PreviewUrl` when previews run somewhere else, such as a separate preview deployment.
+Each site has a preview address in each environment. By default, it is the site's origin with the standard route (`{origin}/__aronia/preview?path=/#token={token}`). Set `Aronia:Sites:{site}:PreviewUrl` when previews run somewhere else, such as a separate preview deployment.
 
 With a host per locale, each locale can have its own address (`Aronia:Sites:{site}:Locales:{locale}:PreviewUrl`). A Razor site rendered by the host with no origin set previews on the CMS's own address. A site with neither a preview address nor an origin has no preview, and the admin says so where it would offer one.
 
@@ -14,7 +14,7 @@ A host with [several sites](aronia:$sites) previews each one on its own front en
 
 ## Add the preview badge and the bridge
 
-In preview, the page shows a badge with an Exit link, and a bridge listens to the host's preview event stream (`/__aronia/preview/stream`) so the page refreshes when a draft in the stack changes. What you add depends on the front end:
+In preview, the page shows a badge with an Exit link. A bridge listens to the host's preview event stream (`/__aronia/preview/stream`) and refreshes the page when a draft in the stack changes. What you add depends on the front end:
 
 :::variant{for=razor}
 Nothing. `<PageView>` adds the badge, the bridge, and the editing overlay to every page in preview.
@@ -32,9 +32,9 @@ For another framework, use `mountPreviewOverlay` and `startPreviewBridge` from `
 
 ## Mark what an editor can click
 
-Text needs no template code. The host appends invisible stega marks to readable plain-text fields (no `[Format]`, not `[Unique]`, not `[Hidden]`/`[Stega(false)]`) and to the first text node of each top-level rich-text block. Clicking text in the admin's Edit mode opens its field.
+Text needs no template code. The host appends invisible stega marks to readable plain-text fields (excluding `[Format]`, `[Unique]`, `[Hidden]`, and `[Stega(false)]` fields) and to the first text node of each top-level rich-text block. Clicking marked text in the admin's Edit mode opens its field.
 
-For structure (an image, a list, or a section with no text to mark), add a `data-aronia` attribute to the element. The helper differs per front end:
+For non-text elements such as an image, a list, or a section without marked text, add a `data-aronia` attribute to the element. The helper differs per front end:
 
 :::variant{for=razor}
 Use the `Edit` helper for the entry or component being rendered:
@@ -49,9 +49,9 @@ Use the `Edit` helper for the entry or component being rendered:
 }
 ```
 
-- `Edit(p => …)` in a template addresses the page's entry.
-- `Edit(c => …)` in a component view addresses the component, wherever it is placed.
-- `Edit(entry, e => …)` addresses an entry that was read separately, such as a listing item or a singleton.
+- `Edit(p => ...)` in a template addresses the page's entry.
+- `Edit(c => ...)` in a component view addresses the component, wherever it is placed.
+- `Edit(entry, e => ...)` addresses an entry that was read separately, such as a listing item or a singleton.
 
 Outside preview, they return `null` and Razor writes no attribute.
 :::
@@ -85,7 +85,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 ### Fields inside components
 
-A component's field is addressed at the component's place in the page: by the component's key in a list (`sections[k:7Hq2].headline`), and without one when the field holds a single component (`factBox.title`). The component list computes that automatically, as long as it knows which field it renders:
+A component's field is addressed by its position in the page. In a list, the address uses the component's key (`sections[k:7Hq2].headline`). For a single-component field, it uses the field name directly (`factBox.title`). The component list computes these addresses automatically when you pass the field name:
 
 :::variant{for=razor}
 In Razor, pass `Field` to `<ComponentList>`:
@@ -94,7 +94,7 @@ In Razor, pass `Field` to `<ComponentList>`:
 <ComponentList Items="Entry.Sections" Field="@nameof(Page.Sections)" />
 ```
 
-Each component's view then gets the `Edit` helper, which already knows the address, so `Edit(c => …)` addresses the component wherever it is placed.
+Each component's view then gets the `Edit` helper, which already knows the address, so `Edit(c => ...)` addresses the component wherever it is placed.
 :::
 
 :::variant{for=headless}
@@ -109,14 +109,14 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 ```
 :::
 
-Rich text works the same way: pass `Field` to `<RichTextView>` in Razor, or `of` and `field` to `<RichText>` in React and Astro. Without them, embedded components are displayed without click-to-edit. For more on views, see the guides for [Astro](aronia:$astro-front-end#component-views), [TanStack Start](aronia:$tanstack-start-front-end#component-views) and [Razor](aronia:$razor-front-end#component-views).
+Rich text works the same way. Pass `Field` to `<RichTextView>` in Razor, or `of` and `field` to `<RichText>` in React and Astro. Without them, embedded components render without click-to-edit. For more on views, see the guides for [Astro](aronia:$astro-front-end#component-views), [TanStack Start](aronia:$tanstack-start-front-end#component-views), and [Razor](aronia:$razor-front-end#component-views).
 
-If you render a component field without a list, `editable.component(entry, field, component, path)` builds the same addresses. It does not accept rich-text fields; rich-text components require `of` and `field` on `RichText`.
+If you render a component field without a list, `editable.component(entry, field, component, path)` builds the same addresses. It does not accept rich-text fields. Rich-text components require `of` and `field` on `RichText`.
 
 ### Clean marked text
 
 :::callout{tone=warning title="Clean marked text before comparing, cutting, or putting it in a URL"}
-A marked string renders as it is, but a value used as a key, compared, cut to a length, or put in a URL must be cleaned first, with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters).
+A marked string renders as it is. Clean it first with `stegaClean` from `@aronia-cms/preview` (also re-exported by the adapters) before using it as a key, comparing it, truncating it, or putting it in a URL.
 :::
 
 ```ts
@@ -152,7 +152,7 @@ The adapters and `Aronia.Razor` let the admin's preview frame the site, and no o
 | | Razor | Headless (Astro, TanStack Start) |
 |---|---|---|
 | Preview routes | Served by the host, at the site's `/__aronia/preview` | Served by the adapter's middleware or handler |
-| Preview address | The site's origin, else the CMS's address | The site's origin (the front end's address); `Aronia:Sites:{site}:PreviewUrl` when previews run elsewhere |
+| Preview address | The site's origin, else the CMS's address | The site's origin (the front end's address), or `Aronia:Sites:{site}:PreviewUrl` when previews run elsewhere |
 | Token check | In process | The adapter checks it with the host at `ARONIA_URL` |
 | Badge, bridge, overlay | Added by `<PageView>` | `<AroniaPreview>` in the layout or route |
 | Editable attributes | `Edit(...)` | `editable(...)` (`useEditable()`, `editableFor(preview)`), and `edit(...)` in a component's view |

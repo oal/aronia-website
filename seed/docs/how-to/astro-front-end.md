@@ -1,18 +1,18 @@
-`@aronia-cms/astro` connects an Astro site to an Aronia host. The middleware handles Aronia's endpoints and gives each request its own client, one catch-all page resolves every path, and a template registry renders each page type. This guide sets those up. [Headless front ends](aronia:$headless) explains what the adapter does, and [Astro package](aronia:$js-astro) lists every option.
+`@aronia-cms/astro` connects an Astro site to an Aronia host. Its middleware serves Aronia's endpoints and attaches a request-scoped client, a catch-all page resolves every path, and a template registry renders each page type. For how the adapter works, see [Headless front ends](aronia:$headless). For every option, see [Astro package](aronia:$js-astro).
 
 ## Set up a project
 
-The project template ships the front end, alongside the host, the model, and the tests:
+The project template ships the front end alongside the host, the model, and the tests:
 
 ```sh
 dotnet new aronia -n Example --frontend astro
 ```
 
-Add `--starter blog` for a finished blog, with numbered pages, search, a feed, and a component inside rich text to copy from.
+Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
 
-The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed when the database is empty. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, set with `--web-port` when scaffolding), and the host runs on port 5180 (set with `--cms-port` when scaffolding).
+The front end lives in `web/`. Running `dotnet aronia dev` or `aspire run` starts it with the database, the host, and the initial seed when the database is empty. By default, the front end runs on port 5181 and the host runs on port 5180. You can change these ports with `--web-port` and `--cms-port` when scaffolding, or through `dev.webPort` in `aronia.json`.
 
-The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
+The front end reads from the host at `ARONIA_URL` and uses `ARONIA_READ_TOKEN` when configured. Only the development server and Vitest tests use a default address. Set `ARONIA_URL` when using another test runner, and always set it in production because the built server does not start without it. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
 The starter creates the client in a server-only module, so the host's URL and a read token never reach the browser:
 
@@ -28,11 +28,11 @@ export const cms = createClient<Schema>({
 });
 ```
 
-The built Astro starter sends a `Content-Security-Policy` (Astro's dev server sends none), so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites).
+The built Astro starter sends a `Content-Security-Policy`, so the browser blocks scripts from other sites until you [allow them](aronia:$deploy#allow-scripts-from-other-sites). Astro's development server sends no CSP header.
 
 ## The middleware
 
-`@aronia-cms/astro` provides middleware, catch-all route resolution, and rendering components for Astro sites rendered on demand (`output: "server"`; the starter uses `@astrojs/node`).
+`@aronia-cms/astro` provides middleware, catch-all route resolution, and rendering components for on-demand Astro sites using `output: "server"`. The starter uses `@astrojs/node`.
 
 ```ts
 // src/middleware.ts
@@ -54,7 +54,7 @@ declare namespace App {
 }
 ```
 
-In production, set `ARONIA_ALLOWED_HOSTS` when building the Astro front end to the comma-separated public hostnames (include the port if it is not the scheme's default). The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname.
+In production, set `ARONIA_ALLOWED_HOSTS` at build time to a comma-separated list of public hostnames, including the port if it is not the scheme's default. The template's `astro.config.mjs` passes this list to Astro's `security.allowedDomains`, which stays empty by default instead of allowing every host. Your proxy must overwrite `Host` and `X-Forwarded-Host` with the public hostname.
 
 :::callout{tone=warning title="Do not set security.allowedDomains to [{}]"}
 Do not set `security.allowedDomains` to `[{}]`, because a bare `{}` trusts `X-Forwarded-Host` from any caller and lets a visitor poison a `Host`-keyed cache with another host's page.
@@ -64,7 +64,7 @@ The middleware options, including `stream`, `baseUrl`, `site`, and `visitor`, ar
 
 ## The catch-all page
 
-One page, `src/pages/[...path].astro`, matches every path (`/` too), resolves it, and renders the template for the entry's type:
+One page, `src/pages/[...path].astro`, matches every path including `/`, resolves it, and renders the template for the entry's type:
 
 ```astro
 ---
@@ -93,7 +93,7 @@ Missing and gone paths render `src/pages/404.astro` with status `404` or `410`:
 - If the layout fails on the 404 page, the failure is logged and answered with a short plain `404` with `Cache-Control: no-store`, without cache tags.
 - If `src/pages/404.astro` is prerendered, Astro cannot rewrite an on-demand route to it, so a gone path returns a short plain HTML `410` response with its cache headers and tags intact.
 
-A page that fails renders `src/pages/500.astro` with status `500`, `Cache-Control: no-store` and the security headers. Keep that page (and its layout) free of CMS reads: reading from the CMS may be what failed, and with the page view's limit a read made there gets only what is left, never a new wait. Keep it rendered on demand, not prerendered. The starter has one.
+A page that fails renders `src/pages/500.astro` with status `500`, `Cache-Control: no-store`, and the security headers. Keep `src/pages/500.astro` and its layout free of CMS reads, and render it on demand rather than prerendering it. A CMS read may be what failed, and any read made on the error page shares whatever remains of the page view's deadline instead of getting a fresh wait. The starter includes a `500.astro` page.
 
 `PageTemplate` looks up the right template from your `defineTemplates` registry automatically, so you don't need a `switch` block in your catch-all route.
 
@@ -110,7 +110,7 @@ import { cms } from "./cms";
 export const collections = { pages: defineCollection({ loader: aroniaLoader({ client: cms }) }) };
 ```
 
-The loader reads as an anonymous visitor. On the first build, it requests `since=latest` from the change feed to get a starting cursor without replaying history, then resolves every route. An older host that does not know `latest` falls back to draining the feed from the start. Later builds read only the changes since the saved cursor, and also re-resolve pages that show a changed entry. Because preview routes and the revalidation endpoint require live requests, static builds have neither; trigger a rebuild on publish with an `events` [webhook](aronia:$webhooks) instead (see [Rebuild a static site when content is published](aronia:$rebuild-static-site)).
+The loader reads as an anonymous visitor. On the first build, it requests `since=latest` from the change feed to get a starting cursor without replaying history, then resolves every route. An older host that does not know `latest` falls back to draining the feed from the start. Later builds read only the changes since the saved cursor and re-resolve pages that show a changed entry. Static builds have no preview routes or revalidation endpoint because both require live requests. Trigger a rebuild on publish with an `events` [webhook](aronia:$webhooks) instead. See [Rebuild a static site when content is published](aronia:$rebuild-static-site).
 
 ## Templates
 
@@ -131,7 +131,9 @@ export const templates = defineTemplates<Schema>()({
 
 A missing template for a page type is a TypeScript error, so adding a page type to the C# model and running codegen highlights the templates left to create. You can add a `fallback` template to cover any remaining types.
 
-A template's optional `head` sets the page's title and description. It can also set `noIndex`, `canonical`, and `image`, a share image for Open Graph and Twitter cards. `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, share image tags, and structured data. `noIndex: true` asks search engines not to index the page; a page in preview or on a site that isn't indexable always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing what the page is about. The template receives the typed `entry`:
+A template's optional `head` sets the page's `title`, `description`, `noIndex`, `canonical`, and `image` (a share image for Open Graph and Twitter cards). `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, share image tags, and structured data.
+
+Setting `noIndex: true` asks search engines not to index the page. A page in preview or on a non-indexable site always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing the page. Each template receives the typed `entry`:
 
 ```astro
 ---
@@ -154,13 +156,13 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 `image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with `shareImageOf(asset, preset?)` from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG.
 
-`seoHead` writes `og:image` and `twitter:card: summary_large_image`, plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. A relative image URL is made absolute on the site's origin; an absolute one is kept as-is. Without an origin (no site origin and no `baseUrl`) the share image is left out. It writes no other Open Graph tags. Templates' head text and image text pass through `stegaClean`.
+`seoHead` writes `og:image` and `twitter:card` (`summary_large_image`), plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. Relative image URLs are made absolute on the site's origin, while absolute URLs are kept as-is. Without a site origin or `baseUrl`, `seoHead` omits the share image. It writes no other Open Graph tags, and template head text and image text pass through `stegaClean`.
 
 The `defineTemplates`, `pageHead`, and `seoHead` signatures and options are in [Astro package](aronia:$js-astro#pages-and-templates).
 
 ## Lists and menus
 
-A list pages either with cursors or with numbered pages. Cursors are the default for "load more", exports and reading every entry: follow `next`. Numbered pages use `offset` with `count: "exact"`: `offset` is how many entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10 000` by default), and `total` is the match count. Entries can move between pages when content changes between two reads. The [Query API reference](aronia:$query-api#paging) has the exact rules.
+A list can page with cursors or with numbered pages. Cursors are the default for "load more" links, exports, and reading every entry by following `next`. Numbered pages use `offset` with `count: "exact"`. `offset` is how many entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10 000` by default), and `total` is the match count. Entries can move between pages when content changes between two reads. The [Query API reference](aronia:$query-api#paging) has the exact rules.
 
 In Astro, read the list in the page frontmatter so a 404 still goes through `aroniaMiddleware` and keeps the list's cache tags:
 
@@ -179,7 +181,7 @@ const canonical = page === 1 ? undefined : `?page=${page}`;
 
 Check that the offset fits `Aronia:Query:MaxOffset` before calling the operation, or the API refuses it with `usage`/`badInput`. Use `canonicalUrl(page, { canonical })` for each page's canonical URL, and add the page number to the title. The pager should link page 1 without `?page=1`, mark the current page with `aria-current="page"`, and shorten long gaps with `…`. The blog starter's `web-shared/src/paging.ts` and `AroniaStarter.Cms/Paging.cs` hold these rules.
 
-A menu, a footer, or site settings usually need only the site and the locale. The address already gives the locale, so the shell's queries can run beside the page's own `resolve` instead of one round trip after it. Read them in a batch, not as queries added to `resolve`: the batch starts beside `resolve` for each request, and its shared site and locale tags are merged into every page that reads it, so a menu publish purges every cached page carrying those tags. The options and types are in [Astro package](aronia:$js-astro#page-shell).
+A menu, footer, or site settings block usually needs only the site and the locale. Because the address already gives the locale, shell queries can run beside the page's `resolve` call instead of waiting for a second round trip. Read them in a batch rather than attaching them to `resolve`. The batch starts beside `resolve` for each request, and its shared site and locale tags merge into every page that reads it so a menu publish purges every cached page carrying those tags. The options and types are in [Astro package](aronia:$js-astro#page-shell).
 
 In Astro, `defineShell<Schema>()` declares the queries and `resolvePage(Astro, { select, shell })` starts their batch beside `resolve`:
 
@@ -213,7 +215,7 @@ const items = main === undefined || isProblem(main) ? [] : main.fields.items;
 ---
 ```
 
-In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
+In an app serving several sites, a host that matches none gets a 404 from `resolvePage` and sets `Astro.locals.aronia.unknownHost`. `readShell` throws that error, so the layout catches `not_found` to render the 404 page. You can also call `readShell` without passing `shell` to `resolvePage`, in which case it reads the batch inside the layout. On a 404 page, `readShell` reuses the batch started by the catch-all route so the page and its layout still make one batch. A 410 page's 404 view reads the batch again.
 
 Pass the locale to the singleton when the site has several. On a site with a host per locale, get it from the request with `localeOfRequest` rather than from the path.
 
@@ -246,13 +248,13 @@ Its `nodes` option lets you override top-level blocks such as headings or code b
 
 `ComponentList` and `ComponentItem` are imported from `@aronia-cms/astro/ComponentList.astro` and `@aronia-cms/astro/ComponentItem.astro`. A view is an `.astro` file that declares `type Props = ComponentViewProps<Hero>`, with the type from `@aronia-cms/astro`.
 
-`ComponentList` and `ComponentItem` also accept `props`: an object, or a function of the item, spread on each view after its own `fields`, `componentKey`, and `edit`. Those three keys cannot be passed in `props`; TypeScript rejects them. A view that needs extra props declares them on its props type (`ComponentViewProps<Hero> & { tone: string }`), and `ComponentViews<C, P>` carries `P`. The list infers `P` from `props`, not from `components`, so a view that requires a prop the list doesn't supply is a type error.
+`ComponentList` and `ComponentItem` also accept a `props` argument, which can be an object or a function of the item. Its entries are spread onto each view after `fields`, `componentKey`, and `edit`. Passing any of those three keys in `props` is a TypeScript error. A view that needs extra props declares them on its props type (`ComponentViewProps<Hero> & { tone: string }`), and `ComponentViews<C, P>` carries `P`. The list infers `P` from `props` rather than from `components`, so a view that requires a prop the list doesn't supply is a type error.
 
 For a loop written in the template, `@aronia-cms/astro` exports `viewOf(components, component, of, field, key, active, extra?)`, which returns the view and its props (`fields`, `componentKey`, `edit`, then `extra`) for one component.
 
 ### Inside a view
 
-A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" ... />`.
 
 In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />`. See [Show placeholders on the previewed page](aronia:$field-placeholders#show-placeholders-on-the-previewed-page).
 
@@ -268,7 +270,7 @@ The props of each component are listed in [Astro package](aronia:$js-astro#compo
 
 ## Several sites
 
-One Astro app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option, and the middleware picks each request's site: in preview it uses the preview token's site; otherwise it asks the host for the site whose origin or alias matches the request hostname.
+One Astro app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option so the middleware picks each request's site. In preview, it uses the preview token's site. Otherwise, it asks the host for the site whose origin or alias matches the request hostname.
 
 The middleware binds the request's client with `forSite`, so a page's menus, singletons, and listings read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
@@ -282,11 +284,11 @@ The Astro middleware reads the `Host` header for site selection, preview routes,
 
 ## Check that it works
 
-Start the project with `dotnet aronia dev` and open the front end at `http://localhost:5181`. Open the admin at `http://localhost:5180/admin` and edit a page in preview; the badge and click-to-edit work on the front end.
+Start the project with `dotnet aronia dev` and open the front end at `http://localhost:5181`. Open the admin at `http://localhost:5180/admin` and edit a page in preview. The preview badge and click-to-edit work on the front end.
 
 Check these pages:
 
-- A page with a template renders that template; a missing template is a TypeScript error until you add one or a `fallback`.
+- A page with a template renders that template. A missing template is a TypeScript error until you add one or define a `fallback`.
 - A path that doesn't exist renders `src/pages/404.astro` with status `404`, and a gone path renders it with status `410`.
 - A page that throws renders `src/pages/500.astro` with status `500`.
 - `npm run codegen` after a model change updates `src/aronia.gen.ts` and flags any template you still need.

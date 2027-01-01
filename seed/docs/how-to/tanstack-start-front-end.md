@@ -1,18 +1,18 @@
-`@aronia-cms/tanstack-start` connects a TanStack Start app to an Aronia host. Its handler runs Aronia's endpoints and the page cache, a server function resolves the page, and a catch-all route renders it through a template registry. This guide sets those up. [Headless front ends](aronia:$headless) explains what the adapter does, and [TanStack Start package](aronia:$js-tanstack-start) lists every option.
+`@aronia-cms/tanstack-start` connects a TanStack Start app to an Aronia host. Its handler serves Aronia's endpoints and the page cache, a server function resolves the page, and a catch-all route renders it through a template registry. For how the adapter works, see [Headless front ends](aronia:$headless). For every option, see [TanStack Start package](aronia:$js-tanstack-start).
 
 ## Set up a project
 
-The project template ships the front end, alongside the host, the model, and the tests:
+The project template ships the front end alongside the host, the model, and the tests:
 
 ```sh
 dotnet new aronia -n Example --frontend tanstack   # the default
 ```
 
-Add `--starter blog` for a finished blog, with numbered pages, search, a feed, and a component inside rich text to copy from.
+Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
 
-The front end lives in `web/`. Running `dotnet aronia dev` (or `aspire run`) starts it with the database, the host, and the seed when the database is empty. By default, the front end runs on port 5181 (`dev.webPort` in `aronia.json`, set with `--web-port` when scaffolding), and the host runs on port 5180 (set with `--cms-port` when scaffolding).
+The front end lives in `web/`. Running `dotnet aronia dev` or `aspire run` starts it with the database, the host, and the initial seed when the database is empty. By default, the front end runs on port 5181 and the host runs on port 5180. You can change these ports with `--web-port` and `--cms-port` when scaffolding, or through `dev.webPort` in `aronia.json`.
 
-The front end reads from the host at `ARONIA_URL`, using `ARONIA_READ_TOKEN` when configured. Only a development server has a default address (and tests under Vitest; with another test runner, set `ARONIA_URL`): the built server does not start without `ARONIA_URL`. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
+The front end reads from the host at `ARONIA_URL` and uses `ARONIA_READ_TOKEN` when configured. Only the development server and Vitest tests use a default address. Set `ARONIA_URL` when using another test runner, and always set it in production because the built server does not start without it. Run `npm run codegen` after changing the C# model to regenerate `src/aronia.gen.ts`.
 
 The starter creates the client in a server-only module, so the host's URL and a read token never reach the browser:
 
@@ -36,7 +36,7 @@ The TanStack starter sends a `Content-Security-Policy`, so the browser blocks sc
 
 `@aronia-cms/tanstack-start` re-exports those (except `PreviewBridge`, which `AroniaPreview` mounts automatically) along with `AroniaPreview`, `AroniaStatistics`, `seoHead`, `routerNonce`, and `Form` from `@aronia-cms/forms/react`. Its `/server` entry point adds the server helpers (`aroniaHandler`, `loadPage`, `withRequest`, `clientForRequest`, `pathInput`, `cacheAtMost`, and `formStateOf`). Import `@aronia-cms/tanstack-start/server` only from server functions and `src/server.ts`.
 
-`aroniaHandler` wraps TanStack Start's own request handler in the server entry: the preview routes, the revalidation endpoint, the statistics collect endpoint (`/__aronia/collect`), then the page cache for everything else. Its `visitor` hook, like Astro's middleware's, names a signed-in visitor from the app's own sign-in; their request neither reads from nor fills the shared page cache.
+`aroniaHandler` wraps TanStack Start's request handler in `src/server.ts`. It handles the preview routes, the revalidation endpoint, and the statistics collect endpoint (`/__aronia/collect`), and caches everything else in the page cache. Its `visitor` hook identifies a signed-in visitor from your app's own sign-in. Requests with a signed-in visitor neither read from nor fill the shared page cache.
 
 ```ts
 // src/server.ts
@@ -98,7 +98,7 @@ function CatchAll() {
 
 ## Templates
 
-In React the registry holds the components themselves, and a template's `head` and `jsonLd` are static properties of its component:
+In React, the registry holds the components themselves, and a template's `head` and `jsonLd` are static properties of its component:
 
 ```tsx
 // src/templates/PageTemplate.tsx
@@ -125,11 +125,11 @@ import { PageTemplate } from "./PageTemplate";
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
-A missing template for a page type is a TypeScript error unless the registry has a `fallback`, and `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, and `image`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
+A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, and `image`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
 
 ## Lists and menus
 
-A list pages either with cursors or with numbered pages. Cursors are the default for "load more", exports and reading every entry: follow `next`. Numbered pages use `offset` with `count: "exact"`: `offset` is how many entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10 000` by default), and `total` is the match count. Entries can move between pages when content changes between two reads. The [Query API reference](aronia:$query-api#paging) has the exact rules.
+A list can page with cursors or with numbered pages. Cursors are the default for "load more" links, exports, and reading every entry by following `next`. Numbered pages use `offset` with `count: "exact"`. `offset` is how many entries to skip, from `0` to `Aronia:Query:MaxOffset` (`10 000` by default), and `total` is the match count. Entries can move between pages when content changes between two reads. The [Query API reference](aronia:$query-api#paging) has the exact rules.
 
 In TanStack Start, keep `page` as a raw string in `validateSearch`, validate it in the server function inside `withRequest`, and throw `notFound()` for an invalid or past-the-end page:
 
@@ -173,7 +173,7 @@ export const Route = createRootRoute({
 
 Pass the locale to the singleton when the site has several. On a site with a host per locale, get it from the request with `localeOfRequest` rather than from the path.
 
-For reads beyond the main page, wrap them in `withRequest(cms, (client, preview) => …)` inside a server function so their cache tags are included on the page. The server function signatures are in [TanStack Start package](aronia:$js-tanstack-start#server-functions).
+For reads beyond the main page, wrap them in `withRequest(cms, (client, preview) => ...)` inside a server function so their cache tags are included on the page. The server function signatures are in [TanStack Start package](aronia:$js-tanstack-start#server-functions).
 
 ## Component views
 
@@ -204,7 +204,7 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 
 React's `RichText` requires the `components` prop whenever the field allows components, with an entry per allowed type.
 
-`ComponentList` and `ComponentItem` also accept `props`: an object, or a function of the item, spread on each view after its own `fields`, `componentKey`, and `edit`. Those three keys (and React's `key`) cannot be passed in `props`; TypeScript rejects them. A view that needs extra props declares them on its props type (`ComponentViewProps<Hero> & { tone: string }`), and `ComponentViews<C, P>` carries `P`. The list infers `P` from `props`, not from `components`, so a view that requires a prop the list doesn't supply is a type error.
+`ComponentList` and `ComponentItem` also accept a `props` argument, which can be an object or a function of the item. Its entries are spread onto each view after `fields`, `componentKey`, and `edit`. Passing any of those three keys or React's `key` in `props` is a TypeScript error. A view that needs extra props declares them on its props type (`ComponentViewProps<Hero> & { tone: string }`), and `ComponentViews<C, P>` carries `P`. The list infers `P` from `props` rather than from `components`, so a view that requires a prop the list doesn't supply is a type error.
 
 ```tsx
 <ComponentList
@@ -218,7 +218,7 @@ React's `RichText` requires the `components` prop whenever the field allows comp
 
 React's `ComponentList` also takes `children(view, item)` to wrap each rendered view, for example in an `<li>`. A component without a view, or mapped to `null`, is omitted and not wrapped.
 
-A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
+A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" ... />`.
 
 In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />`. See [Show placeholders on the previewed page](aronia:$field-placeholders#show-placeholders-on-the-previewed-page).
 
@@ -232,7 +232,7 @@ The props of each component are listed in [TanStack Start package](aronia:$js-ta
 
 ## Several sites
 
-One TanStack Start app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option, and the adapter picks each request's site: in preview it uses the preview token's site; otherwise it asks the host for the site whose origin or alias matches the request hostname.
+One TanStack Start app can serve [several sites](aronia:$sites) from a single host, just as a Razor site does. Create the client without a `site` option so the adapter picks each request's site. In preview, it uses the preview token's site. Otherwise, it asks the host for the site whose origin or alias matches the request hostname.
 
 The handler and `withRequest` bind the request's client with `forSite`, so a page's menus, singletons, and listings read from its own site, and a GraphQL document that declares `$site` gets it filled in. Because pages selected this way depend on the hostname, they vary on `Host` and the page cache keeps a copy per site.
 
@@ -246,11 +246,11 @@ A request on a host that matches no site returns not-found in `loadPage`. The si
 
 ## Check that it works
 
-Start the project with `dotnet aronia dev` and open the front end at `http://localhost:5181`. Open the admin at `http://localhost:5180/admin` and edit a page in preview; the badge and click-to-edit work on the front end.
+Start the project with `dotnet aronia dev` and open the front end at `http://localhost:5181`. Open the admin at `http://localhost:5180/admin` and edit a page in preview. The preview badge and click-to-edit work on the front end.
 
 Check these pages:
 
-- A page with a template renders that template; a missing template is a TypeScript error until you add one or a `fallback`.
+- A page with a template renders that template. A missing template is a TypeScript error until you add one or define a `fallback`.
 - A path that doesn't exist renders the 404 response from `notFound()`, and a gone path renders `410`.
 - A missing component view is a TypeScript error and is omitted with a warning at runtime.
 - `npm run codegen` after a model change updates `src/aronia.gen.ts` and flags any template you still need.

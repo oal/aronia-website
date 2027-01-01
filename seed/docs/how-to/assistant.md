@@ -1,6 +1,6 @@
-`Aronia.Assistant` adds an AI agent to the admin. Editors request changes in plain language, and the assistant applies edits inside a changeset, which the admin calls a request, for review and publishing. This guide shows how to install `Aronia.Assistant`, configure a model provider, set usage limits, and test it. For the editor workflow, see [The assistant](aronia:$admin-assistant).
+Install `Aronia.Assistant`, configure a model provider, set usage limits, and test the admin AI agent. Editors request changes in plain language, and the assistant applies edits inside a changeset (called a request in the admin) for review and publishing. For the editor workflow, see [The assistant](aronia:$admin-assistant).
 
-The assistant runs inside your host and calls the model provider using an API key stored only on the host. If your team already uses an external AI tool, they can also connect it via [MCP](aronia:$agents); both work side by side. MCP needs its own setup: call `AddMcp()` from the `Aronia.Mcp` package in addition to `AddAssistant()`.
+The assistant runs inside your host and calls the model provider with an API key stored only on the host. If your team already uses an external AI tool, they can connect it via [MCP](aronia:$agents) alongside the assistant. MCP requires its own setup, so call `AddMcp()` from `Aronia.Mcp` in addition to `AddAssistant()`.
 
 ## Before you start
 
@@ -69,7 +69,7 @@ API keys are never saved to the database, sent to the browser, or written to log
 
 ### OpenAI and compatible servers
 
-The `openai` protocol uses the Chat Completions API, which works with OpenAI, Azure OpenAI, OpenRouter, Ollama, and vLLM. Set `Endpoint` to the server's base URL (when omitted, requests go to OpenAI). Your chosen model must support tool calls.
+The `openai` protocol uses the Chat Completions API, which works with OpenAI, Azure OpenAI, OpenRouter, Ollama, and vLLM. Set `Endpoint` to the server's base URL, or omit it to send requests to OpenAI. Your chosen model must support tool calls.
 
 ```json
 {
@@ -118,13 +118,13 @@ System instructions are prepended to every conversation to set tone, terminology
 - Leave the terms and conditions page alone.
 ```
 
-The path is resolved relative to the host's content root for relative paths, so ensure the file is copied to your publish output. A rooted (absolute) path is used as given. For short inline text in configuration, use `Instructions` instead.
+Relative paths resolve against the host's content root, so make sure the file is copied to your publish output. Absolute paths are used as given. For short inline text in configuration, use `Instructions` instead.
 
 :::callout{tone=warning title="Set only one of Instructions and InstructionsFile"}
-Set only one of them: setting both stops the host from starting.
+Set only one of them. Setting both stops the host from starting.
 :::
 
-Instructions guide model behavior but do not enforce access boundaries; enforce restrictions with [permissions](aronia:$permissions).
+Instructions guide model behavior but do not enforce access boundaries. Enforce restrictions with [permissions](aronia:$permissions).
 
 ## Decide who may use it
 
@@ -158,9 +158,9 @@ Set `DailyBudget` to cap how many weighted tokens each user can spend per UTC da
 
 Token weights approximate provider pricing. The budget is checked before each model call, so the final call of a day can exceed the cap slightly. If a provider does not report token usage, the host charges a conservative upper estimate. See [Configuration](aronia:$configuration#admin-assistant-aronia-assistant) for `Weights`, `CacheTtl`, and the other assistant settings.
 
-Other built-in limits also apply: a tool-call limit per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and the `Assistant` rate-limit policy per actor and per network, counted per replica. [Configuration](aronia:$configuration#admin-assistant-aronia-assistant) lists their defaults and the weight formula. Limits are off by default in development via `Aronia:RateLimits:Enabled`.
+Other built-in limits apply as well, including a tool-call limit per turn (`MaxStepsPerTurn`), a conversation token cap (`MaxConversationTokens`), one active turn per user, and the `Assistant` rate-limit policy per actor and per network (counted per replica). [Configuration](aronia:$configuration#admin-assistant-aronia-assistant) lists their defaults and the weight formula. Limits are off by default in development via `Aronia:RateLimits:Enabled`.
 
-The daily `assistant.usage.prune` job deletes token-count rows older than 90 days; if the job does not run (for example, with no worker role), rows persist indefinitely ([Background jobs](aronia:$jobs)). The host does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
+The daily `assistant.usage.prune` job deletes token-count rows older than 90 days. If the job does not run, such as with no worker role, rows persist indefinitely ([Background jobs](aronia:$jobs)). The host does not store conversation messages. The `aronia.assistant.tokens` counter on the `Aronia.Assistant` meter exports the same counts by token kind to OpenTelemetry so you can track cache usage.
 
 ## Let it use your own tools
 
@@ -170,13 +170,13 @@ You can expose operations from your own modules to both the assistant and MCP by
 [McpTool("check_stock", Assistant = true, Title = "Check stock", Description = "How many of a product are in stock.")]
 ```
 
-The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID; the model never sees the property. A read tool keeps the `changeset` property, and the model supplies it.
+The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID. The model never sees the property. A read tool keeps the `changeset` property, and the model supplies it.
 
-While the tool cannot write Aronia content outside that changeset, any side effects in your own systems are controlled by your code. To have the admin prompt the user for confirmation before a tool with lasting side effects runs, have its dry run return a confirm token: the handler must call `ctx.RequireConfirmation(...)`, or use effect `Destructive` or `External`, which issue a token on any dry run. A publish effect only confirms when it changes published state. `Destructive = true` on its `[Operation]` alone is not sufficient.
+While the tool cannot write Aronia content outside that changeset, your code controls any side effects in external systems. To make the admin prompt the user for confirmation before a tool with lasting side effects runs, have its dry run return a confirm token. Either call `ctx.RequireConfirmation(...)` in the handler, or set the effect to `Destructive` or `External`, which issue a token on any dry run. A publish effect only confirms when it changes published state. Setting `Destructive = true` on `[Operation]` alone is not enough.
 
 ## Check that it works
 
-Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. Doctor only reports on the assistant when it can connect to a host environment with a token holding `assistant.use`; otherwise it prints no assistant finding. Other errors from the assistant endpoint are reported as an `info` finding. The assistant is disabled when:
+Run `dotnet aronia doctor` to verify whether the assistant is active and see how to resolve any issues. Doctor only reports on the assistant when it can connect to a host environment with a token holding `assistant.use`. Otherwise, it prints no assistant finding. Other errors from the assistant endpoint are reported as an `info` finding. The assistant is disabled when:
 
 - No model is configured.
 - The database was restored from another environment and has not been [adopted](aronia:$sync), except on a production host, whose policy keeps outbound calls on.
@@ -186,7 +186,7 @@ Run `dotnet aronia doctor` to verify whether the assistant is active and see how
 Pending confirmation prompts live in the memory of the host instance that created them, so users must re-confirm if the host restarts. Another replica does not have them.
 :::
 
-If replies appear all at once instead of streaming, a reverse proxy is buffering responses. The host sends `X-Accel-Buffering: no` for nginx; for other proxies, disable response buffering on `/api/authoring/v1/assistant/`.
+If replies appear all at once instead of streaming, a reverse proxy is buffering responses. The host sends `X-Accel-Buffering: no` for nginx. For other proxies, disable response buffering on `/api/authoring/v1/assistant/`.
 
 ## Test it
 
@@ -216,4 +216,4 @@ await using var host = await AroniaTestHost.StartAsync<SiteModel>(
     });
 ```
 
-After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. A turn needs a session-bound token for a signed-in user holding `assistant.use`. The `admin` role is not required. The shipped tests grant a test user the `editor` role, seed a user and a live session for that user, issue a session-bound token with `AuthorizationServer.IssueSessionTokenAsync`, and call the turn endpoint through `host.CreateAuthoringClient(token)`.
+After running, `model.Requests` contains every request sent by the host, including messages, tools, and instructions. A turn requires a session-bound token for a signed-in user holding `assistant.use`, and does not require the `admin` role. The shipped tests grant a test user the `editor` role, seed a user with a live session, issue a session-bound token with `AuthorizationServer.IssueSessionTokenAsync`, and call the turn endpoint through `host.CreateAuthoringClient(token)`.

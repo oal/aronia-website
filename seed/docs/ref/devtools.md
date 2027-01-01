@@ -1,6 +1,6 @@
 Aronia DevTools is a desktop app for developers who build and run an Aronia site. While editors use the [admin UI](aronia:$admin), developers use DevTools to inspect a running host's content, changesets, schema, jobs, event handlers, and webhooks in one place. Written in C# with Avalonia and compiled to a native binary, it talks to the same [Authoring API](aronia:$apis) with the same permissions as the [CLI](aronia:$cli).
 
-Download a build from the release listed in [Run Aronia DevTools](aronia:$run-devtools), which also covers installation, startup, command-line arguments, and the steps for editing content and running operations. The screenshots below use sample demo data rather than a real site.
+Download a build from the release listed in [Run Aronia DevTools](aronia:$run-devtools), which also covers installation, startup, command-line arguments, and the steps for editing content and running operations. The screenshots use sample demo data rather than a real site.
 
 ## Find your way around the window
 
@@ -28,7 +28,7 @@ Start a query with the content type name, followed by filters and sort terms:
 | `-term` | Excluding entries that match the term |
 | `sort:field`, `sort:-field` | All matching entries sorted ascending or descending |
 
-Press Tab to accept autocomplete suggestions, and Up on an empty or unmodified query bar to recall previous queries. Each column header displays its most common values or a histogram; click any value to filter by it. You can sort, resize, auto-fit, reorder, and hide columns, and DevTools remembers those settings per content type.
+Press Tab to accept autocomplete suggestions, and Up on an empty or unmodified query bar to recall previous queries. Each column header displays its most common values or a histogram. Click any value to filter by it. You can sort, resize, auto-fit, reorder, and hide columns, and DevTools remembers those settings per content type.
 
 ## See content as a changeset has it
 
@@ -39,7 +39,7 @@ When you select a changeset, the grid, drawer, queries, and references show that
 | `new here`, `changed here` | Created or modified in this changeset |
 | `unpublished here`, `deleted here` | Scheduled to be unpublished or deleted when the changeset publishes |
 | `here, shared draft` | Present in this changeset, with the displayed part coming from the shared draft |
-| `shared draft` | Never published and not modified in this changeset; values come from the shared draft |
+| `shared draft` | Never published and not modified in this changeset. Values come from the shared draft |
 
 State refreshes on manual reload and when the window regains focus. New windows start without a changeset selected, suggesting your last used one and the one set by `aronia cs use`. To switch to a changeset's view and back, see [View a changeset's content](aronia:$run-devtools#view-a-changeset-s-content).
 
@@ -69,14 +69,16 @@ The other top-bar views follow the same pattern. A filter bar searches loaded it
 
 | View | Drawer contents |
 |---|---|
-| Changesets | Field diffs, conflicts, and reviews; published changesets compare stored entry versions |
-| Schema | Type fields; **About the list** shows upcoming deploy changes and potential data loss |
+| Changesets | Field diffs, conflicts, and reviews. Published changesets compare stored entry versions |
+| Schema | Type fields. **About the list** shows upcoming deploy changes and potential data loss |
 | Jobs | Schedule, recent runs, and errors |
 | Event handlers | Pending events, latest error, and failures |
 | Webhooks | Endpoint URL, filters, and delivery history |
-| Sync | Content transfers between environments; **About the list** identifies the database |
+| Sync | Content transfers between environments. **About the list** identifies the database |
 
-In demo mode, Event handlers is labeled **Handlers**. Viewing jobs, event handlers, and webhooks requires admin sign-in rights; if a list reports missing rights, click **Sign in with admin rights**. That token can manage users, tokens, webhooks, and jobs, and is shared with the local `aronia` CLI. Approving a changeset requires a passkey, so DevTools opens the host's web page for that step; see [CLI](aronia:$cli#aronia-cs-approve-changeset) and [MCP tools](aronia:$mcp-tools#approvals).
+In demo mode, Event handlers is labeled **Handlers**. Viewing jobs, event handlers, and webhooks requires admin sign-in rights. If a list reports missing rights, click **Sign in with admin rights**. That token can manage users, tokens, webhooks, and jobs, and is shared with the local `aronia` CLI.
+
+Approving a changeset requires a passkey, so DevTools opens the host's web page for that step. See [CLI](aronia:$cli#aronia-cs-approve-changeset) and [MCP tools](aronia:$mcp-tools#approvals).
 
 Opening a redirect jumps to its target entry. Opening an entry from a changeset displays it in that changeset's context when supported by the host.
 
@@ -122,7 +124,7 @@ On macOS, use `Cmd` instead of `Ctrl` and `Option` instead of `Alt`.
 | `--config <folder>` | Stores settings in a custom folder |
 | `--dark`, `--light` | Forces the dark or light theme |
 | `--size 1440x900` | Sets the window size when used with `--bench` (ignored otherwise) |
-| `--cpu`, `--gpu` | On X11, chooses CPU or GPU rendering. By default, CPU is used if the previous window was 1,500,000 pixels or fewer; first launch and larger windows use the GPU |
+| `--cpu`, `--gpu` | On X11, chooses CPU or GPU rendering. By default, CPU is used if the previous window was 1,500,000 pixels or fewer. First launch and larger windows use the GPU |
 | `--bench` | Runs a 600-frame scroll benchmark on demo content (implies `--demo`), prints timing results, and exits without reading or writing settings |
 
 ## Settings

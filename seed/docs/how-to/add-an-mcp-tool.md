@@ -1,4 +1,4 @@
-A module gives agents a tool by declaring an operation and marking it `[McpTool]`. Both MCP servers then list it with the operation's input schema (plus `dryRun` and `confirmToken` for a write), its annotations, and its confirmation flow, and run it through the executor as the signed-in user. This guide shows how to declare the operation, register it, and check that it appears as a tool.
+Expose a custom tool to agents by declaring an operation and marking it with `[McpTool]`. Both MCP servers list the tool with its input schema (plus `dryRun` and `confirmToken` for writes), annotations, and confirmation flow. Calls run through the operation executor as the signed-in user.
 
 ## Declare the operation
 
@@ -36,7 +36,7 @@ public static partial class SampleOperations;
 public sealed partial class SampleJsonContext : JsonSerializerContext;
 ```
 
-`[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` defaults to the operation's `Summary`. Write the description for the model: say what the tool does and when to use it.
+`[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` defaults to the operation's `Summary`. Write the description for the model so it knows what the tool does and when to use it.
 
 ## Register it on the host
 
@@ -51,17 +51,17 @@ builder.AddAronia(cms => cms
 
 ## Rules the build checks
 
-- Every `[Operation]` must name its `Effect` and its `Scope`; the build fails with `ARN0105` otherwise. Use `Scope = Scopes.None` when signing in is enough.
-- Name the operation's `Permissions` too when its scope is `admin`, one of your own, or `Scopes.None`. Those scopes ask for no permission by themselves, so without `Permissions` everyone who can sign in to the admin can run the operation, whatever their role. The build warns (`ARN0106`) when such an operation writes. If it is meant for everyone, put `#pragma warning disable ARN0106` before its `[Operation]`.
-- An operation declared `NoAgents = true` is not listed by either MCP server, nor offered to the admin assistant, despite `[McpTool]`; agents and the assistant are refused by the executor.
-- The operation's `Effect`, `Destructive`, and `Idempotent` set the [annotations](aronia:$mcp-tools#annotations), and whether a call goes through the [confirmation flow](aronia:$mcp-tools#dry-runs-confirmations-and-approvals). Declare `Effect.External` for anything that reaches outside Aronia, such as sending email: agents then need a confirm token for it on every surface, the Authoring API included.
+- Every `[Operation]` must set its `Effect` and `Scope`. Otherwise, the build fails with `ARN0105`. Use `Scope = Scopes.None` when signing in is enough.
+- Set `Permissions` as well when `Scope` is `admin`, a custom scope, or `Scopes.None`. Those scopes require no permission on their own, so without `Permissions`, anyone who can sign in to the admin can run the operation regardless of role. The build warns (`ARN0106`) when such an operation writes. If it is meant for everyone, put `#pragma warning disable ARN0106` before its `[Operation]`.
+- An operation with `NoAgents = true` is omitted from both MCP servers and the admin assistant even if it has `[McpTool]`. The executor refuses calls from agents and the assistant.
+- `Effect`, `Destructive`, and `Idempotent` control the tool's [annotations](aronia:$mcp-tools#annotations) and whether calls use the [confirmation flow](aronia:$mcp-tools#dry-runs-confirmations-and-approvals). Declare `Effect.External` for anything that reaches outside Aronia, such as sending email. Agents then need a confirm token through every endpoint, including the Authoring API.
 - The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
-- Set `Assistant = true` to offer the tool to the [admin assistant](aronia:$add-assistant) too.
-- Don't reuse a built-in tool's name. `whoami`, `describe_schema`, and an earlier operation's name aren't listed again, but `preview_link` and the stdio-only tools are added after the operations without a check, so a clash lists the name twice.
+- Set `Assistant = true` to expose the tool to the [admin assistant](aronia:$add-assistant) as well.
+- Do not reuse a built-in tool's name. `whoami`, `describe_schema`, and earlier operation names are not listed again, but `preview_link` and the stdio-only tools are added after operations without a collision check, so a clash lists the name twice.
 
 ## Add an SDK tool on the remote server
 
-The remote server can also host tools written against the MCP C# SDK, alongside the catalog's:
+The remote server can also host tools written against the MCP C# SDK alongside catalog tools:
 
 ```csharp
 using System.ComponentModel;
@@ -80,7 +80,7 @@ public sealed class GreetingTools
 }
 ```
 
-The stdio server does not list them. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
+The stdio server does not list SDK tools. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
 
 :::callout{tone=warning title="SDK tools bypass the operation executor"}
 Tools written against the MCP C# SDK run as host code outside the operation executor, so permission checks, dry runs, and confirmations do not apply. For anything that changes content, declare an operation with `[McpTool]` instead.
@@ -88,10 +88,10 @@ Tools written against the MCP C# SDK run as host code outside the operation exec
 
 ## Check that it worked
 
-1. Build the host and check that there are no `ARN0105` or `ARN0106` warnings for the operation.
+1. Build the host and verify there are no `ARN0105` or `ARN0106` warnings for the operation.
 2. Connect a client as described in [Connect an MCP client](aronia:$connect-an-mcp-client).
-3. List the server's tools. `count_words` appears with its arguments and annotations.
-4. Call it. A read tool returns its result at once; a write tool without `dryRun` or `confirmToken` goes through the dry-run and confirmation flow when its effect requires it.
-5. If you use the stdio server, confirm that the operation has an `[HttpEndpoint]`; without one it works only on the remote server.
+3. List the server's tools and verify `count_words` appears with its arguments and annotations.
+4. Call the tool. A read tool returns its result immediately. A write tool without `dryRun` or `confirmToken` goes through the dry-run and confirmation flow when its effect requires it.
+5. If you use the stdio server, confirm that the operation has an `[HttpEndpoint]`. Without one, it works only on the remote server.
 
 To see the full tool list and the annotation rules, read [MCP tools](aronia:$mcp-tools).
