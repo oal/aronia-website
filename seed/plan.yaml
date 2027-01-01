@@ -2774,8 +2774,7 @@ steps:
           - The [page tree, lists, and editor](#presence) show who has an entry open for editing and which agents wrote to it in the last minute.
           - Open screens [refresh automatically](#live-updates) over one live stream shared across browser tabs, falling back to polling when unavailable.
           - Fields you edit are [claimed for you](#field-claims). Colleagues see them read-only with your name and **Take over**, while other fields remain editable.
-          - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and are advisory unless `Aronia:Leases:Blocking` is `true`.
-          - [Settings](#for-developers) for presence, live updates, field claims, and edit leases are in Configuration.
+          - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and warn by default unless your site is configured to block on leases.
       body: { $markdown: "@docs/editor-guide/together.md" }
 
   - create: docPage
