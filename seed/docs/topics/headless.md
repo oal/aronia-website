@@ -17,7 +17,7 @@ The steps for each framework are in [Render a site with Astro](aronia:$astro-fro
 
 ## Time limits
 
-Every page view in Astro, TanStack Start, and Razor shares a single [request deadline](aronia:$js-core#createclient-options) (10 seconds by default). This budget covers site lookup, route resolution, page and component reads, and any error-page reads, including all retries. Configure it with `deadlineMs` (`aroniaMiddleware`, `aroniaHandler`, `loadPage`/`withRequest`, or `withDeadline`) in JavaScript, or `RazorSiteOptions.PageTimeout` in Razor. Pass `0` to disable it.
+Every page view in Astro, TanStack Start, and Razor shares a single request deadline (10 seconds by default). This budget covers site lookup, route resolution, page and component reads, and any error-page reads, including all retries. Configure it with [`deadlineMs`](aronia:$js-core#createclient-options) (`aroniaMiddleware`, `aroniaHandler`, `loadPage`/`withRequest`, or `withDeadline`) in JavaScript, or `RazorSiteOptions.PageTimeout` in Razor. Pass `0` to disable it.
 
 ### When a deadline expires
 

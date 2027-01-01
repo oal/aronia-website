@@ -22,7 +22,7 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 - `required` enforces a value at publish time. Drafts can stay incomplete while you work.
 - Nullable types like `string?` mark optional fields.
-- [`Localized`](aronia:$localization) gives every field a separate value per locale, while `[Invariant]` opts an individual field out.
+- [`[Localized]`](aronia:$localization) gives every field a separate value per locale, while `[Invariant]` opts an individual field out.
 - `[Filterable]` and `[Sortable]` allow the [Query API](aronia:$query-api) to filter and sort listings on that field.
 - References are strictly typed: a `Refs<Page>` field can only point to `Page` entries.
 

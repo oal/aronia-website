@@ -190,7 +190,7 @@ If replies appear all at once instead of streaming, a reverse proxy is buffering
 
 ## Test it
 
-Use [`ScriptedChatClient`](aronia:$testing) from `Aronia.Testing` to return predefined replies in tests without calling an external provider. Configure a model entry and register the scripted client under its name:
+Use `ScriptedChatClient` from [`Aronia.Testing`](aronia:$testing) to return predefined replies in tests without calling an external provider. Configure a model entry and register the scripted client under its name:
 
 ```csharp
 using Aronia.Assistant;

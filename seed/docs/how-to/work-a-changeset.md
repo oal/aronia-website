@@ -130,7 +130,7 @@ Run `dotnet aronia history <ref>` to inspect past versions, and `dotnet aronia r
 Drafts also capture checkpoints as you edit, protecting work in progress from accidental overwrites.
 
 :::callout{tone=note title="Autosave is not a timer"}
-When a draft already exists with pending changes, the first write in a new [`Aronia:History:AutosaveInterval`](aronia:$admin-editor#autosave-and-history) bucket (default 10 minutes) first checkpoints the draft as it last stood, unless a checkpoint already covers its last write. An interval of zero or less turns autosave off.
+When a draft already exists with pending changes, the first write in a new [`Aronia:History:AutosaveInterval`](aronia:$configuration#platform-surfaces) bucket (default 10 minutes) first checkpoints the draft as it last stood, unless a checkpoint already covers its last write. An interval of zero or less turns autosave off.
 :::
 
 Checkpoints are also written on explicit saves and review requests, and on discards of parts with changed fields.

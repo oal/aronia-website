@@ -12,9 +12,11 @@ See [Webhooks](aronia:$webhooks) for payloads and [signature verification](aroni
 ## Jobs
 
 :::adminShot{shot=jobs pins="list runNow"}
-1. **[Jobs](aronia:$jobs):** lists each background job with its schedule and latest run.
+1. **Jobs:** lists each background job with its schedule and latest run.
 2. **Run now:** triggers a job manually, with validated JSON input if it accepts parameters. Destructive jobs warn before running and may require identity verification.
 :::
+
+See [Jobs](aronia:$jobs) for how background jobs are defined and scheduled.
 
 ## Event handlers
 

@@ -118,7 +118,7 @@ If the migration changes no entries on a first (synchronous) run, no changeset i
 
 ### Review and publish the changeset
 
-Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset while that changeset is still `open`. A re-run when the deterministic changeset is in another state (including `in_review` or `approved`) creates a separate changeset with a generated id rather than writing into it; unschedule/reopen or abandon it first if a single changeset is wanted. Review and publish it like any other [changeset](aronia:$changesets), then [work a changeset](aronia:$work-a-changeset):
+Without `publish`, updates are staged in a changeset of kind `migration` titled `Content migration 2027-03-backfill-seo-titles`. Its ID is derived from the migration ID, so re-runs reuse the same changeset while that changeset is still `open`. A re-run when the deterministic changeset is in another state (including `in_review` or `approved`) creates a separate changeset with a generated id rather than writing into it; unschedule/reopen or abandon it first if a single changeset is wanted. [Review and publish](aronia:$work-a-changeset) it like any other [changeset](aronia:$changesets):
 
 ```sh
 dotnet aronia cs diff <changeset>       # first page of changed fields, before → after (add --all for every page)
