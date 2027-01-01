@@ -28,6 +28,7 @@ A field claim is an edit lease on a single top-level field. Because drafts merge
 - A claim starts on the first keystroke or edit, not when focusing or clicking into a field. Browsing claims nothing.
 - It ends when you leave the field and your save completes, or when the form closes. Active claims renew every 30 seconds and expire after 2 minutes (`Aronia:Leases:RenewInterval` and `Aronia:Leases:Lifetime`).
 - Fields claimed by someone else appear read-only with their name and a **Take over** button, while other fields on the entry stay editable.
+- When the same picture's alt text is shown in more than one field, its rows share one claim and one lease: **Take over** or **Take back** in one row applies to every row showing that picture. While a field is open over the page, only that surface holds the picture's claim, not the form underneath.
 - Taking over waits up to 8 seconds for the other editor's pending changes to save. Their form switches to read-only with a **Take back** button.
 - Takeovers never lose unsaved text. The displaced editor can keep typing until leaving the field, after which the form holds the text with a **Copy unsaved changes** button and saves a checkpoint in entry history. Only taking the claim back submits those changes.
 
