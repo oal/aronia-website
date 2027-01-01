@@ -22,13 +22,13 @@ public sealed partial record BlogPost : IPage<BlogPost>
 
 - `required` enforces a value at publish time. Drafts can stay incomplete while you work.
 - Nullable types like `string?` mark optional fields.
-- `[Localized]` gives every field a separate value per locale, while `[Invariant]` opts an individual field out.
+- [`Localized`](aronia:$localization) gives every field a separate value per locale, while `[Invariant]` opts an individual field out.
 - `[Filterable]` and `[Sortable]` allow the [Query API](aronia:$query-api) to filter and sort listings on that field.
 - References are strictly typed: a `Refs<Page>` field can only point to `Page` entries.
 
 ## Save and let the schema update
 
-Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the schema plan. Non-destructive changes apply automatically. An added required field needs a default or a migration that backfills it. [The content model](aronia:$content-model) explains the concepts behind the rules.
+Save the file. `aronia dev` rebuilds the model project and updates `aronia.schema.json` (the schema manifest) and `aronia.graphql`. When the host restarts, it compares the new manifest against the database and applies the [schema plan](aronia:$schema-migrations). Non-destructive changes apply automatically. An added required field needs a default or a migration that backfills it. [The content model](aronia:$content-model) explains the concepts behind the rules.
 
 :::callout{tone=warning title="Destructive steps hold writes until you apply them"}
 Destructive steps, such as removing a field or type with stored data, leave the schema pending. The host starts and reads work, but writes are refused until you apply explicitly with `dotnet aronia schema apply --allow-destructive`. Outside development, a person must first approve the plan, and you [apply it](aronia:$apply-a-schema-change) with `dotnet aronia schema apply --plan <hash>`, which implies `--allow-destructive`.
@@ -58,7 +58,7 @@ Inheriting `PageTemplate<BlogPost>` is all it takes to register the template. Yo
 
 ## Create and publish a post
 
-Create your first post under the home page using the CLI. As a person at a terminal, new writes go into the shared draft by default, so publish it right after. A changeset set as the current target with `aronia cs use`, or `--changeset`, sends the write there instead. `dotnet aronia publish <id>` publishes the shared draft only, so it does not publish an entry written to a changeset. Publishing asks for confirmation first (agents write to their own changeset, and non-interactive runs use a `--confirm` token instead), which [part 5](aronia:$review-and-publish) covers in detail:
+Create your first post under the home page using the CLI. As a person at a terminal, new writes go into the [shared draft](aronia:$changesets) by default, so publish it right after. A changeset set as the current target with `aronia cs use`, or `--changeset`, sends the write there instead. `dotnet aronia publish <id>` publishes the shared draft only, so it does not publish an entry written to a changeset. Publishing asks for confirmation first (agents write to their own changeset, and non-interactive runs use a `--confirm` token instead), which [part 5](aronia:$review-and-publish) covers in detail:
 
 ```sh
 dotnet aronia create post --parent / slug=hello heading="Hello" publishedOn=2026-12-10 body="The **first** post."

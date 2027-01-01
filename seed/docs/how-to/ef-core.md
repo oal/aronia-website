@@ -118,7 +118,7 @@ GRANT SELECT ON aronia.published_documents TO shop_app;
 Do not replace the bridge's services with `ReplaceService` or an extension after `UseAronia`: this makes `Published<T>` throw an `InvalidOperationException` naming the replacement.
 
 :::callout{tone=warning title="Do not publish the bridge host with PublishAot"}
-The bridge builds types and queries at runtime, so it does not run trimmed or as native AOT. Publish this host without `PublishAot`.
+The bridge builds types and queries at runtime, so it does not run trimmed or as [native AOT](aronia:$native-aot). Publish this host without `PublishAot`.
 :::
 
 ## Refer to entries from your own tables
@@ -219,7 +219,7 @@ var forMembers = db.Published<Article>(MainSite.Definition, "en", Reader.WithGro
 ```
 
 :::callout{tone=warning title="Reader filters entries, not fields"}
-Each returned document contains all stored fields, including fields marked `[Visibility]` (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields.
+Each returned document contains all stored fields, including fields marked [`[Visibility]`](aronia:$visibility#fields-only-some-readers-get) (which the Query API omits for unauthorized readers) and authoring-only fields. The bridge does not check a field's visibility or required permission when filtering or sorting either; check the visitor's permissions in your own code before displaying restricted fields.
 :::
 
 ## What the bridge leaves out

@@ -43,7 +43,7 @@ A layout (`LayoutComponentBase`) is not a `SiteComponent`. Inject `SiteRequest` 
 
 ## Typed queries
 
-`Site` reads the site as the request's visitor sees it, or as the preview shows it. Every read adds its cache tags to the page's `Cache-Tag` header, including missing items that might be published later. Within the 200-tag budget (`Aronia:Cache:MaxTags`), a publish purges only the pages that read the changed content. Over that budget, the header collapses to the site's `s:` and `x:` catch-all tags, and a publish purges the whole site.
+`Site` reads the site as the request's visitor sees it, or as the preview shows it. Every read adds its [cache tags](aronia:$cache-headers) to the page's `Cache-Tag` header, including missing items that might be published later. Within the 200-tag budget (`Aronia:Cache:MaxTags`), a publish purges only the pages that read the changed content. Over that budget, the header collapses to the site's `s:` and `x:` catch-all tags, and a publish purges the whole site.
 
 | Method | What it reads |
 |---|---|

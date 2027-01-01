@@ -570,7 +570,7 @@ Playwright fixtures give each worker its own changeset and preview token on a ru
 - `@aronia-cms/testing` exports `definePlan` and `deterministicId`. Type a seed plan with `as const satisfies Plan<Schema>` using the generated `Schema`, with each key's entry ID in `refs`. It also exports the framework-free session helpers `Cms`, `AroniaSession`, `Sandbox`, `WorkerSpace`, and `PREVIEW_COOKIE`, and the types `DefinedPlan`, `Plan`, `PlanKeys`, `PlanStep`, `PlanTarget`, `PlanValue`, `AroniaTestingOptions`, `CreateOptions`, `Created`, `LeftoverOptions`, `Leftovers`, and `SandboxOptions`.
 - `@aronia-cms/testing/playwright` exports `aroniaTest`, `aroniaGlobalSetup`, and `expect`, and the fixture types `AroniaFixtureOptions`, `AroniaTestFixtures`, and `AroniaWorkerFixtures`.
 
-See [Test your site](aronia:$testing) for a walkthrough.
+See [Test your site](aronia:$testing) for a walkthrough, or [Test a front end with Playwright](aronia:$test-a-front-end) for the Playwright fixtures.
 
 ## `aronia-cms`
 

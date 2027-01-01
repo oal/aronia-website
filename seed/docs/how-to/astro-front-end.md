@@ -154,7 +154,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 </article>
 ```
 
-`image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with `shareImageOf(asset, preset?)` from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG.
+`image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with [`shareImageOf(asset, preset?)`](aronia:$media#image-presets-and-transforms) from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG.
 
 `seoHead` writes `og:image` and `twitter:card` (`summary_large_image`), plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. Relative image URLs are made absolute on the site's origin, while absolute URLs are kept as-is. Without a site origin or `baseUrl`, `seoHead` omits the share image. It writes no other Open Graph tags, and template head text and image text pass through `stegaClean`.
 
@@ -264,7 +264,7 @@ A missing view is a type error. Because content can be newer than the deployed s
 
 A component view can also read its current page without receiving a prop from the template. In Astro, call `pageOf(Astro.locals)`, which `resolvePage` and `PageTemplate.astro` set. It returns the full resolved page (`entry`, `route`, `breadcrumbs`), or `null` outside a page.
 
-In preview, text fields on that page carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs `stegaClean`. Because these read from Astro locals, pass needed values as props to islands that hydrate in the browser.
+In preview, text fields on that page carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs [`stegaClean`](aronia:$js-core#stega). Because these read from Astro locals, pass needed values as props to islands that hydrate in the browser.
 
 The props of each component are listed in [Astro package](aronia:$js-astro#components).
 

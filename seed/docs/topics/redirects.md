@@ -15,7 +15,7 @@ A redirect's `to` field is required for redirect statuses `301`, `302`, `307`, a
 A redirect with status `410` retires a path or prefix permanently without a `to` target. `resolve` returns `{ "kind": "gone", "locale": "en" }`, and front ends answer with HTTP `410` and their not-found page. Unlike route history's `404` `gone` result for an unpublished page, a `410` redirect is explicit and excluded from routes and sitemaps. A `410` also works on a prefix such as `/old-section/*`. It ends a redirect chain instead of continuing it, so another redirect can point to a gone path without forming a loop.
 
 :::callout{tone=warning title="Update front-end packages before publishing a 410"}
-Older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so update your front-end packages before publishing a `410` redirect.
+Older `@aronia-cms/astro` and `@aronia-cms/tanstack-start` packages answer `500` for a gone path, so [update your front-end packages](aronia:$upgrading#3-move-every-package-to-the-new-version) before publishing a `410` redirect.
 :::
 
 Redirects under a reserved CMS path cannot be published. See [Reserved URL prefixes](aronia:$routes#reserved-url-prefixes).

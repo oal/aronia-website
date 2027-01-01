@@ -2,7 +2,7 @@ The EF Core bridge translates `d.Field(...)` calls in LINQ queries to SQL over p
 
 ## Filter and sort on fields
 
-`d.Field(x => x.Property)` reads a single field inside a LINQ query. On PostgreSQL, it translates to `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the Query API's `where` expression. On SQLite, it reads a scalar with `doc -> 'fields' ->> 'key'`.
+`d.Field(x => x.Property)` reads a single field inside a LINQ query. On PostgreSQL, it translates to `NULLIF(doc -> 'fields' -> 'key', 'null'::jsonb)`, matching the [Query API](aronia:$query-api)'s `where` expression. On SQLite, it reads a scalar with `doc -> 'fields' ->> 'key'`.
 
 Filtering on a `[Filterable]` field uses its value index for a single-locale query. Sorting on any field other than a `[Sortable]` text field compares stored values using the database's collation. A field with neither `[Filterable]` nor `[Sortable]` has no index.
 
@@ -101,7 +101,7 @@ var synced = await db.Syncs.AnyAsync(s => s.At == published);
 
 ## Other differences on SQLite
 
-- SQLite storage supports only one host process, and your `DbContext` runs inside it.
+- [SQLite storage](aronia:$sqlite) supports only one host process, and your `DbContext` runs inside it.
 - A transaction on your `DbContext` never spans changes to Aronia content.
 - Content fields sort `null` and empty values last in ascending order, matching PostgreSQL. Your own columns keep SQLite's default order (nulls first). Text fields without `[Sortable]` sort byte-by-byte.
 - Holding an open read transaction over content prevents SQLite from checkpointing Aronia's WAL file, so the log grows until the transaction ends.

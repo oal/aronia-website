@@ -39,7 +39,7 @@ If a reviewer sends a request back, it appears under **Sent back to you** in **T
 
 1. Read the author's note and step through the changes using the bottom bar.
 2. Click **Approve…** or **Send back…** (sending back requires a comment explaining what must change).
-3. Complete step-up authentication with your passkey (user verification) or identity provider MFA if prompted. Approving requires a live, first-party browser session.
+3. Complete [step-up](aronia:$security#approvals-and-passkey-step-up) authentication with your passkey (user verification) or identity provider MFA if prompted. Approving requires a live, first-party browser session.
 
 A reviewer must have read access to every site the request touches; otherwise approval is blocked and the UI names who can approve. When four-eyes approval is enabled, anyone who edited the request, including through an agent, cannot approve it.
 
@@ -66,7 +66,7 @@ Internal link titles and paths reflect the request's own creates and moves. Chan
 
 ### What stops a request
 
-**Publishing blockers** in the panel groups validation issues by entry (up to 100) with links to each entry, matching `dotnet aronia cs validate`. When blockers exist, the primary action becomes **View blockers**.
+**Publishing blockers** in the panel groups validation issues by entry (up to 100) with links to each entry, matching [`dotnet aronia cs validate`](aronia:$work-a-changeset#validate-a-changeset). When blockers exist, the primary action becomes **View blockers**.
 
 References to unpublished targets are also listed as warnings; they do not block publishing, but the reference will not render on the live site.
 
@@ -126,7 +126,7 @@ On published requests, checkboxes are labeled **Checked**. Abandoned requests ha
 
 ### What a comparison doesn't show
 
-- Members-only content is visible on both sides, as in any preview.
+- [Members-only content](aronia:$visibility) is visible on both sides, as in any preview.
 - Visibility rules reflect current settings on both sides, so visibility changes appear in the change list rather than on the page.
 - References rendered only as a title (such as a byline) are not outlined.
 

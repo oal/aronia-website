@@ -7,12 +7,12 @@
 2. **Webhooks:** lists each webhook's URL, subscribed events, and health, highlighting any that are failing. Open a webhook to edit it, send a test event, inspect deliveries, or redeliver a payload.
 :::
 
-See [Webhooks](aronia:$webhooks) for payloads and signature verification.
+See [Webhooks](aronia:$webhooks) for payloads and [signature verification](aronia:$receive-webhooks#verify-the-signature).
 
 ## Jobs
 
 :::adminShot{shot=jobs pins="list runNow"}
-1. **Jobs:** lists each background job with its schedule and latest run.
+1. **[Jobs](aronia:$jobs):** lists each background job with its schedule and latest run.
 2. **Run now:** triggers a job manually, with validated JSON input if it accepts parameters. Destructive jobs warn before running and may require identity verification.
 :::
 

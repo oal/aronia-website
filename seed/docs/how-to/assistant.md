@@ -1,6 +1,6 @@
 Install `Aronia.Assistant`, configure a model provider, set usage limits, and test the admin AI agent. Editors request changes in plain language, and the assistant applies edits inside a changeset (called a request in the admin) for review and publishing. For the editor workflow, see [The assistant](aronia:$admin-assistant).
 
-The assistant runs inside your host and calls the model provider with an API key stored only on the host. If your team already uses an external AI tool, they can connect it via [MCP](aronia:$agents) alongside the assistant. MCP requires its own setup, so call `AddMcp()` from `Aronia.Mcp` in addition to `AddAssistant()`.
+The assistant runs inside your host and calls the model provider with an API key stored only on the host. If your team already uses an external AI tool, they can connect it via [MCP](aronia:$agents) alongside the assistant. MCP requires its own setup, so call [`AddMcp()`](aronia:$connect-an-mcp-client) from `Aronia.Mcp` in addition to `AddAssistant()`.
 
 ## Before you start
 
@@ -190,7 +190,7 @@ If replies appear all at once instead of streaming, a reverse proxy is buffering
 
 ## Test it
 
-Use `ScriptedChatClient` from `Aronia.Testing` to return predefined replies in tests without calling an external provider. Configure a model entry and register the scripted client under its name:
+Use [`ScriptedChatClient`](aronia:$testing) from `Aronia.Testing` to return predefined replies in tests without calling an external provider. Configure a model entry and register the scripted client under its name:
 
 ```csharp
 using Aronia.Assistant;

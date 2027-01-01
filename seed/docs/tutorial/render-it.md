@@ -176,7 +176,7 @@ A template reads other entries through `Site`, the reader for the request. List 
 ## After a publish
 
 :::variant{for=headless}
-In `aronia dev`, the default page cache is off, so every request renders the page again. In production, once `ARONIA_REVALIDATE_SECRET` is set and a `revalidate` webhook is registered, a publish purges only the pages affected by that publish, and purged pages re-render on their next request. [Caching](aronia:$caching) explains how that works.
+In `aronia dev`, the default page cache is off, so every request renders the page again. In production, once `ARONIA_REVALIDATE_SECRET` is set and a [`revalidate` webhook](aronia:$receive-webhooks#receive-revalidation-deliveries) is registered, a publish purges only the pages affected by that publish, and purged pages re-render on their next request. [Caching](aronia:$caching) explains how that works.
 :::
 
 :::variant{for=razor}

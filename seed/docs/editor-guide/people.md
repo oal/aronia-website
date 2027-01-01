@@ -11,7 +11,7 @@ Use the panel to search by name, email, or ID and filter by account state.
 ## Invite someone
 
 1. Click **Invite…** in the bar and enter the person's email address.
-2. Choose how to deliver the invitation. An email invitation stays valid for seven days by default. **Get a link to share** displays a single-use link once (valid for 24 hours by default) without sending email.
+2. Choose how to deliver the invitation. An [email invitation stays valid for seven days by default](aronia:$configuration#identity-and-oauth-aronia-identity). **Get a link to share** displays a single-use link once (valid for 24 hours by default) without sending email.
 3. Choose the email language and initial roles (assigning roles requires `roles.manage`, listed in [Permissions](aronia:$permissions#permissions)).
 
 :::callout{tone=warning title="Whoever opens a shared link signs in as that person"}

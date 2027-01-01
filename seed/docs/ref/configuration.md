@@ -306,7 +306,7 @@ Before enabling the cache, check that no template renders visitor-specific conte
 
 | Section | Key settings & defaults |
 |---|---|
-| `Aronia:Admin` | `Origin` sets the origin where people open the admin (defaults to the origin of `Identity:Issuer`, or the request origin when unset). Previews use each site's `Aronia:Sites:{site}:PreviewUrl`; setting the removed `Aronia:Admin:PreviewUrl` stops the host at startup. |
+| `Aronia:Admin` | `Origin` sets the [origin where people open the admin](aronia:$cms-hostname) (defaults to the origin of `Identity:Issuer`, or the request origin when unset). Previews use each site's `Aronia:Sites:{site}:PreviewUrl`; setting the removed `Aronia:Admin:PreviewUrl` stops the host at startup. |
 | `Aronia:Mcp` | `Instructions` appends extra guidance to MCP server instructions. `SessionIdleTimeout` (`00:30:00`) ends idle sessions, and `MaxSessionsPerPerson` (`50`) limits each person's sessions per replica (see [Sessions](aronia:$mcp-tools#sessions)). Preview links come from each site's preview address; setting the removed `Aronia:Mcp:PreviewUrl` stops the host at startup. |
 | `Aronia:Jobs` | `Enabled` (`true`), `Interval` (`15s`), `Lease` (`1m`), `MaxConcurrent` (`4`). |
 | `Aronia:EventHandlers` | `Enabled` (`true`), `Interval` (`5s`), `BatchSize` (`100`), `SlowAfter` (`5s`). |
@@ -466,7 +466,7 @@ Read by `Aronia.Forms` (`AddForms()`) and `Aronia.Forms.Razor` (`AddRazorForms()
 Any `preview` property from older files is ignored.
 :::
 
-`dev` configures `dotnet aronia dev`. The Aspire AppHost reads `webPort` and `storage` from it too:
+`dev` configures `dotnet aronia dev`. The [Aspire AppHost](aronia:$aspire) reads `webPort` and `storage` from it too:
 
 | Key | Default | Purpose |
 |---|---|---|

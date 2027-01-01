@@ -240,7 +240,7 @@ Send canonical JSON (sorted object keys, no extra whitespace) on `GET /api/query
 
 Unsigned image transforms allow a named `preset` (with optional `w` bucket and `fmt` from the preset's formats) or a configured width bucket `w` (with `fmt=avif`, `webp`, or `jpeg`) and `dpr` up to `2`, never enlarging the source. When the AVIF encoding budget is full, WebP is served with `Aronia-Transform-Fallback: webp`.
 
-Signed transforms (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
+[Signed transforms](aronia:$signed-image-urls) (`sig`, created server-side) enable arbitrary `h`, `fit` (`cover`, `contain`, `fill`, `inside`), `fmt=png`, `q` (1–100), `dpr=3`, and focal-point overrides (`fp=x,y`).
 
 Restricted assets (an asset whose own visibility is not public) are served only on a URL carrying the short-lived `access` signature, with `private, max-age=<time left on the grant>`. The grant runs to the end of the next hour.
 

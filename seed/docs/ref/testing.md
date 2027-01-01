@@ -76,6 +76,6 @@ If your tests start their own containers, call `ContainerRuntime.Configure()` fi
 
 `Aronia.Testing` includes local helpers for testing sign-in:
 
-- `FakeOidcProvider.StartAsync()` runs a small OpenID Connect provider on a loopback port that signs its `User` (a `FakeOidcUser`) in immediately. Pass its `HostConfiguration` (for `Aronia:Identity:Oidc`) or `ProviderConfiguration(name)` (for `Aronia:Identity:Providers:{name}`) as the host's configuration. `FakeOidcUser.Claims` adds ID token claims, such as groups for role mapping.
+- `FakeOidcProvider.StartAsync()` runs a small [OpenID Connect provider](aronia:$sso) on a loopback port that signs its `User` (a `FakeOidcUser`) in immediately. Pass its `HostConfiguration` (for `Aronia:Identity:Oidc`) or `ProviderConfiguration(name)` (for `Aronia:Identity:Providers:{name}`) as the host's configuration. `FakeOidcUser.Claims` adds ID token claims, such as groups for role mapping.
 - `SoftwarePasskey` is a software WebAuthn authenticator that lets the host run the real passkey ceremony.
 - `SignInBrowser` drives the sign-in pages with a passkey using `RegisterPasskeyAsync(link)` from an invitation or recovery link, `AuthorizeAsync(...)` through sign-in and consent, `PasswordSignInAsync`, `StepUpAsync`, and `ApproveDeviceAsync`. It talks to a real address, so start the host with `listen: true`.
