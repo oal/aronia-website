@@ -73,8 +73,8 @@ html:not(.js) .code-window-panel + .code-window-panel { border-top: 1px solid #2
 .blog-inline-dialog-caption[hidden] { display: none; }
 @media (max-width: 720px) {
   .blog-inline-close { top: 6px; right: 6px; }
-  /* The page's picture fills the screen's width already, so the larger one is twice as wide and scrolls sideways. */
-  .blog-inline-stage { max-width: 94vw; overflow-x: auto; border-radius: 10px; }
+  /* The page's picture fills the screen's width already, so the larger one is twice as wide and scrolls inside the screen. */
+  .blog-inline-stage { max-width: 94vw; max-height: calc(100dvh - 128px); overflow: auto; border-radius: 10px; }
   .blog-inline-dialog img { width: 188vw; max-width: none; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .blog-inline-close { transition: none; } }

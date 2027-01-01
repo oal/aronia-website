@@ -137,14 +137,14 @@ steps:
                 fields:
                   audience: editors
                   heading: Statistics tell editors what to fix
-                  text: "See the searches that find nothing, the addresses that don't exist, and the pages AI search hasn't fetched since they changed. Most findings have a button that starts the fix."
+                  text: "See the searches that find nothing, the addresses that don't exist, and the pages AI search hasn't fetched since they changed. Create the missing page or redirect from the finding."
                   action: { label: How statistics work, target: { kind: internal, ref: { $key: statistics } } }
                   shot: statistics
               - key: half-devtools
                 fields:
                   audience: developers
                   heading: DevTools shows developers what's in the host
-                  text: "A free desktop app for Windows, macOS, and Linux. Query every entry, run operations with a dry run before each write, and follow your project's log."
+                  text: "A free desktop app for Windows, macOS, and Linux. Query your content, run operations with a dry run before each write, and follow your project's log."
                   action: { label: Download Aronia DevTools, target: { kind: internal, ref: { $key: run-devtools } } }
                   picture: { $key: devtools-grid }
         - type: featureGroups
@@ -173,7 +173,7 @@ steps:
                   features:
                     - { key: sites, fields: { name: Several sites, text: "Run several sites from one install, with a shared content model, team, and media library.", target: { kind: internal, ref: { $key: sites } } } }
                     - { key: sync, fields: { name: Environments, text: "Sync content between environments and scrub personal data before it leaves the source.", target: { kind: internal, ref: { $key: sync } } } }
-                    - { key: files, fields: { name: Content as files, text: "Seed, import, and export content as YAML or JSON, applied as one changeset.", target: { kind: internal, ref: { $key: plans } } } }
+                    - { key: files, fields: { name: Content as files, text: "Seed and import content from YAML or JSON as one changeset, and export it back to files.", target: { kind: internal, ref: { $key: plans } } } }
         - type: projectBuilder
           key: start
           fields:

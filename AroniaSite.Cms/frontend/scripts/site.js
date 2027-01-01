@@ -168,7 +168,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'blog-inline-dialog';
     dialog.innerHTML = '<div class="blog-inline-shot"><div class="blog-inline-stage"></div>' +
-      '<button type="button" class="blog-inline-close" aria-label="Close the screenshot">' +
+      '<button type="button" class="blog-inline-close" autofocus aria-label="Close the screenshot">' +
       '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></button></div>' +
       '<p class="blog-inline-dialog-caption"></p>';
     document.body.append(dialog);
@@ -195,12 +195,18 @@
         caption.hidden = !text;
         dialog.setAttribute('aria-label', img.alt || 'Screenshot');
         dialog.showModal();
+        // On a phone the picture is wider than the stage: the arrow keys scroll it once it has focus.
+        const scrolls = stage.scrollWidth > stage.clientWidth;
+        for (const [name, value] of [['tabindex', '0'], ['role', 'region'], ['aria-label', 'Larger screenshot']]) {
+          if (scrolls) stage.setAttribute(name, value); else stage.removeAttribute(name);
+        }
+        stage.scrollTo(0, 0);
       };
       const expand = document.createElement('button');
       expand.type = 'button';
       expand.className = 'admin-shot-button blog-inline-expand';
       expand.innerHTML = '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1 8.5 5.5M5.5 13H1V8.5M1 13l4.5-4.5"/></svg>Expand';
-      expand.setAttribute('aria-label', 'Expand the screenshot');
+      expand.setAttribute('aria-label', figure.dataset.name ? `Expand the screenshot: ${figure.dataset.name}` : 'Expand the screenshot');
       expand.addEventListener('click', open);
       let notes = figure.querySelector('figcaption');
       if (!notes) {

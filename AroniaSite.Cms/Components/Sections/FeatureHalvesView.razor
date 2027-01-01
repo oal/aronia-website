@@ -16,13 +16,13 @@
                     <p>@half.Text@(" ")@if (half.Action is { } action) {<SiteLink Link="action.Target">@action.Label</SiteLink>}</p>
                     @if (half.Picture is { } picture)
                     {
-                        <figure class="blog-inline-figure" data-preview="@(Request.Preview is not null)">
+                        <figure class="blog-inline-figure" data-name="@half.Heading" data-preview="@(Request.Preview is not null)">
                             <div class="blog-media-frame"><Picture Source="picture" Preset="shot" Sizes="@Sizes" /></div>
                         </figure>
                     }
                     else if (half.Shot is { } name && Shots.Find(name) is { } shot)
                     {
-                        <figure class="blog-inline-figure" data-preview="@(Request.Preview is not null)">
+                        <figure class="blog-inline-figure" data-name="@half.Heading" data-preview="@(Request.Preview is not null)">
                             <div class="blog-media-frame"><img src="@shot.Url(Assets)" srcset="@shot.SrcSet(Assets)" sizes="@(shot.Sources.Count > 0 ? Sizes : null)" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" /></div>
                         </figure>
                     }

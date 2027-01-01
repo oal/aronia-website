@@ -144,6 +144,7 @@
 .halves article { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 0; padding: clamp(40px, 5vw, 76px) var(--gutter); }
 .halves article:first-child { padding-left: var(--edge); }
 .halves article:last-child:not(:first-child) { padding-right: var(--edge); }
+.halves article:only-child { grid-column: 1 / -1; padding-right: var(--edge); }
 .halves h2 { margin: 0; max-width: 13em; font: 750 clamp(28px, 2.9vw, 42px)/1.05 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
 .halves p { margin: 16px 0 28px; max-width: 34em; color: var(--ink-2); text-wrap: pretty; }
 .halves a { color: var(--ink); }
@@ -151,7 +152,7 @@
 .halves figure { margin: 0; }
 .halves .expands { cursor: zoom-in; }
 .halves figcaption { display: flex; justify-content: flex-end; margin-top: 12px; }
-.halves .admin-shot-button { height: 40px; padding: 0 14px; border-radius: 8px; background: rgb(11 9 32 / .1); font-size: 15px; }
+.halves .admin-shot-button { height: 44px; padding: 0 14px; border-radius: 8px; background: rgb(11 9 32 / .1); font-size: 15px; }
 .halves .on-wine .admin-shot-button { background: rgb(255 255 255 / .14); }
 .halves .admin-shot-button:hover { background: var(--peri); }
 .halves .on-wine .admin-shot-button:hover { background: #c3c9f2; }
