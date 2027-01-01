@@ -49,6 +49,25 @@
   }
   scheduleBerry();
 
+  // The header's menu on narrow screens (Layouts/MainLayout.razor), which opens and closes without this: here it also closes on
+  // Escape, when the focus leaves it, and when a link in it is chosen, so that going back doesn't show it open.
+  const menu = document.querySelector('[data-menu]');
+  if (menu) {
+    const button = menu.querySelector('summary');
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      button.focus();
+    });
+    menu.addEventListener('focusout', (e) => { if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false; });
+    // Before the search box opens (search.js), so the box gives the focus back to the button and not to a hidden link.
+    menu.addEventListener('click', (e) => {
+      if (!e.target.closest('a')) return;
+      button.focus();
+      menu.open = false;
+    }, true);
+  }
+
   // The docs' admin screenshots (Components/Docs/AdminShotView.razor): the pointer on a pin, its area or its line in the
   // list lights all three up and dims the rest of the picture. "Expand", or a click on the picture, opens it larger in a
   // dialog with the list beside it, where a click (or the arrow keys) keeps a pin lit. The button, Esc and a click outside

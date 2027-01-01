@@ -93,6 +93,7 @@ html:not(.js) .code-window-panel + .code-window-panel { border-top: 1px solid #2
 .head nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); font: 500 15px var(--text); }
 .head nav a:not(.pill) { text-decoration: none; color: var(--ink-2); padding-block: 6px; }
 .head nav a:not(.pill):hover { color: var(--ink); }
+.menu { display: none; }
 
 .pill { display: inline-flex; align-items: center; background: var(--ink); color: var(--night); text-decoration: none; font: 650 15px var(--text); padding: 9px 18px; border-radius: 999px; transition: background .2s var(--ease), transform .2s var(--ease); white-space: nowrap; }
 .pill:hover { background: var(--peri); transform: translateY(-1px); }
@@ -258,15 +259,35 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
   .rq-cmds { margin: 14px -14px -14px; padding: 12px 14px; }
 }
 @media (max-width: 360px) { .iam { font-size: clamp(26px, 8vw, 32px); } }
-@media (max-width: 540px) {
-  .head { flex-wrap: nowrap; gap: 8px; }
-  .head nav a.narrow { display: none; }
-  .head nav a.search-open { min-width: 44px; min-height: 44px; justify-content: center; }
-}
-@media (max-width: 345px) { .head nav a:not(.pill, .search-open) { display: none; } }
-@media (max-width: 380px) { .head nav { gap: 4px; } .head nav .pill { padding-inline: 12px; } }
+/* On narrow screens the header keeps the logo, the button and the menu, which has the links and the search. It opens under the
+   header, over the page, and the page behind it is dimmed: by the summary's ::before, so a tap there closes it. */
 @media (max-width: 720px) {
-  .head nav a.wide { display: none; }
+  .head { flex-wrap: nowrap; gap: 8px; }
+  .head nav { gap: 8px; }
+  .head nav > a:not(.pill) { display: none; }
+  .menu { display: block; }
+  .menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 8px; color: var(--ink); cursor: pointer; list-style: none; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu > summary path { transform-origin: center; transition: transform .2s var(--ease); }
+  .menu[open] > summary path:first-child { transform: translateY(3.5px) rotate(45deg); }
+  .menu[open] > summary path:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+  .menu[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(11 9 32 / .72); cursor: default; }
+  .menu-links { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 80px); overflow-y: auto; margin: 0; padding: 4px var(--gutter) 12px; list-style: none; background: var(--night); border-block: 1px solid var(--rule); }
+  .menu-links li + li { border-top: 1px solid var(--line); }
+  .head nav .menu-links a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--ink); font: 600 18px var(--text); }
+  .head nav .menu-links a.menu-search { justify-content: flex-start; gap: 12px; color: var(--ink-2); font-weight: 500; }
+  .menu-links a > svg { flex: none; }
+  .menu-links a:not(.menu-search) > svg { color: var(--ink-3); }
+  .head nav .menu-links a[aria-current] { color: var(--peri); }
+  .menu-links a[aria-current]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .menu[open] > .menu-links { animation: menu-in .2s var(--ease); }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+}
+@media (prefers-reduced-motion: reduce) { .menu > summary path { transition: none; } }
+@media (max-width: 380px) { .head nav .pill { padding-inline: 12px; } }
+@media (max-width: 720px) {
   .selector { grid-template-columns: 1fr; gap: 0; }
   .iam { padding: 1.3em 0 1.45em; }
   .points { grid-template-columns: 1fr; }
