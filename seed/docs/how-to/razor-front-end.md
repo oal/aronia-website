@@ -255,21 +255,6 @@ A component view renders one component type wherever `<ComponentList>`, `<Compon
 
 `Value` holds the component's fields, and `Key` holds its stable identifier, which you can use as an HTML `id`. If a component in a list has no view, Aronia omits it and logs a warning.
 
-A view can add nodes to the page's structured data by overriding `JsonLd(JsonLdContext context)`:
-
-```razor
-@using System.Text.Json.Nodes
-
-@code {
-    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context) =>
-    [
-        new() { ["@type"] = "Quotation", ["text"] = Value.Text },
-    ];
-}
-```
-
-Its nodes come after the template's, in document order, and never become the page's main entity. A view that isn't rendered adds nothing. The graph's rules are in [Razor reference](aronia:$razor-reference#built-in-components).
-
 A package can register component views from its own builder method with `cms.AddComponentViews(assembly)`. The site needs no extra registration, and a site view for the same model type overrides a package view. Two views for one type, whether both are in the site or in two packages without a site override, stop the host at startup. Any page template in a package assembly also stops the host at startup.
 
 `<RichTextView>` also takes `<Node>` to render a kind of block another way and `<Mark>` to render a kind of mark. Both examples are in [Razor reference](aronia:$razor-reference#built-in-components).
