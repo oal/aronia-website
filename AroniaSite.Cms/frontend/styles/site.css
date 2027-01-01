@@ -264,7 +264,8 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
 @media (max-width: 720px) {
   .head { flex-wrap: nowrap; gap: 8px; }
   .head nav { gap: 8px; }
-  .head nav > a:not(.pill) { display: none; }
+  .head nav > :not(.pill, .menu) { display: none; }
+  html:has(.menu[open]) { overflow: hidden; }
   .menu { display: block; }
   .menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 8px; color: var(--ink); cursor: pointer; list-style: none; }
   .menu > summary::-webkit-details-marker { display: none; }
@@ -272,14 +273,14 @@ section > h2, .rules-copy h2, .start-copy h2 { font: 750 clamp(32px, 3.8vw, 56px
   .menu[open] > summary path:first-child { transform: translateY(3.5px) rotate(45deg); }
   .menu[open] > summary path:last-child { transform: translateY(-3.5px) rotate(-45deg); }
   .menu[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(11 9 32 / .72); cursor: default; }
-  .menu-links { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 80px); overflow-y: auto; margin: 0; padding: 4px var(--gutter) 12px; list-style: none; background: var(--night); border-block: 1px solid var(--rule); }
+  .menu-links { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px var(--gutter) 12px; list-style: none; background: var(--night); border-block: 1px solid var(--rule); }
   .menu-links li + li { border-top: 1px solid var(--line); }
   .head nav .menu-links a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--ink); font: 600 18px var(--text); }
   .head nav .menu-links a.menu-search { justify-content: flex-start; gap: 12px; color: var(--ink-2); font-weight: 500; }
   .menu-links a > svg { flex: none; }
   .menu-links a:not(.menu-search) > svg { color: var(--ink-3); }
   .head nav .menu-links a[aria-current] { color: var(--peri); }
-  .menu-links a[aria-current]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .menu-links a[aria-current]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; forced-color-adjust: none; }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
   .menu[open] > .menu-links { animation: menu-in .2s var(--ease); }

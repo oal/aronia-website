@@ -1,4 +1,5 @@
 @* What is around every page: the header with the berry and the main menu, the page, the footer, and the scripts. *@
+@using Aronia.Content
 @inherits LayoutComponentBase
 @inject SiteRequest Request
 
@@ -34,7 +35,8 @@
             <SiteLink class="pill" Link="action.Target">@action.Label</SiteLink>
         }
         @* On narrow screens, the links above and the search are in here. It opens and closes without scripts; site.js also closes it
-           on Escape, when the focus leaves it and when a link is chosen. *@
+           on Escape, when the focus leaves it and when a link is chosen. Its labels carry no marks for the admin's preview,
+           which would go to these hidden copies instead of the links that show. *@
         <details class="menu" data-menu>
             <summary>
                 <svg viewBox="0 0 22 22" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7.5h16" /><path d="M3 14.5h16" /></svg>
@@ -53,13 +55,13 @@
                         @if (item.Link is { Kind: LinkKind.External })
                         {
                             <SiteLink Link="item.Link" target="_blank" rel="noopener noreferrer">
-                                @item.Label
+                                @Stega.Clean(item.Label)
                                 <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13 14 6M8 6h6v6" /></svg>
                             </SiteLink>
                         }
                         else
                         {
-                            <SiteLink Link="item.Link" aria-current="@CurrentMark(item.Link)">@item.Label</SiteLink>
+                            <SiteLink Link="item.Link" aria-current="@CurrentMark(item.Link)">@Stega.Clean(item.Label)</SiteLink>
                         }
                     </li>
                 }

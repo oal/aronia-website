@@ -60,12 +60,7 @@
       button.focus();
     });
     menu.addEventListener('focusout', (e) => { if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false; });
-    // Before the search box opens (search.js), so the box gives the focus back to the button and not to a hidden link.
-    menu.addEventListener('click', (e) => {
-      if (!e.target.closest('a')) return;
-      button.focus();
-      menu.open = false;
-    }, true);
+    menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.open = false; });
   }
 
   // The docs' admin screenshots (Components/Docs/AdminShotView.razor): the pointer on a pin, its area or its line in the

@@ -488,7 +488,8 @@ html.js :is(.variant + .variant, .variant:has(+ .variant)) > .variant-label { di
 .matrix-legend-yes { color: #9fe0b5; background: rgb(159 224 181 / .12); }
 .matrix-legend-part { color: #ffc98a; background: rgb(255 201 138 / .12); }
 .matrix-legend-no { color: #f0a3c8; background: rgb(201 44 116 / .12); }
-.matrix-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
+/* Isolated, so its sticky cells stay under the header's open menu. */
+.matrix-scroll { isolation: isolate; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--night-2); }
 @media (max-width: 1000px) {
   /* Below 1000px the columns get too cramped, so scroll instead of squeezing. */
   .matrix-table { min-width: 1000px; }
