@@ -374,7 +374,9 @@ public static class DocsReading
             {
                 var meta = summaries.GetValueOrDefault(item.Id);
                 return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Subject);
-            })], subject);
+            })
+            // By subject, as the navigation groups them, so the links to the previous and next page follow it.
+            .OrderBy(child => child.Subject is { } of ? (int)of : -1)], subject);
 
     /// <summary>
     /// The anchors of a text's top-level headings, in order (its own id if it has one, else one made from its text, kept unique

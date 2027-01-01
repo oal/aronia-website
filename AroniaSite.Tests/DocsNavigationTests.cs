@@ -42,6 +42,9 @@ public sealed class DocsNavigationTests
         Assert.Equal("Plans", Stega.Clean(marked.Entry.Heading));
         var tree = await DocsReading.TreeAsync(site, docs.Entry.Id, "Documentation", "/docs", Ct);
 
+        // The pages are read in the same order: by subject, not by where they are under the kind.
+        Assert.Equal(["The content model", "Plans", "Drafts"], tree.Children[0].Children.Select(page => Stega.Clean(page.Title!)));
+
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<DocsShell>(ParameterView.FromDictionary(
