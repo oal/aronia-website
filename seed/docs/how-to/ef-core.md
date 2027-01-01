@@ -185,7 +185,7 @@ var rows = await db.Reviews
 `Published<Author>` returns the named site's own authors and the shared ones, which have no site, so their `SiteId` is `null`. Another site's authors are left out. Earlier versions returned only the shared entries of such a type, so after an upgrade your app can get more rows.
 :::
 
-For a complete example with a table, endpoints, and a sorted list, see [Add likes and other counters](aronia:$likes-and-counters).
+For a complete example with a table, endpoints, and a sorted list, see [Add likes and other counters](aronia:$likes-and-counters). For rows that belong to signed-in members and an authenticated API between TanStack Start and the host, see [Give members data of their own](aronia:$members-data).
 
 `d.Field(x => x.Property)` reads one field inside a LINQ query, and filters and sorts on fields match the Query API's `where` and `sort` semantics. See [EF Core bridge](aronia:$ef-core-reference) for how fields translate to SQL, which field kinds can be filtered and sorted, field renames during a rolling deploy, and the limits.
 

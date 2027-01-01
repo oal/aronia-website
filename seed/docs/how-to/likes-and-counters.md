@@ -149,7 +149,7 @@ app.Run();
 Behind a reverse proxy, configure `Aronia:ForwardedHeaders` as shown in [Deploy Aronia to production](aronia:$deploy). Otherwise every visitor appears to come from the proxy's IP address and shares a single limit.
 
 :::callout{tone=warning title="Rate limiting is not one like per person"}
-A rate limit still allows someone to like the same article repeatedly over time. To enforce one like per person, require sign-in and store one row per user and article with a unique constraint on both columns.
+A rate limit still allows someone to like the same article repeatedly over time. To enforce one like per person, require sign-in and store one row per user and article with a unique constraint on both columns. For an example of sign-in, member tokens and one row per member, see [Give members data of their own](aronia:$members-data).
 :::
 
 ## 4. Display the count on the page
