@@ -2,7 +2,7 @@
    what it added for editors, developers and operations. Each title links to the change on the release's page. *@
 @inherits PageTemplate<ChangelogPage>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Intro" />
 <div class="rn">
     <header class="rn-wrap rn-open">
         <h1 @attributes="Edit(c => c.Heading)">@Entry.Heading</h1>
@@ -117,4 +117,7 @@
             }
         </section>);
     };
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context) =>
+        StructuredData.Collection(context, _releases.Select(release => ((string?)$"Aronia {release.Value.Version}", release.Url)));
 }

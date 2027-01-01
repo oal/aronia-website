@@ -77,6 +77,7 @@ html:not(.js) .bench-list button { cursor: default; }
 /* Every release */
 .bench-all { grid-column: 1 / -1; }
 .bench-all summary { width: fit-content; padding: 8px 0; font-weight: 600; cursor: pointer; }
+.bench-file { grid-column: 1 / -1; margin: 0; }
 .bench-scroll { overflow-x: auto; }
 .bench-all table { min-width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 .bench-all :is(th, td) { padding: 9px 0 9px 22px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; color: var(--ink-2); font-weight: 400; }

@@ -27,6 +27,9 @@ public static class ReleaseResults
     /// <summary>The storages, in the order the page offers them.</summary>
     public static readonly IReadOnlyList<(string Key, string Name)> Storages = [("postgres", "PostgreSQL"), ("sqlite", "SQLite")];
 
+    /// <summary>Where the site serves the measurements as a file.</summary>
+    public const string Path = "/performance/releases.json";
+
     public static IReadOnlyList<ReleaseResult> All { get; } = Load();
 
     public static ReleaseResult Latest => All[^1];
@@ -40,9 +43,22 @@ public static class ReleaseResults
         _ => string.Create(CultureInfo.InvariantCulture, $"{ms:0.0} ms"),
     };
 
+    public static IEndpointRouteBuilder MapReleaseResults(this IEndpointRouteBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        app.MapMethods(Path, ["GET", "HEAD"], (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "public, max-age=3600";
+            return Results.Stream(Open(), "application/json");
+        });
+        return app;
+    }
+
+    private static Stream Open() => typeof(ReleaseResults).Assembly.GetManifestResourceStream("Performance/releases.json")!;
+
     private static ReleaseResult[] Load()
     {
-        using var stream = typeof(ReleaseResults).Assembly.GetManifestResourceStream("Performance/releases.json")!;
+        using var stream = Open();
         return JsonSerializer.Deserialize<ReleaseResult[]>(stream, JsonSerializerOptions.Web)!;
     }
 }

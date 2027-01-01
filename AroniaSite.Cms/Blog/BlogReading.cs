@@ -74,7 +74,8 @@ public static class BlogReading
         return Math.Max(1, (int)Math.Ceiling(words / (double)WordsPerMinute));
     }
 
-    private static int CountWords(JsonNode? node)
+    /// <summary>The words of a text, without those of its embedded components.</summary>
+    public static int CountWords(JsonNode? node)
     {
         if (node is not JsonObject obj)
         {

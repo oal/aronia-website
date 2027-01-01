@@ -1,7 +1,7 @@
 @* The docs' tags, by name, with what each covers and how many pages have it. *@
 @inherits PageTemplate<DocTagsPage>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Intro" />
 <DocsShell Tree="_tree" Current="Page!.Page.Id">
     <h1 @attributes="Edit(t => t.Heading)">@Entry.Heading</h1>
     @if (Entry.Intro is not null)
@@ -30,5 +30,25 @@
     {
         _tree = await DocsSearch.TreeAsync(Site);
         _tags = await DocsReading.TagsAsync(Site);
+    }
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        yield return new JsonObject { ["@type"] = "CollectionPage", ["@id"] = context.Ids.Page };
+        yield return new JsonObject
+        {
+            ["@type"] = "DefinedTermSet",
+            ["name"] = Entry.Heading,
+            ["description"] = Entry.Intro,
+            ["url"] = context.Url,
+            ["hasDefinedTerm"] = StructuredData.Nodes(_tags.Select(tag => new JsonObject
+            {
+                ["@type"] = "DefinedTerm",
+                ["@id"] = context.Absolute(tag.Url) + "#definedterm",
+                ["name"] = tag.Title,
+                ["description"] = tag.Text,
+                ["url"] = context.Absolute(tag.Url),
+            })),
+        };
     }
 }
