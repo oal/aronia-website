@@ -251,6 +251,17 @@ An asset is an entry of a built-in asset type (`Image`, `Video`, `Audio`, or `Fi
 
 An asset's binary file is stored as an immutable **blob**, identified by its SHA-256 hash. Uploading a replacement file creates a new version pointing to a new blob. Typically the file itself, and an image's decorative mark, are invariant while alt text and captions are localized. Assets follow the same draft-and-publish lifecycle as any other entry, so newly uploaded files stay private until published. See [Media and image transforms](aronia:$media) for presets, focal points, and blob storage.
 
+## Editors of your own
+
+The admin picks an input from a field's type. A field can name another editor with `[Editor("extension/editor")]`, which comes from an **admin extension**: a script that your host, or a NuGet package it uses, registers. Opening hours can then be a week to fill in instead of fourteen time fields.
+
+- **It changes the input, not the field.** The value is still a number, a text, or a plain object, so storage, validation, the APIs, and the generated types don't depend on the extension. Extensions can't add new kinds of fields.
+- **Content stays editable without it.** The admin uses the built-in editor when an extension is missing, fails, or was built for another version.
+- **Some fields keep their own editors.** Rich text, references, files, and lists of components carry rules about translation and access that an extension can't replace.
+- **Its script can do everything the signed-in person may**, including approving and publishing. Use only extensions you trust, as with any package that runs in your host. Nothing can be installed from the admin.
+
+Extensions are experimental. They can't add pages or sections to the admin yet, or call other origins. See [Give a field its own editor](aronia:$field-editor).
+
 ## Publish checks in code
 
 A content type can also have checks that run when it is published. Write a class implementing `IValidator<T>` for an entry type (or an interface it has) and register it with `cms.AddValidator<TEntry, TValidator>()`:
