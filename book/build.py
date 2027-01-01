@@ -52,7 +52,7 @@ PARTS = ["topics", "how-to", "reference"]
 REWRITES = {
     "topics/admin.md": [
         (
-            "Hover over a number to see what it refers to, or expand a screenshot for a closer look.",
+            "Hover over a pin to see what it marks, or expand any screenshot for a closer look.",
             "The numbers on a screenshot are those of the list under it.",
         ),
     ],
