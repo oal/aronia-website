@@ -1,0 +1,38 @@
+@* Two features side by side, each on its reader's ground: a heading, a text with a link, and a picture. An admin screenshot comes from
+   the demo package (Docs/AdminShots.cs), so it follows Aronia's version. site.js opens a picture larger. *@
+@inherits SectionView<FeatureHalves>
+@inject AdminShots Shots
+
+@if (Value.Halves.Count > 0)
+{
+    <div class="halves">
+        <div class="halves-grid">
+            @for (var i = 0; i < Value.Halves.Count; i++)
+            {
+                var half = Value.Halves[i];
+                var id = $"{HeadingId}-{i}";
+                <article class="@(half.Audience == VideoAudience.Editors ? "on-peri" : "on-wine")" aria-labelledby="@id" @attributes='EditItem("halves", i)'>
+                    <h2 id="@id">@half.Heading</h2>
+                    <p>@half.Text@(" ")@if (half.Action is { } action) {<SiteLink Link="action.Target">@action.Label</SiteLink>}</p>
+                    @if (half.Picture is { } picture)
+                    {
+                        <figure class="blog-inline-figure" data-name="@half.Heading" data-preview="@(Request.Preview is not null)">
+                            <div class="blog-media-frame"><Picture Source="picture" Preset="shot" Sizes="@Sizes" /></div>
+                        </figure>
+                    }
+                    else if (half.Shot is { } name && Shots.Find(name) is { } shot)
+                    {
+                        <figure class="blog-inline-figure" data-name="@half.Heading" data-preview="@(Request.Preview is not null)">
+                            <div class="blog-media-frame"><img src="@shot.Url(Assets)" srcset="@shot.SrcSet(Assets)" sizes="@(shot.Sources.Count > 0 ? Sizes : null)" width="@shot.Width" height="@shot.Height" alt="@shot.Alt" loading="lazy" /></div>
+                        </figure>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>How wide a picture is: half the content, or all of it when the halves stack (home.css).</summary>
+    private const string Sizes = "(min-width: 1416px) 612px, (min-width: 1001px) 43.2vw, 93.2vw";
+}

@@ -45,7 +45,7 @@ public sealed class PageAssetsTests
     [Fact]
     public void The_front_page_adds_its_videos()
     {
-        var sections = new[] { "videoHero", "adminTour", "recordDemo", "operations", "speed", "featureGroups", "projectBuilder" };
+        var sections = new[] { "videoHero", "adminTour", "recordDemo", "operations", "speed", "featureHalves", "featureGroups", "projectBuilder" };
 
         Assert.Equal(["styles/site.css", "styles/home.css", "styles/front.css", "styles/search.css"], PageAssets.Stylesheets("page", sections));
         Assert.Equal(["scripts/site.js", "scripts/home.js", "scripts/front.js", "scripts/search.js"], PageAssets.Scripts("page", sections));

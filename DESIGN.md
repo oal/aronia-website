@@ -162,7 +162,7 @@ components:
 
 **Creative North Star: "Midnight"**
 
-The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows in small moments (text selection, a changeset's "In review" state). The front page, the performance page and the release notes use both as full grounds: periwinkle for what editors read, wine for what developers read, and night for agents and everything else. It opens with a headline over two videos, one for each of them, edge to edge. Then come the real admin on demonstration content, a C# record and what comes from it, an agent at work and the operations it shares with the admin, one measured number, an index of the other features, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
+The page is the berry's own night: a black-violet ground (`night`), type in cool near-white, and one periwinkle accent taken from where the berry catches the light. A wine undertone, the berry's juice, shows in small moments (text selection, a changeset's "In review" state). The front page, the performance page and the release notes use both as full grounds: periwinkle for what editors read, wine for what developers read, and night for agents and everything else. It opens with a headline over two videos, one for each of them, edge to edge. Then come the real admin on demonstration content, a C# record and what comes from it, an agent at work and the operations it shares with the admin, one measured number, statistics and DevTools side by side, an index of the other features, and a form that writes the commands for a new project. The earlier hero, agent request and picker are still section types, but no page uses them.
 
 The world is dark only, by decision (`color-scheme: dark`; no light theme, no theme switch). It is flat: there is no gradient, glow or key light anywhere on the page. Density is calm: a 1320px content measure, generous section spacing, hairline rules instead of cards, and two-column sections that set a heading and its text beside the thing it explains. Figtree carries everything, including the wordmark; JetBrains Mono appears only in code and commands.
 
@@ -219,7 +219,7 @@ Code windows, the hero's command reveal and docs code blocks share one dark sche
 ### Hierarchy
 - **Display** (750, clamp 44-84px, 0.98, -0.04em): a page's headline, max 14em, balanced; the accent line in `peri`. Beside a demo it is clamp 44-76px. On the front page it is 780 at clamp 42-96px, all in `peri`, at the content's full width.
 - **Statement** (780, clamp 38-88px, 0.98, -0.04em): one `h2` on the front page, the measured number. Nothing else between the headline and the footer is this large.
-- **Headline** (750, clamp 34-56px on the front page and 32-56px elsewhere, 1.02, -0.035em): every section's `h2`, with the text 18px under it.
+- **Headline** (750, clamp 34-56px on the front page and 32-56px elsewhere, 1.02, -0.035em): every section's `h2` except the feature halves' (28-42px), with the text 18px under it.
 - **Subheading** (720, clamp 24-32px, 1.1, -0.03em): a second heading inside a section, and the feature index's.
 - **Picker** (700, clamp 32-52px, 1.1, -0.03em): the "I am" sentence; clamp(26px, 8vw, 32px) at 360px and below.
 - **Request** (600, clamp 22-30px, 1.25, -0.02em): the agent request quoted in the hero, in `peri`.
@@ -330,6 +330,9 @@ One measured number as the page's only Statement, with how it was measured and a
 
 ### Project Builder
 Heading and text beside a form: on wine: a name field (`#6f123d`, 8px radius, a white ring at 60%), and choices as radio tiles (8px radius, the same ring; periwinkle with night text when chosen). The tiles are boxed because they are pressed. Under them, at full width, the command block beside a code window with a post's template in the chosen front end. The changing command wraps between options, unlike other command blocks, so nothing chosen is out of sight. What the project needs and a Copy pill sit under the commands. The templates share one grid cell, so no choice moves the page. Without scripts the form is hidden and the commands are the first choices'.
+
+### Feature Halves
+Two features in halves edge to edge, editors on periwinkle and developers on wine, above the feature index. Each has an `h2` (750, clamp 28-42px), a line of text that ends in a link, and a 16:10 picture of the product with 12px corners. The headings, texts and pictures share rows, so the pictures line up. "Expand" under a picture, or a click on it, opens it larger over the page, as in the docs. On a phone the larger picture is twice the screen's width and scrolls inside it. Below 1000px the halves stack.
 
 ### Feature Groups
 An index, in a table: the group's name (500, `ink-2`) in the first column, then each feature (650 at 16.5px, a link to its guide) and a line about it in `ink-2`. A `rule` line over each group, none between rows. On a phone the group's name sits over its features, and each feature over its line.

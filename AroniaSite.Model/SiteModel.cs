@@ -348,6 +348,36 @@ public enum BenchmarkMeasure
     PeakMemory,
 }
 
+/// <summary>Two features side by side, each on the ground of the reader it is for, over a picture of it.</summary>
+[Component("featureHalves"), Display("Feature halves", Description = "Two features side by side, each with a picture.")]
+public sealed partial record FeatureHalves : ISection
+{
+    [MaxItems(2), Display("Halves", Description = "One for editors and one for developers.")]
+    public IReadOnlyList<FeatureHalf> Halves { get; init; } = [];
+}
+
+/// <summary>One feature shown large: a heading, a text, a link and a picture.</summary>
+public sealed record FeatureHalf
+{
+    [Display("Audience", Description = "Picks the colour.")]
+    public required VideoAudience Audience { get; init; }
+
+    [MaxLength(80), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Text")]
+    public required string Text { get; init; }
+
+    [Display("Link", Description = "Shown at the end of the text.")]
+    public CallToAction? Action { get; init; }
+
+    [MaxLength(40), Pattern(@"^[a-z][a-z-]*$"), Display("Admin screenshot", Description = "Its name in the demo package, such as \"statistics\". It follows Aronia's version. Used when there is no picture.")]
+    public string? Shot { get; init; }
+
+    [Display("Picture", Description = "16:10, for what isn't in the admin.")]
+    public Asset<Aronia.Assets.Image>? Picture { get; init; }
+}
+
 /// <summary>Features in a few named groups.</summary>
 [Component("featureGroups"), Display("Feature groups")]
 public sealed partial record FeatureGroups : ISection
@@ -447,7 +477,7 @@ public sealed record HeroVideo
     public required string Length { get; init; }
 }
 
-/// <summary>Who a front-page video is for.</summary>
+/// <summary>Who a part of the front page is for.</summary>
 public enum VideoAudience
 {
     [Display("Editors")]

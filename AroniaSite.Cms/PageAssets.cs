@@ -20,6 +20,7 @@ public static class PageAssets
             ["roleSwitcher"] = new(["styles/demos.css"], ["scripts/devdemo.js", "scripts/demos.js", "scripts/switcher.js"]),
             ["steps"] = new([], []),
             ["figures"] = new([], []),
+            ["featureHalves"] = new(["styles/home.css"], []),
             ["featureGroups"] = new(["styles/home.css"], []),
             ["getStarted"] = new([], []),
             ["adminTour"] = new(["styles/home.css"], ["scripts/home.js"]),
