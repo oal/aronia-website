@@ -32,7 +32,7 @@ Tab completes a suggestion, and Up in an unedited line brings back earlier queri
 
 `Space` opens the selected entry below the grid or beside it. The drawer shows the entry's fields, its JSON, its references and its history. Following a reference adds a step to the trail, and `Alt+Left` goes back. The **Pages** tab beside **Types**, or `Ctrl+Shift+P`, shows each site's pages as a tree.
 
-Click a field in the drawer, or move to it and press Enter, to edit it. `F2` does the same from the grid for the column you are in. Enter saves a short text, a number, a date or a choice. `Ctrl+S` saves all changes in the entry, including Markdown and JSON. `Shift+Enter` breaks the line. Escape closes the editor and keeps the text, marked **Not saved**.
+Click a field in the drawer, or move to it and press Enter, to edit it. `F2` does the same from the grid for the column you are in. Enter saves a short text, a number, a date or a choice. `Ctrl+S` saves all changes in the entry, including Markdown and JSON. `Shift+Enter` breaks the line. Escape closes the editor and keeps the text, marked **Unsaved**.
 
 :::blogImage{picture=d31791e8-3ef4-5b1f-ade9-85d216597215 caption="An entry open in the drawer beside the grid, with its heading being edited. The save button names the changeset, and the status bar counts the unsaved entry."}
 :::

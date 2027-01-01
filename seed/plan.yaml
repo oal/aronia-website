@@ -155,7 +155,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Choose what you want and run the commands. You get a working site, the admin, and example content to change.
-            templateVersion: 0.1.0-preview.26
+            templateVersion: 0.1.0-preview.27
             status: Preview release. Open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -200,7 +200,7 @@ steps:
             heading: Every release, measured
             anchor: releases
             shows: releases
-            text: The same numbers from the first preview to 0.1.0-preview.26, including regressions. Every chart starts at zero.
+            text: The same numbers from the first preview to 0.1.0-preview.27, including regressions. Every chart starts at zero.
             note:
               $markdown: SQLite benchmarks started in preview.9 and rendered pages in preview.4. Each release runs its own version of the sample site, so changes to the sample site affect the numbers too. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
         - type: steps
@@ -1400,7 +1400,7 @@ steps:
           - The admin has [its own words](#words-in-the-admin) for two things: a **request** is what the CLI and the APIs call a changeset, and the **draft** is the shared draft.
           - Choose [where your edits go](#where-your-edits-go): the draft, or a request.
           - On hosts with [several sites](#several-sites), the site switcher is in the panel.
-          - For [languages and accessibility](#languages-and-accessibility), the UI ships in English and Norwegian Bokmål (`nb`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
+          - For [languages and accessibility](#languages-and-accessibility), the UI ships in English, Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/topics/admin.md" }
 
   - create: docPage
@@ -1438,8 +1438,8 @@ steps:
 
           - [The bar](#the-bar-and-its-main-action) shows one main action, the next step for the entry.
           - Use [Check for problems](#check-for-problems) to find what would stop publishing.
-          - [Ask for approval](#ask-for-approval) names who can approve. [Publish](#publish) and Schedule can also [take a page off the site at a time](#take-a-page-off-the-site-at-a-time), for each language.
-          - When an entry is scheduled, [update what is scheduled](#update-what-is-scheduled) to take newer edits with it.
+          - [Request approval](#request-approval) names who can approve. [Publish](#publish) and Schedule can also [take a page off the site at a time](#take-a-page-off-the-site-at-a-time), for each language.
+          - When an entry is scheduled, [update the scheduled request](#update-a-scheduled-request) to take newer edits with it.
           - Type `/` in rich text to [insert headings, tables, or embedded components](#typing-and-adding-anywhere).
           - Changes [autosave](#autosave-and-history), and [editing together](#editing-with-others) shows who is here, updates open screens, and claims the field you change.
       body: { $markdown: "@docs/topics/admin/editor.md" }
@@ -1492,12 +1492,12 @@ steps:
     fields:
       slug: review
       heading: Requests and review
-      summary: "Ask for approval, review what a request changes, compare the pages before and after, and approve, publish, or schedule it."
+      summary: "Request approval, review what a request changes, compare the pages before and after, and approve, publish, or schedule it."
       atAGlance:
         $markdown: |
           A request is a set of changes that are reviewed and published together. The CLI and the APIs call it a changeset.
 
-          - [Ask for approval](#ask-for-approval) from the entry or from the request.
+          - [Request approval](#request-approval) from the entry or from the request.
           - When you [review a request](#review-a-request), approval requires step-up authentication (passkey or IdP MFA) and holds for exactly the content you saw, so any later edit invalidates it.
           - [Compare on the pages](#compare-on-the-pages) shows before and after with the changes outlined, for [published requests](#published-requests) too.
           - [Reviewed ticks](#reviewed-ticks) are personal notes stored in your browser, not approvals.
@@ -4044,6 +4044,46 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: What's new in each version of Aronia and how to upgrade, newest first. Releases can include breaking changes, which are listed in each entry.
+
+  - create: release
+    key: release-0-1-0-preview-27
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-27
+      version: 0.1.0-preview.27
+      releasedOn: 2026-12-31
+      headline: Live editing together, chosen languages, and decorative pictures
+      summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, play video and audio in the admin, and draw forms on Astro. Stop older hosts before you upgrade."
+      highlights:
+        - key: working-together
+          fields:
+            area: Admin
+            title: Presence, field claims, and live updates
+            text:
+              $markdown: |
+                Open forms show who is present, claim each field as it changes, and keep open screens current over one live stream that sends hints, never content.
+            link: { kind: internal, ref: { $key: admin-together } }
+            linkLabel: Editing together
+        - key: chosen-languages
+          fields:
+            area: Languages
+            title: Publish the languages you choose
+            text:
+              $markdown: |
+                The publish dialog starts with the language you have open and lets you tick the others. Shared fields go along, and matched lists keep their languages together in a request.
+            link: { kind: internal, ref: { $key: admin-editor }, anchor: publish }
+            linkLabel: Publish
+        - key: decorative-media
+          fields:
+            area: Media
+            title: Decorative pictures and media playback
+            text:
+              $markdown: |
+                Mark a picture decorative to skip the alt-text reminder and render `alt=""`, and play video and audio files in the media library.
+            link: { kind: internal, ref: { $key: admin-media } }
+            linkLabel: The media library
+      body: { $markdown: "@changelog/0.1.0-preview.27.md" }
 
   - create: release
     key: release-0-1-0-preview-26

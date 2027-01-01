@@ -21,7 +21,7 @@ The main action is the next thing to do:
 
 - **2 to decide** leads to a text that you and someone else both changed.
 - **3 to fix** leads to a field with a problem.
-- **Publish…** or **Ask for approval…** opens the publish dialog.
+- **Publish…** or **Request approval…** opens the publish dialog.
 
 When there is nothing to do, the bar says so, or says that the entry waits for approval, is approved, or is scheduled.
 
@@ -29,7 +29,7 @@ When there is nothing to do, the bar says so, or says that the entry waits for a
 
 **All fields** opens the form in a drawer beside the page. An entry that no page shows has its form on the stage.
 
-Rich-text fields can hold components among the text, and their internal links survive page moves. The link dialog takes an optional anchor, keeps an existing query string, and can open the link in a new tab.
+Rich-text fields can hold components among the text, and their internal links survive page moves. The link dialog takes an optional anchor, keeps an existing query string, and can open the link in a new tab. A heading followed by a non-paragraph block or the end of the text has an empty paragraph to write in; the editor never stores it.
 
 A page's slug follows its title until you edit it, while the entry is unpublished. Once the entry is published, editing the title does not move the slug. The slug field accepts lowercase letters and digits, with `-` and `_` inside, starting and ending with a letter or digit. A slug with a dot, upper case, or `-` or `_` at either end is not saved until you fix it, and the field says why in the admin's language.
 
@@ -43,33 +43,33 @@ In a request, the check covers the whole request and lists this entry's problems
 
 ## Publish
 
-1. Choose **Publish…** in the bar. This entry is ticked. Your other unpublished edits are listed under it, then those of others, with their names.
-2. Tick what should go out together. A picture or file that isn't on the site yet follows the entry that needs it.
+1. Choose **Publish…** in the bar. The dialog starts with the language you have open, ticked when it has changes. The other languages of the site are listed under it, each with who edited it or why it can't go yet, such as missing texts or unresolved conflicts. Tick the languages that should go out. **Select all ready languages** ticks every language that is ready. Shared fields go with any ticked language, and alone when you tick none.
+2. Your other unpublished edits are listed under the entry, then those of others, with their names. Tick what should go out together. A picture or file that isn't on the site yet follows the entry that needs it.
 3. Read what the dialog says about each one. An entry with a problem stops the publish until you untick it. What will be missing on the site is named above the buttons. So are new pictures without a description. That is a reminder and never stops you. Write the [alt text](aronia:$admin-media#alt-text-and-focal-points) if the picture means something to the page, or mark it decorative if it does not.
-4. Publish. What you ticked goes live together, or nothing does.
+4. Publish. What you ticked goes live together, or nothing does. The message afterwards names the languages that stay drafts.
 
-**Schedule…** in the same dialog moves what you ticked into a request that goes live at the time you choose.
+**Schedule…** in the same dialog moves what you ticked, by language, into a request that goes live at the time you choose.
 
 While you work in a request, the main action publishes the request instead. See [Requests and review](aronia:$admin-review).
 
-### Ask for approval
+### Request approval
 
-Where a person must approve first, the button reads **Ask for approval…**. The dialog names up to three people who can approve, and says how many others there are. If nobody can, it says that too. It also reminds you of new pictures without a description.
+Where a person must approve first, the button reads **Request approval…**. The dialog names up to three people who can approve, and says how many others there are. If nobody can, it says that too. It also reminds you of new pictures without a description.
 
-What you tick moves into a request that waits for approval. You stay on the page, and a strip over the bar says who it waits for. You can go on editing this entry in the request. If the request was already approved, a change means that it has to be approved again. If you open another entry and edit it, those edits go to the draft, not to the request.
+What you tick moves into a request that waits for approval, by language. A matched list's languages with changes enter the request together, and the dialog names what is missing in any that isn't ready. You stay on the page, and a strip over the bar says who it waits for. You can go on editing this entry in the request. If the request was already approved, a change means that it has to be approved again. If you open another entry and edit it, those edits go to the draft, not to the request.
 
 Approval doesn't publish anything. When the request is approved, someone who may publish still chooses **Publish…** or **Schedule…** on its page.
 
-If an editor sends your work back, it is under **Sent back to you** in **Today**, with their comment. Open it from there, make the changes, and choose **Ask for approval again…** in the bar.
+If an editor sends your work back, it is under **Sent back to you** in **Today**, with their comment. Open it from there, make the changes, and choose **Request approval again…** in the bar.
 
-**Take it back…** moves your edits from the request to the draft again.
+**Withdraw…** moves your edits from the request to the draft again.
 
 ### Take a page off the site at a time
 
 A page can be taken off the site at a time you choose, for the whole entry or for some languages. It isn't deleted, and you can publish it again later.
 
-- **When you publish or schedule**, tick **Take it off the site at a set time** in the dialog and pick a time.
-- **When the entry is already on the site**, choose **Set an end time…** in the drawer's **Details** tab or in the "…" menu. Details also has **Change…** and **Cancel the end time…**.
+- **When you publish or schedule**, tick **Unpublish automatically at a set time** in the dialog and pick a time.
+- **When the entry is already on the site**, choose **Set end time…** in the drawer's **Details** tab or in the "…" menu. Details also has **Change…** and **Remove end time…**.
 
 Where publishing needs approval, so does an end time, and the change goes into a request. In a request you work in, it counts when the request is published.
 
@@ -77,9 +77,9 @@ A time is refused if content that stays on the site needs the entry then, or if 
 
 If the entry can't be taken off when the time comes, it stays on the site and Aronia tries again. It is then at the top of **Today** for those who may change the time, and a strip over the bar says why. [Publish until](aronia:$content-model#publish-until) has the rules.
 
-### Update what is scheduled
+### Update a scheduled request
 
-A scheduled request takes no edits. If you go on writing in the draft, a strip over the bar says that the draft has newer changes. Choose **Update what is scheduled…** to take them into the request. The dialog shows what is taken in and what it replaces. The request keeps its time. Where approval is needed, someone has to approve it again, and then it must be scheduled again.
+A scheduled request takes no edits. If you go on writing in the draft, a strip over the bar says that the draft has newer changes. Choose **Update scheduled request…** to take them into the request. The dialog shows what is taken in and what it replaces. The request keeps its time. Where approval is needed, someone has to approve it again, and then it must be scheduled again.
 
 ## Write mode
 
@@ -102,7 +102,7 @@ In any rich-text field, `/` at the start of a line or after a space opens a menu
 
 Type `@` at the start of text or after a space, opening bracket, or quote to open an internal-link menu for entries the field can link to. The menu searches the current site and draft (or request), displays each entry's type and address beneath its title to distinguish duplicates, and shows when it is searching, when nothing matches, or when search fails. An `@` inside an email address does not open the menu, and pressing Esc closes it while keeping what you typed.
 
-Keep typing to filter, use the arrow keys to choose an entry, and press Enter to insert an internal link. The link text uses the entry's title in the language you are editing, falling back to the listed title if that language has none. Entries without a title appear as **Untitled** and use what you typed (or their address if you typed nothing); an untitled entry with neither is omitted. Inside a request, selecting an entry marked **Only in the draft** adds it to the request before inserting the link.
+Keep typing to filter, use the arrow keys to choose an entry, and press Enter to insert an internal link. The link text uses the entry's title in the language you are editing, falling back to the listed title if that language has none. Entries without a title appear as **Untitled** and use what you typed (or their address if you typed nothing); an untitled entry with neither is omitted. Inside a request, selecting an entry marked **Draft only** adds it to the request before inserting the link.
 
 In a list of components or items, a new one can go anywhere: use **Add above** or **Add below** in an item's **More** menu, or the insert point that shows between two items under the pointer.
 
@@ -114,13 +114,15 @@ The page on the stage shows the draft, or the request you work in. Text you type
 
 ## Autosave and history
 
-Edits save by themselves as you write, as field-level patches. The bar says **Saved**, **Saving…**, or **Not saved**. What couldn't be sent is kept in the browser tab and sent again when the connection is back. With live updates on, open forms and history read again when someone else saves; see [Editing together](aronia:$admin-together#live-updates) for the fallback when it is off.
+Edits save by themselves as you write, as field-level patches. The bar says **Saved**, **Saving…**, or **Unsaved**. What couldn't be sent is kept in the browser tab and sent again when the connection is back. With live updates on, open forms and history read again when someone else saves; see [Editing together](aronia:$admin-together#live-updates) for the fallback when it is off.
 
-If you and someone else change the same text, neither is overwritten. **2 to decide** in the bar leads to them, and you choose **Keep mine**, **Take theirs**, or **Keep both**. The one you don't choose goes to the history.
+If you and someone else change the same text, neither is overwritten. **2 to decide** in the bar leads to them, and you choose **Keep mine**, **Use theirs**, or **Keep both**. The one you don't choose goes to the history.
+
+Removing an item from a matched list, such as a form's inputs, shows a message with **Undo**. Undo puts the item back in every language in one save, with its text in each. Text changed later in other items stays, and the message says which changes were kept. If a language's saved version is gone, the item comes back there without text and the message says so. Closing the message, removing another item, or leaving the field ends it.
 
 **History** in the drawer has a row for each save or publish: who made it, when, and which fields it changed. Aronia keeps a version of the draft when the first write in a new 10-minute period arrives (the length is a [setting](aronia:$configuration)). It also keeps one when you choose **Save version**, ask for approval, or discard edits.
 
-Pick a version to see it on the stage, with what differs from the draft marked. A version that has no page to show lists the differences as text. **Bring back** restores all of it or one field into what you are editing, and publishes nothing. **Undo** takes that back.
+Pick a version to see it on the stage, with what differs from the draft marked. A version that has no page to show lists the differences as text. **Restore** restores all of it or one field into what you are editing, and publishes nothing. **Undo** takes that back.
 
 ## Editing with others
 

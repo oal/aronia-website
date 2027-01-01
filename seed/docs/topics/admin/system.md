@@ -35,7 +35,7 @@ The filters are in the panel, and stay in the address:
 - **Type:** one event type, or all of a group. The admin names the events of a request in its own words, such as "Request published". The CLI and the API call the same event `changeset.published`.
 - **Who:** `me`, or a person's id.
 - **Through:** the client it was done through, such as `aronia-assistant`.
-- **Entry id** and **Request id**.
+- **Entry ID** and **Request ID**.
 - **From:** a date. The log starts when that day begins in your time zone.
 
 A site-limited reader sees only events of requests they can see and of entries in the sites they read; platform events naming neither are shown. For a limited reader, entries they cannot read in a `changeset.published` payload keep only their id and type, and `changeset.failed` drops their places.

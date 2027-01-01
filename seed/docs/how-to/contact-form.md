@@ -1,9 +1,9 @@
-Let editors build forms in the admin and put them on your pages. This guide adds the forms packages to a Razor site, gives a page type a field for a form, draws the form, and gives someone access to what visitors send. [On a TanStack Start site](#on-a-tanstack-start-site) draws the same form with the npm package.
+Let editors build forms in the admin and put them on your pages. This guide adds the forms packages to a Razor site, gives a page type a field for a form, draws the form, and gives someone access to what visitors send. [On a TanStack Start site](#on-a-tanstack-start-site) and [on an Astro site](#on-an-astro-site) you draw the same form with the npm package.
 
 For how forms work and what is stored, see [Forms](aronia:$forms).
 
 :::callout{tone=note title="Version"}
-Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`, and TanStack Start sites with `@aronia-cms/forms`. Astro does not have form components yet.
+Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`, and TanStack Start sites with `@aronia-cms/forms/react`. Astro sites draw them with `@aronia-cms/forms/astro`, from 0.1.0-preview.27.
 :::
 
 ## 1. Add the packages
@@ -191,6 +191,43 @@ The CMS host registers `AddForms()` and includes `typeof(IFormInput)` in its con
 
 In a plain form post with errors, TanStack Start draws the posted page again with status `422`, outside the page cache and with `no-store`, so the errors and the answers stay in the form.
 
+## On an Astro site
+
+The CMS host registers `AddForms()` and includes `typeof(IFormInput)` in its content model, as above, without `Aronia.Forms.Razor`. The Astro site draws and sends the form with `@aronia-cms/forms`:
+
+1. Add `@aronia-cms/forms` to the site's packages.
+2. In `src/middleware.ts`, mount the endpoint by adding `forms: {}` to `aroniaMiddleware`:
+
+   ```ts
+   export const onRequest = aroniaMiddleware(cms, {
+     forms: {},
+   });
+   ```
+
+   The middleware reads the service token from `ARONIA_FORMS_TOKEN` (scope `forms:submit`) and mounts `POST /__aronia/form`. `forms.site` chooses the form's site, defaulting to the middleware's `site`, else `main`. The visitor's address for the rate limit is Astro's `clientAddress`, never a request header. `forms.messages`, `forms.timeoutMs`, and `forms.path` adjust the endpoint.
+
+3. Make a service token with the scope `forms:submit` and set it as `ARONIA_FORMS_TOKEN` on the site, as [for TanStack Start](#on-a-tanstack-start-site) above.
+4. In the page's template, read the form whole and draw it with `<Form>` from `@aronia-cms/forms/astro`:
+
+   ```astro
+   ---
+   import { resolvePage } from "@aronia-cms/astro";
+   import Form from "@aronia-cms/forms/astro";
+
+   const result = await resolvePage(Astro, { select: { "*": true } });
+   if (result.kind !== "page") return result.response;
+   const { page, preview } = result;
+   const form = page.entry.fields.form;
+   ---
+   <Form value={form} locale={page.entry.locale} page={Astro.url.pathname} preview={preview !== null} />
+   ```
+
+   A form that isn't live in the page's language is a stub or `null`, and draws nothing. Leave out `state` and `<Form>` reads the post's state, including errors and answers, from the request. Give each copy of a form on a page its own `instance` (`0`, `1`, …). `components` replaces one input's markup, `form` replaces the whole form, `messages` adds or changes visitor texts, and `class` adds a class to the wrapper. The [JavaScript packages reference](aronia:$js-client#aronia-cms-forms) lists every prop.
+
+   Put the form on a page rendered on demand, not a prerendered one. A plain post with errors draws the posted page again with status `422`, outside the page cache and with `no-store`, so the errors and answers stay in the form. Behind a proxy that ends TLS, list the site's public host in Astro's `security.allowedDomains` and send `X-Forwarded-Proto: https`; Astro's own origin check refuses a plain form post without `Sec-Fetch-Site` when the public host isn't allowed.
+
+See [`@aronia-cms/astro`](aronia:$js-client#aronia-cms-astro) and [Security](aronia:$security) for the middleware options and headers.
+
 ## Check that it works
 
 1. Open the page and send the form without filling in a required input. The input shows an error, and the answers you gave are still there.
@@ -201,7 +238,7 @@ If the page shows no form, check that the form is published in the page's langua
 
 ## Add messages in another language
 
-A visitor sees English messages when the site's language has none, and the host logs a warning about it when it starts. Add a language in `Program.cs`:
+A visitor sees English messages when the site's language has none, and the host logs a warning about it when it starts. On a Razor site, add a language in `Program.cs`:
 
 ```csharp
 using Aronia.Forms;
@@ -219,6 +256,8 @@ builder.AddAronia(cms => cms
 ```
 
 `TooShort`, `TooLong`, and the other messages about a limit have a placeholder, `{0}`, for the limit.
+
+On a TanStack Start or Astro site, pass `messages` to `<Form>` (or to the handler's `forms.messages`) instead. It adds languages or changes texts by locale.
 
 ## On site-only hosts
 

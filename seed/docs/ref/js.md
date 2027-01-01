@@ -10,7 +10,7 @@ The packages are ES modules with TypeScript types. The framework-free ones (`@ar
 | `@aronia-cms/richtext` | The rich-text document types, `toHtml`, `toPlainText`, and Markdown in both directions. | `@aronia-cms/richtext` | Nothing |
 | `@aronia-cms/preview` | Preview without a framework: the preview routes, stega marks, editable attributes, the bridge, and the overlay. | `@aronia-cms/preview` | `@aronia-cms/client` |
 | `@aronia-cms/react` | React components and hooks for components, rich text, images, templates, and preview. | `@aronia-cms/react` | `react` 19 or later |
-| `@aronia-cms/forms` | Forms that editors build: the framework-free contract of `POST /__aronia/form` and unstyled, accessible React components that draw a form. | `@aronia-cms/forms`, `@aronia-cms/forms/react` | `@aronia-cms/richtext`; `react` 19 or later for the React entry (an optional peer) |
+| `@aronia-cms/forms` | Forms that editors build: the framework-free contract of `POST /__aronia/form`, unstyled, accessible React components, and Astro components that draw a form. | `@aronia-cms/forms`, `@aronia-cms/forms/react`, `@aronia-cms/forms/server`, `@aronia-cms/forms/astro` | `@aronia-cms/richtext`; `react` 19 or later for the React entry (an optional peer) |
 | `@aronia-cms/astro` | The Astro adapter: middleware, page resolution, templates, components, and a content layer loader. | `@aronia-cms/astro`, `@aronia-cms/astro/integration`, `@aronia-cms/astro/loader`, and one per component (`@aronia-cms/astro/ComponentList.astro`, `ComponentItem.astro`, `RichText.astro`, `Image.astro`, `FieldHint.astro`, `PageTemplate.astro`, `AroniaPreview.astro`, `AroniaStatistics.astro`, `SearchStatistics.astro`, `SeoHead.astro`) | `astro` 7 or later |
 | `@aronia-cms/tanstack-start` | The TanStack Start adapter: the client-safe half re-exports `@aronia-cms/react` and `@aronia-cms/forms/react`; the server half mounts preview, revalidation, forms, and the page cache. | `@aronia-cms/tanstack-start`, `@aronia-cms/tanstack-start/server` | `react` 19, `@tanstack/react-router`, and `@tanstack/react-start` 1.160 or later |
 | `@aronia-cms/testing` | Typed seed plans and Playwright fixtures for end-to-end tests. | `@aronia-cms/testing`, `@aronia-cms/testing/playwright` | `@playwright/test` 1.50 or later |
@@ -657,6 +657,7 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `baseUrl` | The client's `baseUrl` | The host's base URL, for the preview check and stream. |
 | `frameAncestors` | `[]` | Who may show the site in a frame beside the site itself: `["https://partner.example.com"]`. See [the site's own headers](aronia:$security#the-site-s-own-headers). |
 | `site` | none | The site to read, by ID, in an app that serves several. Without it, the client's own site, else [the request's site](#which-site-a-request-is-for) (the preview token's, else the host name's). A prerendered page reads this site, else the client's own. |
+| `forms` | none | Mounts `POST /__aronia/form` for [forms](aronia:$add-a-form#on-an-astro-site). The token is `forms.token` or `ARONIA_FORMS_TOKEN`; `forms.site` chooses the form's site (default the middleware's `site`, else `main`), and `forms.messages`, `forms.timeoutMs`, and `forms.path` adjust the endpoint. The visitor's address is Astro's `clientAddress`, never a request header. See [`@aronia-cms/forms`](#aronia-cms-forms). |
 | `revalidateSecret` | `ARONIA_REVALIDATE_SECRET` | The revalidation webhook's secret (`whsec_…`). Without one, the revalidate endpoint returns `404`. |
 | `cache` | An in-memory `createTagCache()` when a revalidate secret is set, outside development | The page cache. `null` turns it off, for a CDN to cache instead; a cache you pass is used in development too. The default cache receives `tagHeader`, `maxTags`, and the request's resolved site, indexes full tags, and stores and sends the capped header. |
 | `purge` | none | Purges elsewhere too, after the page cache: a CDN's purge-by-tag API. |
@@ -791,7 +792,7 @@ An Astro component view can call `pageOf(Astro.locals)` to read the current page
 
 In preview, text fields on the entry carry stega marks like any other value. `id`, `type`, and `locale` are safe to compare directly, while text needs `stegaClean`. Pass needed values as props to components that hydrate in the browser.
 
-The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`. It also exports `richTextSegments`, the function `RichText.astro` is built from, and the types `PageResult`, `ResolvedPage`, `PageContext`, `AroniaHead`, `AroniaHeadImage`, `RichTextSegment`, `RichTextNodes`, `RichTextComponentProps`, `RichTextComponents`, `TagCache`, `PreviewSession`, `StegaSegment`, `Edit`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `PageHead`, `AroniaMiddlewareOptions`, `Visitor`, `Editable`, `ComponentViewProps`, `ComponentViewExtras`, `ComponentViews`, `AroniaLocals`, `Shell`, `ShellContext`, and `ShellQueries`.
+The package also re-exports `createTagCache`, `pictureOf`, `viewOf`, `pageOf`, `bypassesPageCacheForForm`, `currentFormPost`, `formStateOf`, `RestrictedError`, `isRestrictedError`, `stegaClean`, `stegaSplit`, `stegaDecode`, and `stegaEncode`. It also exports `richTextSegments`, the function `RichText.astro` is built from, and the types `PageResult`, `ResolvedPage`, `PageContext`, `AroniaHead`, `AroniaHeadImage`, `RichTextSegment`, `RichTextNodes`, `RichTextComponentProps`, `RichTextComponents`, `TagCache`, `PreviewSession`, `StegaSegment`, `Edit`, `Template`, `Templates`, `TemplateProps`, `TemplateHead`, `PageHead`, `AroniaMiddlewareOptions`, `FormsMiddlewareOptions`, `FormContext`, `FormPost`, `FormState`, `Visitor`, `Editable`, `ComponentViewProps`, `ComponentViewExtras`, `ComponentViews`, `AroniaLocals`, `Shell`, `ShellContext`, and `ShellQueries`.
 
 ### Content layer loader
 
@@ -825,6 +826,15 @@ The root entry is framework-free:
 - `createFormEndpoint` is the handler for `POST /__aronia/form`. It checks the origin, reads the body, sends the submission to the CMS's `/api/authoring/v1/forms/submit` with the service token, the visitor's address from the function the site gives and the visitor's groups, waits at most 10 seconds, and answers JSON for a fetch or a `303` or the posted page again for a plain form post.
 - `enhanceForms` is the script that sends a `form[data-aronia-form]` in place as JSON.
 
+### `@aronia-cms/forms/server`
+
+For server-rendered front ends such as Astro:
+
+- `withFormRequestScope(post, run, request?)` runs a page in a fresh scope holding the post a plain post draws again (or `null`) and the request the visitor sent.
+- `currentFormPost()`, `currentFormRequest()`, and `formStateOf(request, formId, instance)` read that scope, including the state of one form and instance after a post.
+- `bypassesPageCacheForForm(request)` says whether a request carries form state that must bypass the page cache.
+- `warnOnDuplicateForm(formId, instance)` warns once in development when two copies of one form on a page share an instance.
+
 ### `@aronia-cms/forms/react`
 
 ```tsx
@@ -840,6 +850,22 @@ import { Form } from "@aronia-cms/forms/react";
 - `messages` adds languages or changes the visitor's texts by locale. `renderRichText` draws a rich text input's text.
 - The markup is unstyled and accessible, with labels, required indicators, `aria-describedby`, `aria-invalid`, an error summary before the inputs that takes focus, errors beside each input, and a honeypot out of the way of screen readers and keyboards. Its classes include `aronia-form`, `aronia-form-form`, `aronia-form-field`, `aronia-form-required`, `aronia-form-help`, `aronia-form-error`, `aronia-form-errors`, `aronia-form-notice`, `aronia-form-sent`, `aronia-form-preview`, and `aronia-form-protection`.
 - Without JavaScript the form posts normally. With it, the shared script sends it in place and shows the message, the errors, or the try-again notice without loading the page again.
+
+### `@aronia-cms/forms/astro`
+
+```astro
+---
+import Form from "@aronia-cms/forms/astro";
+---
+<Form value={form} locale="en" page="/contact" preview={false} />
+```
+
+- `value` is the form entry read whole. A stub, a draft, or `null` draws nothing.
+- `instance` numbers the copies of one form on a page (`0` by default, then `1`, …). Give each copy its own `instance`. In development, two copies with the same form id and instance warn once in the console, naming the form and instance.
+- `state` is what the page shows after a post. Left out, `<Form>` reads it from the request's form request scope or the sent cookie and the `aronia_form` query parameter.
+- `components={{ formEmailInput: MyEmailInput }}` replaces one input type's markup (the component gets `field` and `context`). `form` replaces the whole form with an Astro component that gets `context`. `messages` adds languages or changes texts, and `class` adds a class to the wrapper.
+- The component's external module calls `enhanceForms()` and puts the posted page's address back after a plain post's `422`, `429`, or `503` page. The script is bundled by Astro, not inline.
+- Put a form on a page rendered on demand. A prerendered page cannot be drawn again, so without JavaScript a post with problems gets an empty `422` and a sent form shows no message.
 
 ## `@aronia-cms/tanstack-start`
 
