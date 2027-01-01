@@ -19,17 +19,17 @@ Pass `--all` to `cs ls` if you also want to see published and abandoned changese
 
 ## Preview it on the site
 
-Generate a [preview link](aronia:$preview) to view the front end with the changeset overlaid on top of the shared drafts over published content. Pass `--no-shared` to preview over published content only. Only someone with the link sees those changes. With the default preview address, the link opens the home page, so navigate to `/hello` from there; if the site has no preview address, `cs preview` prints only the token:
+Generate a [preview link](aronia:$preview) to view the front end with the changeset overlaid on top of the shared drafts over published content. Pass `--no-shared` to preview over published content only. Only someone with the link sees those changes. With the default preview URL, the link opens the home page, so navigate to `/hello` from there; if the site has no preview URL, `cs preview` prints only the token:
 
 ```sh
 dotnet aronia cs preview <changeset>
 ```
 
-If the agent makes further edits while you have the preview open, the preview refreshes automatically. Razor and Astro pages reload. TanStack Start re-runs its loaders (`router.invalidate()`).
+If the agent makes further edits while you have the preview open, the preview refreshes automatically. Razor and Astro pages reload, and TanStack Start re-runs its loaders.
 
 ## Publish or discard
 
-A `scheduled` changeset must first be taken off the schedule with `cs unschedule <changeset>` before it can be published or abandoned, while `cs diff` and `cs preview` still work on it. Publish as yourself, not as the agent. If you run the command inside an agent session, prefix it with `ARONIA_AGENT=0`:
+A `scheduled` changeset must first be taken off the schedule with `cs unschedule <changeset>` before it can be published or abandoned (see [Schedule a changeset](aronia:$work-a-changeset#schedule-a-changeset)), while `cs diff` and `cs preview` still work on it. Publish as yourself, not as the agent. If you run the command inside an agent session, prefix it with `ARONIA_AGENT=0`:
 
 ```sh
 dotnet aronia cs publish <changeset>
@@ -65,7 +65,7 @@ You approve the changeset in the admin, which calls it a **request**. You confir
 
 Each approval is bound to the exact content you reviewed. Any later edit invalidates the approval and requires a new sign-off.
 
-You can still publish an agent's changeset directly as yourself without an approval, because the default rule checks who publishes, not who wrote the edits. To require approval for every agent-authored changeset regardless of who publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in your host configuration.
+You can still publish an agent's changeset directly as yourself without an approval, because the default rule checks who publishes, not who wrote the edits. To require approval for every agent-authored changeset regardless of who publishes it, set `Aronia:Approvals:AgentChangesets` to `true` in your host configuration. [Drafts and changesets](aronia:$changesets#isolated-changesets-for-agents) lists the other approval settings.
 
 :::callout{tone=tip title="Where to go next"}
 Read [Drafts and changesets](aronia:$changesets) for the full publishing model, and [The content model](aronia:$content-model) to see everything you can express in C#.

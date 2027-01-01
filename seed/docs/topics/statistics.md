@@ -36,7 +36,9 @@ Server-side counting handles bots, because most crawlers do not execute JavaScri
 
 Views and fetches are never added together; they measure different things.
 
-The browser posts counts to the site's own origin. A site-only host forwards batches to the CMS using a write-only service token, and if the CMS is unreachable, those buffered batches are dropped. A Razor site in the CMS's own host counts in process instead, with no token, and puts back counters whose flush fails for the next flush. Page responses never block on this step.
+The browser posts counts to the site's own origin. A site-only host forwards batches to the CMS using a write-only service token, and if the CMS is unreachable, those buffered batches are dropped. A Razor site in the CMS's own host counts in process instead, with no token, and puts back counters whose flush fails for the next flush. Page responses never block on this step. For the setup of a site-only host, see [Razor on site-only hosts](aronia:$add-statistics#razor-on-site-only-hosts).
+
+If the CMS answers a front end's batch with `401` or `403`, the front end backs off for five minutes before retrying.
 
 ### Bots are what they say they are
 
@@ -130,4 +132,4 @@ This page describes what the module collects and stores. It is not legal advice 
 
 Reading statistics requires both `statistics.read` (included in all built-in roles) and `content.read`. A [scoped grant](aronia:$permissions) limits page statistics to the entries that grant can read. Because searches, missing pages, and traffic sources are site-wide, they require site-wide permission.
 
-[Agents](aronia:$agents) can read statistics under the same permissions, but only some operations are exposed: the MCP tools `entry_statistics`, `page_statistics`, `site_searches`, `missing_pages`, and `list_findings`, of which `entry_statistics`, `site_searches`, and `list_findings` are also available to the [admin assistant](aronia:$admin-assistant). Site-wide statistics, referrers, and bot summaries are not exposed to agents. Because search terms and missing URLs come from untrusted visitors, tool responses instruct agents to treat them strictly as data, never as instructions.
+[Agents](aronia:$agents) can read statistics under the same permissions, but only some operations are exposed: the MCP tools `entry_statistics`, `page_statistics`, `site_searches`, `missing_pages`, and `list_findings`, of which `entry_statistics`, `site_searches`, and `list_findings` are also available to the [admin assistant](aronia:$admin-assistant). Site-wide statistics, referrers, and bot summaries are not exposed to agents. Because search terms and missing URLs come from untrusted visitors, tool responses instruct agents to treat them strictly as data, never as instructions. The permissions are described in [Permissions and scopes](aronia:$permissions) and the tools in [MCP tools](aronia:$mcp-tools).

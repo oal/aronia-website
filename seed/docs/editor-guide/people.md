@@ -1,4 +1,4 @@
-**People** lists every user who can sign in to the CMS, along with their roles and sign-in method. It appears at the bottom of the panel for users with `users.manage` or `tokens.manage`.
+**People** lists every user who can sign in to the CMS, along with their roles and sign-in method. It appears at the bottom of the panel for users with `users.manage` or `tokens.manage`; see [Permissions](aronia:$permissions#permissions) for what each permission allows.
 
 :::adminShot{shot=people pins="invite roles actions"}
 1. **Invite…:** invite a user by email or generate a shareable link.
@@ -12,7 +12,7 @@ Use the panel to search by name, email, or ID and filter by account state.
 
 1. Click **Invite…** in the bar and enter the person's email address.
 2. Choose how to deliver the invitation. An email invitation stays valid for seven days by default. **Get a link to share** displays a single-use link once (valid for 24 hours by default) without sending email.
-3. Choose the email language and initial roles (assigning roles requires `roles.manage`).
+3. Choose the email language and initial roles (assigning roles requires `roles.manage`, listed in [Permissions](aronia:$permissions#permissions)).
 
 :::callout{tone=warning title="Whoever opens a shared link signs in as that person"}
 Share invitation links only over a trusted channel.

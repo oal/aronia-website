@@ -1,6 +1,6 @@
 Store visitor-updated counters (such as likes, votes, or ratings) in your own database table beside Aronia's content. This guide uses article likes as an example: you add an EF Core table, expose endpoints to increment and read counts, rate-limit writes, fetch counts in the browser, and query a "most liked" list.
 
-You need a host with the [EF Core bridge](aronia:$ef-core) configured. The examples reuse `Article`, `MainSite`, and `ShopDb` from that guide.
+You need a host with the [EF Core bridge](aronia:$ef-core) configured. The examples reuse `Article`, `MainSite`, and `ShopDb` from that guide. The [EF Core bridge reference](aronia:$ef-core-reference) lists how fields translate and what differs on SQLite.
 
 ## When to use your own table
 

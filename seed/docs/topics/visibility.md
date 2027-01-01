@@ -25,52 +25,21 @@ To set an entry's visibility, follow [Restrict content](aronia:$restrict-content
 
 ## Declaring groups and minimums
 
-Groups are declared in the model assembly, once each:
-
-```csharp
-[assembly: VisibilityGroup("members", Label = "Members", Description = "Paying subscribers")]
-[assembly: VisibilityGroup("staff", Label = "Staff")]
-```
+Groups are declared in the model assembly, once each with `[assembly: VisibilityGroup(...)]`. [Declare groups in the model](aronia:$restrict-content#declare-groups-in-the-model) shows the code.
 
 Declared group names must be 1 to 64 ASCII characters, starting with a lowercase letter followed by ASCII letters, digits, or hyphens. `public`, `signedIn`, and `nobody` are reserved.
 
-Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value. The schema manifest records the declared groups.
+Group names passed in read tokens, content visibility, the visitor header, or Razor's visitor groups must also be ASCII: 1 to 64 printable ASCII characters with no spaces, `|`, `&`, or `,`. Non-ASCII names are refused with `usage`/`badInput` naming the invalid value.
 
 Once the model declares any, read tokens and Razor's visitor groups are checked against them. The visitor header is checked only for the ASCII rule and against the read token's groups. Content visibility is always checked against the declared groups, and a group the model does not declare is refused there, even when the model declares none. Read tokens and Razor visitor groups accept undeclared (ASCII-valid) names when the model declares no groups.
 
-To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups:
-
-```csharp
-[Page("report")]
-[Visibility("members")]
-public sealed partial record Report : IPage<Report>
-{
-    // ...
-}
-```
-
-[Field types and attributes](aronia:$field-types) lists where each attribute can go and the build errors (`ARN0036`) for a wrong one.
+To make every entry of a type at least as restricted as a group, put `[Visibility]` on the type. It takes `Visibility.SignedIn` or declared groups. An entry can narrow its type's minimum, not widen it. [Field types and attributes](aronia:$field-types) lists where each attribute can go and the build errors (`ARN0036`) for a wrong one.
 
 ## Fields only some readers get
 
 `[Visibility]` on a field of an entry type restricts that field only. In REST and other JSON documents, a reader without access gets the entry without the field: it is omitted rather than `null`, so a hidden field can't be mistaken for an empty one. GraphQL and typed reads give `null` instead, or an empty list for a list. Use `Visibility.Nobody` for an authoring-only field that should not reach the Query API, even in a preview.
 
-```csharp
-[Page("article")]
-public sealed partial record Article : IPage<Article>
-{
-    [Title]
-    public required string Heading { get; init; }
-
-    [Visibility("members")]
-    public RichText? MembersNote { get; init; }
-
-    [Visibility(Visibility.Nobody)]
-    public string? EditorNote { get; init; }
-}
-```
-
-A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`.
+A field with a visibility must be nullable or a list, and can't be the title or a field the route uses. In typed reads it is `null` (or an empty list) for a reader without access, and in the generated TypeScript and GraphQL it is optional. Filtering (`where`), sorting (`sort`), or counting (`by`) on it from a reader without access is refused as `usage`/`fieldHidden`. [Declare groups in the model](aronia:$restrict-content#declare-groups-in-the-model) shows `[Visibility]` on a type and a field.
 
 A restricted field is never indexed for full-text or vector search, regardless of `[Searchable]`, and neither are any components or plain objects nested below it. That prevents search from matching a public entry on a hidden value.
 
@@ -143,7 +112,7 @@ A public asset in a members-only field is as public as the asset: make the asset
 
 ### Search rebuilds and cache purging
 
-Changing a field's visibility, when a searchable field at or below it is affected, drops the affected entry types' search documents and vector chunks so nothing is found through it before the indexers rebuild (including a field that holds a component or plain object, whose searchable fields inside it count).
+Changing a field's visibility drops search documents and vector chunks as described under [Searchable references](#searchable-references), so nothing is found through it before the indexers rebuild.
 
 A listing or count whose `where`, `sort`, or `by` uses a field with a visibility is `private` for an admitted reader. A visibility change purges the entry's cache tags, its listings, the routes of pages whose visibility changed, and entries that reference it.
 

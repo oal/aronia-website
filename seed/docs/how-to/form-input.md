@@ -1,6 +1,6 @@
 Add a custom input type to editor-built forms. In this guide, you will add an order number input with regex validation by creating a model record, a server-side check, and a Razor view.
 
-You need a Razor site [with forms configured](aronia:$add-a-form).
+You need a Razor site [with forms configured](aronia:$add-a-form). For how forms work, see [Forms](aronia:$forms). To change how a built-in input renders instead, see [Change how a form looks](aronia:$customize-forms).
 
 ## 1. Write the input
 

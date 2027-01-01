@@ -12,7 +12,7 @@ Open **All requests** at the bottom of **Today**, or jump to it with `Ctrl+K`.
 
 You can see a request if you have read access to at least one of its sites, or if you own or contributed to it. Empty requests and requests containing shared entries are always visible. Visiting a request you cannot access shows the standard not-found page.
 
-If many requests fall outside your grants, **Waiting for you** or the list may show **Show more** before listing approvable requests. `changesets.list` with `awaitingMyReview` scans up to 200 changesets per call, and the admin fetches several pages automatically first.
+If many requests fall outside your grants, **Waiting for you** or the list may show **Show more** before listing approvable requests. The admin fetches several pages automatically first.
 
 Agent requests have no custom title, so the admin labels them by agent and owner (for example, "Claude's changes for Kari Nordmann").
 
@@ -96,7 +96,7 @@ Text-only edits default to **Text and page** (where width allows), new pages ope
 
 **Display options** (the screen icon in the bar, or inside the "…" menu on narrow windows) switches between **Desktop** and **Phone** widths and toggles **Highlight changes** and **Sync scroll**.
 
-Modified regions are outlined with a solid border after and a dashed border before (customizable via `--aronia-compare-after-color` and `--aronia-compare-before-color`). In formatted text, each changed block or table row is outlined individually. Synced scrolling anchors on shared content so one pane pauses while the other scrolls through new blocks.
+Modified regions are outlined with a solid border after and a dashed border before. In formatted text, each changed block or table row is outlined individually. Synced scrolling anchors on shared content so one pane pauses while the other scrolls through new blocks. To change the outline colors, see [Live preview](aronia:$preview#comparing-a-changeset).
 
 ### Change by change
 
@@ -114,7 +114,7 @@ Check **Reviewed** on each entry as you inspect it. Ticks are stored locally in 
 
 ### Published requests
 
-**Recently published** in **Today** opens published requests (including those applied by `dotnet aronia seed` or `plans.apply`) in the same comparison view. Both sides render on the current site using **Before this request** and **Published version** snapshots, with status notes where relevant:
+**Recently published** in **Today** opens published requests, including those applied by `dotnet aronia seed` or a [content plan](aronia:$plans), in the same comparison view. Both sides render on the current site using **Before this request** and **Published version** snapshots, with status notes where relevant:
 
 | Note | Meaning |
 |---|---|
@@ -166,4 +166,4 @@ You can rename a request if you own it or have write access to one of its sites.
 
 ## When an entry is in a request
 
-When you open an entry in the shared draft, a banner above the bar notifies you if changes to that entry, an unpublish, or a new end time are pending approval, approved, or scheduled in an open request, with a link to that request. This banner reads from `changes` in `drafts.list` across all unfinished requests.
+When you open an entry in the shared draft, a banner above the bar notifies you if changes to that entry, an unpublish, or a new end time are pending approval, approved, or scheduled in an open request, with a link to that request. The banner covers all unfinished requests.

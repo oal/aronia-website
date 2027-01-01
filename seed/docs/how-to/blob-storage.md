@@ -11,7 +11,7 @@ blobs/ab/cd/abcd1234….<id>                 the uploaded file, by its SHA-256
 transforms/ab/abcd1234…/<hash>.<id>.webp   a cached image render of that file
 ```
 
-Because each new put gets a fresh key and its bytes never change, the cleanup job cannot accidentally delete a file that was re-uploaded concurrently. A re-upload of bytes whose file is still present reuses the existing key and only refreshes `last_uploaded_at`; a re-upload whose file is missing gets a fresh key. Files stored before `0.1.0-preview.9` keep their older keys without an ID. Cached image renders are regenerated automatically if missing, and re-uploading a file restores missing blob bytes. Setting `Prefix` prepends a path to every key (such as `aronia/blobs/ab/cd/…`) so one bucket can be shared across applications.
+A re-upload of bytes whose file is still present reuses the existing key and only refreshes `last_uploaded_at`; a re-upload whose file is missing gets a fresh key. Cached image renders are regenerated automatically if missing, and re-uploading a file restores missing blob bytes. Setting `Prefix` prepends a path to every key (such as `aronia/blobs/ab/cd/…`) so one bucket can be shared across applications.
 
 ## Use S3 or an S3-compatible store
 
@@ -80,16 +80,7 @@ Aronia__Blobs__S3__SecretKey=minioadmin
 Aronia__Blobs__S3__CreateBucket=true
 ```
 
-| Key | Default | What it does |
-|---|---|---|
-| `Bucket` | (required) | The bucket name. |
-| `Prefix` | none | A key prefix inside the bucket, such as `cms/`. |
-| `Region` | AWS SDK default | The AWS region. With `ServiceUrl`, the region requests are signed for (`us-east-1` by default). |
-| `ServiceUrl` | AWS | An S3-compatible store's endpoint. |
-| `ForcePathStyle` | `true` with `ServiceUrl`, else `false` | Use path-style URLs instead of virtual-host-style URLs. |
-| `AccessKey`, `SecretKey` | none | Static credentials. Set both together; one alone is ignored. Omit them on AWS and use an IAM role. |
-| `CreateBucket` | `false` | Create the bucket on first write if it does not exist. Intended for local stores and tests. |
-| `PartSize` | 16 MiB | Multipart upload threshold. Files larger than this upload in parts (minimum 5 MiB). |
+`AccessKey` and `SecretKey` must be set together; one alone is ignored. `CreateBucket` and Azure's `CreateContainer` default to `false`; each creates the bucket or container on first write if it does not exist, for local stores and tests. `PartSize` (16 MiB, minimum 5 MiB) and `BlockSize` (8 MiB, minimum 1 MiB) set the multipart and block upload thresholds. The [Configuration reference](aronia:$configuration#media-and-blob-storage) lists every S3 option and default, including `Prefix` and `ForcePathStyle`.
 
 ### 4. Grant the permissions it needs
 
@@ -161,14 +152,7 @@ One of `ServiceUri` or `ConnectionString` is required.
 If both are set, `ConnectionString` takes precedence.
 :::
 
-| Key | Default | What it does |
-|---|---|---|
-| `Container` | (required) | The container name: 3 to 63 lowercase letters, digits, and hyphens. |
-| `ServiceUri` | none | The account's blob endpoint, authenticated with `DefaultAzureCredential`. |
-| `ConnectionString` | none | A storage connection string, used instead of `ServiceUri`. |
-| `Prefix` | none | A name prefix inside the container. |
-| `CreateContainer` | `false` | Create the container on first write if it does not exist. Intended for local stores and tests. |
-| `BlockSize` | 8 MiB | Block upload threshold. Files larger than this upload in blocks (minimum 1 MiB). |
+`ServiceUri` authenticates with `DefaultAzureCredential`. `Container` must be 3 to 63 lowercase letters, digits, and hyphens. The [Configuration reference](aronia:$configuration#media-and-blob-storage) lists every Azure option and default, including `Prefix`, `CreateContainer`, and `BlockSize`.
 
 ### 3. Grant the permissions it needs
 

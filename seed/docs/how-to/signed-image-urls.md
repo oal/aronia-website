@@ -73,7 +73,7 @@ An image's `url` field from the Query API looks like this:
 /api/query/v1/assets/0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f/harbour.jpg?v=4f1c2a8e0b7d
 ```
 
-`v` identifies the file's current version (the first 12 hex digits of its SHA-256). To sign a transform:
+`v` identifies the file's current version. To sign a transform:
 
 1. Take `v` and all transform query parameters. Omit `sig`, as well as `access` and `preview` if present (they authorize restricted or preview assets and are checked separately).
 2. Sort the remaining parameters by name using ordinal string comparison, and format each as `name=value` joined by `&`. Do not percent-encode the values here (for example, write a focal point as `fp=0.5,0.3`).
@@ -94,7 +94,7 @@ Parameter order in the final URL does not matter because the host sorts them bef
 Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
 :::
 
-For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps such renders in memory instead, an AVIF request over the AVIF budget is served as WebP with `Cache-Control: no-store`, and a render whose store write fails is served without caching and rendered again next time.
+For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps such renders in memory instead, and a render whose store write fails is served without caching and rendered again next time. For AVIF encoding limits, see [Media and image transforms](aronia:$media#image-presets-and-transforms).
 
 ## Sign in C#
 
@@ -207,7 +207,7 @@ const src = signedImageUrl(page.fields.hero, { w: 500, h: 500, fit: "cover", fmt
 openssl rand -base64 32
 ```
 
-If you do not set `Aronia:Media:SigningKey`, the host generates a 32-byte key once and stores it in the database (`system_keys`, under `media.signing`) so all host replicas share it automatically. That works when only the host signs URLs through `AssetServer`. External signers such as a JavaScript front end cannot read the database key, so set `Aronia:Media:SigningKey` explicitly and give the external signer the same value.
+If you do not set `Aronia:Media:SigningKey`, the host generates a 32-byte key once and stores it in the database so all host replicas share it automatically. That works when only the host signs URLs through `AssetServer`. External signers such as a JavaScript front end cannot read the database key, so set `Aronia:Media:SigningKey` explicitly and give the external signer the same value.
 
 Set the same `Aronia:Media:SigningKey` value on every replica, and keep it in a secret store instead of `appsettings.json`. Each process reads the key once when first needed, so changes take effect when the replicas restart.
 

@@ -1,4 +1,4 @@
-This page lists every tool Aronia's two MCP servers offer, with its arguments, required permission, and annotations, as well as how confirmations, approvals, and configuration work. For why agents work this way and the rules they follow, read [Agents](aronia:$agents) first.
+This page lists every tool Aronia's two MCP servers offer, with its arguments, required permission, and annotations, as well as how confirmations, approvals, and configuration work. For why agents work this way and the rules they follow, read [Agents](aronia:$agents) first. To connect a client, see [Connect an MCP client](aronia:$connect-an-mcp-client); to add a tool of your own, see [Add an MCP tool](aronia:$add-an-mcp-tool).
 
 Most tools are [operations](aronia:$apis) marked `[McpTool]`, so a tool takes its operation's input and runs through the operation executor with the same permission checks, validation, and dry runs as the Authoring API. A few composite tools are built by the servers themselves.
 
@@ -17,7 +17,7 @@ Both servers act as an agent, so a write that names no `changeset` and no `targe
 
 ### Remote server authentication
 
-`AddMcp()` adds `AddIdentity()`, Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page.
+`AddMcp()` adds Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page.
 
 The consent page offers `content:read` (always), `content:write`, `content:publish`, and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
 
@@ -27,11 +27,7 @@ A token issued for the Authoring API is refused at `/mcp`, and one issued for `/
 
 Each session is bound to the user and client that started it. Requests to `/mcp` are rate-limited by the `Mcp` policy ([`Aronia:RateLimits`](aronia:$configuration)).
 
-To connect Claude Code:
-
-```sh
-claude mcp add --transport http aronia https://cms.example.com/mcp
-```
+To connect Claude Code or another client, see [Connect an MCP client](aronia:$connect-an-mcp-client).
 
 ### Stdio server authentication
 
@@ -42,21 +38,11 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 3. On a development host reached over loopback, the local developer identity.
 4. Otherwise, a new agent token minted with the user's stored sign-in (`dotnet aronia login`), then stored.
 
-Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
-
 The `initialize` instructions report any version mismatch first, followed by startup connection warnings such as a removed setting in `aronia.json`.
 
-`--env` (or `ARONIA_ENV`) also takes the host's URL directly. When its tools are first listed or called, the server gets the host's operation catalog. It may use a per-host cache on disk, validated against the host's catalog hash and a recorded SHA-256. It fetches `GET /api/authoring/v1/operations` only on a cache miss. It keeps the catalog in memory until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
+`--env` (or `ARONIA_ENV`) also takes the host's URL directly. When its tools are first listed or called, the server gets the host's operation catalog once and caches it until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
 
-To run it from a `.mcp.json` next to `aronia.json`:
-
-```json
-{
-  "mcpServers": {
-    "aronia": { "command": "dotnet", "args": ["aronia", "mcp", "--env", "local"] }
-  }
-}
-```
+To connect this server from a `.mcp.json`, see [Connect an MCP client](aronia:$connect-an-mcp-client).
 
 ## Calling conventions
 
@@ -732,82 +718,4 @@ Each MCP message may include up to 64 KiB outside tool arguments, and client nam
 
 :::callout{tone=warning title="Run /mcp on one replica, or use session affinity"}
 The remote server keeps stateful sessions: asking the user during a tool call (elicitation) needs the session's stream, which lives in the process that started it. Run the host that serves `/mcp` as one replica, or route each MCP session to the same replica with session affinity on the load balancer. A stateless mode isn't built yet.
-:::
-
-## Add your own tools
-
-A module adds a tool by marking an operation with `[McpTool]`. Both servers then list it with the operation's input schema (plus `dryRun` and `confirmToken` for a write), its annotations, and the confirmation flow, and run it through the executor as the signed-in user. An operation declared `NoAgents = true` is not listed by either MCP server (nor offered to the admin assistant) despite `[McpTool]`, and agents and the assistant are refused by the executor.
-
-```csharp
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Aronia.Operations;
-
-[Operation("sample.wordCount", Effect = Effect.Read, Scope = Scopes.ContentRead,
-    Summary = "Count the words in a text.")]
-[HttpEndpoint("POST", "sample/word-count")]
-[McpTool("count_words", Title = "Count words", Description = "Count the words in a text.")]
-[OperationExample("Count words", """{ "text": "Hello world" }""")]
-public sealed record WordCount : IOperation<WordCountResult>
-{
-    public required string Text { get; init; }
-}
-
-public sealed record WordCountResult(int Words);
-
-internal sealed class WordCountHandler : IOperationHandler<WordCount, WordCountResult>
-{
-    public ValueTask<WordCountResult> Handle(WordCount op, OperationContext ctx, CancellationToken ct) =>
-        ValueTask.FromResult(new WordCountResult(op.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length));
-}
-
-[OperationCatalog]
-public static partial class SampleOperations;
-
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(WordCount))]
-[JsonSerializable(typeof(WordCountResult))]
-public sealed partial class SampleJsonContext : JsonSerializerContext;
-```
-
-Register the module's catalog on the host. The source generator fills in `Descriptors` and `AddHandlers`:
-
-```csharp
-builder.AddAronia(cms => cms
-    // …
-    .AddOperations(SampleOperations.Descriptors, SampleOperations.AddHandlers, SampleJsonContext.Default)
-    .AddMcp());
-```
-
-- `[McpTool(name)]` takes a snake_case name. `Title` defaults to the name with spaces, and `Description` to the operation's `Summary`. Write the description for the model: what the tool does and when to use it.
-- Every `[Operation]` must name its `Effect` and its `Scope`; the build fails with `ARN0105` otherwise. Use `Scope = Scopes.None` when signing in is enough.
-- Name the operation's `Permissions` too when its scope is `admin`, one of your own, or `Scopes.None`. Those scopes ask for no permission by themselves, so without `Permissions` everyone who can sign in to the admin can run the operation, whatever their role. The build warns (`ARN0106`) when such an operation writes. If it is meant for everyone, put `#pragma warning disable ARN0106` before its `[Operation]`.
-- The operation's `Effect`, `Destructive`, and `Idempotent` set the annotations, and whether a call goes through the confirmation flow. Declare `Effect.External` for anything that reaches outside Aronia, such as sending email: agents then need a confirm token for it on every surface, the Authoring API included.
-- The stdio server calls operations over the Authoring API, so a tool needs an `[HttpEndpoint]` to work there.
-- Set `Assistant = true` to offer the tool to the [admin assistant](aronia:$add-assistant) too.
-- Don't reuse a built-in tool's name. `whoami`, `describe_schema`, and an earlier operation's name aren't listed again, but `preview_link` and the stdio-only tools are added after the operations without a check, so a clash lists the name twice.
-
-The remote server can also host tools written against the MCP C# SDK, alongside the catalog's:
-
-```csharp
-using System.ComponentModel;
-using ModelContextProtocol.Server;
-
-builder.AddAronia(cms => cms
-    // …
-    .AddMcp(mcp => mcp.WithTools<GreetingTools>()));
-
-// In its own file, or after Program.cs's top-level statements:
-[McpServerToolType]
-public sealed class GreetingTools
-{
-    [McpServerTool(Name = "greet"), Description("Say hello.")]
-    public static string Greet(string name) => $"Hello, {name}";
-}
-```
-
-The stdio server does not list them. `mcp.Server` exposes the SDK's `IMcpServerBuilder` for other SDK configuration.
-
-:::callout{tone=warning title="SDK tools bypass the operation executor"}
-Tools written against the MCP C# SDK run as host code outside the operation executor, so permission checks, dry runs, and confirmations do not apply. For anything that changes content, declare an operation with `[McpTool]` instead.
 :::

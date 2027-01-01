@@ -1,4 +1,4 @@
-This page lists every permission Aronia checks and the operations it gates, the built-in roles, how to define roles and grants in configuration, the limits a grant can have, and the OAuth scopes a token includes. For how identity, approvals, and the audit trail fit around them, read [Identity, access, and security](aronia:$security) first.
+This page lists every permission Aronia checks and the operations it gates, the built-in roles, how to define roles and grants in configuration, the limits a grant can have, the OAuth 2.1 clients and token types, and the OAuth scopes a token includes. For how identity, approvals, and the audit trail fit around them, read [Identity, access, and security](aronia:$security) first.
 
 Every operation runs through one executor, whatever surface calls it: the admin, the Authoring API, the [CLI](aronia:$cli), MCP, or an [event handler](aronia:$event-handlers). Before the handler runs, the executor checks the token's scopes, then the actor's permissions:
 
@@ -6,7 +6,7 @@ Every operation runs through one executor, whatever surface calls it: the admin,
 effective rights = grants(user) ∩ scopes(token) ∩ policy(client kind, environment)
 ```
 
-A user with no grants has no permissions, regardless of a token's scopes. A refusal is the problem `refused` with the reason `missingScope`, `missingPermission`, or `providerSignInRequired` (a permission from an identity provider whose last sign-in is too old), and it is recorded in the audit trail as `operation.refused`.
+A user with no grants has no permissions, regardless of a token's scopes. A refusal is the problem `refused` with the reason `missingScope`, `missingPermission`, or `providerSignInRequired` (a permission from an identity provider whose last sign-in is too old), and it is recorded in the event log as `operation.refused`.
 
 ## Permissions
 
@@ -109,7 +109,7 @@ Roles are defined in configuration only, under `Aronia:Access:Roles`, so they de
 }
 ```
 
-A role with the same name as a built-in role replaces it. A name that is not a built-in permission is treated as a field permission, so a misspelled permission grants nothing. Verify configured roles with `aronia roles`.
+A role with the same name as a built-in role replaces it. Any other name is read as a field permission, so a misspelled permission grants nothing. Verify configured roles with `aronia roles`.
 
 ## Grants
 
@@ -120,6 +120,8 @@ A grant gives a user a role. Grants come from three sources and add up:
 | Configuration | Under `Aronia:Access:Grants:{name}`. Use this for initial administrators and for the site's own code: an event handler or job acts as `system:{name}` and holds what a grant to that ID gives, plus `content.read`. |
 | Assigned grants | Set in the admin under People, or with `aronia users invite --role` and `aronia users set-roles`. |
 | Provider grants | From an OIDC provider's `RoleMappings`, replaced on each sign-in. |
+
+To give one person a role with limits, follow [Limit an editor to part of the site](aronia:$limit-an-editor).
 
 | Key | What it is |
 |---|---|
@@ -198,7 +200,10 @@ A changeset whose entries are all in sites a grant cannot read behaves as an unk
 - Entry history omits checkpoints and events from unseen changesets, and requesting an unseen checkpoint directly returns an unknown version error.
 - `sync.sources` omits an unseen pending changeset. `sync.pull`, `sync.push`, and finishing refuse a waiting unseen changeset with `conflict`/`syncChangesetWaiting`, and settle an ended one as bookkeeping before continuing.
 - `migrations.run` omits an unseen changeset from its already-applied response.
-- Stored run results omit unseen changesets. When a run's own changeset is unseen, its result keeps counts, booleans, codes, and step outcomes without entry IDs, keys, types, or titles, and any problem keeps only code, reason, title, and cause. A stored problem about another unseen changeset (on a run or a failed changeset) is reduced the same way.
+
+#### Stored run results
+
+Stored run results omit unseen changesets. When a run's own changeset is unseen, its result keeps counts, booleans, codes, and step outcomes without entry IDs, keys, types, or titles, and any problem keeps only code, reason, title, and cause. A stored problem about another unseen changeset (on a run or a failed changeset) is reduced the same way.
 
 #### Other limit rules
 
@@ -213,6 +218,20 @@ Moving a page, creating one under a parent, or changing a reference that anchors
 Publishing, scheduling, approving, or rejecting a changeset requires permission for every entry in it, so a reviewer cannot approve changes outside their scope. An approver must also be able to read every site the changeset's entries belong to. Someone limited to other sites cannot see or approve the changeset. A refusal lists up to 20 disallowed entries in `errors`.
 
 Granting a role requires `roles.manage`, every permission the role grants, and an existing grant with those permissions and limits no narrower than the new grant. A grant limited to own entries (`own`) covers no other grant, so it cannot be delegated.
+
+## OAuth 2.1 and tokens
+
+Aronia embeds its own OAuth 2.1 authorization server for first-party and agent clients:
+
+| Client | Authentication flow |
+|---|---|
+| Admin UI and approval pages | Server session cookie (`aronia_session`, or `aronia_session_{port}` in development on a port other than 80 or 443, or [`Aronia:Identity:SessionCookie`](aronia:$configuration)) that exchanges for short-lived session-bound bearer tokens |
+| CLI | Authorization code + PKCE on loopback (`dotnet aronia login`), or device flow (`--device`) |
+| Remote MCP hosts | Authorization code + PKCE via Client ID Metadata Documents (CIMD) or dynamic registration |
+| CI and backend services | OAuth client credentials (`dotnet aronia clients create`, secret `arcs_…` → hour-long `aro_…` tokens), or service tokens (`ars_…`) |
+| Personal scripts | Personal access tokens (`aru_…`) with explicit scopes and expiration |
+
+Every token starts with a typed prefix (`aru_` user, `ars_` service, `arr_` read, `arp_` preview, `aro_` OAuth access, `aror_` OAuth refresh, `arcs_` service client secret) so secret scanners can identify leaks. Tokens are stored hashed in the database and validated with a short in-process cache, so revoking a token or OAuth connection takes effect within seconds.
 
 ## Scopes
 
@@ -245,6 +264,8 @@ Who can ask for which scopes:
 `aronia whoami` shows the scopes the stored token includes, and the `access.mine` operation reports the actor's effective permissions per site and type, with any limited grants.
 
 ## Agents
+
+For how agents connect to Aronia, see [Agents](aronia:$agents).
 
 An agent acts with its user's grants, narrowed by its token's scopes, under the same permission checks. Remote MCP hosts always act as agents. The CLI acts as an agent when running under a coding agent (detected by `ARONIA_AGENT` or coding-agent environment markers), using the agent token stored by `aronia login --agent`.
 

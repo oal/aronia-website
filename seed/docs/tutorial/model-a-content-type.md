@@ -34,13 +34,9 @@ Save the file. `aronia dev` rebuilds the model project and updates `aronia.schem
 Destructive steps, such as removing a field or type with stored data, leave the schema pending. The host starts and reads work, but writes are refused until you apply explicitly with `dotnet aronia schema apply --allow-destructive`. Outside development, a person must first approve the plan, and you apply it with `dotnet aronia schema apply --plan <hash>`, which implies `--allow-destructive`.
 :::
 
-`aronia dev` also watches the manifest for site changes. If the model gains a single site, or that site's id changes, it restarts the host with the new site's origin and preview address (using the host's own address for a Razor site or `--no-web`) and prints a note.
+`aronia dev` also watches the manifest for site changes. It restarts the host with the new site's origin and preview URL (using the host's own address for a Razor site or `--no-web`) and prints a note when the model gains a single site, when that site's id changes, or when its effective `hostPerLocale` locale changes. Adding a second site or removing the only one restarts it without site environment variables. A manifest caught mid-write is read again after a short wait. [Sites](aronia:$sites) and the [CLI reference](aronia:$cli) cover the site settings it watches.
 
-It also restarts when the site's effective `hostPerLocale` locale changes, such as a switch of `urlStrategy` to or from `hostPerLocale`, a change of the default locale, or a change of the first locale when there is no default. The effective locale counts only while `urlStrategy` is `hostPerLocale`, so a default locale change on another strategy does not restart the host.
-
-If you add a second site or remove the only one, it restarts without site environment variables. A manifest caught mid-write is read again after a short wait.
-
-For a headless front end, Aspire's `WithAronia(...)` sets the site at launch and does not watch the manifest, so update `site:` in the AppHost and restart it after changing a site. A Razor project has no `WithAronia` call, so renaming a site there needs only an AppHost restart. If a change removes or renames the starter's seeded site or page type, see [Troubleshooting](aronia:$create-a-project) for `aronia dev --reset`.
+For a headless front end, Aspire's `WithAronia(...)` sets the site at launch and does not watch the manifest, so update `site:` in the AppHost and restart it after changing a site. A Razor project has no `WithAronia` call, so renaming a site there needs only an AppHost restart. See [Run with Aspire](aronia:$aspire). If a change removes or renames the starter's seeded site or page type, see [Fix a local host that does not start](aronia:$troubleshoot-dev) for `dotnet aronia dev --reset`.
 
 :::variant{for=headless}
 The host restarts right away, and there is nothing extra to register in the model. Your front-end types update at the same time because `aronia dev` runs codegen in watch mode. Outside the dev loop, run `dotnet aronia codegen` manually.

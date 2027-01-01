@@ -13,7 +13,7 @@ dotnet aronia webhooks create static-rebuild \
   --header "Authorization: Bearer $BUILD_HOOK_TOKEN"
 ```
 
-`--header` is optional and repeatable. Passing `--header` replaces any existing headers on the webhook; use `--no-headers` with `webhooks update` to clear them. The command prints the signing secret (`whsec_…`) once. Store it on your build service to verify deliveries (see [Events and webhook payloads](aronia:$events)). You can also manage webhooks in the admin or configuration; see [Webhooks](aronia:$webhooks).
+`--header` is optional and repeatable. Passing `--header` replaces any existing headers on the webhook; use `--no-headers` with `webhooks update` to clear them. The command prints the signing secret (`whsec_…`) once. Store it on your build service to verify deliveries (see [Webhook deliveries](aronia:$webhook-deliveries)). You can also manage webhooks in the admin or configuration; see [Webhooks](aronia:$webhooks).
 
 Publishing a single entry directly from the shared draft emits `entry.published` instead of `changeset.published`. Unpublishing or deleting directly from the shared draft emits `entry.unpublished` or `entry.deleted`; recorded in a changeset, those changes are only recorded as `changeset.changeAdded` and emit `entry.*` when the changeset publishes. If editors publish directly from the shared draft, add `--event entry.published`, `--event entry.unpublished`, and `--event entry.deleted`, and trigger a build for those events too.
 
@@ -25,15 +25,11 @@ A changeset publish emits both the per-entry `entry.*` events and then `changese
 
 Handle the webhook in your build service:
 
-1. Verify the `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers with the webhook's secret, and reject requests whose signature does not match. `verifyWebhook` from `@aronia-cms/client` does this in JavaScript; the [events reference](aronia:$events) has JavaScript and C# examples.
+1. Verify the `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers with the webhook's secret, and reject requests whose signature does not match. `verifyWebhook` from `@aronia-cms/client` does this in JavaScript; the [webhook deliveries reference](aronia:$webhook-deliveries) has JavaScript and C# examples.
 2. Trigger a build for the events you subscribed to. Ignore `webhook.test` messages if your receiver should not rebuild for tests, or accept them to test the path without publishing.
 3. Return `2xx` as soon as you record or queue the build so the receiver responds before the default 10-second timeout. Deliveries are at-least-once and retry on failure, so use `webhook-id` to ignore duplicate triggers you already queued.
 
-`changeset.published` deliveries carry the changed entries at `data.payload.entries`. Events deliveries carry `data.cacheTags`. A `webhook.test` delivery does not carry `data.cacheTags`.
-
-`entry.published` payloads carry the parts, locales, and routes for that entry. `entry.unpublished` payloads carry `parts` and `locales`. The `parts` list names the locales that were unpublished, with `null` for the invariant part. The `locales` list names where the entry is still live. `entry.unpublished` payloads carry no routes. `entry.deleted` payloads carry only `type` and `site`.
-
-A full rebuild can ignore them. A cache purge or partial rebuild can use `data.cacheTags`. For incremental builds, see [Build from the change feed](#build-from-the-change-feed).
+`changeset.published` deliveries carry the changed entries at `data.payload.entries`, and event deliveries carry `data.cacheTags` except `webhook.test`. A full rebuild can ignore them. A cache purge or partial rebuild can use `data.cacheTags`. The [Events and webhook payloads](aronia:$events) reference lists every payload field. For incremental builds, see [Build from the change feed](#build-from-the-change-feed).
 
 ## Build from published content
 
@@ -47,7 +43,7 @@ GET /api/query/v1/sites/main/resolve?path=/about&locale=en
 Read as an anonymous visitor for public content, or pass a read token if the static site includes restricted pages. The [Query API reference](aronia:$query-api) covers listings, trees, selection, and auth.
 
 :::callout{tone=note title="The Astro loader builds public pages only"}
-On Astro, the [content layer loader](aronia:$js-client) builds public pages only: it reads as a signed-out visitor regardless of the client's token and leaves restricted pages out, so a site with restricted pages needs a custom build path that reads with a token and a visitor instead of the loader.
+The [content layer loader](aronia:$js-client) reads as a signed-out visitor regardless of the client's token and leaves restricted pages out. A site with restricted pages needs a custom build path that reads with a token and a visitor; see [Headless front ends](aronia:$headless).
 :::
 
 ### Build from the change feed
@@ -64,4 +60,4 @@ To avoid rebuilding every page on each publish, keep a cursor and apply only cha
 
 1. Publish a changeset and confirm that the build starts.
 2. Run `dotnet aronia webhooks deliveries <id>` to inspect recent deliveries, response statuses, and failures. Run `dotnet aronia webhooks test <id>` to send a signed `webhook.test` delivery without publishing.
-3. If a delivery fails, check that the host can reach the URL, that it uses `https` outside development, and that the receiver responds within `Aronia:Webhooks:Timeout` (10 seconds by default). The [events reference](aronia:$events) covers retries and automatic disabling after repeated failures.
+3. If a delivery fails, check that the host can reach the URL, that it uses `https` outside development, and that the receiver responds within `Aronia:Webhooks:Timeout` (10 seconds by default). The [webhook deliveries reference](aronia:$webhook-deliveries) covers retries and automatic disabling after repeated failures.

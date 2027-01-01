@@ -1,23 +1,8 @@
-The Query API serves published content under `/api/query/v1`. Published reads require no authentication token. Passing a read token (`arr_…`) grants access to restricted sites or visitor visibility groups, and passing a preview token (`arp_…`) overlays a [changeset](aronia:$changesets) or changeset stack on top of published content.
+The Query API serves published content under `/api/query/v1` (under `/__aronia/api/query/v1` in a Razor or site-only host). Published reads need no token unless the site is listed in `Aronia:Query:PrivateSites`. Pass a read token (`arr_…`) for a private site or members-only content, and a preview token (`arp_…`) to overlay a [changeset](aronia:$changesets) or changeset stack on published content.
 
 The full OpenAPI 3.1 document for the Query API is served at `GET /api/query/v1/openapi.json`.
 
-## The same reads in .NET code
-
-Code in the host reads through `SiteReader` instead of HTTP, with the same filters, sorts, and limits. Razor templates use it as `Site`; other .NET code opens it with `SiteReaders.OpenAsync`. See [Read content from .NET code](aronia:$read-content-in-dotnet).
-
-| HTTP | `SiteReader` |
-|---|---|
-| `GET /entries` with `type`, `where`, `sort`, `limit`, `offset`, `cursor`, `count=exact` | `Query<T>()` with `.Where(...)`, `.OrderBy(...)`, `.Take(n)`, `.Skip(n)`, `.After(cursor)`, `.WithTotal()` |
-| `select=heading,authors{name}` | `.Select(...)` and `.Include("Author")` |
-| `GET /entries/{id}` | `EntryAsync<T>(id)` |
-| `GET /sites/{site}/singletons/{type}` | `SingletonAsync<T>(key)` |
-| `GET /sites/{site}/tree` | `TreeAsync(root, depth, limit, after)` |
-| `GET /sites/{site}/resolve` | `ResolveAsync(path)` |
-| `GET /search` with `where`, `prefix`, `snippet`, `offset`, `count=exact` | `Search<T>(q)` with the same filters, `.AsYouType()`, `.Skip(n)`, `.WithSnippets()`, `.WithTotal()` |
-| `GET /entries/counts` | `.CountByAsync(p => p.Field)` |
-
-`GET /batch` has no single call; start the reads and await them together with `Task.WhenAll`. The change feed, routes, and asset endpoints stay HTTP. To join published content with your own tables in one SQL statement, use the [EF Core bridge](aronia:$ef-core) instead of `SiteReader`.
+Code in the host reads the same content through `SiteReader` instead of HTTP, with the same filters, sorts, and limits. See [Read content from .NET code](aronia:$read-content-in-dotnet) for the .NET method of each endpoint.
 
 ## Endpoints
 
@@ -43,7 +28,7 @@ Code in the host reads through `SiteReader` instead of HTTP, with the same filte
 
 ## Resolve a path or URL
 
-Rendering a page takes a single call that resolves a URL path to either an entry or a [redirect](aronia:$routes):
+Rendering a page takes a single call that resolves a URL path to either an entry or a [redirect](aronia:$redirects):
 
 ```http
 GET /api/query/v1/sites/main/resolve?path=/blog
@@ -53,17 +38,7 @@ The response is `{ "kind": "entry", "entry": { … }, "route": { … }, "breadcr
 
 The `path` parameter accepts raw or percent-encoded paths. Aronia percent-decodes the value once and matches the result, so both `/blåbær` and `/bl%C3%A5b%C3%A6r` match a redirect from `/blåbær`. An encoded slash (`%2F`) is never treated as a slash.
 
-### Letter-case retry
-
-Paths match exactly first: live pages, manual redirects, `410` answers, and route history always win. If an exact lookup misses and the path contains an uppercase letter or a locale prefix in another case, Aronia retries once using invariant-culture case folding (writing a matching locale prefix as the site does):
-
-- **Page match:** returns a `301` redirect to the page's canonical address.
-- **Redirect, `410`, or earlier address:** returns that answer as-is. A fallback route keeps its own mode (redirect mode keeps its status and target; canonical mode redirects to the fallback route's own address).
-- **Prefix redirect loop guard:** a prefix redirect found by the retry is a miss when its target is at or below its own prefix and the requested path is at or below the target (own-origin targets included).
-- **Stored uppercase paths:** a stored path with uppercase anywhere outside the site's locale prefix is found only as written.
-- **Cache tags:** a wrong-case match carries the route's cache tags for every locale involved; a wrong-case miss carries the tags of both lookups.
-
-See [Pages and routes](aronia:$routes) for full routing rules.
+A path in another letter case is retried once with invariant-culture case folding. See [Addresses in another letter case](aronia:$redirects#addresses-in-another-letter-case) for the rules, stored uppercase paths, loop protection, and cache tags. See [Pages and routes](aronia:$routes) for full routing rules.
 
 To resolve by hostname across multi-site or host-per-locale setups, pass the full URL to `GET /api/query/v1/resolve`:
 
@@ -140,7 +115,7 @@ select=heading,summary,hero:card,authors{name,photo},sections{...hero{headline},
 - `*` selects all own fields (the default when `select` is omitted).
 - `sys` returns system metadata only.
 - Request named image presets on asset fields with colons (`hero:card:wide`), adding a `presets` map to the asset stub.
-- When `select` names fields instead of `*`, the host parses only those fields' stored keys and the type's computed values. Unselected fields are dropped before the response, and the response shape is unchanged.
+- When `select` names fields instead of `*`, unselected fields are dropped before the response. The response shape is unchanged.
 
 ### References and components
 
@@ -220,7 +195,7 @@ An offset past the ranked hits returns `items: []`, `next: null` and the real to
 
 A `where` filter applies before candidates are ranked in both full-text search (including `prefix=true`) and semantic search, so excluded documents do not push matches past the 1,000 full-text candidates or the nearest vector candidates. Content fields in `where` must be `[Filterable]` in every searched type.
 
-Vector search ranks at most `Candidates` documents (200 by default), each by its nearest matching chunk. Its approximate index scan reads up to `Candidates * 4` chunks (800 by default) and groups them into documents. If the scan returns fewer chunks than its limit, or its chunks group into fewer documents than `Candidates` while more matching chunks exist, the host ranks every matching document by its nearest matching chunk instead, within `Aronia:Query:ExactSearchTimeout`.
+Vector search ranks at most `Candidates` documents (200 by default), each by its nearest matching chunk. When its approximate scan is short, the host ranks every matching document by its nearest matching chunk instead, within `Aronia:Query:ExactSearchTimeout`.
 
 - **Visibility and cursors:** filtering on a field the reader cannot see returns `fieldHidden`, and filtering on a field with a [visibility](aronia:$visibility) marks the response `private`. The filter is part of the cursor, so changing it invalidates the cursor.
 - **Snippet sections:** a nested rich-text field's `section` names its nearest heading, and a component embedded in rich text inherits the heading above it when its own field has none.
@@ -283,38 +258,22 @@ A write can commit after one with a higher position, so a higher position does n
 
 ### Stega and empty-field hints
 
-Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview.
+Sending `Aronia-Stega: 1` alongside a preview token embeds invisible stega field addresses into text values for click-to-edit in the admin preview. See [Stega marks](aronia:$preview#stega-marks) for where marks are kept.
 
 Sending `Aronia-Hints: 1` alongside a preview token adds `sys.hints` to each shaped entry document. It is keyed `{entryId}:{path}` (no locale; a shared component uses its own entry and a path from its root) with `{ "label", "placeholder", "kind" }` (`text`, `richText`, `asset`, or `components`) for each selected field that is empty, readable by the reader, not `[Hidden]`, `[ReadOnly]`, or `[Retired]`, and declares a placeholder in `[Display]` or a labels file.
 
-- **What counts as empty:** `null` or `""` for unformatted text, an empty rich-text document, a `null` asset or component, or an empty component list. Whitespace and `[Format]` text are not empty.
-- **Language:** labels and placeholders use the preview token's `language` (`preview.createToken`, else the creator's stored language, else the model's own), with a per-key fallback to the model's `[Display]` text.
-- **Scope and caching:** only preview reads carry hints; published reads, read and visitor tokens, and GraphQL ignore the header. Withheld fields (by visibility, or unknown to an older applied model) are absent and never reported as empty. The response includes `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`, leaving published documents, ETags, and cache tags unchanged.
+- Only preview reads with a preview token carry hints. Published reads, read and visitor tokens, and GraphQL ignore the header.
+- Withheld fields (by visibility, or unknown to an older applied model) are absent from `sys.hints` and never reported as empty.
+- The response includes `Aronia-Hints: on` and adds `Aronia-Hints` to `Vary`. Published documents, ETags, and cache tags are unchanged.
+- For what counts as empty and how labels and placeholders are chosen, see [Placeholders in empty fields](aronia:$field-placeholders).
 
 ## Caching and limits
 
-Public engine reads include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). The standalone handlers differ: `GET /media/policy` sets only `Cache-Control`, `GET /schema` and `GET /graphql/schema` set an `ETag` and `Aronia-Schema` without `Vary`, and `GET /health` sets `Aronia-Schema` and `Cache-Control: no-store` without `ETag` or `Vary`. Preview responses are always `private, no-store`.
-
-### Cache tags
-
-Successful engine reads emit cache tags in the configured header (`Cache-Tag` by default, when there are any) and in `meta.cacheTags`. Problem responses and the feed's `since=latest` answer may carry no tags. Assets carry the header only, with no `meta.cacheTags`.
-
-- `e:{id}` for entries whose fields were returned (including expanded references and shared components)
-- `l:{site}:{type}:{locale}` for listings, search, and singleton reads (so a page that showed no singleton is purged when one is first published)
-- `r:{site}:{locale}` for route sets, trees, and resolve misses
-- `a:{anchorId}` for pages mounted under a route anchor
-- `s:{site}` for singletons, and as a site catch-all tag when a response exceeds the tag budget
-- `x:{site}` when a response exceeds the tag budget (`Aronia:Cache:MaxTags`, default 200), meaning its tags were collapsed
-
-Publishing, changing, unpublishing, deleting, restoring, or rerouting a manual redirect emits `r:{site}:{locale}` for its site and for the locale its `from` path was in before and after. A page cache or CDN that keeps answers by tag drops kept redirects or misses at those addresses.
-
-Over the tag budget, a response carries `s:{site}` and `x:{site}` for each site involved instead of the full list. Both mark a site dependency, but they purge differently: `s:{site}` targets the whole site, while every publish, visibility cascade, schema change, and `content.reset` that can change the site's published content emits `x:{site}` as an exact tag. That keeps collapsed responses purgeable without purging every page.
-
-A singleton read that misses on a known singleton type carries `s:{site}` and `l:{site}:{type}:{locale}`, so the first publish of that type purges it. A typed read of a singleton whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` instead.
+Public engine reads include a strong `ETag` (`If-None-Match` returns `304`), `Cache-Control`, `Vary: Authorization`, and `Aronia-Schema` (the applied manifest hash). Preview responses are always `private, no-store`. Successful engine reads emit cache tags in the configured header (`Cache-Tag` by default, when there are any) and in `meta.cacheTags`. See [Cache headers and tags](aronia:$cache-headers) for the headers of every handler, the tag list, the tag budget, and the tag header setting.
 
 ### Request limits
 
-Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
+All settings and their defaults are listed in [Configuration options](aronia:$configuration). Query statements enforce a default 5-second timeout (`Aronia:Query:StatementTimeout`), at most 1,000 `where` terms (`Aronia:Query:MaxWhereTerms`), and a 64 KiB POST body limit (`Aronia:Query:MaxRequestBytes`).
 
 Expanded references and shared components in one response can total at most 16,000,000 JSON characters (`Aronia:Query:MaxExpandedSize`). That limit is shared across a listing's items, a batch's sub-queries, or a GraphQL operation's root fields; exceeding it fails the entire response with `tooComplex`. For scale, 500 articles with expanded authors, tags, and linked article summaries total about 4 million characters.
 

@@ -14,7 +14,7 @@ Actual memory use depends on your content model, traffic, and image sizes, and A
 
 ## Switch to the workstation garbage collector and conserve memory
 
-These two settings make the biggest difference. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows for throughput. The workstation collector maintains one heap and returns memory to the OS sooner, while `ConserveMemory` tells it to compact instead of growing.
+These two settings make the biggest difference. The workstation collector maintains one heap and returns memory to the OS sooner, while `ConserveMemory` tells it to compact instead of growing. ASP.NET Core defaults to the server garbage collector, which allocates a heap per CPU core and grows for throughput.
 
 A container memory limit alone does not have the same effect. On a two-core machine with Postgres alongside it and a 576 MB host limit, everyday traffic left the host at 187 MB with these settings versus 292 MB without them.
 

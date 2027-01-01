@@ -29,7 +29,7 @@ If an image is purely decorative, check **Decorative picture** in its fields or 
 
 Opening a video or audio file renders it on the stage with native browser controls and autoplay off.
 
-- **Seeking:** works in long files. The player requests a short-lived signed URL from `uploads.link`, and the content endpoint serves `Range` requests with `206 Partial Content`.
+- **Seeking:** works in long files. The player requests a short-lived signed URL from `uploads.link`, and the content endpoint serves `Range` requests with `206 Partial Content` (see [Media and image transforms](aronia:$media) for how stored files are served).
 - **Unsupported formats:** displays a notice with a **Download** link. Videos with no renderable picture (audio-only or unsupported video codec) keep playback controls and add a download note.
 - **Leaving view:** playback pauses automatically when you navigate away or the stage is hidden.
 - **Signed URLs:** valid until the end of the next hour for that single file. Signing out does not revoke an already issued URL.

@@ -59,7 +59,7 @@ When using [SQLite storage](aronia:$sqlite) (`"storage": "sqlite"` under `dev` i
 - `Aronia:Authoring:DevelopmentToken`: a development token starting with `aru_dev_`, regenerated on every run. The seed task uses it, while the CLI signs in directly as the local developer over loopback.
 - `Aronia:Media:BaseUrl`: set to the host's endpoint so asset URLs are absolute and a front end on another port can load them.
 
-The seed task runs from the project root on each start with `ARONIA_AGENT=0` and `--if-empty`. It applies the plan configured under `seed` in `aronia.json` only when the database has no entries; deleted entries count as entries, so deleting everything on purpose doesn't bring the starter content back. When the database has content, the task skips the seed, says so in its log with the command that applies the plan, and leaves local edits alone. To apply the plan again, run `dotnet aronia seed` (with `--if-empty` to skip when the database has content).
+The seed task runs from the project root on each start with `--if-empty`. It applies the plan configured under `seed` in `aronia.json` only when the database has no entries; deleted entries count as entries, so deleting everything on purpose doesn't bring the starter content back. When the database has content, the task skips the seed, says so in its log with the command that applies the plan, and leaves local edits alone. To apply the plan again, run `dotnet aronia seed` (with `--if-empty` to skip when the database has content).
 
 ### Options
 
@@ -160,7 +160,7 @@ The front end starts once the host is ready, and the host receives:
 Without `site`, previews do not route to this front end.
 :::
 
-Because `WithAronia` sets an origin and preview address for only the named site, pass `site` for the primary site and configure additional sites in `appsettings.Development.json` using host names such as `docs.localhost` at the same port (see [Add a second site](aronia:$add-a-site)).
+Because `WithAronia` sets an origin and preview URL for only the named site, pass `site` for the primary site and configure additional sites in `appsettings.Development.json` using host names such as `docs.localhost` at the same port (see [Add a second site](aronia:$add-a-site)).
 
 Use `endpointName` if your front end's HTTP endpoint is not named `http`. To authenticate front-end reads with a read token instead of reading anonymously, pass a secret parameter as `readToken`:
 
@@ -198,7 +198,7 @@ Both tools read the same `aronia.json` and start the same stack, so either works
 | PostgreSQL | Container `cms-postgres` on a port Aspire picks; volume `{AppHost name}-cms-pgdata` | Container `aronia-dev-{folder}` on `127.0.0.1:55432` (`--pg-port`, or `dev.pgPort` in `aronia.json`, with `--pg-port` winning over it); volume `aronia-dev-{folder}-pgdata` |
 | The host | An Aspire project resource | `dotnet watch`, which applies code changes on save (hot reload or restart) |
 | Front end | Any resource wired with `WithAronia` | `npm run dev` in `dev.web`, after `npm install` when needed (`--no-web` skips it) |
-| Site origin and preview address | `WithAronia(…, site:)` | Set for a model with exactly one site |
+| Site origin and preview URL | `WithAronia(…, site:)` | Set for a model with exactly one site |
 | Codegen | `Codegen` option | Enabled when `aronia.json` has `codegen.output` |
 | Agent skill | Not touched | Keeps `.claude/skills/aronia` in sync with the host when present and unedited |
 | Output | The Aspire dashboard: logs, traces, and metrics per resource | One terminal, with each process's lines prefixed (`[host]`, `[web]`) |

@@ -66,8 +66,7 @@ The service token is tied to the sign-in session that created it. It survives se
 
 One component counts page views; add `missing` on your 404 page to count missing URLs. The components render no visible markup and do not count during preview sessions.
 
-### TanStack Start
-
+:::variant{for=tanstack}
 Add `AroniaStatistics` to your catch-all route (`src/routes/$.tsx`):
 
 ```tsx
@@ -91,9 +90,9 @@ Add it to your not-found component with `missing`:
 ```
 
 `aroniaHandler` in `src/server.ts` handles the server-side collection endpoint automatically.
+:::
 
-### Astro
-
+:::variant{for=astro}
 Add `AroniaStatistics.astro` to your catch-all page (`src/pages/[...path].astro`). It reads the resolved page automatically:
 
 ```astro
@@ -107,9 +106,9 @@ import AroniaStatistics from "@aronia-cms/astro/AroniaStatistics.astro";
 ```
 
 Add `<AroniaStatistics missing />` to `src/pages/404.astro`. `aroniaMiddleware` handles the server-side part automatically.
+:::
 
-### Razor
-
+:::variant{for=razor}
 Add `<SiteStatistics />` once at the end of `<body>` in `App.razor`. It covers both regular pages and the 404 page:
 
 ```razor
@@ -118,42 +117,14 @@ Add `<SiteStatistics />` once at the end of `<body>` in `App.razor`. It covers b
     <SiteStatistics />
 </body>
 ```
+:::
 
 ## 4. Count searches
 
 If your site has a search page, wrap its results to record each search term, its result count, and whether the visitor clicked a result. Pass the locale being searched.
 
-In Astro, wrap the list in `SearchStatistics.astro` and set `data-aronia-entry` to each result's entry ID:
-
-```astro
----
-import SearchStatistics from "@aronia-cms/astro/SearchStatistics.astro";
----
-{query !== "" && (
-  <SearchStatistics term={query} locale="en" results={posts.length}>
-    <ul>
-      {posts.map((post) => <li data-aronia-entry={post.id}><a href={post.sys.url}>{post.fields.heading}</a></li>)}
-    </ul>
-  </SearchStatistics>
-)}
-```
-
-In Razor, use `<SearchStatistics>` the same way (`Locale` defaults to the current request's locale):
-
-```razor
-<SearchStatistics Term="@_text" Results="_pages.Count">
-    <ul>
-        @foreach (var match in _pages)
-        {
-            <li data-aronia-entry="@match.Id"><a href="@match.Url">@match.Title</a></li>
-        }
-    </ul>
-</SearchStatistics>
-```
-
-Keep the wrapper rendered even when `results` is `0`: zero-result searches are the most useful ones to track.
-
-In TanStack Start, use `countSearches()` from `@aronia-cms/client/statistics`. Pass `settled: true` when the user submits a search:
+:::variant{for=tanstack}
+Use `countSearches()` from `@aronia-cms/client/statistics`. Pass `settled: true` when the user submits a search:
 
 ```tsx
 import { countSearches } from "@aronia-cms/client/statistics";
@@ -179,6 +150,41 @@ function SearchPage() {
   );
 }
 ```
+:::
+
+:::variant{for=astro}
+Wrap the list in `SearchStatistics.astro` and set `data-aronia-entry` to each result's entry ID:
+
+```astro
+---
+import SearchStatistics from "@aronia-cms/astro/SearchStatistics.astro";
+---
+{query !== "" && (
+  <SearchStatistics term={query} locale="en" results={posts.length}>
+    <ul>
+      {posts.map((post) => <li data-aronia-entry={post.id}><a href={post.sys.url}>{post.fields.heading}</a></li>)}
+    </ul>
+  </SearchStatistics>
+)}
+```
+:::
+
+:::variant{for=razor}
+Use `<SearchStatistics>` (`Locale` defaults to the current request's locale):
+
+```razor
+<SearchStatistics Term="@_text" Results="_pages.Count">
+    <ul>
+        @foreach (var match in _pages)
+        {
+            <li data-aronia-entry="@match.Id"><a href="@match.Url">@match.Title</a></li>
+        }
+    </ul>
+</SearchStatistics>
+```
+:::
+
+Keep the wrapper rendered even when `results` is `0`: zero-result searches are the most useful ones to track.
 
 For search-as-you-type boxes in any framework, call `results` each time results update and omit `settled`. Aronia records the search after two seconds without further typing, when the visitor clicks a result, or when they leave the page.
 

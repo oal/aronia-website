@@ -1,5 +1,7 @@
 Aronia includes built-in tools to move content between environments: pulling fresh production content down to staging, pushing prepared content upward, or restoring a database backup. Privacy scrubbing is forced by `--scrub`, by `RequireScrub` outside `development`, or when the reader lacks `sync.readPersonalData`; outbound-safety guards apply automatically.
 
+Restoring a production database backup into another environment enters restored mode, which holds back outbound work including sync's blob fall-through and `sync files`, and refuses `sync pull` until the copy is adopted. [Backups](aronia:$backups#what-restored-mode-holds-back) lists everything restored mode holds back and how to adopt the copy.
+
 ## Environment sync (`pull` and `push`)
 
 Entries carry permanent UUIDs: a UUIDv7 when one is generated (an explicit `Id` overrides it), and, for [plans](aronia:$plans), deterministic UUIDv5 for keyed steps without an explicit `Id`. Because IDs stay fixed across environments, Aronia syncs incrementally through its change feed instead of dumping and overwriting entire databases.
@@ -73,9 +75,9 @@ As an environment variable, it is `Aronia__Sync__PushFrom__0=staging`. A push fr
 
 Missing asset blobs are uploaded first. The source environment reads each file through the Authoring API, so public and restricted files follow the same path and no signed URL appears in the output. If a file cannot be read by the token or no longer exists, the push stops and reports why.
 
-A `development` target is the only one a finished push may publish directly, and only when the actor has `content.publish` and no approval is required (or one already covers the changeset); otherwise it waits for approval like any other target. Non-development targets (staging, production, test) never publish on finish. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, sync refuses with `syncChangesetWaiting`; someone who reads those sites must publish or abandon the pending changeset first, then sync again.
+A `development` target is the only one a finished push may publish directly, and only when the actor has `content.publish` and no approval is required (or one already covers the changeset); otherwise it waits for approval like any other target. Non-development targets (staging, production, test) never publish on finish. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, the push is refused with `syncChangesetWaiting`, as for a pull: someone who reads those sites must publish or abandon the pending changeset first, then sync again.
 
-References to entries deleted in the target follow the same rule as pulling: sync keeps them. An optional one reads as `null` until the entry is restored, and an entry whose required reference is deleted there is left out and reported as `invalid`.
+References to entries deleted in the target follow the same rule as pulling: they are kept, an optional one reads as `null` until the entry is restored, and an entry whose required reference is deleted there is left out and reported as `invalid`.
 
 ## Scrubbing personal data (`[PersonalData]`)
 
@@ -102,22 +104,6 @@ At build time, the model analyzer (`ARN0029`) checks a declared placeholder with
 :::callout{tone=warning title="Scrubbing is forced outside development"}
 Outside `development`, `Aronia:Sync:RequireScrub` defaults to `true`. It scrubs `sync.changes` anyway, reporting `scrubbed`, unless `RequireScrub` is explicitly off and the reader holds the explicit `sync.readPersonalData` permission (which is not implied by `*` on `admin`).
 :::
-
-## Restoring production databases safely
-
-On first startup against an empty database, Aronia stamps the database with the host's `Aronia:Environment` and `Aronia:EnvironmentName`. When you restore a production database backup into staging or local development, the host detects the mismatch and enters **restored mode**.
-
-Restored mode pauses outbound work so a staging restore does not email live users or trigger production webhooks. On a host other than `production`, it holds back event handlers (unless marked `RunsWhenRestored = true`), outbound webhooks, jobs, the embedding provider and vector indexer, the admin assistant, and statistics counting, and sync's blob fall-through (including `sync files`). `sync pull` is refused. Email recovery requests are held and dropped when the copy is adopted, and emailed invitations are refused.
-
-A `production` host does enter restored mode (`restoredOutboundOn`). It logs a warning about the mismatched stamp. Its policy keeps outbound work on, so webhooks, jobs, email, and the embedding and vector work continue.
-
-Check status with `dotnet aronia env status`. Once ready to activate the copy under its new identity, run:
-
-```sh
-dotnet aronia env adopt --env staging
-```
-
-Outside `production`, adopting stamps the new environment identity, disables restored API webhooks, drops unsent deliveries, fails queued and running job runs, clears recovery requests, and revokes copied credentials. It also clears stored job-run and finished plan-run inputs and their stored plans, service client secrets, and unused invitation and recovery links. The caller's token, its ancestry, connection, session, and client are kept. Pass `--keep-credentials` to keep copied credentials.
 
 ## Resetting test environments
 
