@@ -181,7 +181,7 @@ steps:
     fields:
       slug: performance
       heading: Performance across every release
-      summary: Every Aronia release runs the same benchmark suite on the same small 2015 server. Below are the timings, peak memory, and changes over time.
+      summary: Every Aronia release runs the same benchmark suite on the same small VM running on a 2015 mini-PC. Below are the timings, peak memory, and changes over time.
       sections:
         - type: benchmarks
           key: visitors
@@ -253,7 +253,7 @@ steps:
             anchor: method
             text: A dedicated machine runs the same benchmark harness against every release.
             items:
-              - { key: processor, fields: { title: Processor, text: "Two cores of an Intel Core i5-6500T (2015)" } }
+              - { key: processor, fields: { title: Processor, text: "A VM with two cores of an Intel Core i5-6500T (2015)" } }
               - { key: machine-memory, fields: { title: Memory, text: "2 GB total; capped at 1 GB for Aronia and PostgreSQL combined, or 384 MB for Aronia with SQLite" } }
               - { key: content, fields: { title: Content, text: "60 articles (some localized in Norwegian), pages, menus, photos, and long manuals for search" } }
               - { key: runs, fields: { title: Runs, text: "Three full runs per release, each starting from an empty database" } }
