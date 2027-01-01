@@ -34,25 +34,30 @@ Open the page, pick the form in its form field, and publish both the form and th
 
 ## 2. Add the packages
 
-Forms use different packages on each front end. Match the version of your other Aronia packages.
-
-:::variant{for=razor}
-Forms use two .NET packages. `Aronia.Forms` provides the content types, submission storage, inbox, and email delivery. `Aronia.Forms.Razor` renders forms on Razor sites and handles posts.
-
-In a template project, add both to `Directory.Packages.props`:
+`Aronia.Forms` provides the content types, submission storage, inbox, and email delivery for every front end. In a template project, add it to `Directory.Packages.props`:
 
 ```xml
 <PackageVersion Include="Aronia.Forms" Version="$(AroniaVersion)" />
+```
+
+Reference it in your model project:
+
+```xml
+<PackageReference Include="Aronia.Forms" />
+```
+
+Then add the package that renders forms on your front end. Match the version of your other Aronia packages.
+
+:::variant{for=razor}
+`Aronia.Forms.Razor` renders forms on Razor sites and handles posts. Add it to `Directory.Packages.props`:
+
+```xml
 <PackageVersion Include="Aronia.Forms.Razor" Version="$(AroniaVersion)" />
 ```
 
-Reference `Aronia.Forms` in your model project. On a Razor site, also reference `Aronia.Forms.Razor` in the host project:
+Reference it in the host project:
 
 ```xml
-<!-- The model project -->
-<PackageReference Include="Aronia.Forms" />
-
-<!-- The host project of a Razor site -->
 <PackageReference Include="Aronia.Forms.Razor" />
 ```
 :::

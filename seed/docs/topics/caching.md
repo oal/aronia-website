@@ -161,7 +161,7 @@ Previews and pages read for a signed-in visitor are not stored by any of the thr
 | Members-only page the visitor cannot see | Not cached | Not cached | Sent `private, no-store` |
 | Error or untagged answer | Not cached | Not stored | Sent `no-store` |
 | Admin, sign-in, OAuth, and Authoring API | Not cached | Not cached | Sent `no-store` |
-| Query API with a token or for a private site | Not cached | Sent `private, max-age=0` | Sent `private, max-age=0` |
+| Query API with a token or for a private site | Not cached | Not stored | Sent `private, max-age=0` |
 | Change feed and GraphQL `POST` | Not cached | Not stored | Sent `no-store` |
 
 A headless front end's page cache stores only `GET` responses that are `200`, tagged, public, set no cookie, and do not include `Vary: *`. The Razor host's page cache has its own exclusion list above. The CDN relies on `Cache-Control`, and its bypass rules keep admin, preview, and signed-in paths out even when a CDN ignores `Vary: Cookie` or `Vary: Authorization`. [Cache headers and tags](aronia:$cache-headers) lists every header value.

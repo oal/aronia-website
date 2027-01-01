@@ -14,7 +14,7 @@ A component view renders one component type by inheriting `ComponentView<T>`; a 
 
 ## Typed queries
 
-`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including what wasn't found (since it might be published later), so, within the 200-tag budget (`Aronia:Cache:MaxTags`), a publish purges exactly the pages that read it; over the budget the header collapses to the site's `s:`/`x:` catch-alls and a publish purges the whole site.
+`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including what wasn't found (since it might be published later), so, within the 200-tag budget (`Aronia:Cache:MaxTags`), a publish purges exactly the pages that read it; over the budget the header holds the site's `s:` and `x:` tags instead, and every publish that can change the site's content purges that page.
 
 Templates query with `Query<T>()`, read singletons with `SingletonAsync<T>(key)`, search with `Search<T>(text)`, and walk the page tree with `TreeAsync()`. The query language is the same as the [Query API](aronia:$query-api)'s: filters, sorts, limits, and cursors. [Razor reference](aronia:$razor-reference#typed-queries) lists every method, filter, sort, and limit, and [Render a site with Razor](aronia:$razor-front-end#lists-and-menus) shows a paged list and a menu.
 

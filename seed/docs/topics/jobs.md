@@ -1,6 +1,6 @@
 A **job** runs your own code in the background on the worker. A job can run on a schedule, when code queues it (usually from an [event handler](aronia:$event-handlers)), or manually from the CLI or the admin. Each run records its input, attempts, and result or error. Failing runs are retried, runs that exceed their timeout are stopped, and two runs with the same concurrency key do not run at the same time. Slow or outbound work, such as HTTP calls, emails, and external syncs, belongs in a job.
 
-This page shows how to define, register and queue a job. Every option, schedule rule, retry, timeout, lease, CLI command and built-in job is in [Event handler and job options](aronia:$handlers-and-jobs).
+Use one for work that is too slow, or too likely to fail, for a request or an event handler to wait for. Every option, schedule rule, retry, timeout, lease, CLI command and built-in job is in [Event handler and job options](aronia:$handlers-and-jobs).
 
 ## Defining a job
 

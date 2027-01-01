@@ -77,4 +77,4 @@ Public pages are sent with a long `s-maxage` for a CDN, which should be purged b
 
 ## Testing and EF Core
 
-To test a site against a real host and database, or run Playwright tests on a front end with a changeset per worker, see [Test your site](aronia:$testing). To join published content with your own tables in an EF Core `DbContext`, see [Query published content from EF Core](aronia:$ef-core).
+To test a site against a real host and database, see [Test your site](aronia:$testing). To run Playwright tests on a front end with a changeset per worker, see [Test a front end with Playwright](aronia:$test-a-front-end). To join published content with your own tables in an EF Core `DbContext`, see [Query published content from EF Core](aronia:$ef-core).

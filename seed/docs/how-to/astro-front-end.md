@@ -213,7 +213,7 @@ const items = main === undefined || isProblem(main) ? [] : main.fields.items;
 ---
 ```
 
-In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout, as before. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
+In an app serving several sites, a host that matches none gets its 404 from `resolvePage` and has `Astro.locals.aronia.unknownHost` set; `readShell` throws that error, so the layout catches `not_found` to render the 404 page. `readShell` also works without the `shell` option on `resolvePage`; it then reads the batch at the layout. On a 404 page it reuses the read the catch-all started, so the page and its layout still make one batch; a 410 page's 404 reads again.
 
 Pass the locale to the singleton when the site has several. On a site with a host per locale, get it from the request with `localeOfRequest` rather than from the path.
 
@@ -254,7 +254,7 @@ For a loop written in the template, `@aronia-cms/astro` exports `viewOf(componen
 
 A view gets three things: the component's `fields`, its `componentKey`, and `edit`, which makes a field clickable in the [preview](aronia:$preview). `edit` already knows where the component is, so the same view works in a list, in its own field, in rich text, and as a shared component. For a component that holds nested components, pass its `edit` on: `<ComponentList items={fields.buttons} of={edit} field="buttons" … />`.
 
-In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />` (or `FieldHint.astro` in Astro). See [Show placeholders on the previewed page](aronia:$field-placeholders#show-placeholders-on-the-previewed-page).
+In preview, a view can also render the placeholder of an empty field with `<FieldHint of={edit} field="headline" />`. See [Show placeholders on the previewed page](aronia:$field-placeholders#show-placeholders-on-the-previewed-page).
 
 A missing view is a type error. Because content can be newer than the deployed site, a component without a view is omitted at runtime and a warning is logged, rather than failing the page. To omit a type intentionally, pass `null`.
 
@@ -291,4 +291,4 @@ Check these pages:
 - A page that throws renders `src/pages/500.astro` with status `500`.
 - `npm run codegen` after a model change updates `src/aronia.gen.ts` and flags any template you still need.
 
-In production, the built-in page cache turns on only when you configure a revalidation secret. See [Caching](aronia:$caching) for the cache, its limits, and how a publish purges it. To test the front end, see [Test your site](aronia:$testing).
+In production, the built-in page cache turns on only when you configure a revalidation secret. See [Caching](aronia:$caching) for the cache, its limits, and how a publish purges it. To test the front end, see [Test a front end with Playwright](aronia:$test-a-front-end).

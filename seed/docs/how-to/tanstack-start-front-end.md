@@ -125,7 +125,7 @@ import { PageTemplate } from "./PageTemplate";
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
-As in Astro, a missing template for a page type is a TypeScript error unless the registry has a `fallback`, and `pageHead` forwards the template's `head` fields to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
+A missing template for a page type is a TypeScript error unless the registry has a `fallback`, and `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, and `image`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
 
 ## Lists and menus
 
@@ -255,4 +255,4 @@ Check these pages:
 - A missing component view is a TypeScript error and is omitted with a warning at runtime.
 - `npm run codegen` after a model change updates `src/aronia.gen.ts` and flags any template you still need.
 
-In production, the built-in page cache turns on only when you configure a revalidation secret. See [Caching](aronia:$caching) for the cache, its limits, and how a publish purges it. To test the front end, see [Test your site](aronia:$testing).
+In production, the built-in page cache turns on only when you configure a revalidation secret. See [Caching](aronia:$caching) for the cache, its limits, and how a publish purges it. To test the front end, see [Test a front end with Playwright](aronia:$test-a-front-end).

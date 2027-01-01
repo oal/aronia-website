@@ -117,7 +117,7 @@ The client strips marks from the path it resolves, and `jsonLd` and the adapters
 
 ### Where marks are kept
 
-Razor pages, and Astro pages buffered in full (without `stream`), keep marks only in their text and in `alt`, `title`, and `aria-label`, so a marked value in a class name, a URL, or the head breaks nothing. TanStack Start streams the page, so clean any value you write into an attribute or the head yourself with `stegaClean` from `@aronia-cms/preview`. Stega marks are off in Razor [page endpoints](aronia:$razor-sites), as a mark in a feed or JSON would be junk.
+Razor pages, and Astro pages buffered in full (without `stream`), keep marks only in their text and in `alt`, `title`, and `aria-label`, so a marked value in a class name, a URL, or the head breaks nothing. TanStack Start streams the page, so clean any value you write into an attribute or the head yourself with `stegaClean` from `@aronia-cms/preview`. Stega marks are off in Razor [page endpoints](aronia:$razor-front-end#page-endpoints), as a mark in a feed or JSON would be junk.
 
 ## Slots
 

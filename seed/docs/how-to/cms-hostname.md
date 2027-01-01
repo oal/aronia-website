@@ -1,6 +1,6 @@
 Serve the admin, the APIs, and sign-in from a CMS hostname that is different from the public site's hostname, and set the security headers that site pages send. This guide applies to a host that renders the site with `Aronia.Razor`, which serves the site and the CMS from one process, and to a proxy that sends `/admin` and the APIs to the host and everything else to a front end.
 
-Both hostnames can be one, including in production, which is simpler to run, or separate, which keeps public page scripts out of the admin's browser origin. For how Aronia decides which surface answers on which hostname, see [Identity, access, and security](aronia:$security). [Configuration](aronia:$configuration) lists every key.
+Both hostnames can be one, including in production, which is simpler to run, or separate, which keeps public page scripts out of the admin's browser origin. [Configuration](aronia:$configuration) lists every key.
 
 ## Give the CMS its own hostname
 

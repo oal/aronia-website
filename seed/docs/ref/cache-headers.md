@@ -76,7 +76,7 @@ Publishing, changing, unpublishing, deleting, restoring, or rerouting a manual r
 
 A singleton read that misses on a known singleton type carries `s:{site}` and `l:{site}:{type}:{locale}`, so the first publish of that type purges it. A typed read of a singleton whose type is not in the applied schema yet (while a schema plan is pending) carries `s:{site}` and `x:{site}` instead.
 
-Everything a page reads adds its tags, including what was not found: a `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. A page endpoint reads the same way as its page, including cache tags, and `/sitemap.xml` includes its routes' cache tags, so a publish purges it.
+Everything a page reads adds its tags, including what was not found: a `resolve` miss is tagged `r:{site}:{locale}`, so a 404 page can be purged when the page appears. An address in the wrong letter case that matches carries the route's cache tags for every locale involved, and one that misses carries the tags of both lookups. A page endpoint reads the same way as its page, including cache tags, and `/sitemap.xml` includes its routes' cache tags, so a publish purges it.
 
 A response over `Aronia:Cache:MaxTags` tags (200 by default) sends `s:{site}` and `x:{site}` instead of the full list. Both are purgeable tags, but they differ in scope:
 

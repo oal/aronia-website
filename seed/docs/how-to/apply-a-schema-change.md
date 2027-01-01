@@ -29,6 +29,8 @@ dotnet aronia schema apply --allow-destructive
 
 A host that starts while another operation holds what its plan needs, such as a long publish on the older host, waits for it. It doesn't give up after `Aronia:Storage:EntriesWait`. A startup probe or a deploy's health timeout still applies, so allow for your longest publish.
 
+Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval.
+
 To catch a refused plan or a throwing getter before deploying, run `dotnet MySite.Cms.dll schema check` against the database. It evaluates the schema plan and every published entry with `[Computed]` properties without starting the host or writing to the database. See [Check the schema before a deploy](aronia:$check-before-deploy).
 
 ### When a plan cannot apply

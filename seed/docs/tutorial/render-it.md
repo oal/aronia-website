@@ -34,7 +34,7 @@ if (result.kind !== "page") return result.response;   // redirect, 404, 410 gone
 :::
 
 :::variant{for=razor}
-With Razor, you don't write any routes. For every request, the host resolves the URL and renders the matching `PageTemplate<T>` component through the `<PageView>` in `App.razor`, inside the layout the template names or, by default, `MainLayout` in `Example.Cms/Layouts/`. [Razor sites](aronia:$razor-sites) covers routes and templates in full.
+With Razor, you don't write any routes. For every request, the host resolves the URL and renders the matching `PageTemplate<T>` component through the `<PageView>` in `App.razor`, inside the layout the template names or, by default, `MainLayout` in `Example.Cms/Layouts/`. [Render a site with Razor](aronia:$razor-front-end) covers routes and templates in full.
 :::
 
 ## Register a template per page type
@@ -170,13 +170,13 @@ A template reads other entries through `Site`, the reader for the request. List 
 }
 ```
 
-`Site.Query<BlogPost>()` reads posts as the visitor sees them. In preview, that is the draft stack instead of only published posts, and the page's cache tags include what it read, so publishing a post purges the pages that list it. [Razor sites](aronia:$razor-sites) covers filters, projections, and search on the same reader.
+`Site.Query<BlogPost>()` reads posts as the visitor sees them. In preview, that is the draft stack instead of only published posts, and the page's cache tags include what it read, so publishing a post purges the pages that list it. The [Razor reference](aronia:$razor-reference#typed-queries) covers filters, projections, and search on the same reader.
 :::
 
 ## After a publish
 
 :::variant{for=headless}
-In `aronia dev`, the default page cache is off, so every request renders the page again. In production, once `ARONIA_REVALIDATE_SECRET` is set and a `revalidate` webhook is registered, a publish purges only the pages affected by that publish, and purged pages re-render on their next request. [Headless front ends](aronia:$headless) explains caching and revalidation.
+In `aronia dev`, the default page cache is off, so every request renders the page again. In production, once `ARONIA_REVALIDATE_SECRET` is set and a `revalidate` webhook is registered, a publish purges only the pages affected by that publish, and purged pages re-render on their next request. [Caching](aronia:$caching) explains how that works.
 :::
 
 :::variant{for=razor}

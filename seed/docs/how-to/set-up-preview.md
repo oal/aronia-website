@@ -109,7 +109,7 @@ function HeroView({ fields, edit }: ComponentViewProps<Hero>) {
 ```
 :::
 
-Rich text works the same way: pass `Field` to `<RichTextView>` in Razor, or `of` and `field` to `<RichText>` in React and Astro. Without them, embedded components are displayed without click-to-edit. See [Headless front ends](aronia:$headless) for more on views.
+Rich text works the same way: pass `Field` to `<RichTextView>` in Razor, or `of` and `field` to `<RichText>` in React and Astro. Without them, embedded components are displayed without click-to-edit. For more on views, see the guides for [Astro](aronia:$astro-front-end#component-views), [TanStack Start](aronia:$tanstack-start-front-end#component-views) and [Razor](aronia:$razor-front-end#component-views).
 
 If you render a component field without a list, `editable.component(entry, field, component, path)` builds the same addresses. It does not accept rich-text fields; rich-text components require `of` and `field` on `RichText`.
 

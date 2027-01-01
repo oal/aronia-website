@@ -112,7 +112,7 @@ To verify the rule, request an image twice with `curl -sD - -o /dev/null "<url>"
 
 ## 3. Purge by tag on publish
 
-Publishing changes, updating the schema, or running `content.reset` sends a signed [revalidate webhook](aronia:$webhooks) containing the affected cache tags (see [Events and webhook payloads](aronia:$events) for the payload schema):
+Publishing changes, updating the schema, or running `content.reset` sends a signed [revalidate webhook](aronia:$webhooks) containing the affected cache tags (see [Webhook deliveries](aronia:$webhook-deliveries#revalidate-webhooks) for the payload):
 
 ```json
 {

@@ -35,7 +35,7 @@ A preview token is checked the same way as on the Query API. A token that is not
 
 ## Read entries
 
-The reader has the same methods as the `Site` member in a Razor template, and the query grammar is the same: filters, sorts, limits, projections, includes, and search. See [Typed queries](aronia:$razor-sites#typed-queries) for the full grammar.
+The reader has the same methods as the `Site` member in a Razor template, and the query grammar is the same: filters, sorts, limits, projections, includes, and search. See [Typed queries](aronia:$razor-reference#typed-queries) for the full grammar.
 
 | Method | What it reads |
 |---|---|

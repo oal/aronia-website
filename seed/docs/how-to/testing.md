@@ -203,7 +203,7 @@ public async Task A_published_page_is_rendered_by_its_template()
 }
 ```
 
-Configure production settings when the test depends on them, such as `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. To test custom endpoints such as [page endpoints](aronia:$razor-sites), register an `IAroniaEndpoints` implementation (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`); `MapAronia()` will then map it. Static assets from `MapStaticAssets()` are not served by the test host.
+Configure production settings when the test depends on them, such as `Aronia:Sites:main:Origin` in `configuration` for absolute URLs. To test custom endpoints such as [page endpoints](aronia:$razor-front-end#page-endpoints), register an `IAroniaEndpoints` implementation (from `Aronia.AspNetCore`) as a singleton in `configure` (`cms.Services.AddSingleton<IAroniaEndpoints, MyEndpoints>()`); `MapAronia()` will then map it. Static assets from `MapStaticAssets()` are not served by the test host.
 
 Code that reads content instead of rendering HTML, such as a docs search helper, can be tested with a `SiteReader` from `SiteReaders` (see [Read it back](#read-it-back)).
 

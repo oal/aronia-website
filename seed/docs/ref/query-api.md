@@ -84,7 +84,7 @@ Cursor paging is the default and the best fit for "load more", exports, and full
 - An `offset` past the end returns `items: []`, `next: null`, and the true `total` when requested. Responses still include `next`, so you can switch to cursor paging from any page.
 - `offset` and `cursor` cannot be combined (even `offset=0`); sending both returns `usage`/`badInput` at `/offset`. An empty cursor is treated as omitted.
 - The maximum offset is `Aronia:Query:MaxOffset` (10,000 by default). Higher values return `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond the limit, continue with `next` as `cursor`.
-- Cache tags and `ETag` behavior are unchanged. Trees, routes, and the change feed support cursors only. Search follows the same offset rules with its own `total`/`totalKind` (see [Search](#search)). See [Lists in pages](aronia:$astro-front-end#lists-and-menus) and [typed queries in Razor](aronia:$razor-sites#typed-queries) for complete examples.
+- Cache tags and `ETag` behavior are unchanged. Trees, routes, and the change feed support cursors only. Search follows the same offset rules with its own `total`/`totalKind` (see [Search](#search)). See [Lists in pages](aronia:$astro-front-end#lists-and-menus) and [lists in Razor](aronia:$razor-front-end#lists-and-menus) for complete examples.
 
 ### Filtering (`where`)
 
