@@ -2,7 +2,7 @@ This quickstart gives you a working blog, with posts, photos, categories, tags, 
 
 :::variant{for=razor}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new MyBlog --starter blog --storage sqlite --frontend razor --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new MyBlog --starter blog --storage sqlite --frontend razor --yes
 cd MyBlog
 dotnet aronia dev
 ```
@@ -12,7 +12,7 @@ Requires the .NET 10 SDK. You do not need Docker, Node.js, or a database server.
 
 :::variant{for=astro}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new MyBlog --starter blog --storage sqlite --frontend astro --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new MyBlog --starter blog --storage sqlite --frontend astro --yes
 cd MyBlog
 dotnet aronia dev
 ```
@@ -22,7 +22,7 @@ Requires the .NET 10 SDK and Node.js 22 or later. You do not need Docker or a da
 
 :::variant{for=tanstack}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new MyBlog --starter blog --storage sqlite --frontend tanstack --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new MyBlog --starter blog --storage sqlite --frontend tanstack --yes
 cd MyBlog
 dotnet aronia dev
 ```

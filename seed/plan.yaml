@@ -180,7 +180,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Pick your stack and run the commands. You get a working site, the admin UI, and sample content ready to edit.
-            templateVersion: 0.1.0-preview.27
+            templateVersion: 0.1.0-preview.28
             status: Aronia is a preview release, open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }

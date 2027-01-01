@@ -6,21 +6,21 @@ This command creates the project and restores its tools. It needs the .NET 10 SD
 
 :::variant{for=tanstack}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend tanstack --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend tanstack --yes
 cd Example
 ```
 :::
 
 :::variant{for=astro}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend astro --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend astro --yes
 cd Example
 ```
 :::
 
 :::variant{for=razor}
 ```sh
-dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend razor --yes
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend razor --yes
 cd Example
 ```
 :::
