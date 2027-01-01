@@ -1,8 +1,8 @@
-Putting a CDN in front of your site serves most requests from the edge so the host and database only handle cache misses. Every public Aronia content response (pages, Query API reads, and assets) includes `Cache-Control` and, when it read content, cache tags, and every publish sends a webhook listing the changed tags when a `revalidate` webhook is configured, so the CDN can purge only affected pages.
+Putting a CDN in front of your site serves most requests from the edge, so the host and database only handle cache misses. Every public Aronia response (pages, Query API reads, and assets) includes `Cache-Control` headers, plus cache tags whenever it read content. When a `revalidate` webhook is configured, each publish sends the changed tags so the CDN purges only affected pages.
 
-A Razor site on one server may not need one: the host can [keep finished pages in its own memory](aronia:$caching#the-razor-host-s-page-cache), and publishing clears them without a webhook. The page cache is off until `Aronia:PageCache:Megabytes` is set above 0 (the default is 0). A CDN helps when visitors are far from your server, when traffic is more than the server can answer, or when pages should stay up while it restarts. [Caching](aronia:$caching) compares the Razor host's page cache, a headless front end's page cache, and a CDN cache.
+A Razor site on a single server may not need a CDN. The host can [keep finished pages in its own memory](aronia:$caching#the-razor-host-s-page-cache), and publishing clears them without a webhook. The page cache is off by default (`Aronia:PageCache:Megabytes` is 0). A CDN helps when visitors are far from your server, when traffic exceeds what one server can handle, or when pages need to stay up during restarts. [Caching](aronia:$caching) compares the Razor host's page cache, a headless front end's page cache, and a CDN cache.
 
-This guide covers choosing a lifetime, which paths and cookies to bypass, tag-based purging on publish, and preserving visitor IP addresses. The exact cache headers and tags Aronia sends are in [Cache headers and tags](aronia:$cache-headers). Examples use Cloudflare, though the same steps apply to any CDN that supports tag purging.
+Examples below use Cloudflare, though the same steps apply to any CDN that supports tag purging. For the exact cache headers and tags Aronia sends, see [Cache headers and tags](aronia:$cache-headers).
 
 ## 1. Choose a lifetime
 
@@ -66,9 +66,9 @@ export const resolvePage = createServerFn({ method: "GET" })
 - `private` and `no-store` win over it, so previews, signed-in visitors, and restricted pages are cached as before.
 - Aronia's page caches keep the page no longer than the limit, and send an `Age` header so the CDN doesn't start counting again. The limit holds behind a CDN that counts `Age` (RFC 9111). A CDN that ignores it can keep a page up to twice as long.
 - A copy made before a page had a limit stays for the lifetime it was sent with, up to a year with the default header. Purge the page when you first give it a limit.
-- Zero, a negative number and less than one second mean don't cache: the page is sent with `no-store`. So a computed limit, such as the time left until an event, needs no check of its own.
+- Passing zero, a negative number, or less than one second disables caching and sends `no-store`. A computed limit, such as the time left until an event, needs no extra check.
 - Set it before the response starts. A later call fails in development and is ignored in production.
-- A prerendered Astro page is a file, which no limit reaches. The build warns: set `export const prerender = false`, or rebuild on a schedule.
+- A prerendered Astro page is a static file, so runtime limits do not reach it. The build warns you to set `export const prerender = false` or rebuild on a schedule.
 
 In development, the response's `X-Aronia-Cache-Limit` header names the limit and what set it. A call in a layout shortens every page that uses it, so check that header if pages are cached shorter than you expect.
 
@@ -79,18 +79,20 @@ A CDN that respects `Cache-Control` will not store `private` or `no-store` respo
 - A CDN rule that overrides origin lifetimes (such as "cache everything for an hour") will also cache admin and sign-in pages.
 - Many CDNs, including Cloudflare, ignore `Vary: Cookie` and `Vary: Authorization`. A page cached for an anonymous visitor could then be served to a signed-in user or a preview session.
 
-Configure the CDN to honor origin `Cache-Control` headers and bypass the cache completely for:
+Configure the CDN to honor origin `Cache-Control` headers and bypass the cache completely for these requests:
 
-- **CMS paths:** `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Alternatively, host the CMS on its own hostname (such as `cms.example.com`) and exclude that hostname from the CDN.
-- **Preview requests:** Any request carrying a cookie starting with `aronia_preview` or an `aronia_slot` query parameter.
-- **Signed-in visitors:** Any request with your application's sign-in cookie, if your site serves members-only content.
-- **Authenticated Query API requests:** Any Query API request with an `Authorization` header, if the CDN sits in front of the Query API.
+| Request type | What to bypass |
+|---|---|
+| CMS paths | `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Alternatively, host the CMS on its own hostname (such as `cms.example.com`) and exclude that hostname from the CDN. |
+| Preview requests | Any request carrying a cookie starting with `aronia_preview` or an `aronia_slot` query parameter. |
+| Signed-in visitors | Any request with your application's sign-in cookie, if your site serves members-only content. |
+| Authenticated Query API requests | Any Query API request with an `Authorization` header, if the CDN sits in front of the Query API. |
 
 Match each CMS path either exactly or with a trailing slash (`/admin` and `/admin/...`). Matching a bare prefix like `/admin` would accidentally bypass caching for unrelated pages such as `/administration`.
 
 On a Razor site, images are served under `/__aronia/api/query/v1/assets/`. Exclude that path from the bypass rule so the CDN can cache images. Restricted images already send [cache headers](aronia:$cache-headers#assets) that keep them out of shared caches, and each image response carries its entry's cache tag so updates purge it automatically.
 
-On Cloudflare, use two Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. The example bypasses all of `/api`, for a Razor site where no public traffic calls it; if a front end or asset hostname goes through your CDN, match `/api/authoring` instead. Because Cloudflare applies the last matching rule, place the bypass rule second:
+On Cloudflare, use two Cache Rules. The first enables caching on site pages and respects origin lifetimes. The second bypasses the cache for the paths and cookies listed above, except images. The example bypasses all of `/api` for a Razor site where no public traffic calls it. If a front end or asset hostname goes through your CDN, match `/api/authoring` instead. Because Cloudflare applies the last matching rule, place the bypass rule second:
 
 ```text
 (http.request.uri.path in {"/admin" "/api" "/auth" "/oauth" "/mcp" "/.well-known" "/__aronia"})
@@ -106,7 +108,7 @@ or http.cookie contains "aronia_preview"
 or http.request.headers["authorization"] ne ""
 ```
 
-Add a matching `http.cookie contains "<your sign-in cookie>"` clause for your application's sign-in cookie, and bypass requests carrying an `aronia_slot` query parameter as well: the expression above cannot name either.
+Add a matching `http.cookie contains "<your sign-in cookie>"` clause for your application's sign-in cookie, and bypass requests with an `aronia_slot` query parameter as well, since the expression above does not cover either.
 
 To verify the rule, request an image twice with `curl -sD - -o /dev/null "<url>"`. The second response should return `cf-cache-status: HIT`, while `/admin/` should never return `HIT`.
 
@@ -129,7 +131,7 @@ Publishing changes, updating the schema, or running `content.reset` sends a sign
 
 Each publish produces one message, though publishes affecting more than `Aronia:Webhooks:MaxTagsPerDelivery` tags (250 by default) are split across multiple parts. Your receiver verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`), purges those tags at the CDN, and returns `2xx`. Any non-`2xx` response triggers retries with backoff, so return an error if the CDN purge fails or hits a rate limit.
 
-Where you handle the webhook depends on your architecture. The diagram below shows a Razor site. For a headless front end, the front end itself receives the webhook, and the CDN fetches pages from the front end rather than directly from Aronia.
+Where you handle the webhook depends on your architecture. On a Razor site, a separate receiver handles the webhook and the CDN fetches pages from Aronia. On a headless front end, the front end receives the webhook and the CDN fetches pages from the front end.
 
 ```mermaid
 sequenceDiagram
@@ -231,7 +233,7 @@ export const onRequest = aroniaMiddleware(cms, {
 });
 ```
 
-`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts `cache`, `purge`, `tagHeader`, `maxTags`, and `revalidateSecret` (default `ARONIA_REVALIDATE_SECRET`). `cacheControl` is request-only. `tagHeader` exists on both layers: on the handler for the page cache and tag budget, and on `loadPage`/`withRequest` request options for an individual page. The server entry has no `renderPage` function; see [JavaScript packages](aronia:$js-client) for its exports.
+`aroniaHandler` in `@aronia-cms/tanstack-start/server` accepts `cache`, `purge`, `tagHeader`, `maxTags`, and `revalidateSecret` (default `ARONIA_REVALIDATE_SECRET`). `cacheControl` is request-only. You can set `tagHeader` on the handler for the page cache and tag budget, or on `loadPage` and `withRequest` options for an individual page. The server entry has no `renderPage` function. See [JavaScript packages](aronia:$js-client) for its exports.
 
 ## 4. Keep the visitor's real IP address
 
@@ -245,7 +247,7 @@ Aronia__ForwardedHeaders__KnownNetworks__1=103.21.244.0/22
 # … every range the CDN publishes
 ```
 
-If a reverse proxy sits between the CDN and the host (for example, CDN -> Traefik or nginx -> Kestrel), the proxy appends the CDN IP to `X-Forwarded-For`, and the host reads only the rightmost entry by default. Add both the proxy's network and the CDN's IP ranges to `KnownNetworks`, and set `ForwardLimit` to `2`:
+If a reverse proxy sits between the CDN and the host (such as CDN -> Traefik or nginx -> Kestrel), the proxy appends the CDN IP to `X-Forwarded-For`. Because the host reads only the rightmost entry by default, add both the proxy's network and the CDN's IP ranges to `KnownNetworks`, and set `ForwardLimit` to `2`:
 
 ```text
 # the proxy
@@ -270,7 +272,7 @@ Without this setup, the site still serves traffic, but all visitors share rate l
 
 ## Serve assets from their own host name (optional)
 
-Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve assets from a dedicated CDN hostname, point that hostname at the CMS through your CDN and set `Aronia:Media:BaseUrl`. If the site and CMS use separate hostnames, configure the CDN to rewrite the origin `Host` header to the CMS hostname, because unrecognized hostnames only route to the public site:
+Asset URLs are relative by default (`/api/query/v1/assets/…`). To serve assets from a dedicated CDN hostname, point that hostname at the CMS through your CDN and set `Aronia:Media:BaseUrl`. If the site and CMS use separate hostnames, configure the CDN to rewrite the origin `Host` header to the CMS hostname. Unrecognized hostnames route only to the public site:
 
 ```text
 Aronia__Media__BaseUrl=https://media.example.com
@@ -298,4 +300,4 @@ or lower(http.user_agent) contains "facebookexternalhit"
 or lower(http.user_agent) contains "+http"
 ```
 
-The match can be loose: Aronia decides which bot it was, and a wrong match only costs a request to your server. Bots then get their pages from your server, so on a Razor site turn on the host's [page cache](aronia:$caching#the-razor-host-s-page-cache) to keep those requests cheap.
+The match can be loose. Aronia identifies the bot itself, and a false positive only sends one extra request to your server. Because bots fetch pages from your server, turn on the host's [page cache](aronia:$caching#the-razor-host-s-page-cache) on a Razor site to keep those requests cheap.

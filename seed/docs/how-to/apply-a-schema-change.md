@@ -1,25 +1,25 @@
-This guide shows how to roll out a changed content model: read the schema plan, approve a plan that destroys data, and deploy without stopping the site. It assumes you have changed a [content model](aronia:$content-model) and built the model project, which writes `aronia.schema.json` and `aronia.graphql`. For how plan steps are classified, see [Schema migrations](aronia:$schema-migrations).
+Roll out a changed [content model](aronia:$content-model) without stopping the site by reading the schema plan, approving any destructive steps, and applying it. Build the model project first so it writes `aronia.schema.json` and `aronia.graphql`. For how plan steps are classified, see [Schema migrations](aronia:$schema-migrations).
 
 You need:
 
-- Access to the database the host uses, and the CLI (`dotnet aronia`).
-- The model project built, with `aronia.schema.json` committed.
-- For a plan with a destructive step outside development: `dotnet aronia schema approve`, which opens the approval page for a person to approve the plan hash in the browser after stepping up with a passkey.
+- Access to the host's database and the `dotnet aronia` CLI.
+- A built model project with `aronia.schema.json` committed.
+- A passkey to approve destructive plans outside development. Running `dotnet aronia schema approve` opens an approval page where you step up with a passkey and approve the plan hash in the browser.
 
 ## Applying plans and rolling deploys
 
 In development, a non-destructive plan applies automatically on startup and hot reload.
 
 :::callout{tone=warning title="A destructive step holds the whole plan in schemaPending"}
-A plan with a destructive step is held as a whole, including its non-destructive steps, in `schemaPending` until you run `dotnet aronia schema apply --allow-destructive`.
+If a plan has any destructive step, Aronia holds the entire plan in `schemaPending`, including its non-destructive steps, until you run `dotnet aronia schema apply --allow-destructive`.
 :::
 
-In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step is held until approved:
+In staging and production, a non-destructive plan applies automatically on startup under a lock so only one replica applies it. A plan with a destructive step waits for approval:
 
-1. The host starts in `schemaPending` (`GET /api/query/v1/health` reports `schemaPending`). The Query API continues serving the previous applied schema, while authoring writes pause (`503 schemaPending`).
-2. Inspect the plan with `dotnet aronia schema plan` to see every step and affected entry count.
-3. Approve the plan hash in the browser after stepping up (`dotnet aronia schema approve` opens the approval page).
-4. Apply the approved plan: `dotnet aronia schema apply --plan <planHash>`.
+1. The host starts in `schemaPending`, and `GET /api/query/v1/health` reports `schemaPending`. The Query API keeps serving the previously applied schema while authoring writes pause with `503 schemaPending`.
+2. Run `dotnet aronia schema plan` to inspect every step and affected entry count.
+3. Run `dotnet aronia schema approve` to open the approval page, step up with a passkey, and approve the plan hash in the browser.
+4. Run `dotnet aronia schema apply --plan <planHash>` to apply the approved plan.
 
 In development, apply a destructive plan with:
 
@@ -27,19 +27,19 @@ In development, apply a destructive plan with:
 dotnet aronia schema apply --allow-destructive
 ```
 
-A host that starts while another operation holds what its plan needs, such as a long publish on the older host, waits for it. It doesn't give up after `Aronia:Storage:EntriesWait`. A startup probe or a deploy's health timeout still applies, so allow for your longest publish.
+If a host starts while another operation holds what its plan needs, such as a long publish on an older host, it waits for that operation to finish. It does not time out after `Aronia:Storage:EntriesWait`. Startup probes and deploy health timeouts still apply, so allow enough time for your longest publish.
 
-Content that an older host saves while the new one is applying its plan counts too: a removal that had nothing to remove can become destructive, and then waits for approval.
+Content that an older host saves while the new host applies its plan counts too. A removal that previously had nothing to remove can become destructive and wait for approval.
 
 To catch a refused plan or a throwing getter before deploying, run `dotnet MySite.Cms.dll schema check` against the database. It evaluates the schema plan and every published entry with `[Computed]` properties without starting the host or writing to the database. See [Check the schema before a deploy](aronia:$check-before-deploy).
 
 ### When a plan cannot apply
 
-In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or follow expand/contract.
+In any environment, a plan with a step Aronia cannot apply stops the host from starting. Revert the model change or use expand/contract.
 
-A plan that builds published documents again is refused when a `[Computed]` getter throws for an entry. The refusal covers every type that fails. For each it names the fields and counts the entries, and it lists the first of them. Correct and publish those entries on a host with the model that is applied now, or make the getter handle the value. See [Computed properties](aronia:$field-types#computed-properties).
+Aronia refuses a plan that rebuilds published documents if a `[Computed]` getter throws for any entry. The refusal covers every failing type. For each failing type, it names the failing fields, counts the affected entries, and lists the first affected entry. Fix and publish those entries on a host running the currently applied model, or update the getter to handle the value. See [Computed properties](aronia:$field-types#computed-properties).
 
-During **rolling deploys**, running hosts follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes as `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start with a diagnostic naming the conflicting steps.
+During rolling deploys, running hosts follow compatible changes. If a host's manifest trails an incompatible change in the database, it refuses writes with `schemaAhead` and reports not-ready. A replica whose manifest has diverged refuses to start and prints a diagnostic naming the conflicting steps.
 
 ## Check that it worked
 

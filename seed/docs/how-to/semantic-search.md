@@ -1,22 +1,22 @@
-Aronia's built-in [search](aronia:$search) matches words. `Aronia.Search.Vector` adds search by meaning, so a search for "automobile" finds an article about picking a family car. It stores embeddings of your published content in PostgreSQL with the `pgvector` extension, and adds two modes to Query API search: `semantic` (ranks by meaning alone) and `hybrid` (combines meaning with full-text search).
+Aronia's built-in [search](aronia:$search) matches words. `Aronia.Search.Vector` adds search by meaning, so a search for "automobile" finds an article about picking a family car. It stores embeddings of your published content in PostgreSQL with the `pgvector` extension and adds two modes to Query API search: `semantic` ranks by meaning alone, and `hybrid` combines meaning with full-text search.
 
-You can generate embeddings with OpenAI, an Ollama model on your own machine, any OpenAI-compatible endpoint, or a custom embedding generator. This guide shows how to set up vector search, query it, and test it. Every setting mentioned here is listed in [Configuration](aronia:$configuration). What semantic and hybrid search do, and what the provider receives, is explained in [Search](aronia:$search#semantic-and-hybrid-vector-search).
+You can generate embeddings with OpenAI, an Ollama model on your own machine, any OpenAI-compatible endpoint, or a custom embedding generator. See [Configuration](aronia:$configuration) for every setting and [Search](aronia:$search#semantic-and-hybrid-vector-search) for how semantic and hybrid search work and what the provider receives.
 
 ## What it needs
 
-You need PostgreSQL with the `pgvector` extension; [SQLite storage](aronia:$sqlite) is not supported. When the `vector` extension is not already installed, the host creates it in Aronia's schema at startup.
+You need PostgreSQL with the `pgvector` extension. [SQLite storage](aronia:$sqlite) is not supported. When the `vector` extension is not already installed, the host creates it in Aronia's schema at startup.
 
 :::callout{tone=warning title="Creating the extension needs the right to create it"}
-Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first; the host finds it in whichever schema it is installed in.
+Because `pgvector` is not a trusted extension, connect as a superuser or have a superuser create the extension in the database first. The host finds it in whichever schema it is installed in.
 :::
 
 Locally, use `pgvector/pgvector:pg18` instead of `postgres:18`. Managed PostgreSQL services usually let you enable `pgvector` in database settings.
 
-You need an embedding model. Each published document is embedded when published and again whenever it changes, and each new search query is embedded once. Hosted models charge per API call; see [Budgets and fallback](#budgets-and-fallback) for rate and concurrency limits.
+You need an embedding model. Each published document is embedded when published and again whenever it changes, and each new search query is embedded once. Hosted models charge per API call. See [Budgets and fallback](#budgets-and-fallback) for rate and concurrency limits.
 
 You need a host with the `worker` role. The vector indexer runs in `worker` hosts alongside the full-text indexer. A site-only host reads the index created by the CMS host.
 
-Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It only finds one the CMS host made. The site-only host checks for the index once, when it finishes waiting for the database. Any index created or rebuilt after that, first creation included, for the same or a new `Model`/`Dimensions`, needs a site-only host restart. It reports `notSupported` until the CMS host has made an index for this model and dimensions.
+Hosts without `Aronia.Search.Vector` do not create the extension or tables. They are created only when you call `AddVectorSearch()`. A site-only host never creates or rebuilds the index. It checks once for an index made by the CMS host when it finishes waiting for the database. If the CMS host creates or rebuilds an index after that, whether for the first time or for a new `Model` or `Dimensions`, restart the site-only host. Until the CMS host makes an index for the configured `Model` and `Dimensions`, the site-only host reports `notSupported`.
 
 ## Install and register it
 
@@ -50,13 +50,19 @@ builder.AddAronia(cms => cms
 cms.AddVectorSearch(o => o.MaxChunksPerDocument = 16);
 ```
 
-Vector search embeds the text chosen by `SearchFields(..., personal: false)`, not the same text full-text search indexes: it drops `[PersonalData]` fields, a title that is a `[PersonalData]` field's text, and `[Searchable]` fields inside components or plain objects that ask for a permission (and everything below such a field), while full-text search still indexes `[PersonalData]` `[Searchable]` fields. It embeds each entry's `[Title]` and its remaining `[Searchable]` fields without a visibility, including those of embedded components and plain objects (a shared component is not followed).
+Vector search embeds the text chosen by `SearchFields(..., personal: false)`. Unlike full-text search, which still indexes `[PersonalData]` `[Searchable]` fields, vector search excludes:
 
-Referenced titles from `[Searchable]` references are never embedded, so a rename of a referenced entry does not re-embed its referrers; hybrid search still finds them through full-text search. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
+- `[PersonalData]` fields, including a title whose text comes from a `[PersonalData]` field.
+- `[Searchable]` fields inside components or plain objects that require a permission, along with everything nested under them.
+- Shared components, which are not followed.
+
+Each entry's `[Title]` and remaining `[Searchable]` fields without a visibility rule are embedded, including those on embedded components and plain objects.
+
+Referenced titles from `[Searchable]` references are never embedded, so renaming a referenced entry does not re-embed its referrers. Hybrid search still finds them through full-text search. Add `[Searchable]` to fields with descriptive text, such as a summary and body.
 
 ## Choose a model
 
-`Model` and `Dimensions` are required; the host will not start without them. `Dimensions` sets the expected vector length (`1` to `2000`), and an embedding of a different length causes an error. The built-in generators (and Aronia's calls to a custom generator) always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of exactly that length. Changing `Model` or `Dimensions` on a host with the CMS drops the index at the next startup and rebuilds it from the published documents.
+`Model` and `Dimensions` are required, and the host will not start without them. `Dimensions` sets the expected vector length from `1` to `2000`. An embedding of a different length causes an error. Both the built-in generators and Aronia's calls to a custom generator always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of that exact length. Changing `Model` or `Dimensions` on a CMS host drops the index at the next startup and rebuilds it from the published documents.
 
 ### OpenAI
 
@@ -104,7 +110,7 @@ ollama pull nomic-embed-text
 }
 ```
 
-`Provider: ollama` calls Ollama's `/api/embed` endpoint at `Endpoint` (`http://localhost:11434` by default).
+`Provider: ollama` calls Ollama's `/api/embed` endpoint at `Endpoint`, which defaults to `http://localhost:11434`.
 
 ### Other OpenAI-compatible endpoints
 
@@ -147,16 +153,16 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
 
 ## Query it
 
-Pass `mode` to the Query API search endpoint. `fts` (the default) uses full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank, so entries found both ways get both lists' contributions, boosting them:
+Pass `mode` to the Query API search endpoint. The default `fts` runs full-text search, `semantic` ranks by meaning, and `hybrid` merges full-text and semantic results by reciprocal rank. Entries found by both methods receive contributions from each list and rank higher:
 
 ```http
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=semantic
 GET /api/query/v1/search?site=main&locale=en&q=automobile&mode=hybrid&snippet=true
 ```
 
-Other search parameters (`type`, `where`, `select`, `limit`, `offset`, `cursor`, `count`, `snippet`) and visibility rules work the same way as in full-text search. In `semantic` (and for meaning-only `hybrid` hits), `snippet` still highlights words from `q` in the searchable text, so a hit found only by meaning can return a snippet with no matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read.
+Other search parameters (`type`, `where`, `select`, `limit`, `offset`, `cursor`, `count`, and `snippet`) and visibility rules work the same way as in full-text search. In `semantic` mode and for meaning-only `hybrid` hits, `snippet` still highlights words from `q` in the searchable text. A hit found only by meaning can therefore return a snippet with no highlighted matches. Any `where` filter narrows documents before the nearest candidates are chosen, and readers find only entries they can read.
 
-With `count=exact`, semantic and hybrid search return the number of documents ranked, with `totalKind: "ranked"`; `offset` works within that ranked list. If a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an offset page can repeat or miss hits from the page before; follow `next` to avoid that.
+With `count=exact`, semantic and hybrid search return the number of ranked documents with `totalKind: "ranked"`, and `offset` works within that ranked list. If a search falls back to full text (`searchFallback`) or exact ranking times out (`searchApproximate`), an `offset` page can repeat or miss hits from the page before. Follow `next` to avoid that.
 
 A semantic search ranks at most `Candidates` nearest documents (`200` by default), each by its nearest matching chunk, so pagination stops there. See [Exact ranking and its deadline](aronia:$search#exact-ranking-and-its-deadline).
 
@@ -180,11 +186,11 @@ In a preview, drafted entries rank by full text only because embeddings are not 
 
 ### Errors
 
-The table below covers the single REST search endpoint. GraphQL returns HTTP 200 with a field error carrying the same code, reason, and status in `extensions`; a batch returns HTTP 200 with the problem embedded under the sub-query name.
+The single REST search endpoint returns the status codes listed here. GraphQL returns HTTP 200 with a field error carrying the same code, reason, and status in `extensions`. A batch returns HTTP 200 with the problem embedded under the sub-query name.
 
 | Response | When |
 |---|---|
-| `400` `usage`, reason `notSupported` | The host has no vector search, the index isn't ready yet, or (on a site-only host) the CMS host hasn't made an index for this model and dimensions yet. |
+| `400` `usage`, reason `notSupported` | The host has no vector search, the index isn't ready yet, or on a site-only host the CMS host hasn't made an index for this model and dimensions yet. |
 | `400` `usage`, reason `badInput` | `mode` isn't `fts`, `semantic`, or `hybrid`. |
 | `503` `unavailable`, reason `embeddingsUnavailable` | The provider failed to embed the search text. Try again, or search with `mode=fts`. |
 
@@ -194,28 +200,28 @@ Every uncached search query costs a provider call, and anyone can send a search 
 
 | Key | Default | What it bounds |
 |---|---|---|
-| `MaxRequestsPerMinute` | `300` | The indexer's requests per minute (`0` is no limit). It waits when it reaches it. |
+| `MaxRequestsPerMinute` | `300` | The indexer's requests per minute (`0` is no limit). It waits when it reaches the limit. |
 | `BatchSize` | `64` | Texts per indexer request. |
 | `MaxQueryEmbeddingsPerMinute` | `120` | Provider calls for search text per replica per minute (`0` is no limit). |
 | `MaxConcurrentQueryEmbeddings` | `4` | Provider calls for search text at once per replica. |
 | `QueryCacheSize` | `1024` | Search texts whose embeddings each replica keeps in memory, so a repeated search costs nothing. |
 | `RequestTimeout` | `00:01:00` | How long a provider call can take. |
 
-The rate limit policy `Search` (`Aronia:RateLimits:Search`, 300 per actor and 30 per network by default) also counts the search texts each caller sends to the provider.
+The `Search` rate limit policy (`Aronia:RateLimits:Search`, 300 per actor and 30 per network by default) also counts the search texts each caller sends to the provider.
 
 The indexer budget and the search budget are separate, and both use the same provider key. Their sum is the total requests one replica can send to the provider.
 
-A search that exceeds its budgets or the caller's `Search` rate limit falls back to full-text ranking instead of failing, and signals the fallback in three places:
+A search that exceeds its budgets or the caller's `Search` rate limit falls back to full-text ranking instead of failing. The host signals the fallback in three places:
 
-- the `Aronia-Search-Fallback: fts` response header (REST and batch),
-- a `searchFallback` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL),
+- The `Aronia-Search-Fallback: fts` response header (REST and batch).
+- A `searchFallback` warning in `meta.warnings` (REST and each batch sub-query) or `extensions.warnings` (GraphQL).
 - `Cache-Control: no-store`, so caches do not store the full-text response under the semantic URL.
 
 The next page of a search that fell back continues in full text. A front end can show the results as they are or tell the visitor that results are ranked by words for now.
 
 ## Rebuild the index
 
-When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because it may have embedded an entry by the old rule.
+When a field gets `[PersonalData]` or `[Visibility]`, the indexer removes the affected types' chunks and rebuilds the index without that field. Text already sent to the provider can't be recalled. If old and new workers ran side by side during that deploy, rebuild once more after the last old worker stops, because an old worker may have embedded an entry by the old rule.
 
 Use Aronia's schema in the statement. It is `aronia` by default, or the value set on `PostgresStorageOptions.Schema` through `UsePostgres`:
 
@@ -225,7 +231,7 @@ UPDATE <schema>.vector_meta SET fields = NULL, built_at = NULL WHERE id = 1;
 
 ## Restored databases
 
-A database restored from another environment runs in [restored mode](aronia:$sync) until someone adopts it with `dotnet aronia env adopt`. In restored mode, except in a production environment (whose policy keeps outbound work on, so a restored database there is still embedded and searched by meaning), the host does not call the embedding provider: the indexer pauses, and semantic and hybrid searches fall back to full text with the header and warning above. Once the copy is adopted, the indexer catches up.
+A database restored from another environment runs in [restored mode](aronia:$sync) until you adopt it with `dotnet aronia env adopt`. In non-production environments, restored mode stops the host from calling the embedding provider. The indexer pauses, and semantic and hybrid searches fall back to full text with the fallback header and warning. Production environments keep outbound work on, so a restored database in production is still embedded and searched by meaning. Once the copy is adopted, the indexer catches up.
 
 ## Test it
 
@@ -313,7 +319,7 @@ public async Task A_search_finds_a_page_by_meaning()
 }
 ```
 
-No page contains "automobile", so full-text search finds nothing; semantic search ranks the car page first. Keep the generator's output length equal to `Dimensions`.
+No page contains "automobile", so full-text search finds nothing. Semantic search ranks the car page first. Keep the generator's output length equal to `Dimensions`.
 
 ## Try it locally
 

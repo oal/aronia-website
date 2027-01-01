@@ -12,8 +12,8 @@ Download the build for your platform from the [0.1.0-preview.1 release](https://
 
 Each release includes a `SHA256SUMS` file with checksums. Because the preview binaries are unsigned, Windows and macOS warn on first launch:
 
-- **Windows:** Click **More info**, then **Run anyway**.
-- **macOS:** Open **System Settings > Privacy & Security**, then click **Open Anyway**.
+- On Windows, click **More info**, then **Run anyway**.
+- On macOS, open **System Settings**, go to **Privacy & Security**, and click **Open Anyway**.
 
 DevTools does not auto-update. Download new versions from the releases page.
 
@@ -54,13 +54,13 @@ To edit a field, click it in the drawer, select it and press Enter, or press `F2
 
 Rich text opens as Markdown. If Markdown cannot represent the full value, the editor switches to JSON and explains why. References and images use pickers, and read-only fields explain why they cannot be edited.
 
-On a local development or test host, saves go straight into your last used changeset (or a new **DevTools edits** changeset) without prompting. On any other host, a prompt asks which changeset to use; confirming takes a click, or typing the environment's name in production. That selection lasts until you switch changesets, sign in again, or go an hour without saving. Every save creates a draft in the changeset, so nothing goes live until you publish.
+On a local development or test host, saves go straight into your last used changeset, or a new **DevTools edits** changeset, without prompting. On any other host, a prompt asks which changeset to use. Confirming takes a click, or typing the environment's name in production. That selection lasts until you switch changesets, sign in again, or go an hour without saving. Every save creates a draft in the changeset, so nothing goes live until you publish.
 
 If someone else modified the same field, the editor shows both values side by side so you can pick one. Edits to other fields merge without conflict, and you can undo any save. DevTools warns you about unsaved text before switching changesets, changing hosts, or quitting. Unsaved edits stay in memory only, never on disk, and the status bar tracks the count.
 
 ## Find an entry
 
-Press `Ctrl+F` in any view (except Project, where `Ctrl+F` searches the log) to open **Find an entry**. Enter an entry ID (with optional `:locale` or `@version`), a path such as `/docs/routes` or `docs:/en/routes`, a full URL, or text keywords. Results load 20 at a time with title, type, locale, status, path or ID, and matched snippet. Use arrow keys to navigate, Enter to open, and Escape to close.
+Press `Ctrl+F` in any view other than Project to open **Find an entry**. In Project, `Ctrl+F` searches the log instead. Enter an entry ID with an optional `:locale` or `@version`, a path such as `/docs/routes` or `docs:/en/routes`, a full URL, or text keywords. Results load 20 at a time with title, type, locale, status, path or ID, and matched snippet. Use arrow keys to navigate, Enter to open, and Escape to close.
 
 :::blogImage{picture=16366a82-2313-535b-b63a-f23919f54bce caption="Find an entry searches by ID, path, URL, or keywords, showing each result's type, locale, status, address or ID, and matching text."}
 :::
@@ -69,7 +69,7 @@ Press `Ctrl+F` in any view (except Project, where `Ctrl+F` searches the log) to 
 
 Press `Ctrl+E` or click **No changeset** in the top bar to list active changesets, including those in review, approved, or scheduled. Selecting one switches the grid, drawer, queries, and references to that changeset's view, and displays its name and state in the top bar. Press `Ctrl+Shift+E` or click the close icon to leave it while keeping your query and scroll position.
 
-The grid's marks show how each entry relates to the changeset; see [See content as a changeset has it](aronia:$devtools#see-content-as-a-changeset-has-it).
+The grid's marks show how each entry relates to the changeset. See [See content as a changeset has it](aronia:$devtools#see-content-as-a-changeset-has-it).
 
 If the changeset is published, closed, or deleted while you view it, DevTools notifies you and returns to the base view. State refreshes on manual reload and when the window regains focus. New windows start without a changeset selected, suggesting your last used one and the one set by `aronia cs use`.
 
@@ -84,12 +84,12 @@ The form lists required inputs first. Optional inputs appear as clickable pills 
 :::blogImage{picture=306d4147-1f08-56a0-8b06-c92833203a7c caption="The generated form for entries.create. Required inputs come first, and Check runs the call as a dry run."}
 :::
 
-Press `Ctrl+Enter` to proceed. Read-only operations return immediately. Write operations run a server-side dry run first, displaying a review with the target environment, affected records, diffs, and anything the host could not simulate. Reviews expire after ten minutes; if one expires or content changes underneath it, click **Check again**. Editing inputs or switching environments clears the review.
+Press `Ctrl+Enter` to proceed. Read-only operations return immediately. Write operations run a server-side dry run first, displaying a review with the target environment, affected records, diffs, and anything the host could not simulate. Reviews expire after ten minutes. If one expires or content changes underneath it, click **Check again**. Editing inputs or switching environments clears the review.
 
 :::blogImage{picture=7a789689-95a7-5d57-84ba-5951acc03e1e caption="A dry-run review for entries.update on the local development host: before and after fields, target, draft state, and buttons to run or edit."}
 :::
 
-Confirmation rules depend on the environment; see [Confirmation rules](aronia:$devtools#confirmation-rules). If a request times out or drops, the host may have already executed it. Click **Ask again** to retry with the same idempotency key so the host does not apply it twice; starting a fresh review creates a new call instead. Secrets such as new tokens are shown once with a copy button.
+Confirmation rules depend on the environment. See [Confirmation rules](aronia:$devtools#confirmation-rules). If a request times out or drops, the host may have already executed it. Click **Ask again** to retry with the same idempotency key so the host does not apply it twice. Starting a fresh review creates a new call instead. Secrets such as new tokens are shown once with a copy button.
 
 ## Work with the project on this machine
 

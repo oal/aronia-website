@@ -1,8 +1,8 @@
-Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 640-pixel WebP image. A fixed set of transforms is served without signing so caches hold fewer variants. Anything outside that set, such as an arbitrary height crop or a `fmt=png` output without a preset that lists `png`, requires a `sig` query parameter signed with the host's media signing key. This guide covers what requires a signature, how to generate one, and how to manage the key.
+Image URLs accept transform parameters such as `?w=640&fmt=webp` to request a 640-pixel WebP image. A fixed set of transforms works without a signature so caches store fewer variants. Anything outside that set, such as an arbitrary height crop or a `fmt=png` output without a preset that lists `png`, requires a `sig` query parameter signed with the host's media signing key.
 
 ## You may not need to sign anything
 
-Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>` and the JavaScript `<Image>` components (React and Astro), and the `pictureOf` helper from `@aronia-cms/client`, build URLs using only presets and width buckets. Those URLs do not need a signature. `imageUrl` takes `width` and `format` as given. `imageSrcSet` uses the `widths` list you pass, or the default buckets, and takes `format` as given. Pass a width bucket and, with a preset, one of the preset's formats for an unsigned URL.
+Aronia's built-in image helpers do not sign URLs. Razor's `<Picture>`, the React and Astro `<Image>` components, and `pictureOf` from `@aronia-cms/client` build URLs using only presets and width buckets, so their output needs no signature. `imageUrl` takes `width` and `format` as given. `imageSrcSet` uses the `widths` list you pass, or the default buckets, and takes `format` as given. Pass a width bucket and, with a preset, one of the preset's formats to produce an unsigned URL.
 
 :::callout{tone=tip title="Use a preset for a fixed transform"}
 If the transform you want is always the same, such as a 1200 × 630 crop for social cards, declare it as a preset on the model instead of signing it.
@@ -13,7 +13,7 @@ If the transform you want is always the same, such as a 1200 × 630 crop for soc
 public sealed partial class SiteModel : IContentModel;
 ```
 
-A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`) without a signing key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs only when a transform varies dynamically and cannot be named ahead of time, such as a crop sized from content fields, a per-page focal point, or a PNG export without a preset that lists `png`.
+A preset defines its own height, fit, and formats, and anyone can request it by name (`?preset=social`) without a signing key. See [Media](aronia:$media) for presets and the components that use them. Sign URLs only when a transform varies dynamically and cannot be declared ahead of time. Common examples include a crop sized from content fields, a per-page focal point, or a PNG export without a preset that lists `png`.
 
 ## What needs a signature
 
@@ -29,12 +29,12 @@ A preset defines its own height, fit, and formats, and anyone can request it by 
 | | `preset` with a `fmt` not among the preset's formats |
 
 :::callout{tone=note title="Without a preset, fmt and dpr alone need a signature"}
-Without a preset, the unsigned set requires a bucket `w`; `fmt` or `dpr` on their own needs a signature.
+Without a preset, an unsigned URL requires a bucket `w`. Passing `fmt` or `dpr` on its own requires a signature.
 :::
 
 Unsigned transforms never enlarge an image past its original size, whereas signed transforms can. Neither renders more than `Aronia:Media:MaxDimension` (`8192`) pixels on a side.
 
-A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Once a request reaches transform parsing (a published asset with a matching `v` and any `access`/`preview` grant already accepted), an invalid parameter (such as `fit=stretch` or an unknown parameter) returns `400` (`usage`, reason `badTransform`), whether signed or not. A duplicate parameter returns `400` before those checks.
+A transform outside the unsigned set without a valid signature returns `403` (`refused`, reason `signatureRequired`). Duplicate query parameters return `400` before asset or signature checks run. Once a request passes asset, `v`, and any `access` or `preview` checks and reaches transform parsing, an invalid or unknown parameter such as `fit=stretch` returns `400` (`usage`, reason `badTransform`), whether signed or not.
 
 ### Read the policy
 
@@ -63,7 +63,7 @@ A transform outside the unsigned set without a valid signature returns `403` (`r
 }
 ```
 
-The top-level fields show what an unsigned URL can request; `signed` shows what a signed URL adds.
+The top-level fields show what an unsigned URL can request. `signed` shows what a signed URL adds.
 
 ## How a signature is made
 
@@ -75,13 +75,13 @@ An image's `url` field from the Query API looks like this:
 
 `v` identifies the file's current version. To sign a transform:
 
-1. Take `v` and all transform query parameters. Omit `sig`, as well as `access` and `preview` if present (they authorize restricted or preview assets and are checked separately).
-2. Sort the remaining parameters by name using ordinal string comparison, and format each as `name=value` joined by `&`. Do not percent-encode the values here (for example, write a focal point as `fp=0.5,0.3`).
+1. Take `v` and all transform query parameters. Omit `sig`, `access`, and `preview`. The `access` and `preview` parameters authorize restricted or preview assets and are checked separately.
+2. Sort the remaining parameters by name using ordinal string comparison, and format each as `name=value` joined by `&`. Do not percent-encode the values here. For example, write a focal point as `fp=0.5,0.3`.
 3. Prefix the lowercase, hyphenated asset ID and `?`:
    ```text
    0b6f5f8e-3c1a-4d2e-9f47-1a2b3c4d5e6f?fit=cover&fmt=webp&h=500&v=4f1c2a8e0b7d&w=500
    ```
-4. Compute the HMAC-SHA256 of the UTF-8 bytes of that string using the raw bytes of the base64 signing key (not the base64 text itself).
+4. Compute the HMAC-SHA256 of the UTF-8 bytes of that string using the raw bytes of the base64 signing key, not the base64 text itself.
 5. Take the first 16 bytes of the digest and encode them as unpadded base64url (22 characters).
 6. Add the signature to the URL as `sig`, with all query parameter values percent-encoded as usual:
    ```text
@@ -94,11 +94,11 @@ Parameter order in the final URL does not matter because the host sorts them bef
 Because `v` is part of the signature, uploading a new file changes the asset's `url` and invalidates old signed URLs. Build signed URLs from the asset's current `url` each time you render.
 :::
 
-For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps such renders in memory instead, and a render whose store write fails is served without caching and rendered again next time. For AVIF encoding limits, see [Media and image transforms](aronia:$media#image-presets-and-transforms).
+For a public asset on a host that writes the transform cache, a signed transform with `v` is served as immutable for one year and kept in that cache. A site-only host keeps these renders in memory instead. If writing to the cache store fails, the host serves the image without caching and renders it again on the next request. For AVIF encoding limits, see [Media and image transforms](aronia:$media#image-presets-and-transforms).
 
 ## Sign in C#
 
-Inside an Aronia host, use the host's built-in key and signer. `AssetServer.SigningKeyAsync` returns the signing key (from configuration or the database), and `ImageTransform.Sign` computes the signature. This service adds a signed transform to an asset's URL:
+Inside an Aronia host, use the host's built-in key and signer. `AssetServer.SigningKeyAsync` returns the signing key from configuration or the database, and `ImageTransform.Sign` computes the signature. This service adds a signed transform to an asset's URL:
 
 ```csharp
 using System.Text;
@@ -139,7 +139,7 @@ public sealed class SignedImages(AssetServer assets)
 }
 ```
 
-Register it with `builder.Services.AddSingleton<SignedImages>()`, and call it where you render, for example from a Razor template with an `Asset<Image>` field:
+Register it with `builder.Services.AddSingleton<SignedImages>()` and call it when rendering, such as from a Razor template with an `Asset<Image>` field:
 
 ```csharp
 var src = await images.UrlAsync(Entry.Hero, new Dictionary<string, string> { ["w"] = "500", ["h"] = "500", ["fit"] = "cover", ["fmt"] = "webp" });
@@ -168,7 +168,7 @@ static string Sign(byte[] key, Guid assetId, IEnumerable<KeyValuePair<string, st
 Always sign URLs on the server, because signing in browser code would expose the key.
 :::
 
-In server-side Node code, store the same value as `Aronia:Media:SigningKey` in an environment variable (here `ARONIA_MEDIA_SIGNING_KEY`):
+In server-side Node code, store the same value as `Aronia:Media:SigningKey` in an environment variable, such as `ARONIA_MEDIA_SIGNING_KEY`:
 
 ```ts
 import { createHmac } from "node:crypto";
@@ -211,11 +211,11 @@ If you do not set `Aronia:Media:SigningKey`, the host generates a 32-byte key on
 
 Set the same `Aronia:Media:SigningKey` value on every replica, and keep it in a secret store instead of `appsettings.json`. Each process reads the key once when first needed, so changes take effect when the replicas restart.
 
-The key also signs preview asset URLs and restricted asset URLs. Rotating the key (including setting `Aronia:Media:SigningKey` for the first time on a host that previously used the database-stored key) has these effects:
+The key also signs preview asset URLs and restricted asset URLs. Rotating the key, or setting `Aronia:Media:SigningKey` for the first time on a host that previously used the database-stored key, has these effects:
 
-- Existing signed transform URLs for signature-required transforms outside the unsigned policy return `403`. A `sig` on a within-policy transform is ignored, so such URLs keep working after rotation. Copies already in browser or CDN caches keep being served until they expire, which can be up to a year for URLs with `v`. Revalidate or republish pages containing signed URLs so they render with new signatures.
+- Existing signed transform URLs for signature-required transforms outside the unsigned policy return `403`. A `sig` on a within-policy transform is ignored, so those URLs keep working after rotation. Copies already in browser or CDN caches keep being served until they expire, which can be up to a year for URLs with `v`. Revalidate or republish pages containing signed URLs so they render with new signatures.
 - Existing preview asset URLs stop working until you reopen the preview.
-- Existing restricted asset URLs stop working before their expiration; readers receive new URLs on their next read.
+- Existing restricted asset URLs stop working before their expiration. Readers receive new URLs on their next read.
 
 :::callout{tone=warning title="Rotating the key has no grace period"}
 There is no grace period with two active keys, so change the key when you can re-render pages containing signed URLs.

@@ -1,4 +1,4 @@
-Replace the markup of one input or of a whole form, style the classes Aronia renders, put several forms or copies on a page, and add the form's messages in another language. First set up a form as shown in [Add a contact form](aronia:$add-a-form), which renders the default components; this guide changes that markup. For how forms work, see [Forms](aronia:$forms), and for the package API, see the [Forms package](aronia:$js-forms).
+Replace the markup of one input or an entire form, style the CSS classes Aronia renders, put several forms or copies on a page, and add form messages in another language. You need a working form using the default components first (see [Add a contact form](aronia:$add-a-form)). For how forms work, see [Forms](aronia:$forms). For the package API, see [Forms package](aronia:$js-forms).
 
 ## Replace one input's markup
 
@@ -95,7 +95,7 @@ For a new input type of your own, see [Add your own form input](aronia:$add-a-fo
 
 ## Replace the whole form's markup
 
-To customize the form chrome around the inputs, replace the form itself. Your markup must still render the hidden fields and the honeypot, and it is responsible for drawing the error summary, field errors, retry notice, and confirmation message.
+To customize the markup around the inputs, replace the form itself. Your markup must still render the hidden fields and the honeypot, as well as the error summary, field errors, retry notice, and confirmation message.
 
 :::variant{for=razor}
 Pass child content to `FormView`. `form.Fields` renders all inputs with their labels and errors:
@@ -134,7 +134,7 @@ Keep both the hidden fields and the honeypot. The endpoint uses the hidden field
 :::
 
 :::variant{for=tanstack}
-Pass `children` as a render function receiving `context`. Your custom renderer is responsible for drawing the error summary, field errors, retry notice, and confirmation message using `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent`, and `context.sentMessage`:
+Pass `children` as a render function receiving `context`. Your custom renderer must render the error summary, field errors, retry notice, and confirmation message using `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent`, and `context.sentMessage`:
 
 ```tsx
 <Form value={form} locale={entry.locale} page={page.route.path} state={state}>

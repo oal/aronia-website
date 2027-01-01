@@ -1,4 +1,4 @@
-To receive Aronia webhooks, you create a webhook that points at your endpoint, verify each request's signature, and answer before the timeout. These steps set up the endpoint and check that deliveries arrive and succeed.
+To receive Aronia webhooks, create a webhook that points at your endpoint, verify each request's signature, and answer before the timeout.
 
 ## What you need
 
@@ -6,11 +6,11 @@ To receive Aronia webhooks, you create a webhook that points at your endpoint, v
 - A URL the host can reach, using `https` outside `development`.
 - A CLI session with the `admin` scope for a user who has the `webhooks.manage` permission.
 
-The exact delivery body, headers, signature format, retries and endpoint options are in [Webhook deliveries](aronia:$webhook-deliveries). To choose between a webhook, an event handler and a job, see [Webhooks](aronia:$webhooks).
+The exact delivery body, headers, signature format, retries, and endpoint options are in [Webhook deliveries](aronia:$webhook-deliveries). To choose between a webhook, an event handler, and a job, see [Webhooks](aronia:$webhooks).
 
 ## Create the endpoint
 
-Create an `events` webhook with `dotnet aronia webhooks create` (or in the admin under **System → Webhooks**). Save the signing secret the command prints: Aronia prints it once and never shows it again.
+Create an `events` webhook with `dotnet aronia webhooks create`, or in the admin by opening **System** and selecting **Webhooks**. Save the signing secret that the command prints, because Aronia prints it once and never shows it again.
 
 ```sh
 dotnet aronia webhooks create site-rebuild \
@@ -19,9 +19,9 @@ dotnet aronia webhooks create site-rebuild \
   --header "Authorization: Bearer $BUILD_HOOK_TOKEN"
 ```
 
-`--event` takes one event type, a prefix such as `entry.*`, or `*`; run `dotnet aronia webhooks events` to list every event type. `--site`, `--type` and `--locale` narrow which events match. `--header` adds a custom header to every request, as in the example above. Passing `--header` replaces the existing headers on the webhook; use `dotnet aronia webhooks update <id> --no-headers` to clear them. Custom headers are bound to the target origin: if you change the URL's scheme, host, or port, pass the headers again or clear them, or the update is refused.
+`--event` takes one event type, a prefix such as `entry.*`, or `*`. Run `dotnet aronia webhooks events` to list every event type. Use `--site`, `--type`, and `--locale` to narrow which events match. Use `--header` to add a custom header to every request. Passing `--header` replaces the existing headers on the webhook, and `dotnet aronia webhooks update <id> --no-headers` clears them. Custom headers are bound to the target origin. If you change the URL's scheme, host, or port, pass the headers again or clear them, or the host refuses the update.
 
-Outside `development`, the URL must use `https` and cannot target loopback or private addresses unless `Aronia:Webhooks:AllowPrivateTargets` is enabled, or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration. Webhook deliveries cannot target the Authoring API.
+Outside `development`, the URL must use `https` and cannot target loopback or private addresses. To allow private targets, enable `Aronia:Webhooks:AllowPrivateTargets` globally or `Aronia:Webhooks:Endpoints:{name}:AllowPrivateTargets` for one webhook from configuration. Webhook deliveries cannot target the Authoring API.
 
 You can also declare the webhook in configuration under `Aronia:Webhooks:Endpoints`. [Endpoint options](aronia:$webhook-deliveries#endpoint-options) lists every option, the example configuration, and the rules for configured webhooks.
 
@@ -51,7 +51,7 @@ dotnet aronia webhooks create revalidate \
   --url https://www.example.com/__aronia/revalidate
 ```
 
-The `@aronia-cms/astro` and `@aronia-cms/tanstack-start` adapters expose `/__aronia/revalidate` and purge only the affected pages when a revalidate secret is configured (`ARONIA_REVALIDATE_SECRET` or `revalidateSecret`); without one, the route answers `404`. [Revalidate webhooks](aronia:$webhook-deliveries#revalidate-webhooks) shows the delivered body and how tags are split into parts.
+The `@aronia-cms/astro` and `@aronia-cms/tanstack-start` adapters expose `/__aronia/revalidate` and purge only the affected pages when a revalidate secret is configured with `ARONIA_REVALIDATE_SECRET` or `revalidateSecret`. Without a secret, the route answers `404`. [Revalidate webhooks](aronia:$webhook-deliveries#revalidate-webhooks) shows the delivered body and how tags are split into parts.
 
 ## Verify the signature
 
@@ -63,7 +63,7 @@ Verify the signature against the raw request body before parsing JSON, and rejec
 
 Any Standard Webhooks library handles both checks.
 
-In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, the timestamp (within 300 seconds by default, `toleranceSeconds` to change it), and the signature with Web Crypto, and throws `WebhookVerificationError` otherwise:
+In JavaScript, `verifyWebhook` from `@aronia-cms/client` checks the headers, timestamp, and signature with Web Crypto. It allows a 300-second tolerance by default, which you can change with `toleranceSeconds`, and throws `WebhookVerificationError` when verification fails:
 
 ```ts
 import { verifyWebhook, WebhookVerificationError } from "@aronia-cms/client";
@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 ```
 
-In C#, with nothing but the base library (an ASP.NET Core minimal API here):
+In C#, you can verify the signature with only the base library, shown here in an ASP.NET Core minimal API:
 
 ```csharp
 using System.Security.Cryptography;
@@ -121,9 +121,9 @@ A project that references Aronia can call `Aronia.Webhooks.WebhookSignature.Veri
 
 ## Answer in time
 
-Return any `2xx` response. Any other status code, or no response within `Aronia:Webhooks:Timeout` (10 seconds by default, covering the request and the response read), counts as a failed attempt. Redirects are not followed. Only the response status decides success or failure: a response body that does not finish within the timeout does not fail the attempt.
+Return any `2xx` response. Any other status code, or no response within `Aronia:Webhooks:Timeout`, counts as a failed attempt. The default timeout is 10 seconds and covers both the request and reading the response. Redirects are not followed. Only the response status decides success or failure. A response body that does not finish within the timeout does not fail the attempt.
 
-Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them. Failed attempts are retried with exponential backoff, and a webhook is disabled after repeated failures. [Retries and backoff](aronia:$webhook-deliveries#retries-and-backoff) lists the delays, default limits and what happens after the last attempt.
+Delivery is at least once, and messages can arrive out of order while an earlier delivery is retrying. Use `webhook-id` to deduplicate and the event's `at` timestamp to order them. Failed attempts are retried with exponential backoff, and a webhook is disabled after repeated failures. [Retries and backoff](aronia:$webhook-deliveries#retries-and-backoff) lists the delays, default limits, and what happens after the last attempt.
 
 ## Send a test
 
@@ -144,7 +144,7 @@ dotnet aronia webhooks ls
 dotnet aronia webhooks deliveries <id>
 ```
 
-`webhooks ls` shows each webhook's kind, URL, events and whether it is enabled. `webhooks deliveries <id>` shows recent deliveries with their state, attempts and the last response (the host stores the first 2 KB of each response). A successful test delivery shows a `2xx` response.
+`webhooks ls` shows each webhook's kind, URL, events, and whether it is enabled. `webhooks deliveries <id>` shows recent deliveries with their state, attempts, and last response. The host stores the first 2 KB of each response. A successful test delivery shows a `2xx` response.
 
 If a delivery failed, resend it, including a dead one, with the same message ID:
 

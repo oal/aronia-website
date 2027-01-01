@@ -1,10 +1,12 @@
-`Aronia.Razor` renders your site inside the CMS host with static Razor components typed against your C# model. To set one up, register the site, set up its document and templates, read lists and menus, and check the result. [Razor sites](aronia:$razor-sites) explains how the pieces fit, and [Razor reference](aronia:$razor-reference) lists every option, query method, and component.
+`Aronia.Razor` renders your site inside the CMS host with static Razor components typed against your C# model. For how the pieces fit together, see [Razor sites](aronia:$razor-sites). For every option, query method, and component, see [Razor reference](aronia:$razor-reference).
 
-You need an ASP.NET Core host with an Aronia content model. The project template includes one, with tests.
+You need an ASP.NET Core host with an Aronia content model. The project template includes one, along with tests.
 
 ## Set up a project
 
-Scaffold a project with `dotnet new aronia --frontend razor` (add `--starter blog` for a finished blog to take apart), or add the `Aronia.Razor` package to an existing host and register the site with `AddRazorSite<App>()`:
+Scaffold a new project with `dotnet new aronia --frontend razor`. Add `--starter blog` for a working blog you can inspect.
+
+To add Razor rendering to an existing host, install the `Aronia.Razor` package and register the site with `AddRazorSite<App>()`:
 
 ```csharp
 builder.AddAronia(cms => cms
@@ -20,28 +22,28 @@ app.MapAronia();
 app.Run();
 ```
 
-`App` is the site's document, `App.razor`, shown under [The catch-all page](#the-catch-all-page). Every `RazorSiteOptions` option and its default is in [Razor reference](aronia:$razor-reference#razorsiteoptions).
+`App` is the site's root document, `App.razor`, shown under [The catch-all page](#the-catch-all-page). All `RazorSiteOptions` settings and defaults are listed in [Razor reference](aronia:$razor-reference#razorsiteoptions).
 
 ## Register the site in the host
 
-`AddRazorSite<App>(options => …)` registers the site in the host's services. `MapAronia()` maps the site behind every other endpoint of the app, so a page never hides your own endpoint or static file, and the CMS's own addresses (`/admin`, `/api`, `/mcp`) are never pages.
+`AddRazorSite<App>(options => ...)` registers the site in the host's services. `MapAronia()` maps the site behind every other endpoint in the app. Your own endpoints and static files take precedence, and CMS paths such as `/admin`, `/api`, and `/mcp` are never routed as pages.
 
 ### Your own endpoints
 
-An endpoint you map yourself runs on every host name unless you restrict it. Use `RequireHostName` from `Aronia.AspNetCore` to name the one host it answers on:
+An endpoint you map yourself answers on every hostname unless you restrict it. Use `RequireHostName` from `Aronia.AspNetCore` to bind it to one hostname:
 
 ```csharp
 app.MapGet("/search", () => Results.Text("Search")).RequireHostName("www.example.com");
 app.MapGet("/preview", () => Results.Text("Preview")).RequireHostName("www.example.no", 8443);
 ```
 
-`RequireHostName` names one host per endpoint, and a later call replaces an earlier one. A name without a port matches any port; a name with a port matches that port, or the request scheme's default port (80 for HTTP, 443 for HTTPS) when the `Host` header names none, and wins over the same name without a port.
+`RequireHostName` binds an endpoint to one host, and a later call replaces an earlier one. A hostname without a port matches any port. A hostname with a port matches that port, or the request scheme's default port (80 for HTTP, 443 for HTTPS) when the `Host` header omits a port. A match with a port takes precedence over the same hostname without a port.
 
-IPv6 addresses keep their brackets (`[::1]`), and an internationalized name matches in either its Unicode or its ASCII (`xn--…`) form. A request on another host falls through to the next matching endpoint, such as the site's page route. Prefer it to ASP.NET Core's `RequireHost`, which throws on IPv6 hosts.
+IPv6 addresses keep their brackets (`[::1]`), and an internationalized name matches in either its Unicode or ASCII (`xn--...`) form. A request on another host falls through to the next matching endpoint, such as the site's page route. Use `RequireHostName` instead of ASP.NET Core's `RequireHost`, which throws on IPv6 hosts.
 
 ## The catch-all page
 
-`App.razor` is the document that every page renders in. It puts `<SiteHead />` in the `<head>` (in place of Blazor's `HeadOutlet`) and `<PageView />` in the `<body>`, which renders the page's template in its layout:
+`App.razor` is the HTML document for every page. Place `<SiteHead />` in `<head>` instead of Blazor's `HeadOutlet`, and place `<PageView />` in `<body>` to render the page's template inside its layout:
 
 ```razor
 @inject SiteRequest Request
@@ -58,15 +60,15 @@ IPv6 addresses keep their brackets (`[::1]`), and an internationalized name matc
 </html>
 ```
 
-A template names its own layout with `@layout`, as any Razor component does; `DefaultLayout` is the layout of one that doesn't.
+A template can choose its own layout with `@layout`, like any Razor component. Templates without `@layout` use `DefaultLayout`.
 
-Serve static files with `MapStaticAssets()`. `@Assets["site.css"]` then gives a file's fingerprinted URL from the root, which works for pages at any depth. If you use `UseStaticFiles()` instead, call it before an explicit `UseRouting()`: it skips a request that an endpoint matched, and the site's endpoint matches every path.
+Serve static files with `MapStaticAssets()`. `@Assets["site.css"]` then returns a root-relative fingerprinted URL, so links work for pages at any depth. If you use `UseStaticFiles()` instead, call it before an explicit `UseRouting()`. `UseStaticFiles()` skips requests that already matched an endpoint, and the site's catch-all endpoint matches every path.
 
-`NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages. A component that inherits either one is picked up automatically. The error page is shown outside development and should not read content, as reading might be what failed. Both, and the rest of the built-in components, are listed in [Razor reference](aronia:$razor-reference#built-in-components).
+`NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages. Aronia discovers any component that inherits from either base class automatically. The host shows the error page outside development. Do not query content inside it, because a content read may be what failed. See [Razor reference](aronia:$razor-reference#built-in-components) for both templates and the other built-in components.
 
 ### Page endpoints
 
-A page endpoint serves requests below every page of a type: a feed, a calendar, JSON, or an HTML fragment that a script loads.
+A page endpoint serves sub-paths under every page of a given type, such as a feed, a calendar, JSON, or an HTML fragment loaded by a script.
 
 ```csharp
 app.MapPageEndpoint<BlogIndex>("feed.xml", async (SitePage<BlogIndex> blog) =>
@@ -78,15 +80,15 @@ app.MapPageEndpoint<BlogIndex>("feed.xml", async (SitePage<BlogIndex> blog) =>
 app.MapPageEndpoint<Home>("more", (string? after) => new SiteFragmentResult<MoreStories>(new { After = after }));
 ```
 
-The handler is a minimal-API handler that can bind `SitePage<TPage>` (`Entry`, `Resolved`, `Site`, `Request`, `Name`). It responds to `GET` and `HEAD` at `{page}/{name}`, such as `/en/blog/feed.xml`, only where no page has that path. A name with a dot cannot clash with a slug, whereas a child page named `more` hides the `more` endpoint.
+The handler is a minimal-API delegate that can bind `SitePage<TPage>`, which exposes `Entry`, `Resolved`, `Site`, `Request`, and `Name`. It responds to `GET` and `HEAD` requests at `{page}/{name}`, such as `/en/blog/feed.xml`, whenever no CMS page uses that path. A name with a dot cannot clash with a page slug, whereas a child page named `more` hides the `more` endpoint.
 
-Endpoints read the same way as their page: preview, visitor groups, hosts, redirects, members-only responses, and cache tags all follow the page. Return `SiteFragmentResult<TComponent>` to render a component without the document or layout, `SitePageResult<TComponent>` for a page in the site's document, or any other minimal-API result. A `404` without a body renders the site's 404 page. Both result types are described in [Razor reference](aronia:$razor-reference#page-results).
+Page endpoints inherit the page's request context. Preview, visitor groups, hosts, redirects, members-only responses, and cache tags all follow the page. Return `SiteFragmentResult<TComponent>` to render a component without the document or layout, `SitePageResult<TComponent>` to render inside the site's document, or any other minimal-API result. A `404` without a body renders the site's 404 page. Both result types are described in [Razor reference](aronia:$razor-reference#page-results).
 
 Link to an endpoint with `Request.EndpointUrl("feed.xml")`. Use `Request.AbsoluteUrl(path)` for absolute URLs such as feed links. It uses the site's configured origin, or the request's address in development when no origin is set. Authorization attributes on the handler are refused because an endpoint shares its page's visibility. Stega marks are off in page endpoints so feeds and JSON stay clean, while `Edit(...)` still works in a fragment.
 
 ## Templates
 
-A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it takes to be found:
+A template renders pages of one content type. Inherit from `PageTemplate<T>` so Aronia discovers it automatically:
 
 ```razor
 @inherits PageTemplate<BlogPost>
@@ -104,15 +106,15 @@ A template renders the pages of one type. Inheriting `PageTemplate<T>` is all it
 </article>
 ```
 
-`Entry` is the page's entry, typed as your model's record. `T` can also be an interface: `PageTemplate<IPage>` renders every page type without its own template.
+`Entry` is the page's entry, typed as your model record. `T` can also be an interface. For example, `PageTemplate<IPage>` renders every page type that has no template of its own.
 
-A type renders with its own template when one exists, else with the template for the nearest interface or base type it has. Two templates for one type, or two templates for equally near types, stop the host at startup. Add a template for the type itself to settle the second case.
+A type uses its own template when one exists, or otherwise the template for its nearest interface or base type. Two templates for one type, or two templates for equally close base types, stop the host at startup. Add a template for the concrete type to settle the second case.
 
-The members templates get, such as `Site`, `Page`, `Request`, `UrlOf`, `Edit`, and `Hint`, are in [Razor reference](aronia:$razor-reference#sitecomponent-members). A layout is a `LayoutComponentBase`, not a template: it reads the request with `@inject SiteRequest Request` and uses `Request.Site` for site reads.
+Template members such as `Site`, `Page`, `Request`, `UrlOf`, `Edit`, and `Hint` are listed in [Razor reference](aronia:$razor-reference#sitecomponent-members). A layout inherits `LayoutComponentBase`, not `PageTemplate<T>`. Inject the request with `@inject SiteRequest Request` and use `Request.Site` to query content.
 
 ### Naming conventions
 
-Name templates `{Type}Template.razor` and component views `{Type}View.razor` (such as `ArticleTemplate` and `QuoteView`) so the component's class does not hide your model type. When that name is already taken, pick another (the blog starter's `Page` template is `StandardPage.razor`). Do not give model types names used by `Aronia.Razor`, such as `Picture`, `PageHead`, `RichTextView`, or `PageTemplate`.
+Name templates `{Type}Template.razor` and component views `{Type}View.razor`, such as `ArticleTemplate` and `QuoteView`, so the component class does not shadow your model type. When that name is already taken, pick another. For example, the blog starter names its `Page` template `StandardPage.razor`. Do not give model types names used by `Aronia.Razor`, such as `Picture`, `PageHead`, `RichTextView`, or `PageTemplate`.
 
 ### Compile-time view checks
 
@@ -120,9 +122,9 @@ Name templates `{Type}Template.razor` and component views `{Type}View.razor` (su
 
 ## Lists and menus
 
-`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including what wasn't found, so a publish purges the pages that read it. [Razor reference](aronia:$razor-reference#typed-queries) lists every `SiteReader` method, filter, sort, projection, include, and search option.
+`Site` reads the site as the request's visitor sees it, or as its preview shows it. Everything it reads adds its cache tags to the page's `Cache-Tag` header, including missing lookups, so a publish purges every page that read it. [Razor reference](aronia:$razor-reference#typed-queries) lists every `SiteReader` method, filter, sort, projection, include, and search option.
 
-A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for a page. This blog index reads 20 posts at a time with a cursor:
+Build queries with LINQ-style methods and execute them with `ToListAsync()`, or `ToPageAsync()` for a page. This blog index reads 20 posts at a time with a cursor:
 
 ```razor
 @inherits PageTemplate<BlogIndex>
@@ -156,7 +158,7 @@ A query is built like LINQ and read with `ToListAsync()`, or `ToPageAsync()` for
 
 `Canonical` gives each older page its own canonical URL, so search engines don't treat it as a duplicate of the first. Use a cursor for "Older posts" paging, exports, and reading everything.
 
-For numbered pages, combine `Skip`, `Take` and `WithTotal`. Validate the page value before any read, and return 404 for a value that isn't a positive whole number without leading zeros, or for a page past the end:
+For numbered pages, combine `Skip`, `Take`, and `WithTotal`. Validate the page value before any read, and return 404 for a value that isn't a positive whole number without leading zeros, or for a page past the end:
 
 ```razor
 <PageHead
@@ -214,7 +216,7 @@ For numbered pages, combine `Skip`, `Take` and `WithTotal`. Validate the page va
 }
 ```
 
-The blog starter's `PostPages.razor`, `AroniaStarter.Cms/Paging.cs` and `web-shared/src/paging.ts` implement these rules, including a pager shortened with `…` and `aria-current="page"` on the current page.
+The blog starter's `PostPages.razor`, `AroniaStarter.Cms/Paging.cs`, and `web-shared/src/paging.ts` implement these rules, including a pager shortened with `…` and `aria-current="page"` on the current page.
 
 For a menu, footer, or settings block, start the independent reads together and await them once:
 
@@ -236,11 +238,11 @@ For a menu, footer, or settings block, start the independent reads together and 
 
 Await every read you start. The page's cache tags are the same whichever read finishes first.
 
-For search, use `Site.Search<T>(text)` with `.AsYouType()`, `.WithSnippets()`, and `Take`; for hierarchical navigation, use `TreeAsync()`. Both are described in [Razor reference](aronia:$razor-reference#search).
+For search, use `Site.Search<T>(text)` with `.AsYouType()`, `.WithSnippets()`, and `Take`. For hierarchical navigation, use `TreeAsync()`. Both are described in [Razor reference](aronia:$razor-reference#search).
 
 ## Component views
 
-A component view renders one component type wherever `<ComponentList>`, `<ComponentItem>`, or `<RichTextView>` finds one, by inheriting `ComponentView<T>`:
+A component view renders one component type wherever `<ComponentList>`, `<ComponentItem>`, or `<RichTextView>` encounters it. Inherit from `ComponentView<T>`:
 
 ```razor
 @inherits ComponentView<Quote>
@@ -251,9 +253,9 @@ A component view renders one component type wherever `<ComponentList>`, `<Compon
 </blockquote>
 ```
 
-`Value` holds the component's fields, and `Key` its key, which stays the same for its whole life (for an `id` to link to). A component in a list without a view is omitted, with a warning logged.
+`Value` holds the component's fields, and `Key` holds its stable identifier, which you can use as an HTML `id`. If a component in a list has no view, Aronia omits it and logs a warning.
 
-Views from packages: a package registers its assembly with `cms.AddComponentViews(assembly)` from its own builder method; the site needs no registration. A site view for the same model type replaces a package view. Two views for one type (in the site, or in two packages where the site has none) and any page template in a package assembly stop the host at startup.
+A package can register component views from its own builder method with `cms.AddComponentViews(assembly)`. The site needs no extra registration, and a site view for the same model type overrides a package view. Two views for one type, whether both are in the site or in two packages without a site override, stop the host at startup. Any page template in a package assembly also stops the host at startup.
 
 `<RichTextView>` also takes `<Node>` to render a kind of block another way and `<Mark>` to render a kind of mark. Both examples are in [Razor reference](aronia:$razor-reference#built-in-components).
 
@@ -265,7 +267,7 @@ A host with several sites needs origins for each site, or an alias. See [Sites](
 
 ## Check that it works
 
-Start the project with `dotnet aronia dev` and open the site at `http://localhost:5180`. Open the admin at `http://localhost:5180/admin` and edit a page in preview; the badge and click-to-edit work without extra configuration.
+Start the project with `dotnet aronia dev` and open the site at `http://localhost:5180`. Open the admin at `http://localhost:5180/admin` and edit a page in preview. The preview badge and click-to-edit work without extra configuration.
 
 Check these addresses:
 
@@ -280,8 +282,8 @@ To test a site against a real host and database, see [Test your site](aronia:$te
 
 The site serves its own `/sitemap.xml` and `/robots.txt`. Your own endpoint or static file at the same address takes precedence.
 
-`sitemap.xml` lists every published page anyone can see, with its other locales and its last change timestamp. Sites with a host per locale list only the request host's locale; other sites list every locale. It excludes the pages `HiddenFromSearch` names and includes the routes' cache tags, so a publish purges it.
+`sitemap.xml` lists every published page anyone can see, along with its alternate locales and last-modified timestamp. Sites with a host per locale list only the request host's locale. Other sites list every locale. The sitemap excludes pages named by `HiddenFromSearch` and includes the routes' cache tags so a publish purges it.
 
-A sitemap holds at most 50,000 URLs (the sitemaps.org limit). A larger site logs a warning and should map its own sitemap index at `/sitemap.xml`.
+A sitemap holds at most 50,000 URLs, matching the sitemaps.org limit. Larger sites log a warning and should map a custom sitemap index at `/sitemap.xml`.
 
-`robots.txt` allows everything and names the sitemap when the site is indexable, and disallows everything otherwise. `Aronia:Sites:{site}:Indexable` controls where a site is indexable: by default, in production only (see [Deploy](aronia:$deploy)). When a site is not indexable, `sitemap.xml` is sent with `X-Robots-Tag: noindex`.
+`robots.txt` allows all crawlers and names the sitemap when the site is indexable, and disallows all crawlers otherwise. `Aronia:Sites:{site}:Indexable` controls indexability and defaults to production only (see [Deploy](aronia:$deploy)). When a site is not indexable, `sitemap.xml` includes `X-Robots-Tag: noindex`.

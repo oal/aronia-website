@@ -1,11 +1,11 @@
 `@aronia-cms/testing` runs [Playwright](https://playwright.dev) tests against a running host and front end. Tests run in parallel against one host without seeing each other's drafts, and published content changes only when a test publishes on purpose:
 
 - Global setup applies a seed plan. Its IDs are deterministic, so running it again repairs any drift without changing other entries.
-- Each worker gets its own changeset and a preview token for it. The fixture's `context` (not a context made with `browser.newContext()`) carries the token in the `aronia_preview` cookie (the same cookie set by the preview handshake), so the site displays the worker's drafts over published content without exposing other workers' drafts.
+- Each worker gets its own changeset and a preview token for it. The fixture's `context` sends that token in the `aronia_preview` cookie, the same cookie used by the preview handshake. The site then shows the worker's drafts over published content without exposing other workers' drafts. Contexts you create with `browser.newContext()` do not carry this cookie.
 - The `cms` fixture writes into the worker's changeset and removes what the test created or changed afterward, unless you pass `keep: true`.
-- A worker's published sandbox, under a parent page you choose, is created on first use (on the first `published: true` create or request for the `sandbox` fixture) and deleted when the worker exits.
+- Each worker can also use a published sandbox under a parent page you choose. The fixture creates the sandbox on first use, when a test requests the `sandbox` fixture or creates an entry with `published: true`, and deletes it when the worker exits.
 
-For .NET integration tests, see [Test your site](aronia:$testing), and for the host's parameters and members, see the [Aronia.Testing reference](aronia:$testing-reference).
+For .NET integration tests, see [Test your site](aronia:$testing). For the host's parameters and members, see the [Aronia.Testing reference](aronia:$testing-reference).
 
 ```sh
 npm install -D @aronia-cms/testing @playwright/test
@@ -13,7 +13,7 @@ npm install -D @aronia-cms/testing @playwright/test
 
 ## Define the seed
 
-`definePlan` takes a plan typed against your generated `Schema`, so a misspelled type, field, or key is a type error, and returns the plan with each key's entry ID in `refs`:
+`definePlan` takes a plan typed against your generated `Schema`, so a misspelled type, field, or key fails type-checking. It returns the plan with each key's entry ID in `refs`:
 
 ```ts
 // e2e/seed.ts
@@ -31,7 +31,7 @@ export const seed = definePlan({
 } as const satisfies Plan<Schema>);
 ```
 
-`seed.refs.greeting` is the step's explicit `id` when the step names one, and otherwise UUIDv5 of the namespace and the key; `deterministicId(namespace, key)` computes only the latter. Pick your own namespace UUID.
+`seed.refs.greeting` uses the step's explicit `id` if you set one. Otherwise, it computes a UUIDv5 from the namespace and key. `deterministicId(namespace, key)` computes that UUIDv5 directly. Pick your own namespace UUID.
 
 ## Wire up the fixtures
 
@@ -60,7 +60,7 @@ export { expect } from "@aronia-cms/testing/playwright";
 
 In `playwright.config.ts`, set `globalSetup: "./e2e/global-setup.ts"` and `use.baseURL` to the front end's address. The fixtures need `baseURL` to set the preview cookie.
 
-The fixtures reach the host at `ARONIA_URL` (default `http://localhost:5180`) with the Authoring API token in `ARONIA_TOKEN`, which must be allowed to write, publish, and create preview tokens. Against a local development host, a loopback-only `Aronia:Authoring:DevelopmentToken` (see [Configuration](aronia:$configuration)) works. `baseUrl` and `token` can also be passed as options to `aroniaTest` and `aroniaGlobalSetup`.
+The fixtures connect to the host at `ARONIA_URL` (default `http://localhost:5180`) using the Authoring API token in `ARONIA_TOKEN`. That token must be allowed to write, publish, and create preview tokens. Against a local development host, a loopback-only `Aronia:Authoring:DevelopmentToken` also works (see [Configuration](aronia:$configuration)). You can also pass `baseUrl` and `token` directly to `aroniaTest` and `aroniaGlobalSetup`.
 
 ## Write tests
 
@@ -89,14 +89,16 @@ test("published state comes from the worker's sandbox", async ({ cms, sandbox, p
 });
 ```
 
-- `cms.create(type, fields, options)` drafts an entry in the worker's changeset, or with `published: true` publishes it in the sandbox (under its root unless `parent` says otherwise). `cms.update(id, fields, options)` changes an entry in the changeset; field names are checked against the schema.
-- `cms.query` is a Query API client that reads through the worker's preview token: what the test's browser sees. `cms.authoring` is the Authoring API client, for any other operation.
+- `cms.create(type, fields, options)` drafts an entry in the worker's changeset. With `published: true`, it publishes the entry in the sandbox under its root unless you specify `parent`.
+- `cms.update(id, fields, options)` edits an entry in the changeset. Field names are checked against the schema.
+- `cms.query` is a Query API client that reads through the worker's preview token, matching what the test's browser sees.
+- `cms.authoring` is an Authoring API client for any other operation.
 - `test.use({ aroniaPreview: false })` turns the preview cookie off, so the browser sees published content only.
 
 :::callout{tone=tip title="Filter listings by your own sandbox"}
 Sandbox pages are published, so they appear in every worker's listings. A test that counts a listing should filter by its own sandbox (`sandbox.root` or `sandbox.name`) instead of asserting against the whole site.
 :::
 
-When a worker ends, its sandbox is deleted, its changeset abandoned, and its preview token revoked. A worker that crashes before then leaves them behind; the next run's global setup abandons other runs' worker changesets older than two hours and deletes the sandboxes they recorded. Pass `leftovers: false` to `aroniaGlobalSetup` to skip that, or `leftovers: { olderThanMs }` to change the age.
+When a worker exits, the fixture deletes its sandbox, abandons its changeset, and revokes its preview token. If a worker crashes first, those resources stay behind. On the next run, global setup abandons worker changesets from other runs that are older than two hours and deletes their sandboxes. Pass `leftovers: false` to `aroniaGlobalSetup` to skip cleanup, or `leftovers: { olderThanMs }` to change the age threshold.
 
-The Aronia repository's sample front end has a complete suite on these fixtures, in `samples/web/e2e`.
+For a complete test suite built on these fixtures, see `samples/web/e2e` in the Aronia repository.
