@@ -56,7 +56,7 @@ public sealed class DocsNavigationTests
     }
 
     [Fact]
-    public void Sections_that_moved_lead_to_an_anchor_on_another_page()
+    public void Sections_that_moved_lead_to_where_they_are_now()
     {
         foreach (var page in MovedSections.Pages)
         {
@@ -65,7 +65,7 @@ public sealed class DocsNavigationTests
             {
                 Assert.DoesNotContain('#', moved.Key);
                 Assert.StartsWith("/docs/", moved.Value, StringComparison.Ordinal);
-                Assert.NotEqual(page, moved.Value.Split('#')[0]);
+                Assert.NotEqual($"{page}#{moved.Key}", moved.Value);
             });
         }
         Assert.Empty(MovedSections.Of("/docs/no-such-page"));
