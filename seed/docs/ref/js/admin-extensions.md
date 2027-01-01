@@ -35,7 +35,7 @@ An editor for a plain object draws the whole object. Show problems inside it wit
 
 ### Hooks
 
-- `useMessages({ en, nb, … })` returns `t(key, params)` with your texts in the admin's language, or in English where the language has none. Write a parameter as `{name}`.
+- `useMessages({ en, nb, … })` returns `t(key, params)` with your texts in the admin's language, or in English where the language has none. Write a parameter as `{name}`. Declare the texts with `as const` when they are outside the call, or TypeScript doesn't see the parameters.
 - `useAdminLanguage()` returns the admin's language code.
 - `useAuthoring()` returns the signed-in person's [Authoring API client](aronia:$js-core). It follows the Authoring API's version, not this package's.
 
@@ -47,7 +47,7 @@ An editor for a plain object draws the whole object. Show problems inside it wit
 
 ### Styles
 
-Import a CSS module. These custom properties follow the admin's light and dark mode: `--text`, `--text-2`, `--surface`, `--surface-2`, `--border`, `--control-border`, `--accent`, `--focus`, `--danger`, `--radius`, `--text-sm`, and `--space-1` to `--space-4`.
+Import a CSS module. TypeScript needs `"types": ["vite/client"]` in `tsconfig.json` for it. These custom properties follow the admin's light and dark mode: `--text`, `--text-2`, `--surface`, `--surface-2`, `--border`, `--control-border`, `--accent`, `--focus`, `--danger`, `--radius`, `--text-sm`, and `--space-1` to `--space-4`.
 
 The form can be as narrow as 320 px, so use container queries rather than media queries. The admin's content security policy refuses `style` attributes in HTML and requests to other origins. Call another service through an endpoint on your host.
 

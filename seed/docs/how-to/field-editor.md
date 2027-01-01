@@ -44,7 +44,7 @@ In `admin/package.json`:
 Install the packages there. Use the version of `@aronia-cms/admin-extensions` that matches your Aronia packages:
 
 ```sh
-npm install -D @aronia-cms/admin-extensions @aronia-cms/client react@19 @types/react@19 typescript vite@8
+npm install -D @aronia-cms/admin-extensions@0.1.0-preview.28 @aronia-cms/client@0.1.0-preview.28 react@19 @types/react@19 typescript vite@8
 ```
 
 In `admin/tsconfig.json`:
@@ -58,6 +58,8 @@ In `admin/tsconfig.json`:
     "lib": ["ES2022", "DOM"],
     "jsx": "react-jsx",
     "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
     "noEmit": true
   },
   "include": ["src"]
@@ -81,7 +83,7 @@ import { Button, defineExtension, useMessages, type EditorProps } from "@aronia-
 const messages = {
   en: { clear: "Clear" },
   nb: { clear: "Fjern" },
-};
+} as const;
 
 function StarsEditor({ id, value, onChange, readOnly, describedBy }: EditorProps<number>) {
   const t = useMessages(messages);
@@ -114,7 +116,13 @@ The editor gets the field's value and gives back a whole new one. `null` is an e
 
 ## 3. Build and embed it
 
-Build the editor with the class library, and embed the files it makes. In `Example.RatingEditor.csproj`, with the version of Aronia you use:
+Build the editor with the class library, and embed the files it makes. In a project made from the template, add the version to `Directory.Packages.props` unless it is there already:
+
+```xml
+<PackageVersion Include="Aronia.AspNetCore" Version="$(AroniaVersion)" />
+```
+
+In a project without central package versions, put `Version` on the `PackageReference` instead. In `Example.RatingEditor.csproj`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -125,7 +133,7 @@ Build the editor with the class library, and embed the files it makes. In `Examp
     <DefaultItemExcludes>$(DefaultItemExcludes);admin/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Aronia.AspNetCore" Version="…" />
+    <PackageReference Include="Aronia.AspNetCore" />
   </ItemGroup>
   <Target Name="BuildEditor" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
     <Exec Command="npm ci" WorkingDirectory="admin" Condition="!Exists('admin/node_modules')" />
@@ -160,6 +168,8 @@ public static class RatingExtensions
 `"rating"` in `Files` is the folder name from `LogicalName`. Reference the class library from the host, and call the method beside `AddAdmin()`:
 
 ```csharp
+using Example.RatingEditor;
+
 builder.AddAronia(cms => cms
     // …
     .AddAdmin()
