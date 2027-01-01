@@ -2,10 +2,10 @@
 @using AroniaSite.Cms.Performance
 
 <details class="bench-all">
-    <summary>Show every release as a table</summary>
+    <summary>Show all releases in a table</summary>
     @foreach (var (storage, name) in ReleaseResults.Storages)
     {
-        <div class="bench-scroll" data-for="@storage" tabindex="0" role="region" aria-label="Every release on @name">
+        <div class="bench-scroll" data-for="@storage" tabindex="0" role="region" aria-label="All releases on @name">
             <table>
                 <thead><tr><th scope="col">Release</th>@foreach (var measure in Measures.All) {<th scope="col">@measure.Name</th>}</tr></thead>
                 <tbody>

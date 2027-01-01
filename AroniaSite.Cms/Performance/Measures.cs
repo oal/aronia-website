@@ -36,32 +36,32 @@ public static partial class Measures
     {
         [BenchmarkView.Visitors] =
         [
-            Timed(BenchmarkMeasure.OpenArticle, "Open an article", "Full page, server-rendered, not cached", "site: a page"),
-            new(BenchmarkMeasure.PagesPerSecond, "Pages per second", "16 readers at once, nothing cached", MeasureUnit.Count, r => 1_000_000 / r.Time("site: 1 000 pages, 16 at once")),
-            Timed(BenchmarkMeasure.FirstPage, "First page after a start", "The first visitor after a deploy", "site: first page after a start"),
-            Timed(BenchmarkMeasure.SearchSnippets, "Search with snippets", "Excerpts from long texts", "api: search with snippets"),
+            Timed(BenchmarkMeasure.OpenArticle, "Open an article", "Uncached, server-rendered page", "site: a page"),
+            new(BenchmarkMeasure.PagesPerSecond, "Pages per second", "16 concurrent readers, uncached", MeasureUnit.Count, r => 1_000_000 / r.Time("site: 1 000 pages, 16 at once")),
+            Timed(BenchmarkMeasure.FirstPage, "First page after startup", "First request after a deploy", "site: first page after a start"),
+            Timed(BenchmarkMeasure.SearchSnippets, "Search with snippets", "Excerpts from long documents", "api: search with snippets"),
             Timed(BenchmarkMeasure.SearchAsYouType, "Search as you type", "Live suggestions", "api: search as you type"),
-            Timed(BenchmarkMeasure.ResizePhoto, "Resize a 12 MP photo", "The first request for a new size", "image: first rendering"),
+            Timed(BenchmarkMeasure.ResizePhoto, "Resize a 12 MP photo", "First request for a new size", "image: first rendering"),
         ],
         [BenchmarkView.Editors] =
         [
-            Timed(BenchmarkMeasure.PublishMany, "Publish 50 pages", "One changeset, all or nothing", "publish 50 pages"),
+            Timed(BenchmarkMeasure.PublishMany, "Publish 50 pages", "One atomic changeset", "publish 50 pages"),
             Timed(BenchmarkMeasure.ContentList, "Open the content list", "50 entries", "admin: a list"),
-            Timed(BenchmarkMeasure.OpenEditor, "Open an article to edit", "The entry and its edit lease", "editor: open"),
+            Timed(BenchmarkMeasure.OpenEditor, "Open an article to edit", "Entry and edit lease", "editor: open"),
             Timed(BenchmarkMeasure.Autosave, "Autosave an edit", "One field", "editor: autosave"),
             Timed(BenchmarkMeasure.Publish, "Publish a page", "Live for the next visitor", "editor: publish"),
             Timed(BenchmarkMeasure.AdminSearch, "Search in the admin", "Titles and article text", "admin: search"),
         ],
         [BenchmarkView.Developers] =
         [
-            Timed(BenchmarkMeasure.CheckPlan, "Check a content plan", "About 100 steps, nothing changed", "seed, nothing changed"),
-            Timed(BenchmarkMeasure.FirstSeed, "First seed", "The same plan on an empty database", "seed, first"),
-            Timed(BenchmarkMeasure.Export, "Export the site", "All content, with aronia export", "export"),
-            Timed(BenchmarkMeasure.Start, "Start the host", "Until it is ready for traffic", "start"),
-            Timed(BenchmarkMeasure.ResolvePage, "Resolve a page", "Query API, for a headless front end", "api: resolve a page"),
+            Timed(BenchmarkMeasure.CheckPlan, "Check a content plan", "About 100 steps, no changes", "seed, nothing changed"),
+            Timed(BenchmarkMeasure.FirstSeed, "First seed", "Same plan on an empty database", "seed, first"),
+            Timed(BenchmarkMeasure.Export, "Export the site", "All content via aronia export", "export"),
+            Timed(BenchmarkMeasure.Start, "Start the host", "Time until ready for traffic", "start"),
+            Timed(BenchmarkMeasure.ResolvePage, "Resolve a page", "Query API lookup for a headless front end", "api: resolve a page"),
         ],
         // Before preview.4 there was no website to do the work of, so those releases' memory doesn't compare.
-        [BenchmarkView.Server] = [new(BenchmarkMeasure.PeakMemory, "Peak memory", "CMS, admin and website in one process", MeasureUnit.Megabytes, r => r.Time("site: a page") is null ? null : r.Busiest[0])],
+        [BenchmarkView.Server] = [new(BenchmarkMeasure.PeakMemory, "Peak memory", "CMS, admin, and website in one process", MeasureUnit.Megabytes, r => r.Time("site: a page") is null ? null : r.Busiest[0])],
     };
 
     public static IReadOnlyList<Measure> All { get; } =

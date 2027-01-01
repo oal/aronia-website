@@ -25,7 +25,7 @@ public sealed record StorageResult(IReadOnlyDictionary<string, double> Times, in
 public static class ReleaseResults
 {
     /// <summary>The storages, in the order the page offers them.</summary>
-    public static readonly IReadOnlyList<(string Key, string Name)> Storages = [("postgres", "Postgres"), ("sqlite", "SQLite")];
+    public static readonly IReadOnlyList<(string Key, string Name)> Storages = [("postgres", "PostgreSQL"), ("sqlite", "SQLite")];
 
     public static IReadOnlyList<ReleaseResult> All { get; } = Load();
 
