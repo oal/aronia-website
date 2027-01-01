@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -26,6 +27,20 @@ public static partial class MarkdownViews
     private const string MarkdownType = "text/markdown; charset=utf-8";
     private const string TextType = "text/plain; charset=utf-8";
     private const string Locale = "en";
+
+    /// <summary>The Aronia version this site builds against, for the commands in the agent note.</summary>
+    private static readonly string AroniaVersion =
+        typeof(MarkdownViews).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "AroniaVersion")?.Value ?? "latest";
+
+    /// <summary>
+    /// A note for agents that only have the web address. It has no Markdown links, so Aronia's docs import, which takes
+    /// its pages from the links in /llms.txt, takes no page from it.
+    /// </summary>
+    private static string AgentNote() =>
+        $"For an agent that has only these web pages: for a new project, ask the user which front end and storage they want, then run "
+        + $"`dnx Aronia.Cli@{AroniaVersion} -y -- new <name> --frontend <frontend> --storage <storage>` and read `AGENTS.md` in the new project. "
+        + "In an existing project, use `dotnet aronia docs search` instead of these pages: it matches the installed version.";
 
     /// <summary>The Markdown view of a page path: <c>/</c> → <c>/index.md</c>, <c>/docs</c> → <c>/docs.md</c>.</summary>
     public static string PathOf(string? path) => path is null or "" or "/" ? "/index.md" : $"{path.TrimEnd('/')}.md";
@@ -83,7 +98,7 @@ public static partial class MarkdownViews
     {
         var site = await OpenAsync(sites, cancellationToken);
         var (links, known) = Links(context, configuration);
-        var parts = new List<string> { "# Aronia" };
+        var parts = new List<string> { "# Aronia", AgentNote() };
         if (await site.ResolveAsync("/", cancellationToken) is ResolvedPage home && Field(home.Page.Document, "summary") is { } summary)
         {
             parts.Add($"> {summary}");
@@ -193,7 +208,7 @@ public static partial class MarkdownViews
                 var index = (await site.EntryAsync<DocsIndex>(entry.Id, cancellationToken: cancellationToken))!.Entry;
                 var groups = index.Groups.Select(group => Join($"## {group.Title}", group.Text, Lists(DocsReading.PagesOf(group, tree), links)).TrimEnd());
                 var quickstart = RichText(doc, "quickstart", links);
-                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
+                return Join([$"# {Field(doc, "heading")}", AgentNote(), Field(doc, "intro"), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
             case "changelogPage":
                 var releases = (await DocsReading.ReleasesAsync(site, cancellationToken))
                     .Where(release => release.Url is not null)

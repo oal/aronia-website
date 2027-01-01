@@ -26,12 +26,11 @@ Store your app's own tables in a separate SQLite file, never in Aronia's databas
 
 ## Create a project with it
 
-Add `--storage sqlite` to the template, with any `--frontend`:
+Add `--storage sqlite` with any `--frontend`:
 
 ```sh
-dotnet new aronia -n Example --storage sqlite
+aronia new Example --storage sqlite
 cd Example
-dotnet tool restore
 dotnet aronia dev
 ```
 

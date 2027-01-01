@@ -47,13 +47,60 @@ See [Stdio server authentication](aronia:$mcp-tools#stdio-server-authentication)
 
 ## Install the agent skill
 
-For coding agents that use the CLI inside your repository, `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, plan value formats, CLI commands, and safety rules.
+`aronia new` writes the agent files for a new project. In an existing project, `dotnet aronia skill install` writes or updates them from the host's operation catalog and the project's schema. Run it in the project, where `aronia.json` is, while the host can be reached.
 
-When the project has a C# model, the skill also includes model and front-end guidance. The model guidance maps each C# field type to its Aronia field kind and notes what to use instead when a type is not supported. If the CLI detects your front end from the project files (TanStack Start/React, Astro, or Razor), it includes one short example with sample types for that stack. Otherwise, or for a headless project, it includes a short pointer instead.
+### What it writes
 
-By default, the command writes the skill to `.claude/skills/aronia` next to `aronia.json`. If there is no `aronia.json` in the current directory or above, it writes to `~/.claude/skills/aronia` instead. Pass `--out <dir>` to write to another folder, or `--user` to install into `~/.claude/skills/aronia` for all projects. Agents prefer the user-level copy over a project-level copy. Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
+In a project, `dotnet aronia skill install` writes:
 
-If `aronia.json` lives in a subfolder of a git repository and no skill exists at the repository root, installing next to `aronia.json` warns that an agent started at the root will not find it and prints the `--out` command to write a root copy. It never writes to the root automatically. `dotnet aronia doctor` checks a skill at the repository root too when one exists.
+- `SKILL.md` and `reference.md` in `.claude/skills/aronia` and `.agents/skills/aronia` beside `aronia.json`, for Claude Code and other agents that read `.agents`.
+- A block between `<!-- aronia:begin version=… hash=… -->` and `<!-- aronia:end -->` in `AGENTS.md` beside `aronia.json`. It creates `AGENTS.md` when it is missing, appends the block when it is absent, and replaces it when it is stale. Text outside the block stays as the project wrote it.
+- `CLAUDE.md` with `@AGENTS.md` when it is missing.
+
+The skill carries the CLI's version and a hash in its front matter, and the block carries its version and hash in its begin line. The skill describes the CLI, the agent rules, the project's content types and fields, plan value formats, and the operation catalog. When the CLI recognizes the project's front end (TanStack Start, Astro or Razor), the skill includes one short example for it. It reads the front end from the project files.
+
+The options choose another target:
+
+| Option | What it does |
+|---|---|
+| `--user` | Writes the skill to `~/.claude/skills/aronia` and `~/.agents/skills/aronia`, for every project. Writes no `AGENTS.md` or `CLAUDE.md`. |
+| `--repo` | Writes beside `aronia.json`, as the default does, and fails when there is no `aronia.json`. |
+| `--out <dir>` | Writes only `SKILL.md` and `reference.md` into that folder. Writes no `AGENTS.md` or `CLAUDE.md`. |
+| `--force` | Overwrites skill copies or an `AGENTS.md` block that have local edits. |
+
+Without `aronia.json` and without an option, the command writes to the user's folders, as `--user` does. `--user`, `--repo` and `--out` cannot be combined.
+
+### What it never touches
+
+- Text in `AGENTS.md` outside the `<!-- aronia:begin … -->` block. The rest of the file keeps its text and line endings.
+- An existing `CLAUDE.md`. The command reads it to check that it imports `AGENTS.md` (`@AGENTS.md` or `@./AGENTS.md`), and warns when it does not. It never rewrites it. A dangling symbolic link at `CLAUDE.md` is refused.
+- Skill copies or an `AGENTS.md` block with local edits. The command refuses and changes nothing unless you pass `--force`.
+- Files outside the project through symbolic links. In project mode, every target is checked to be inside the git repository root (or the folder of `aronia.json`) before anything is written.
+- The repository root when `aronia.json` is in a subfolder. The command warns that an agent started at the root will not find the files, prints the `skill install --out` commands for the root folders, and names the root `AGENTS.md` block. It never writes there unasked.
+
+Every target is checked before the first write: encoding (strict UTF-8, keeping a byte order mark), writability, links, markers, and existing edits. A refusal therefore writes nothing. Each write goes through a temporary file in the target's folder, keeps the file's mode, and leaves the file alone if it changed before the rename.
+
+### Keep the files current with `aronia dev`
+
+`dotnet aronia dev` keeps existing skill copies and an existing `AGENTS.md` block in step with the host. It checks them at start and whenever the host's catalog or schema hash changes, with the same checks as `skill install`:
+
+- It creates nothing. A project without skill folders, `AGENTS.md` or `CLAUDE.md` gets none.
+- Current files are left alone.
+- A skill copy or block with local edits is left alone, with a note to run `dotnet aronia skill install --force`.
+- Malformed markers are left alone, with a note.
+- A failed check or write is logged as a note and skipped. It does not stop `aronia dev` from starting.
+- A write that has started is not cancelled, so stopping dev cannot leave a half-written file.
+
+### Check the files with `aronia doctor`
+
+`dotnet aronia doctor` reports the state of the skill copies and the `AGENTS.md` block:
+
+- When the project has neither a skill copy nor an `AGENTS.md` block, it says nothing about them.
+- A partial set is reported as `info`.
+- A stale or edited skill copy or block is a `warning`, with the fix `dotnet aronia skill install`, and `--force` when the copy or block has local edits.
+- A missing block in an existing `AGENTS.md` is `info`. Malformed markers are a `warning` that says to fix the markers by hand and run the command again.
+- User-folder copies are checked too. When both a project copy and a user copy exist, it warns that agents read the user's copy instead of the project's and says to remove it.
+- When `aronia.json` is in a subfolder of a git repository, it checks existing skill copies and an `AGENTS.md` block at the repository root as well.
 
 See [`aronia skill install`](aronia:$cli#aronia-skill-install) for every option.
 

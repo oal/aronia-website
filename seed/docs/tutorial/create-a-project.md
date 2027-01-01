@@ -1,39 +1,51 @@
 Aronia runs as a library inside your own ASP.NET Core app. It stores content in Postgres, or in [a SQLite file](aronia:$sqlite) for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js. The project template sets up the content model, the host, the front end, and starter content.
 
-## Install the template
+## Create the project
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. With `none`, you get the host, the model, and the tests, and no front end. Razor renders inside the host and does not need Node.js.
+`aronia new` creates a project from the template. It installs the template into a private folder of the CLI, runs `dotnet new aronia` with every choice explicit, and restores the project's tools.
 
-Every project includes `.mcp.json` to connect coding agents to the host's MCP server. Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
+Without a name or options, it asks for each choice in order: the project name, the front end, the storage, the starter, and whether to add files for coding agents. It never asks for ports.
 
-The project starts with one page type and two pages. Pass `--starter blog` for a full starter blog to explore instead, or `--storage sqlite` to store content in [a SQLite file](aronia:$sqlite) instead of Postgres. This tutorial uses neither:
+```sh
+aronia new
+```
+
+Pass the choices as options to create the project in one command, for scripts and agents. A name, `--frontend` and `--storage` are needed when no terminal can answer; `--starter` defaults to `minimal`, and `--skill` defaults to `true`.
+
+```sh
+aronia new Example --frontend tanstack --storage postgres
+```
+
+The front end is `tanstack` (the default), `astro`, `razor`, or `none`. With `none`, you get the host, the model, and the tests, and no front end. Razor renders inside the host and does not need Node.js. `--storage sqlite` keeps content in [a SQLite file](aronia:$sqlite) instead of Postgres. `--starter blog` starts with a finished blog instead of one page type and two pages. `--skill false` leaves out the files for coding agents.
+
+Without the CLI installed, use `dnx Aronia.Cli@0.1.0-preview.27 -y -- new` in place of `aronia new`. The template also still works with `dotnet new install Aronia.Templates@0.1.0-preview.27` followed by `dotnet new aronia`.
+
+Every project includes `.mcp.json` to connect coding agents to the host's MCP server. With the default `--skill true`, it also writes `AGENTS.md`, `CLAUDE.md` and the Aronia skill in `.claude/skills/aronia` and `.agents/skills/aronia`. The skill documents the CLI, the rules, and your project's content types. [Agents](aronia:$agents) explains what each file is for.
+
+This tutorial uses the defaults, with the starter's one page type.
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --skill
+aronia new Example --frontend tanstack
 cd Example
-dotnet tool restore
 ```
 :::
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --frontend astro --skill
+aronia new Example --frontend astro
 cd Example
-dotnet tool restore
 ```
 :::
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --frontend razor --skill
+aronia new Example --frontend razor
 cd Example
-dotnet tool restore
 ```
 :::
+
+`aronia new` already restored the project's tools. On a terminal, it also offers to start `dotnet aronia dev` when it finishes.
 
 ## Start the dev loop
 
@@ -80,7 +92,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 
@@ -95,7 +108,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 
@@ -114,7 +128,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 

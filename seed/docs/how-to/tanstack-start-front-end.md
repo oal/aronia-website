@@ -5,7 +5,7 @@
 The project template ships the front end alongside the host, the model, and the tests:
 
 ```sh
-dotnet new aronia -n Example --frontend tanstack   # the default
+aronia new Example --frontend tanstack   # the default
 ```
 
 Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.

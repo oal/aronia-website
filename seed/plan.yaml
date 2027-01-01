@@ -555,12 +555,12 @@ steps:
     fields:
       slug: create-a-project
       heading: Create a project
-      summary: "Install the template, start the dev loop, and tour the generated solution."
+      summary: "Create a project with the Aronia CLI, start the dev loop, and tour the generated solution."
       atAGlance:
         $markdown: |
           Aronia runs inside your ASP.NET Core app and stores content in Postgres, or in a SQLite file for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js.
 
-          - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and pass `--skill` when you [install the template](#install-the-template) so coding agents get the project skill.
+          - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and `--storage` (`postgres` or `sqlite`) when you [create the project](#create-the-project). The agent files (`AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`) are on by default; `--skill false` leaves them out.
           - Run `dotnet aronia dev` (or `aspire run`) to [start the dev loop](#start-the-dev-loop) on `http://localhost:5180` (and `5181` for a headless front end), with no local sign-in required.
           - Run `git init` and commit everything, including `aronia.schema.json` and `aronia.graphql` and, for headless sites, `web/src/aronia.gen.ts`, from the [project layout](#project-layout), and add `dotnet aronia codegen --check` to CI, since committing alone does not check `aronia.gen.ts`.
           - If a port is busy or the host refuses to start after editing the starter model, see [Fix a local host that does not start](aronia:$troubleshoot-dev) for custom port flags and `dotnet aronia dev --reset`.
@@ -616,7 +616,7 @@ steps:
         $markdown: |
           Coding agents use the same operations as human editors, with guardrails enforced by the domain core across the CLI, MCP, and admin UI.
 
-          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up). When an agent runs the CLI, Aronia detects the agent environment and switches to an agent token ([Agents](aronia:$agents)).
+          - `aronia new` wires `.mcp.json` and, by default, the agent files (`AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`) in [what the template set up](#what-the-template-set-up). When an agent runs the CLI, Aronia detects the agent environment and switches to an agent token ([Agents](aronia:$agents)).
           - You can [ask for a revision](#ask-for-a-revision) in plain language or simulate an agent with `ARONIA_AGENT=1`, then, in JSON output (piped, or with `--json`), check `meta.changeset` to see where the draft landed.
           - Under the [Guardrails](#guardrails), agents write to an isolated changeset by default, must confirm destructive operations, any change to published content, and external calls with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
@@ -1186,9 +1186,9 @@ steps:
 
           - Remote clients connect to `/mcp` and sign in with OAuth 2.1. Register `AddMcp()` on the host and run `claude mcp add --transport http aronia https://cms.example.com/mcp` ([Connect to the remote server](#connect-to-the-remote-server)).
           - Local coding agents run `dotnet aronia mcp`, which checks `ARONIA_TOKEN`, a stored agent token, the local developer identity, and the user's sign-in in that order ([Connect to the stdio server](#connect-to-the-stdio-server)).
-          - Run `dotnet aronia skill install` to generate the agent skill. By default it writes `.claude/skills/aronia` next to `aronia.json`, and `--user` writes `~/.claude/skills/aronia` ([Install the agent skill](#install-the-agent-skill)).
+          - Run `dotnet aronia skill install` in an existing project to write the skill into `.claude/skills/aronia` and `.agents/skills/aronia`, its block into `AGENTS.md`, and `@AGENTS.md` into a missing `CLAUDE.md` ([Install the agent skill](#install-the-agent-skill)).
+          - `--user` writes only `~/.claude/skills/aronia` and `~/.agents/skills/aronia`, `--out <dir>` writes only the skill files there, and local edits are kept unless you pass `--force`. `dotnet aronia dev` keeps existing copies current and `dotnet aronia doctor` reports missing, stale or edited ones.
           - The stdio server starts even without credentials, but listing or calling tools fails. Tokens for `/mcp` and the Authoring API are not interchangeable ([Troubleshooting](#troubleshooting)).
-          - Verify the setup by listing tools, calling `whoami` and `describe_schema`, and checking that stdio-only tools appear only on the stdio server ([Check that it worked](#check-that-it-worked)).
       body: { $markdown: "@docs/how-to/connect-an-mcp-client.md" }
 
   - create: docPage
@@ -2112,7 +2112,7 @@ steps:
           Agents run the same shared operation catalog as the admin UI and Authoring API, so they follow the same permissions, validation rules, and review gates as your team.
 
           - Connect coding agents through [`dotnet aronia`](#the-cli) (which auto-switches to an agent token in detected agent environments), remote clients via OAuth 2.1 at [`/mcp`](#mcp), or editors through [the admin assistant](#the-admin-assistant).
-          - Run `dotnet aronia skill install` to write [the generated skill](aronia:$connect-an-mcp-client#install-the-agent-skill) (`SKILL.md` and `reference.md`) with your project's content types, plan formats, and safety rules.
+          - `aronia new` writes `AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`; in an existing project, `dotnet aronia skill install` writes or updates them. Use the bundled `dotnet aronia docs` commands because they match the installed CLI and work offline ([What a new project has for agents](#what-a-new-project-has-for-agents)).
           - By default, untargeted agent edits land in an isolated changeset. In the CLI, when piped, with `--json`, or for an agent, publishing or destructive commands that need a confirm token stop with exit code `6` (`needs_confirmation`) until confirmed with a single-use `--confirm <token>`; on an interactive terminal the CLI shows the dry run and asks first ([built-in guardrails](#built-in-guardrails)).
           - Non-terminal CLI runs (or `--json`) return a single JSON object with stable [exit codes](aronia:$problems#cli-output-contract-and-exit-codes); exit code `3` (`refused`) is a final permission or policy refusal that agents should report rather than retry.
       body: { $markdown: "@docs/topics/agents.md" }
@@ -5598,3 +5598,11 @@ steps:
     fields:
       from: /docs/topics/devtools
       to: { kind: internal, ref: { $key: devtools } }
+
+  # Skills already released link to the Razor topic's old address.
+  - create: redirect
+    key: redirect-razor-sites
+    site: main
+    fields:
+      from: /docs/topics/razor-sites
+      to: { kind: internal, ref: { $key: razor-sites } }
