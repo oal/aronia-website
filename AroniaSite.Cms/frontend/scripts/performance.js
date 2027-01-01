@@ -113,7 +113,7 @@
       let mark;
       if (limit) {
         draw(svg, 'path', { class: 'bench-limit', d: `M${AXIS} ${top}H${width - EDGE}` });
-        draw(svg, 'text', { x: width - EDGE, y: top - 10, 'text-anchor': 'end' }, storage === 'postgres' ? 'Limit: 1 GB for both' : 'Limit: 384 MB');
+        draw(svg, 'text', { x: width - EDGE, y: top - 10, 'text-anchor': 'end' }, storage === 'postgres' ? 'Limit: 1 GB combined' : 'Limit: 384 MB');
         const band = draw(svg, 'rect', { class: 'bench-band', width: step, y: top, height: height - top - FOOT, visibility: 'hidden' });
         const thick = Math.min(24, step - 3);
         for (let i = first; i <= last; i++) {

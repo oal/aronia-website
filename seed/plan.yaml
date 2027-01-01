@@ -180,8 +180,8 @@ steps:
     locale: en
     fields:
       slug: performance
-      heading: Every release, on the same small server
-      summary: Each Aronia release runs the same work on the same small server from 2015. Here is how long that work takes, and how it has changed.
+      heading: Performance across every release
+      summary: Every Aronia release runs the same benchmark suite on the same small 2015 server. Below are the timings, peak memory, and changes over time.
       sections:
         - type: benchmarks
           key: visitors
@@ -189,36 +189,36 @@ steps:
             heading: What visitors wait for
             anchor: visitors
             shows: visitors
-            text: "Here the server builds each page for each request. With the page cache on, an article takes {cachedArticle}."
+            text: "These timings measure uncached requests. With the page cache enabled, an article takes {cachedArticle}."
             changes:
-              - { key: openartic-10, fields: { measure: openArticle, release: preview.10, text: "Links read only a title and an address, not the whole page" } }
+              - { key: openartic-10, fields: { measure: openArticle, release: preview.10, text: "Links load only title and URL, not the full page" } }
               - { key: openartic-17, fields: { measure: openArticle, release: preview.17, text: "PostgreSQL unpacks less of each document", storage: postgres } }
-              - { key: openartic-19, fields: { measure: openArticle, release: preview.19, text: "A page takes about 18 queries instead of 77", storage: postgres } }
-              - { key: pagespers-10, fields: { measure: pagesPerSecond, release: preview.10, text: "Links read only a title and an address, not the whole page" } }
+              - { key: openartic-19, fields: { measure: openArticle, release: preview.19, text: "Page renders drop from 77 queries to about 18", storage: postgres } }
+              - { key: pagespers-10, fields: { measure: pagesPerSecond, release: preview.10, text: "Links load only title and URL, not the full page" } }
               - { key: pagespers-17, fields: { measure: pagesPerSecond, release: preview.17, text: "PostgreSQL unpacks less of each document", storage: postgres } }
-              - { key: pagespers-19, fields: { measure: pagesPerSecond, release: preview.19, text: "A page takes about 18 queries instead of 77", storage: postgres } }
+              - { key: pagespers-19, fields: { measure: pagesPerSecond, release: preview.19, text: "Page renders drop from 77 queries to about 18", storage: postgres } }
               - { key: openartic-27, fields: { measure: openArticle, release: preview.27, text: "SQLite reads references and links in one query", storage: sqlite } }
               - { key: pagespers-27, fields: { measure: pagesPerSecond, release: preview.27, text: "SQLite reads references and links in one query", storage: sqlite } }
-              - { key: firstpage-21, fields: { measure: firstPage, release: preview.21, text: "The host warms up before it says it is ready" } }
+              - { key: firstpage-21, fields: { measure: firstPage, release: preview.21, text: "Host warms up before accepting traffic" } }
               - { key: searchsni-17, fields: { measure: searchSnippets, release: preview.17, text: "PostgreSQL unpacks less of each document", storage: postgres } }
               - { key: searchsni-21, fields: { measure: searchSnippets, release: preview.21, text: "Text inside components became searchable", storage: postgres } }
               - { key: searchasy-21, fields: { measure: searchAsYouType, release: preview.21, text: "Text inside components became searchable", storage: postgres } }
             note:
               $markdown: |-
-                Each time is the median on the server, without the network. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run it yourself.
+                Each time is the median server-side time, excluding network latency. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run the suite yourself.
 
-                The Razor host's [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) is off until you set its size. The first visitor after a publish gets a freshly rendered page. These numbers are from the Razor front end. The TanStack Start and Astro adapters have an in-memory page cache of their own, which is on outside development when a revalidate secret is configured.
+                These benchmarks use the Razor front end, whose [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) is off until you configure a size. When enabled, the first visitor after a publish gets a fresh render. The TanStack Start and Astro adapters have their own in-memory page cache, enabled outside development when a revalidate secret is set.
         - type: benchmarks
           key: editors
           fields:
             heading: What editors wait for
             anchor: editors
             shows: editors
-            text: "The content list opens in {contentList}. In preview.9 it took {contentList:preview.9}. An edit is saved as a draft in {autosave}."
+            text: "The content list opens in {contentList}, down from {contentList:preview.9} in preview.9. Autosaving a draft edit takes {autosave}."
             changes:
-              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL no longer compiles a query that only takes a few milliseconds", storage: postgres } }
+              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL no longer compiles queries that take only a few milliseconds", storage: postgres } }
               - { key: publishma-27, fields: { measure: publishMany, release: preview.27, text: "Publishing reads each value once" } }
-              - { key: contentli-19, fields: { measure: contentList, release: preview.19, text: "Lists read only what they show" } }
+              - { key: contentli-19, fields: { measure: contentList, release: preview.19, text: "Lists fetch only the fields they display" } }
               - { key: adminsear-11, fields: { measure: adminSearch, release: preview.11, text: "The sample site's article text became searchable" } }
         - type: benchmarks
           key: developers
@@ -226,11 +226,11 @@ steps:
             heading: What developers wait for
             anchor: developers
             shows: developers
-            text: "Checking a plan that changes nothing took {checkPlan:preview.9} in preview.9. Now it takes {checkPlan}. Starting the host has taken longer since preview.21, because it warms up first."
+            text: "Checking an unchanged content plan takes {checkPlan}, down from {checkPlan:preview.9} in preview.9. Host startup has taken longer since preview.21 because it now warms up before accepting traffic."
             changes:
-              - { key: checkplan-10, fields: { measure: checkPlan, release: preview.10, text: "A plan reads all its entries at once, instead of one by one" } }
-              - { key: export-27, fields: { measure: export, release: preview.27, text: "The export reads many entries at a time", storage: postgres } }
-              - { key: start-21, fields: { measure: start, release: preview.21, text: "The host warms up before it says it is ready" } }
+              - { key: checkplan-10, fields: { measure: checkPlan, release: preview.10, text: "Plans load all entries in one batch instead of one by one" } }
+              - { key: export-27, fields: { measure: export, release: preview.27, text: "Export reads entries in batches", storage: postgres } }
+              - { key: start-21, fields: { measure: start, release: preview.21, text: "Host warms up before accepting traffic" } }
               - { key: resolvepa-19, fields: { measure: resolvePage, release: preview.19, text: "Resolving a page takes fewer queries", storage: postgres } }
         - type: benchmarks
           key: server
@@ -238,14 +238,14 @@ steps:
             heading: What the server needs
             anchor: server
             shows: server
-            text: "The most memory each release used at any point in the benchmarks. The CMS, the admin and the website are one process."
+            text: "Peak memory used by each release during the benchmark run. The CMS, admin, and website run in a single process."
             changes:
-              - { key: peakmemor-10, fields: { measure: peakMemory, release: preview.10, text: "New projects run with settings that give memory back" } }
+              - { key: peakmemor-10, fields: { measure: peakMemory, release: preview.10, text: "New projects use defaults that release unused memory" } }
             note:
               $markdown: |-
-                These are the numbers from the first preview to 0.1.0-preview.27, including the releases that got slower. SQLite was first measured in preview.9, and rendered pages in preview.4. Each release runs its own version of the sample site, so a change to the sample site changes the numbers too.
+                These are the numbers from the first preview to 0.1.0-preview.27, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
 
-                Aronia and PostgreSQL may not have reached their peaks at the same moment. The operating system's file cache is not counted. [Full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) are in the repository.
+                Aronia and PostgreSQL may hit their peaks at different points in the run, and the OS file cache is excluded. See the [full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) in the repository.
         - type: steps
           key: method
           fields:
@@ -254,7 +254,7 @@ steps:
             text: A dedicated machine runs the same benchmark harness against every release.
             items:
               - { key: processor, fields: { title: Processor, text: "Two cores of an Intel Core i5-6500T (2015)" } }
-              - { key: machine-memory, fields: { title: Memory, text: "2 GB total; Aronia is capped at 1 GB with PostgreSQL or 384 MB with SQLite" } }
+              - { key: machine-memory, fields: { title: Memory, text: "2 GB total; capped at 1 GB for Aronia and PostgreSQL combined, or 384 MB for Aronia with SQLite" } }
               - { key: content, fields: { title: Content, text: "60 articles (some localized in Norwegian), pages, menus, photos, and long manuals for search" } }
               - { key: runs, fields: { title: Runs, text: "Three full runs per release, each starting from an empty database" } }
 
