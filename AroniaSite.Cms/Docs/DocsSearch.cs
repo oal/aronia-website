@@ -229,7 +229,7 @@ public static class DocsSearch
                     kinds.Add(def);
                 }
                 byId[node.Id] = def;
-                foreach (var child in node.Children)
+                foreach (var child in node == tree ? node.Kinds : node.Children)
                 {
                     Walk(child, node == tree, def);
                 }

@@ -1,0 +1,32 @@
+@* A docs tag: every docs page that has it, by kind. *@
+@inherits PageTemplate<DocTag>
+
+<PageHead Title="@Titles.Of(Request, $"{Entry.Name} in the docs")" Description="@Entry.Text" />
+<DocsShell Tree="_tree">
+    <nav class="crumbs" aria-label="Breadcrumbs">
+        <ol>
+            @if (_tree is not null)
+            {
+                <li><a href="@(_tree.Url ?? "#")">Docs</a></li>
+                @if (_tree.Children.FirstOrDefault(child => child.Type == "docTagsPage") is { } tags)
+                {
+                    <li><a href="@(tags.Url ?? "#")">@tags.Title</a></li>
+                }
+            }
+            <li><a href="@(Page!.Page.Url ?? "#")">@Entry.Name</a></li>
+        </ol>
+    </nav>
+    <h1 @attributes="Edit(t => t.Name)">@Entry.Name</h1>
+    @if (Entry.Text is not null)
+    {
+        <p class="lede" @attributes="Edit(t => t.Text)">@Entry.Text</p>
+    }
+    <DocGroups Groups="_groups" />
+</DocsShell>
+
+@code {
+    private DocsNode? _tree;
+    private IReadOnlyList<DocsGroup> _groups = [];
+
+    protected override async Task OnInitializedAsync() => (_tree, _groups) = await DocsReading.TaggedAsync(Site, Page!.Page.Id);
+}

@@ -130,16 +130,19 @@ public static partial class MarkdownViews
                     : null;
                 return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), sections, source);
             case "docPage":
-                var children = (await DocsReading.ChildrenAsync(site, entry.Id, cancellationToken))
-                    .Where(child => child.Url is not null)
-                    .Select(child => Item(child.Title ?? "", links.Markdown(child.Url!), child.Summary))
-                    .ToList();
+                var children = Lists(DocSubjects.Group((await DocsReading.ChildrenAsync(site, entry.Id, cancellationToken)).Where(child => child.Url is not null)), links);
                 // By its words, as the page does: deleted text leaves an empty paragraph or bullet.
                 var glance = doc["fields"]?["atAGlance"] is JsonObject box && Aronia.RichText.FromJson(box).WordCount() > 0
                     ? Quoted("At a glance", RichText(doc, "atAGlance", links).Trim())
                     : null;
                 return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), glance, RichText(doc, "body", links),
-                    children.Count > 0 ? $"## In this section\n\n{string.Join('\n', children)}" : null, source);
+                    children.Length > 0 ? $"## In this section\n\n{children}" : null, source);
+            case "docTag":
+                var (_, tagged) = await DocsReading.TaggedAsync(site, entry.Id, cancellationToken);
+                return Join($"# {Field(doc, "name")}", Field(doc, "text"), Lists(tagged, links), source);
+            case "docTagsPage":
+                var tags = (await DocsReading.TagsAsync(site, cancellationToken)).Select(tag => Item(tag.Title, links.Markdown(tag.Url), tag.Text));
+                return Join($"# {Field(doc, "heading")}", Field(doc, "intro"), string.Join('\n', tags), source);
             case "comparisonPage":
                 // Identity facts and differences as lists, so agents reading the Markdown view see the same pairing
                 // as the HTML cards, without a table. The body below them is the prose.
@@ -187,15 +190,8 @@ public static partial class MarkdownViews
                 return Join($"# {Field(doc, "heading")}", Field(doc, "summary"), RichText(doc, "body", links), matrixTable, source);
             case "docsIndex":
                 var tree = await DocsReading.TreeAsync(site, entry.Id, entry.Title, entry.Url, cancellationToken);
-                var summaries = tree.ReadingOrder().ToDictionary(node => node.Id, node => node.Summary);
-                var groups = (doc["fields"]?["groups"] as JsonArray ?? []).OfType<JsonObject>().Select(group =>
-                {
-                    var list = (group["fields"]?["links"] as JsonArray ?? []).OfType<JsonObject>()
-                        .Where(link => (string?)link["sys"]?["url"] is not null)
-                        .Select(link => Item((string?)link["sys"]?["title"] ?? "", links.Markdown((string)link["sys"]!["url"]!),
-                            Guid.TryParse((string?)link["id"], out var id) ? summaries.GetValueOrDefault(id) : null));
-                    return Join($"## {Field(group, "title")}", Field(group, "text"), string.Join('\n', list)).TrimEnd();
-                });
+                var index = (await site.EntryAsync<DocsIndex>(entry.Id, cancellationToken: cancellationToken))!.Entry;
+                var groups = index.Groups.Select(group => Join($"## {group.Title}", group.Text, Lists(DocsReading.PagesOf(group, tree), links)).TrimEnd());
                 var quickstart = RichText(doc, "quickstart", links);
                 return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
             case "changelogPage":
@@ -230,6 +226,11 @@ public static partial class MarkdownViews
                 return Join($"# {entry.Title}", source);
         }
     }
+
+    /// <summary>Docs pages as lists of links with their summaries, each group's under its name.</summary>
+    private static string Lists(IEnumerable<DocsGroup> groups, Linker links) =>
+        string.Join("\n\n", groups.Select(group =>
+            (group.Title is null ? "" : $"### {group.Title}\n\n") + string.Join('\n', group.Pages.Select(page => Item(page.Title ?? "", links.Markdown(page.Url!), page.Summary)))));
 
     /// <summary>The docs tree as a nested list of links to the pages' Markdown views.</summary>
     private static string Outline(DocsNode root, Linker links, int depth = 0) =>

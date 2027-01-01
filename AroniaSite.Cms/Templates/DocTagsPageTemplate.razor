@@ -1,0 +1,34 @@
+@* The docs' tags, by name, with what each covers and how many pages have it. *@
+@inherits PageTemplate<DocTagsPage>
+
+<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
+<DocsShell Tree="_tree" Current="Page!.Page.Id">
+    <h1 @attributes="Edit(t => t.Heading)">@Entry.Heading</h1>
+    @if (Entry.Intro is not null)
+    {
+        <p class="lede" @attributes="Edit(t => t.Intro)">@Entry.Intro</p>
+    }
+    <ul class="doc-list">
+        @foreach (var tag in _tags)
+        {
+            <li>
+                <a href="@(tag.Url ?? "#")">@tag.Title</a> <span class="doc-tag-count">@tag.Count pages</span>
+                @if (tag.Text is { Length: > 0 })
+                {
+                    <p>@tag.Text</p>
+                }
+            </li>
+        }
+    </ul>
+</DocsShell>
+
+@code {
+    private DocsNode? _tree;
+    private IReadOnlyList<TagItem> _tags = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tree = await DocsSearch.TreeAsync(Site);
+        _tags = await DocsReading.TagsAsync(Site);
+    }
+}

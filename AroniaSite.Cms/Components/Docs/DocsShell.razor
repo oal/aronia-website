@@ -12,10 +12,18 @@
                 <input id="docs-search-q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search" data-search-field />
                 <kbd class="search-key" hidden></kbd>
             </form>
+            @* The reader's front end, which the tabs in the text follow (scripts/site.js). It needs scripts, so it is hidden without. *@
+            <div class="docs-frontend" role="group" aria-label="Front end shown in the guides">
+                @foreach (var (key, name) in FrontEnds.All)
+                {
+                    <button type="button" data-frontend="@key" aria-pressed="@(key == FrontEnds.Default ? "true" : "false")">@(key == "tanstack" ? "TanStack" : name)</button>
+                }
+            </div>
             <nav aria-label="Docs">
                 <a class="docs-nav-home" href="@(Tree.Url ?? "#")" aria-current="@AriaCurrent(Tree)">Overview</a>
                 @* The kinds (Tutorial, Topic guides…) are collapsible sections showing their page count; the active kind opens
-                   by default, its guides grouped by their optional Group heading, and a guide's parts show under it while active. *@
+                   by default. Its guides are grouped by subject, each folded but the current page's, and a guide's parts show under it
+                   while active. *@
                 @foreach (var kind in Tree.Children)
                 {
                     @if (kind.Children.Count == 0)
@@ -31,26 +39,19 @@
                         </summary>
                         <div class="docs-nav-groups">
                             <a class="docs-nav-kind-overview" href="@(kind.Url ?? "#")" aria-current="@AriaCurrent(kind)">All @kind.Title?.ToLowerInvariant()</a>
-                            @foreach (var group in GroupGuides(kind.Children))
+                            @foreach (var group in DocSubjects.Group(kind.Children))
                             {
-                                <div class="docs-nav-group">
-                                    @if (group.Title is not null)
-                                    {
-                                        <p class="docs-nav-group-title">@group.Title</p>
-                                    }
-                                    <ul>
-                                        @foreach (var guide in group.Guides)
-                                        {
-                                            <li>
-                                                <a href="@(guide.Url ?? "#")" aria-current="@AriaCurrent(guide)">@guide.Title</a>
-                                                @if (guide.Children.Count > 0 && guide.Contains(Current))
-                                                {
-                                                    <ul>@foreach (var part in guide.Children) {<li><a href="@(part.Url ?? "#")" aria-current="@AriaCurrent(part)">@part.Title</a></li>}</ul>
-                                                }
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
+                                if (group.Title is null)
+                                {
+                                    @Links(group.Pages)
+                                }
+                                else
+                                {
+                                    <details class="docs-nav-group" open="@group.Pages.Any(guide => guide.Contains(Current))">
+                                        <summary class="docs-nav-group-title">@group.Title</summary>
+                                        @Links(group.Pages)
+                                    </details>
+                                }
                             }
                         </div>
                     </details>
@@ -94,36 +95,17 @@
     private bool IsKindOpen(DocsNode kind) =>
         kind.Contains(Current) || (Tree is not null && Tree.Children.Count > 0 && !Tree.Children.Any(k => k.Contains(Current)) && kind.Id == Tree.Children[0].Id);
 
-    private sealed record NavGroup(string? Title, List<DocsNode> Guides);
-
-    /// <summary>Groups a kind's guides by their optional Group heading, keeping first-seen order.</summary>
-    private static List<NavGroup> GroupGuides(IReadOnlyList<DocsNode> guides)
-    {
-        var groups = new List<NavGroup>();
-        var byTitle = new Dictionary<string, NavGroup>(StringComparer.OrdinalIgnoreCase);
-        foreach (var guide in guides)
-        {
-            var title = string.IsNullOrWhiteSpace(guide.Group) ? null : guide.Group.Trim();
-            if (title is null)
+    private RenderFragment Links(IReadOnlyList<DocsNode> guides) =>
+        @<ul>
+            @foreach (var guide in guides)
             {
-                if (groups.Count > 0 && groups[^1].Title is null)
-                {
-                    groups[^1].Guides.Add(guide);
-                }
-                else
-                {
-                    groups.Add(new NavGroup(null, [guide]));
-                }
-                continue;
+                <li>
+                    <a href="@(guide.Url ?? "#")" aria-current="@AriaCurrent(guide)">@guide.Title</a>
+                    @if (guide.Children.Count > 0 && guide.Contains(Current))
+                    {
+                        <ul>@foreach (var part in guide.Children) {<li><a href="@(part.Url ?? "#")" aria-current="@AriaCurrent(part)">@part.Title</a></li>}</ul>
+                    }
+                </li>
             }
-            if (!byTitle.TryGetValue(title, out var group))
-            {
-                group = new NavGroup(title, []);
-                byTitle[title] = group;
-                groups.Add(group);
-            }
-            group.Guides.Add(guide);
-        }
-        return groups;
-    }
+        </ul>;
 }

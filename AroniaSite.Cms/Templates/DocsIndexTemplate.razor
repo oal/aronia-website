@@ -1,4 +1,4 @@
-@* The docs' front page: the introduction, then the topics an editor picked, one open at a time, each with its guides and
+@* The docs' front page: the introduction, then a topic per subject, one open at a time, each with its guides by kind and
    their summaries, and below them the recently updated guides. It has no docs navigation beside it: the topics are the
    navigation here. On a narrow screen they are an accordion. Without JavaScript every topic is open, and in preview too:
    there a click edits the group, so it can't also open a topic. The quickstart, when there is one, is the first topic: text
@@ -53,10 +53,10 @@
                                 {
                                     <p class="topic-text">@topic.Text</p>
                                 }
-                                <a class="pill" href="@course.Url">Start the tutorial</a>
+                                <a class="pill" href="@(course.Url ?? "#")">Start the tutorial</a>
                             </div>
                             <ol>
-                                @foreach (var part in topic.Guides)
+                                @foreach (var part in course.Children)
                                 {
                                     <li><a href="@part.Url">@part.Title</a>@if (part.Summary is { Length: > 0 }) {<p>@part.Summary</p>}</li>
                                 }
@@ -70,12 +70,19 @@
                         {
                             <p class="topic-text">@topic.Text</p>
                         }
-                        <ul>
-                            @foreach (var guide in topic.Guides)
+                        @foreach (var kind in topic.Kinds)
+                        {
+                            @if (kind.Title is not null)
                             {
-                                <li><a href="@guide.Url">@guide.Title</a>@if (guide.Summary is { Length: > 0 }) {<p>@guide.Summary</p>}</li>
+                                <h3 class="topic-kind">@kind.Title</h3>
                             }
-                        </ul>
+                            <ul>
+                                @foreach (var guide in kind.Pages)
+                                {
+                                    <li><a href="@guide.Url">@guide.Title</a>@if (guide.Summary is { Length: > 0 }) {<p>@guide.Summary</p>}</li>
+                                }
+                            </ul>
+                        }
                     }
                 </section>
             }
@@ -85,6 +92,7 @@
             @((MarkupString)InlineScripts.TopicsScript)
         }
     }
+    <MovedSectionsView Path="@Page!.Page.Url" />
     <RecentlyUpdated Items="_recent" />
     @if (_kinds.Count > 0)
     {
@@ -99,10 +107,8 @@
 </div>
 
 @code {
-    private sealed record Guide(string? Title, string Url, string? Summary);
-
-    /// <summary>A topic; with a <paramref name="Course"/>, its guides are that page's parts, to read in order.</summary>
-    private sealed record Topic(string Id, string Title, string? Text, Guide? Course, IReadOnlyList<Guide> Guides);
+    /// <summary>A topic; with a <paramref name="Course"/>, it is that page's parts, to read in order.</summary>
+    private sealed record Topic(string Id, string Title, string? Text, DocsNode? Course, IReadOnlyList<DocsGroup> Kinds);
 
     private List<Topic> _topics = [];
 
@@ -125,21 +131,16 @@
         _quickstart = !Entry.Quickstart.IsEmpty;
         var book = Environment.WebRootFileProvider.GetFileInfo(BookFile);
         _book = book.Exists ? FormattableString.Invariant($"{book.Length / 1e6:0} MB") : null;
-        // The topics' links are references (title and URL); the summaries come from the docs tree, which has every guide.
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
         _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
         _recent = await DocsReading.RecentlyUpdatedAsync(Site, tree, 4);
-        var nodes = tree.ReadingOrder().ToDictionary(node => node.Id);
         foreach (var group in Entry.Groups)
         {
-            var links = group.Links.Where(link => link.Url is not null).ToList();
-            var guides = links.Select(link => new Guide(link.Title, UrlOf(link) ?? "#", nodes.GetValueOrDefault(link.Id)?.Summary)).ToList();
-            // The first topic is a course when it is a page followed by parts of that page, as the tutorial is.
-            var course = _topics.Count == 0 && links.Count > 1 && nodes.GetValueOrDefault(links[0].Id) is { } first
-                && links.Skip(1).All(link => first.Children.Any(part => part.Id == link.Id));
+            var kinds = DocsReading.PagesOf(group, tree);
+            // The first topic is a course when it is one page with its parts, as the tutorial is.
+            var course = _topics.Count == 0 && group.Subject is null && kinds is [{ Pages: [{ Children.Count: > 0 } first, ..] }] && group.Links.Count == 1 ? first : null;
             var id = DocsReading.Slugify(Stega.Clean(group.Title));
-            _topics.Add(new Topic(_topics.Any(topic => topic.Id == id) ? $"{id}-{_topics.Count + 1}" : id, group.Title, group.Text,
-                course ? guides[0] : null, course ? guides[1..] : guides));
+            _topics.Add(new Topic(_topics.Any(topic => topic.Id == id) ? $"{id}-{_topics.Count + 1}" : id, group.Title, group.Text, course, kinds));
         }
     }
 }

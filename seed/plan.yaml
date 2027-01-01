@@ -293,7 +293,7 @@ steps:
             title: Content model
             text: Define content types in C#, translate them, give pages their addresses, run several sites and change the model safely.
             subject: contentModel
-        - key: changesetsAndPlans
+        - key: changesets
           fields:
             title: Changesets and plans
             text: Collect changes and publish them together, and move content in and out as files.
@@ -323,7 +323,7 @@ steps:
             title: Events and jobs
             text: Run your own code when content changes or on a schedule, and tell other systems.
             subject: eventsAndJobs
-        - key: accessAndSecurity
+        - key: access
           fields:
             title: Access and security
             text: Sign people in, limit what they can do, and keep content for members.
@@ -2312,6 +2312,11 @@ steps:
           - The code is public at [github.com/oal/aronia-devtools](https://github.com/oal/aronia-devtools) under MPL-2.0.
       body: { $markdown: "@docs/ref/devtools.md" }
 
+  # It was a topic guide. See the move of the editor guide.
+  - move: { $key: devtools }
+    parent: { $key: reference }
+    after: { $key: mcp-tools }
+
   - create: docPage
     key: events
     site: main
@@ -2432,6 +2437,12 @@ steps:
           - On hosts with [several sites](#several-sites), the site switcher is in the panel.
           - For [languages and accessibility](#languages-and-accessibility), the UI ships in English, Norwegian Bokmål (`nb`), Danish (`da`), Swedish (`sv`), German (`de`), and French (`fr`), is checked against WCAG 2.2 AA, and translates your model's `[Display]` labels via `Labels.{language}.resx` files.
       body: { $markdown: "@docs/editor-guide/index.md" }
+
+  # Re-applying a create changes a page's fields and never its place, so a database from before the editor guide was a section
+  # of its own needs the move. The old addresses redirect. On a fresh database the page is already there.
+  - move: { $key: admin }
+    parent: { $key: docs }
+    after: { $key: reference }
 
   - create: docPage
     key: admin-content
@@ -5179,3 +5190,26 @@ steps:
         - { type: menuItem, key: changelog, fields: { label: Release notes, link: { kind: internal, ref: { $key: changelog } } } }
         - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: performance } } } }
         - { type: menuItem, key: compare, fields: { label: Compare, link: { kind: internal, ref: { $key: comparisons } } } }
+
+  # Addresses the docs had before the editor guide was a section of its own. A database that had the pages there redirects by
+  # itself, and a new one has only these.
+  - create: redirect
+    key: redirect-editor-guide
+    site: main
+    fields:
+      from: /docs/topics/admin
+      to: { kind: internal, ref: { $key: admin } }
+
+  - create: redirect
+    key: redirect-editor-guide-pages
+    site: main
+    fields:
+      from: /docs/topics/admin/*
+      to: { kind: internal, ref: { $key: admin } }
+
+  - create: redirect
+    key: redirect-devtools
+    site: main
+    fields:
+      from: /docs/topics/devtools
+      to: { kind: internal, ref: { $key: devtools } }

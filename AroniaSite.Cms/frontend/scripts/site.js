@@ -223,7 +223,8 @@
   const html = document.documentElement;
   const KEY = 'aronia-frontend';
   const variants = [...document.querySelectorAll('.variant')];
-  if (variants.length) {
+  const picker = document.querySelector('.docs-frontend');
+  if (variants.length || picker) {
     // The sets: variants side by side. Each set's tabs offer only the front ends it has text for.
     const setOf = new Map();
     let set = null;
@@ -238,7 +239,7 @@
         tab.hidden = !members.some((member) => covers(member, tab.dataset.frontend));
       })));
 
-    const tabs = document.querySelectorAll('.variant-tabs button');
+    const tabs = document.querySelectorAll('.variant-tabs button, .docs-frontend button');
     const valid = (frontEnd) => [...tabs].some((tab) => tab.dataset.frontend === frontEnd);
     const showFrontEnd = (frontEnd) => {
       html.dataset.frontend = frontEnd;
@@ -265,6 +266,14 @@
       // Kept even when it's already on view: the docs' front page and the guides have different defaults.
       store(frontEnd);
       if (frontEnd === html.dataset.frontend) return;
+      if (tab.closest('.docs-frontend')) {
+        // The navigation's picker: the line being read stays where it is, though the text above it changes.
+        const reading = [...document.querySelectorAll('.docs-main .prose > :not(.variant)')].find((block) => block.getBoundingClientRect().bottom > 0);
+        const top = reading?.getBoundingClientRect().top;
+        showFrontEnd(frontEnd);
+        if (reading && scrollY > 0) window.scrollBy({ top: reading.getBoundingClientRect().top - top, behavior: 'instant' });
+        return;
+      }
       const members = setOf.get(tab.closest('.variant'));
       const before = tab.closest('.variant').getBoundingClientRect().top;
       showFrontEnd(frontEnd);
@@ -275,6 +284,21 @@
         shown.querySelector(`.variant-tabs [data-frontend="${frontEnd}"]`).focus({ preventScroll: true });
       }
     }));
+  }
+
+  // A link to a section that is on another page now (Components/Docs/MovedSectionsView.razor): follow it there. A redirect
+  // can't, since the browser doesn't send the part after the #.
+  const movedSections = document.querySelector('template[data-moved-sections]');
+  if (movedSections) {
+    const follow = () => {
+      let anchor = location.hash.slice(1);
+      try { anchor = decodeURIComponent(anchor); } catch (e) {}
+      if (!anchor || document.getElementById(anchor)) return;
+      const moved = [...movedSections.content.querySelectorAll('a')].find((link) => link.dataset.from === anchor);
+      if (moved) location.replace(moved.getAttribute('href'));
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
   }
 
   // The quickstart's commands (Templates/DocsIndexTemplate.razor) get a button that copies them, where the browser allows

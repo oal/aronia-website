@@ -11,9 +11,15 @@ using AroniaSite.Model;
 
 namespace AroniaSite.Cms.Docs;
 
-/// <summary>A page in the docs navigation: its title, URL, summary, optional subgroup, and the pages under it.</summary>
-public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, string? Group = null)
+/// <summary>A page in the docs navigation: its title, URL, summary, optional subject, and the pages under it.</summary>
+public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, string? Summary, IReadOnlyList<DocsNode> Children, DocSubject? Subject = null)
 {
+    /// <summary>The name of the page's subject, when it has one.</summary>
+    public string? Group => Subject is { } subject ? DocSubjects.NameOf(subject) : null;
+
+    /// <summary>The kinds of page under the docs index: its children, without the list of tags.</summary>
+    public IEnumerable<DocsNode> Kinds => Children.Where(child => child.Type != "docTagsPage");
+
     /// <summary>Every page under this one in reading order (depth first): what "previous" and "next" step through.</summary>
     public IEnumerable<DocsNode> ReadingOrder()
     {
@@ -33,6 +39,9 @@ public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, 
 
 /// <summary>A recently updated docs page, for the docs index: what it is, where it is and when it was last updated.</summary>
 public sealed record RecentDoc(string Title, string Url, string? Summary, string Kind, DateTimeOffset? UpdatedAt);
+
+/// <summary>A docs tag in the list of them: its name, address, what it covers and how many pages have it.</summary>
+public sealed record TagItem(string Title, string Url, string? Text, int Count);
 
 /// <summary>A release in the list of them: everything but its notes, whose new things are each an anchor, a space and a title.</summary>
 public sealed record ReleaseItem(
@@ -83,7 +92,7 @@ public static class DocsReading
                 // Not EntriesAsync: it reads a list, so it adds the list's tag.
                 if (await site.EntryAsync<DocPage>(item.Id, cancellationToken: cancellationToken) is { } page)
                 {
-                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Group);
+                    summaries[item.Id] = new DocMeta(page.Entry.Summary, page.Entry.Subject);
                 }
             }
         }
@@ -126,6 +135,57 @@ public static class DocsReading
                 page.UpdatedAt ?? page.PublishedAt))];
     }
 
+    /// <summary>
+    /// The pages a topic on the docs' front page lists: every page of its subject by kind, or the pages picked for it, where one
+    /// page alone is followed by the pages under it.
+    /// </summary>
+    public static IReadOnlyList<DocsGroup> PagesOf(DocGroup group, DocsNode tree)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(tree);
+        if (group.Subject is { } subject)
+        {
+            return [.. tree.Kinds
+                .Select(kind => new DocsGroup(kind.Title, [.. kind.ReadingOrder().Where(page => page.Subject == subject && page.Url is not null)]))
+                .Where(kind => kind.Pages.Count > 0)];
+        }
+        var nodes = tree.ReadingOrder().ToDictionary(node => node.Id);
+        var picked = group.Links.Select(link => nodes.GetValueOrDefault(link.Id)).OfType<DocsNode>().Where(page => page.Url is not null).ToList();
+        return picked switch
+        {
+            [] => [],
+            [var only] => [new DocsGroup(null, [only, .. only.Children.Where(page => page.Url is not null)])],
+            _ => [new DocsGroup(null, picked)],
+        };
+    }
+
+    /// <summary>The docs' tags by name, with how many pages have each; a tag no page has is left out.</summary>
+    public static async Task<IReadOnlyList<TagItem>> TagsAsync(SiteReader site, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        var tags = site.Query<DocTag>().OrderBy("title").Select(tag => new { tag.Name, tag.Text }).Take(100).ToListAsync(cancellationToken);
+        var pages = site.Query<DocPage>().Select(page => new { page.Tags }).Take(500).ToListAsync(cancellationToken);
+        await Task.WhenAll(tags, pages);
+        var counts = (await pages).SelectMany(page => page.Value.Tags.Select(tag => tag.Id)).CountBy(id => id).ToDictionary();
+        return [.. (await tags).Where(tag => tag.Url is not null && counts.ContainsKey(tag.Id))
+            .Select(tag => new TagItem(tag.Value.Name, tag.Url!, tag.Value.Text, counts[tag.Id]))];
+    }
+
+    /// <summary>The docs pages with a tag, by kind, each kind's in the navigation's order, and the docs index they are under.</summary>
+    public static async Task<(DocsNode? Tree, IReadOnlyList<DocsGroup> Groups)> TaggedAsync(SiteReader site, Guid tag, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        if (await DocsSearch.TreeAsync(site, cancellationToken) is not { } tree)
+        {
+            return (null, []);
+        }
+        var tagged = (await site.Query<DocPage>().WhereContains(page => page.Tags, tag).Select(_ => true).Take(500).ToListAsync(cancellationToken))
+            .Select(page => page.Id).ToHashSet();
+        return (tree, [.. tree.Kinds
+            .Select(kind => new DocsGroup(kind.Title, [.. kind.ReadingOrder().Prepend(kind).Where(page => tagged.Contains(page.Id))]))
+            .Where(group => group.Pages.Count > 0)]);
+    }
+
     /// <summary>A guide's kind: its hub's title, singular when the hub is plural ("How-to guides" → "How-to guide").</summary>
     private static string KindOf(Guid id, DocsNode tree)
     {
@@ -138,8 +198,8 @@ public static class DocsReading
         };
     }
 
-    /// <summary>The summary and optional navigation subgroup of a docs page.</summary>
-    internal sealed record DocMeta(string? Summary, string? Group);
+    /// <summary>The summary and optional subject of a docs page.</summary>
+    internal sealed record DocMeta(string? Summary, DocSubject? Subject);
 
     // The metadata, read once per reader (one per request), however many trees and lists the page draws.
     private static readonly ConditionalWeakTable<SiteReader, Task<Dictionary<Guid, DocMeta>>> Summaries = new();
@@ -185,7 +245,7 @@ public static class DocsReading
     }
 
     private static async Task<Dictionary<Guid, DocMeta>> ReadSummariesAsync(SiteReader site, CancellationToken cancellationToken) =>
-        (await site.Query<DocPage>().Select(page => new DocMeta(page.Summary, page.Group)).Take(500).ToListAsync(cancellationToken))
+        (await site.Query<DocPage>().Select(page => new DocMeta(page.Summary, page.Subject)).Take(500).ToListAsync(cancellationToken))
             .ToDictionary(page => page.Id, page => page.Value);
 
     private sealed record PageVersion(Guid Id, DateTimeOffset? UpdatedAt, DateTimeOffset? PublishedAt);
@@ -297,13 +357,13 @@ public static class DocsReading
         return items;
     }
 
-    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, string? group = null) =>
+    private static DocsNode Node(Guid id, string type, string? title, string? url, string? summary, List<TreeItem> items, Dictionary<Guid, DocMeta> summaries, DocSubject? subject = null) =>
         new(id, type, title, url, summary, [.. items.Where(item => item.ParentId == id)
             .Select(item =>
             {
                 var meta = summaries.GetValueOrDefault(item.Id);
-                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Group);
-            })], group);
+                return Node(item.Id, item.Type, item.Title, item.Url, meta?.Summary, items, summaries, meta?.Subject);
+            })], subject);
 
     /// <summary>
     /// The anchors of a text's top-level headings, in order (its own id if it has one, else one made from its text, kept unique
