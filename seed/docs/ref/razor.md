@@ -13,7 +13,7 @@
 | `OnRestricted` | none | Handles restricted pages directly for a custom "sign in to read this" page, given `ResolvedRestricted` (`SignedIn`, `Visibility`). The response is `private, no-store` unless you set a `private` header of your own. It is never public. |
 | `HiddenFromSearch` | none | Callback taking `(SiteReader, CancellationToken)` and returning entry IDs hidden from search engines, omitted from `sitemap.xml`. Called once per locale. Also add `<PageHead NoIndex>` on those pages. |
 | `SiteName` | none | The site's name in the pages' structured data, including the root breadcrumb. |
-| `Organization` | none | Publisher of the site, as a schema.org `Organization` `JsonObject`, in structured data. |
+| `Organization` | none | Publisher of the site, as a schema.org `Organization` `JsonObject`, in structured data. String `url`, `logo` and `image` values are made absolute on the page's origin. |
 | `StructuredData` | `true` | Whether pages include a JSON-LD graph. Set to `false` if the site writes its own. |
 | `CacheControl` | `public, max-age=0, s-maxage=31536000, stale-while-revalidate=60` | `Cache-Control` for tagged public pages, redirects, 404s, and 410s. Untagged responses get `no-store`. Shorten `s-maxage` when no webhook purges the CDN. Preview and visitor pages are never public, even if a page or endpoint sets a public header. |
 | `ContentSecurity` | none | Allowed external sources sent as `Content-Security-Policy`. Pass `new() { Scripts = ["https://plausible.io"] }` or `new()` to allow only the site. Also supports `Styles`, `Images`, `Media`, `Fonts`, `Connect`, `Frames`, and `Forms`. The starter sets this. See [the site's own headers](aronia:$cms-hostname#the-site-s-own-headers). |
