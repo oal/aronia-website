@@ -1,0 +1,20 @@
+@* Every number of every release, for each storage. *@
+@using AroniaSite.Cms.Performance
+
+<details class="bench-all">
+    <summary>Show every release as a table</summary>
+    @foreach (var (storage, name) in ReleaseResults.Storages)
+    {
+        <div class="bench-scroll" data-for="@storage" tabindex="0" role="region" aria-label="Every release on @name">
+            <table>
+                <thead><tr><th scope="col">Release</th>@foreach (var measure in Measures.All) {<th scope="col">@measure.Name</th>}</tr></thead>
+                <tbody>
+                    @foreach (var release in ReleaseResults.All.Where(r => r.On(storage) is not null).Reverse())
+                    {
+                        <tr><th scope="row">@release.Name</th>@foreach (var measure in Measures.All) {<td>@(measure.On(release, storage) is { } value ? measure.Show(value) : "–")</td>}</tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</details>

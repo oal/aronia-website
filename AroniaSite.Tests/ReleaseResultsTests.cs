@@ -16,14 +16,9 @@ public sealed class ReleaseResultsTests
         {
             var latest = ReleaseResults.Latest.On(storage);
             Assert.NotNull(latest);
-            foreach (var action in new[]
+            foreach (var measure in Measures.All)
             {
-                "site: a page", "site: the front page", "api: search as you type", "api: search with snippets", "admin: a list", "editor: open", "editor: autosave",
-                "editor: publish", "publish 50 pages", "image: first rendering", "seed, nothing changed", "start", "site: 1 000 pages, 16 at once",
-                "site: a page, cached", "site: the front page, cached", "site: 1 000 pages, 16 at once, cached",
-            })
-            {
-                Assert.True(latest.Time(action) > 0, $"{action} on {storage}");
+                Assert.True(measure.On(ReleaseResults.Latest, storage) > 0, $"{measure.Name} on {storage}");
             }
             Assert.InRange(latest.Busiest.Sum(), latest.Started.Sum(), storage == "postgres" ? 1024 : 384);
         }

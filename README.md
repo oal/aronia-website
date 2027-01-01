@@ -28,11 +28,12 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
     - Until then the page shows the stills (`wwwroot/video/*.webp`, cut from the videos), and Play leads to YouTube.
   - `speed` fills `{time}`, `{cached}` and `{release}` in from the latest release in `releases.json`.
   - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample. Each shows when its heading is filled in; the front page uses the members one.
-  - The performance page (`/performance`) has `benchmarks` sections (the tasks, the memory, the releases) and `steps`. Its numbers are
+  - The performance page (`/performance`) has a `benchmarks` section for visitors, editors, developers and the server, and `steps`. Its numbers are
     `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit what it
     writes: the numbers, and the latest release's name in the seed's text, so that a CDN, if there is one, drops the page.
-    A new action to show is a row in `BenchmarkTasks.razor` or `BenchmarkReleases.razor`.
-    One also measured from the page cache (`<action>, cached`) is named in `BenchmarkTasks.razor`'s `Cached`, and gets a thinner bar under its own.
+    - The benchmarks of each section are in `AroniaSite.Cms/Performance/Measures.cs`. A new one also needs a value in the model's `BenchmarkMeasure`.
+    - The notes on the charts are content (`changes` in the seed). Add one when a release changes a number and you know why.
+    - Texts can have numbers in them: `{openArticle}` is the latest release's, and `{openArticle:preview.9}` that release's.
   - `hero`, `roleSwitcher`, `figures` and `getStarted` are from the earlier front page, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:
     - The project builder's options are those of `dotnet new aronia`.

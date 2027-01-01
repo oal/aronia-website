@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:cc17a8fff81e55dff5366a41afef07a5db28c59cca9598aeb625dca61bc3271b). The model build writes it; don't edit it by hand.
+# manifest (sha256:59c28f24b96de07956260926f11cd652a8606ad484cfaaee0d02692b0932c558). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -272,10 +272,54 @@ input AdminSceneFilter {
   exists: Boolean
 }
 
+enum BenchmarkMeasure {
+  openArticle
+  cachedArticle
+  pagesPerSecond
+  firstPage
+  searchSnippets
+  searchAsYouType
+  resizePhoto
+  publishMany
+  contentList
+  openEditor
+  autosave
+  publish
+  adminSearch
+  checkPlan
+  firstSeed
+  export
+  start
+  resolvePage
+  peakMemory
+}
+
+input BenchmarkMeasureFilter {
+  eq: BenchmarkMeasure
+  ne: BenchmarkMeasure
+  in: [BenchmarkMeasure!]
+  nin: [BenchmarkMeasure!]
+  exists: Boolean
+}
+
+enum BenchmarkStorageKind {
+  postgres
+  sqlite
+}
+
+input BenchmarkStorageKindFilter {
+  eq: BenchmarkStorageKind
+  ne: BenchmarkStorageKind
+  in: [BenchmarkStorageKind!]
+  nin: [BenchmarkStorageKind!]
+  exists: Boolean
+}
+
 enum BenchmarkView {
-  tasks
-  memory
-  releases
+  visitors
+  editors
+  developers
+  server
 }
 
 input BenchmarkViewFilter {
@@ -352,6 +396,16 @@ input VideoAudienceFilter {
   in: [VideoAudience!]
   nin: [VideoAudience!]
   exists: Boolean
+}
+
+"The plain object BenchmarkNote."
+type BenchmarkNote {
+  "In a list of objects: the item's key."
+  key: String
+  measure: BenchmarkMeasure
+  release: String
+  text: String
+  storage: BenchmarkStorageKind
 }
 
 "The plain object CallToAction."
@@ -600,6 +654,7 @@ type Benchmarks {
   anchor: String
   shows: BenchmarkView
   text: String
+  changes: [BenchmarkNote!]!
   note: RichText
 }
 
