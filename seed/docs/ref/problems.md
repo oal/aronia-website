@@ -92,7 +92,7 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `missingScope` | The token's scopes do not cover the operation. | Use a token with the scope. Do not work around the refusal. |
 | `environmentPolicy` | The environment's policy does not allow this here (such as a reset in production). | Run it in an environment that allows it, or change the policy. |
 | `configuredInCode` | The resource comes from code or configuration, so the API cannot change or delete it. | Change it where it is declared (appsettings, `Aronia:Webhooks:Endpoints`). |
-| `signatureRequired` | An image transform outside the transform policy needs a valid signature. | Use a preset or the policy's widths, formats, and qualities, or sign the URL on the server. |
+| `signatureRequired` | An image transform outside the transform policy needs a valid signature. | Use a preset or the policy's widths, formats, and qualities, or [sign the URL](aronia:$signed-image-urls) on the server. |
 | `destructiveNotAllowed` | The change removes data, and this environment does not allow that as requested. | Keep the data (retire instead of removing), or apply with `allowDestructive` and a confirm token. |
 | `ownUser` | An administrator cannot disable or delete their own user, or remove `roles.manage` from themselves (nobody could undo it). | Ask another administrator. |
 | `lastRoleManager` | The change (new roles, disabling, or deleting) would remove `roles.manage` from the last active user who can grant roles. No other signed-in user holds it via stored roles, and no configuration grant gives it to an active user. | Give another signed-in person a role with `roles.manage` first, or grant one in configuration (`Aronia:Access:Grants`). |
@@ -208,7 +208,7 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `mountInUse` | The mount would disappear while routes below it are live. | Move or unpublish the pages below it first. |
 | `treeCycle` | The move would make a page its own ancestor, either directly or when a changeset's moves combine with the published tree. `pages` lists the pages in the loop. | Move the page under one outside its subtree. For a changeset that cannot publish, move one of the pages out of the loop in the changeset. |
 | `redirectLoop` | The redirect would lead back to itself. | Point it at a page, not a redirect chain back to it. |
-| `addressReserved` | The address belongs to the CMS, which shares its hostname with the site (`/admin`, `/api`, and the rest), or to the site's front end (`/__aronia`). | Choose another address, or give the CMS its own hostname. |
+| `addressReserved` | The address belongs to the CMS, which shares its hostname with the site (`/admin`, `/api`, and the rest), or to the site's front end (`/__aronia`). | Choose another address, or [give the CMS its own hostname](aronia:$cms-hostname). |
 | `pathTooLong` | The change would put the page, or one below it, at a path longer than 2,048 bytes. A draft of such a page has no URL. | Give the page, or one above it, a shorter slug, or move it up. |
 | `treeTooDeep` | The change would put the page, or one below it, more than 64 levels below its site's root page. | Put the page further up. |
 | `singleton` | Singletons cannot be deleted. | Change its fields instead. |

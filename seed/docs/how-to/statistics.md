@@ -43,7 +43,7 @@ Collection is active in every environment except `development`, where it stays o
 
 An in-process Razor site runs inside the CMS host and needs no token. Skip to [adding the components](#3-put-the-components-on-the-site).
 
-Astro and TanStack Start sites send counts to the CMS using a service token scoped to `statistics:collect`. That scope can submit counts and nothing else. Creating the token requires the `tokens.manage` permission (included in the `admin` role):
+Astro and TanStack Start sites send counts to the CMS using a service token scoped to [`statistics:collect`](aronia:$permissions#scopes). That scope can submit counts and nothing else. Creating the token requires the `tokens.manage` permission (included in the `admin` role):
 
 ```sh
 dotnet aronia login --admin --env production

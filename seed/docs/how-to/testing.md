@@ -176,7 +176,7 @@ The search index is updated on the worker too. Run `host.Services.GetRequiredSer
 ## Restart the host or start a replica
 
 - `RestartAsync()` stops the host and starts a new one over the same database, clock, and configuration, as a deploy would: startup runs the system migrations and the schema plan again. `RestartAsync(changes)` lays configuration changes over the old configuration (a `null` value clears a key), such as a staging environment opening a development database.
-- `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a site-only host alongside the CMS. Dispose the replica before the first host.
+- `StartReplicaAsync()` starts a second host over the same database while the first keeps running. For a host that renders a Razor site, `StartReplicaAsync(new Dictionary<string, string?> { ["Aronia:Roles"] = "site" })` gives you a [site-only host](aronia:$site-only-hosts) alongside the CMS. Dispose the replica before the first host.
 
 :::callout{tone=note title="Dispose the new host after RestartAsync()"}
 After `RestartAsync()`, the new host owns the database, so dispose the new host, not the old one. A replica from `StartReplicaAsync()` does not own the database, so dispose the replica before the first host, as above.

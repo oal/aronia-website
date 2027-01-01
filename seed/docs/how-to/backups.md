@@ -66,7 +66,7 @@ createdb -h db.example.com -U postgres --owner=aronia aronia_restored
 pg_restore --no-owner --role=aronia --dbname="postgresql://postgres:…@db.example.com/aronia_restored" aronia-2026-12-14.dump
 ```
 
-The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here). `--no-owner` strips the original ownership from the dump so restores work across servers with different usernames. If you use vector search, either create the `pgvector` extension in the system schema first or grant the host permission to create it at startup. If site-only hosts connect as a read-only user, reapply their grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
+The `--owner` and `--role` flags assign the database and restored tables to the host's database user (`aronia` here). `--no-owner` strips the original ownership from the dump so restores work across servers with different usernames. If you use vector search, either create the [`pgvector`](aronia:$semantic-search#what-it-needs) extension in the system schema first or grant the host permission to create it at startup. If site-only hosts connect as a read-only user, reapply their grants afterward (see [Serve the site from site-only hosts](aronia:$site-only-hosts)).
 
 Next, restore the blob store to its configured location and start the host. On startup, Aronia runs any pending system migrations and applies the schema plan. If the schema plan has destructive steps awaiting confirmation, the host starts with the schema pending. Reads work and writes are refused until an explicit `schema.apply`.
 

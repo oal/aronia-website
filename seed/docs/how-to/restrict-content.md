@@ -78,7 +78,7 @@ Changing visibility requires the `content.visibility` permission. The built-in `
 
 ### Publishing check
 
-Publishing checks one more rule: a required reference's target must be readable by everyone who can read the entry that refers to it. Publishing an entry with a required reference to a more restricted entry, or narrowing an entry that live entries require, is refused as `validation`/`referenceRestricted`. Optional references are allowed, and read as `null` for readers who cannot see the target.
+Publishing checks one more rule: a required reference's target must be readable by everyone who can read the entry that refers to it. Publishing an entry with a required reference to a more restricted entry, or narrowing an entry that live entries require, is refused as `validation`/[`referenceRestricted`](aronia:$problems). Optional references are allowed, and read as `null` for readers who cannot see the target.
 
 ## Let readers in
 
@@ -124,7 +124,7 @@ Without a `visitor`, a client using a read token reads with all of the token's g
 
 The Astro and TanStack Start adapters fail closed: without a `visitor`, every client they give you reads as an anonymous visitor, including `clientForRequest` in server routes and `Astro.locals.aronia.client` on prerendered pages. To read with all of the token's groups, ask for it with `withVisitor(undefined)`.
 
-A signed-in visitor's requests skip the page cache. A cacheable answer returns `private, max-age=0`, and a non-cacheable or error answer returns `no-store` (a route's own `private`/`no-store` wins on a cacheable status).
+A signed-in visitor's requests skip the [page cache](aronia:$caching#what-is-never-cached). A cacheable answer returns `private, max-age=0`, and a non-cacheable or error answer returns `no-store` (a route's own `private`/`no-store` wins on a cacheable status).
 
 :::variant{for=tanstack}
 In TanStack Start, `aroniaHandler` takes the same `visitor` hook. It is asked once per request before the cache (also when a preview cookie is present; a valid preview still reads its token's stack), and a signed-in visitor's request neither reads from nor fills the shared page cache. Its final answer is `private, max-age=0` for a non-error answer unless already `private` or `no-store`; an error answer (status 400 or above except 404/410) is `no-store` unless already `no-store`. An answer to any request carrying a preview cookie is never public.

@@ -31,7 +31,7 @@ Click **All fields** to open the form drawer beside the page. Entries without a 
 
 Rich-text fields support inline components and internal links that survive page moves. The link dialog accepts an optional anchor, preserves existing query strings, and can open links in a new tab. When a heading is followed by a non-paragraph block or sits at the end of a field, the editor shows a temporary empty paragraph for typing without saving it.
 
-While an entry is unpublished, its slug tracks the title until you edit the slug manually; once published, changing the title leaves the slug unchanged. Slugs allow lowercase letters and digits with internal `-` or `_`, and must start and end with a letter or digit. Invalid slugs (such as those with dots, uppercase letters, or leading/trailing separators) are not saved and show a localized error.
+While an entry is unpublished, its slug tracks the title until you edit the slug manually; once published, changing the title leaves the slug unchanged. [Slugs](aronia:$routes) allow lowercase letters and digits with internal `-` or `_`, and must start and end with a letter or digit. Invalid slugs (such as those with dots, uppercase letters, or leading/trailing separators) are not saved and show a localized error.
 
 If you enter an invalid or incomplete date or time, such as 31 April, leaving the field shows an error below it and keeps your text without saving it. This applies to every date and time input, including the event log's **From** filter.
 
@@ -56,7 +56,7 @@ While working in a request, the primary action publishes the whole request inste
 
 When approval is required, the primary button reads **Request approval…**. The dialog lists up to three eligible approvers plus the count of others (or notes if none exist), and reminds you about new images without alt text.
 
-Selected languages move into a request awaiting approval. When a matched list has changes across languages, those languages enter the request together, and the dialog flags any incomplete language. You remain on the page with a status banner naming the reviewers. You can keep editing this entry inside the request, though editing an already approved request requires re-approval. Editing a different entry saves to the shared draft.
+Selected languages move into a request awaiting approval. When a [matched list](aronia:$content-model#matched-lists) has changes across languages, those languages enter the request together, and the dialog flags any incomplete language. You remain on the page with a status banner naming the reviewers. You can keep editing this entry inside the request, though editing an already approved request requires re-approval. Editing a different entry saves to the shared draft.
 
 Approval does not publish. Once approved, someone with publish rights clicks **Publish…** or **Schedule…** on the request page.
 

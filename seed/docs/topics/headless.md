@@ -17,7 +17,7 @@ The steps for each framework are in [Render a site with Astro](aronia:$astro-fro
 
 ## Time limits
 
-Every page view in Astro, TanStack Start, and Razor shares a single request deadline (10 seconds by default). This budget covers site lookup, route resolution, page and component reads, and any error-page reads, including all retries. Configure it with `deadlineMs` (`aroniaMiddleware`, `aroniaHandler`, `loadPage`/`withRequest`, or `withDeadline`) in JavaScript, or `RazorSiteOptions.PageTimeout` in Razor. Pass `0` to disable it.
+Every page view in Astro, TanStack Start, and Razor shares a single request deadline (10 seconds by default). This budget covers site lookup, route resolution, page and component reads, and any error-page reads, including all retries. Configure it with [`deadlineMs`](aronia:$js-core#createclient-options) (`aroniaMiddleware`, `aroniaHandler`, `loadPage`/`withRequest`, or `withDeadline`) in JavaScript, or `RazorSiteOptions.PageTimeout` in Razor. Pass `0` to disable it.
 
 ### When a deadline expires
 
@@ -35,7 +35,7 @@ One visitor hitting their deadline does not abort a shared in-flight read for ot
 
 Static builds, codegen, preview routes and streams, statistics, and change feeds are not page views and have no deadline.
 
-Astro and TanStack Start always invoke the `visitor` hook, even when a preview cookie is present (valid previews still read the token's stack, while rejected tokens fall back to the hook's visitor). Razor skips `VisitorGroups` on valid previews. In all three frameworks, requests with a preview cookie are never cached publicly (`private, no-store` for valid previews, at least `private, max-age=0` otherwise).
+Astro and TanStack Start always invoke the [`visitor` hook](aronia:$restrict-content#pass-the-visitor-s-groups-from-your-front-end), even when a preview cookie is present (valid previews still read the token's stack, while rejected tokens fall back to the hook's visitor). Razor skips `VisitorGroups` on valid previews. In all three frameworks, requests with a preview cookie are never cached publicly (`private, no-store` for valid previews, at least `private, max-age=0` otherwise).
 
 If the visitor hook throws, the server returns `500` with `no-store` and security headers rather than a cached public page (using the site's error page in Astro and Razor, and a short built-in page in TanStack Start). Hook execution time counts toward the deadline, though the hook itself is not aborted. See [JavaScript packages reference](aronia:$js-core#createclient-options) for client options.
 

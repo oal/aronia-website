@@ -26,7 +26,7 @@ Operations are defined once in Aronia's operation catalog ([Agents](aronia:$agen
 
 ## What they have in common
 
-Both are self-hostable, support PostgreSQL and SQLite, keep revision history, and ship first-party MCP servers. Their environment sync covers different things: Directus syncs schema and configuration files, while Aronia syncs published content between environments as a changeset.
+Both are self-hostable, support PostgreSQL and SQLite, keep revision history, and ship first-party MCP servers. Their [environment sync](aronia:$sync) covers different things: Directus syncs schema and configuration files, while Aronia syncs published content between environments as a changeset.
 
 ## If you use Directus today
 

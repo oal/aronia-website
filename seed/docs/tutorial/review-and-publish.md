@@ -55,7 +55,7 @@ In production, an agent cannot publish a changeset without human approval. That 
 dotnet aronia cs review <changeset>
 ```
 
-You approve the changeset in the admin, which calls it a **request**. You confirm that it's you by stepping up with your passkey or your provider's multi-factor sign-in. Open the link that `cs review` prints. You can also open the admin at `/admin`, choose **Today** in the panel, and find the request under **With an editor**. It isn't under **Waiting for you**, because your agent works for you, so the request counts as yours. Here is a review, shown with sample content:
+You approve the changeset in the admin, which calls it a **request**. You confirm that it's you by [stepping up](aronia:$security#approvals-and-passkey-step-up) with your passkey or your provider's multi-factor sign-in. Open the link that `cs review` prints. You can also open the admin at `/admin`, choose **Today** in the panel, and find the request under **With an editor**. It isn't under **Waiting for you**, because your agent works for you, so the request counts as yours. Here is a review, shown with sample content:
 
 :::adminShot{shot=review pins="diff decision publish"}
 1. **What changes:** the same changes as in `cs diff`, as text or on the page.

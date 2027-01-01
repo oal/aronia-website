@@ -48,7 +48,7 @@ If you passed another schema to `UsePostgres(…, o => o.Schema = …)`, use tha
 
 ## 2. Configure the site-only host
 
-Publish one build and run it from the same container image for both hosts. Point both hosts to the same database and blob store (the same S3 bucket, Azure container, or shared disk folder; object storage is easier across separate machines).
+Publish one build and run it from the same container image for both hosts. Point both hosts to the same database and [blob store](aronia:$blob-storage) (the same S3 bucket, Azure container, or shared disk folder; object storage is easier across separate machines).
 
 The examples below show a site with one origin. The CMS host uses its normal configuration, with its own hostname and the site's origin:
 
@@ -87,7 +87,7 @@ Use your site's locale codes in place of `en` and `nb`. Keep `Aronia__Sites__mai
 However, the host must configure a Razor site: running with `Aronia:Roles=site` and no `AddRazorSite<App>()` stops the host at startup.
 :::
 
-Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview and the links returned by MCP's `preview_link` use the site's origin automatically. Set `Aronia:Sites:{site}:PreviewUrl` on the CMS host only if you want previews to go elsewhere.
+Route `www.example.com` to your site-only hosts and `cms.example.com` to the CMS host. For a host-per-locale site, route each locale's origin host to your site-only hosts instead. You can run as many site-only hosts side by side as you need. Both the admin preview and the links returned by MCP's `preview_link` use the site's origin automatically. Set [`Aronia:Sites:{site}:PreviewUrl`](aronia:$set-up-preview) on the CMS host only if you want previews to go elsewhere.
 
 If your site has [forms](aronia:$add-a-form#on-site-only-hosts) or [statistics](aronia:$add-statistics#razor-on-site-only-hosts), the site-only host also needs a token to send submissions and counts to the CMS host.
 

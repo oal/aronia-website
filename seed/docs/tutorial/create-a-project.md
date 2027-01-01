@@ -4,8 +4,6 @@ Aronia runs as a library inside your own ASP.NET Core app. It stores content in 
 
 This command creates the project and restores its tools. It needs the .NET 10 SDK. `--yes` takes the defaults for the rest: PostgreSQL, the starter with one page type and two pages, and [files for coding agents](aronia:$agents).
 
-To choose each option yourself, leave out the name and the options, and the command asks. [CLI](aronia:$cli#aronia-new-name) lists them. With the CLI installed, `aronia new` does the same. `dotnet new aronia` also works after `dotnet new install Aronia.Templates@<version>`.
-
 :::variant{for=tanstack}
 ```sh
 dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend tanstack --yes
@@ -26,6 +24,8 @@ dnx Aronia.Cli@0.1.0-preview.27 -y -- new Example --frontend razor --yes
 cd Example
 ```
 :::
+
+To choose each option yourself, leave out the name and the options, and the command asks. [CLI](aronia:$cli#aronia-new-name) lists them. With the CLI installed, `aronia new` does the same. `dotnet new aronia` also works after `dotnet new install Aronia.Templates@<version>`.
 
 ## Start the dev loop
 

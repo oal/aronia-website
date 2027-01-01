@@ -43,7 +43,7 @@ Switch to **Edit** mode. Double-click a heading or plain-text field (or focus it
 
 If the preview triggers a refresh while you are editing inline, the refresh waits until you finish. An in-flight refresh never overwrites your typed text or moves your cursor.
 
-Empty fields with placeholders display their hint on the page when the site renders hints. Double-click a plain-text hint to type into it, or click any other hint to open its field editor. Hints are never saved as values and reappear if the field is cleared. [Review comparisons](aronia:$admin-review#compare-on-the-pages) hide hints.
+Empty fields with [placeholders](aronia:$field-placeholders#show-placeholders-on-the-previewed-page) display their hint on the page when the site renders hints. Double-click a plain-text hint to type into it, or click any other hint to open its field editor. Hints are never saved as values and reappear if the field is cleared. [Review comparisons](aronia:$admin-review#compare-on-the-pages) hide hints.
 
 ### Other fields
 
