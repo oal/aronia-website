@@ -31,14 +31,17 @@ public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, 
     public bool Contains(Guid id) => Id == id || Children.Any(child => child.Contains(id));
 }
 
-/// <summary>A heading on a page, for its table of contents.</summary>
-public sealed record TocItem(string Id, string Text, int Level);
-
 /// <summary>A recently updated docs page, for the docs index: what it is, where it is and when it was last updated.</summary>
 public sealed record RecentDoc(string Title, string Url, string? Summary, string Kind, DateTimeOffset? UpdatedAt);
 
-/// <summary>A release in the list of them: everything but its highlights and notes.</summary>
-public sealed record ReleaseItem(string Version, DateOnly ReleasedOn, string? Headline, string? Summary);
+/// <summary>A release in the list of them: everything but its notes, whose new things are each an anchor, a space and a title.</summary>
+public sealed record ReleaseItem(
+    string Version, DateOnly ReleasedOn, string? Headline, string? Summary, string? UpgradeNote,
+    IReadOnlyList<string> Editors, IReadOnlyList<string> Developers, IReadOnlyList<string> Operations, int BreakingChanges)
+{
+    /// <summary>The version as the pages show it in a list, such as "preview.16".</summary>
+    public string Name => Version.StartsWith("0.1.0-", StringComparison.Ordinal) ? Version["0.1.0-".Length..] : Version;
+}
 
 /// <summary>Reading the docs: their tree with summaries, the pages under a page, and the headings of a text.</summary>
 public static class DocsReading
@@ -309,57 +312,12 @@ public static class DocsReading
     public static (IReadOnlyList<TocItem> Headings, IReadOnlyList<TocItem> Toc) Headings(RichText text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var used = new Dictionary<string, int>(StringComparer.Ordinal);
-        var headings = new List<TocItem>();
-        foreach (var node in (text.ToJson()["content"] as JsonArray ?? []).OfType<JsonObject>())
-        {
-            if ((string?)node["type"] != "heading")
-            {
-                continue;
-            }
-            var heading = Stega.Clean(string.Concat((node["content"] as JsonArray ?? []).OfType<JsonObject>().Select(inline => (string?)inline["text"] ?? "")));
-            var attrs = node["attrs"] as JsonObject;
-            var baseId = attrs?["id"] is JsonValue own && own.TryGetValue<string>(out var given) ? given : Slugify(heading);
-            var seen = used.GetValueOrDefault(baseId);
-            used[baseId] = seen + 1;
-            var level = attrs?["level"] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 0;
-            headings.Add(new TocItem(seen == 0 ? baseId : $"{baseId}-{seen + 1}", heading, level));
-        }
+        IReadOnlyList<TocItem> headings = [.. TextHeadings.Of(text.ToJson(), Stega.Clean).Select(heading => heading.Heading)];
         return (headings, [.. headings.Where(heading => heading.Level is 2 or 3)]);
     }
 
     /// <summary>A heading's anchor: lower case, words joined by hyphens ("Shared drafts and changesets" → "shared-drafts-and-changesets").</summary>
-    public static string Slugify(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        var plain = new StringBuilder();
-        foreach (var ch in text.Normalize(NormalizationForm.FormKD))
-        {
-            if (ch is < '̀' or > 'ͯ')
-            {
-                plain.Append(char.ToLowerInvariant(ch));
-            }
-        }
-        var slug = new StringBuilder();
-        var gap = false;
-        foreach (var ch in plain.ToString())
-        {
-            if (ch is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
-            {
-                if (gap && slug.Length > 0)
-                {
-                    slug.Append('-');
-                }
-                slug.Append(ch);
-                gap = false;
-            }
-            else
-            {
-                gap = true;
-            }
-        }
-        return slug.Length > 0 ? slug.ToString() : "section";
-    }
+    public static string Slugify(string text) => TextHeadings.Slugify(text);
 
     /// <summary>A date as "8 December 2026".</summary>
     public static string FormatDate(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("en-GB"));
@@ -370,7 +328,7 @@ public static class DocsReading
     /// </summary>
     public static async Task<IReadOnlyList<EntryValue<ReleaseItem>>> ReleasesAsync(SiteReader site, CancellationToken cancellationToken = default) =>
         (await site.Query<Release>().OrderByDescending(r => r.ReleasedOn)
-                .Select(r => new ReleaseItem(r.Version, r.ReleasedOn, r.Headline, r.Summary)).Take(200).ToListAsync(cancellationToken))
+                .Select(r => new ReleaseItem(r.Version, r.ReleasedOn, r.Headline, r.Summary, r.UpgradeNote, r.NewForEditors, r.NewForDevelopers, r.NewForOperations, r.BreakingChanges)).Take(200).ToListAsync(cancellationToken))
             .OrderByDescending(release => release.Value.ReleasedOn)
             .ThenByDescending(release => release.Value.Version, VersionComparer.Instance)
             .ToList();

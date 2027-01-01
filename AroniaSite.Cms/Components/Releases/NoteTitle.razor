@@ -1,0 +1,7 @@
+@* A change's title, with its code as code. In a link or a summary already, so a code in it gets no button of its own. *@
+<CascadingValue Name="InAnchor" Value="true" IsFixed="true"><RichTextView Value="NoteText.Document([Item.Title])" Mark="InlineMarks.View"><Node Context="node">@node.Content</Node></RichTextView></CascadingValue>
+
+@code {
+    [Parameter, EditorRequired]
+    public NoteItem Item { get; set; } = null!;
+}

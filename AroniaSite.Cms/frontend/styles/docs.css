@@ -1,10 +1,9 @@
-/* The docs and the changelog: reading pages on the same ground. One column of text at a reading measure, the
+/* The docs: reading pages on the same ground. One column of text at a reading measure, the
    navigation tree beside it and the page's contents on the right; hairlines, never boxes, except code (something to
    copy, so it gets the command block's container, in the demos' code colours), "At a glance" and callouts. */
 .docs { display: grid; grid-template-columns: 240px minmax(0, 46rem) 200px; justify-content: center; gap: 0 clamp(32px, 4vw, 64px); max-width: var(--max); margin: 0 auto; padding: clamp(32px, 5svh, 56px) var(--gutter) clamp(72px, 9vw, 130px); }
-.docs-main, .changelog, .release { min-width: 0; }
-.changelog { max-width: 46rem; margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); box-sizing: content-box; }
-.docs-main h1, .docs-index h1, .changelog h1 { font: 700 clamp(36px, 3.6vw, 52px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; max-width: none; text-align: left; }
+.docs-main { min-width: 0; }
+.docs-main h1, .docs-index h1 { font: 700 clamp(36px, 3.6vw, 52px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; max-width: none; text-align: left; }
 .lede { margin: 0 0 32px; font-size: clamp(17px, 1.3vw, 19px); color: var(--ink-2); text-wrap: pretty; }
 .checked-on { margin: -24px 0 32px; font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 
@@ -126,7 +125,7 @@
 
 /* Code in a line of text: brighter than the text on a faint fill, whose edges show where each piece starts and ends, on
    every line it wraps to. In a heading or a table's header, which are bright already, only the typeface tells it apart. */
-:is(.prose, .admin-shot-list, .highlight-text, .highlight-result) code:not(pre *, :is(h2, h3, h4, th) *) { padding: .14em .36em; border-radius: 5px; background: rgb(195 201 242 / .13); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.prose, .admin-shot-list, .proof-result) code:not(pre *, :is(h2, h3, h4, th) *) { padding: .14em .36em; border-radius: 5px; background: rgb(195 201 242 / .13); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .prose th code { color: inherit; }
 .prose a:hover code { color: inherit; }
 
@@ -331,60 +330,6 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 .pager span { font: 400 14px var(--text); color: var(--ink-3); }
 .pager-next { text-align: right; }
 
-/* The release notes page: a date column beside each release, between hairlines. */
-.releases { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.releases li { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-.releases time { color: var(--ink-3); font-size: 15px; padding-top: 6px; }
-.releases h2 { margin: 0; font: 650 24px/1.2 var(--display); letter-spacing: -0.02em; }
-.releases h2 a { text-decoration: none; }
-.releases h2 a:hover { color: var(--peri); }
-.releases p { margin: 6px 0 0; color: var(--ink-2); }
-.releases .releases-version { margin: 0 0 4px; color: var(--peri); font-size: 15px; font-weight: 650; }
-
-/* One release, at the site's full measure: the headline, then each highlight as copy beside its code window (the
-   homepage's pattern), then the notes with each top-level heading beside its section. */
-.release { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(48px, 8svh, 96px) var(--gutter) clamp(72px, 9vw, 130px); }
-.release-head { padding-bottom: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--line); }
-.release-head .crumbs ol { margin-bottom: 14px; }
-.release-meta { margin: 0 0 16px; color: var(--ink-3); font-size: 16px; }
-.release-meta strong { color: var(--peri); font-weight: 650; }
-.release-head h1 { font: 750 clamp(40px, 4.4vw, 64px)/1 var(--display); letter-spacing: -0.04em; max-width: 16em; margin: 0 0 18px; text-wrap: balance; }
-.release-head .lede { max-width: 40em; margin: 0; }
-
-.highlight { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 28px clamp(28px, 5vw, 80px); align-items: start; padding: clamp(48px, 6vw, 88px) 0; border-bottom: 1px solid var(--line); }
-.highlight-area { display: inline-block; margin: 0 0 12px; padding: 2px 10px; border-radius: 999px; background: rgb(195 201 242 / .12); color: var(--peri); font-size: 13.5px; font-weight: 650; }
-.highlight h2 { font: 750 clamp(30px, 3.2vw, 46px)/1.04 var(--display); letter-spacing: -0.035em; margin: 0 0 16px; text-wrap: balance; }
-.highlight-text { color: var(--ink-2); }
-.highlight-text p { margin: 0 0 14px; max-width: 32em; text-wrap: pretty; }
-.highlight-text ul { margin: 0 0 18px; padding-left: 1.2em; font-size: 16px; }
-.highlight-text li { margin: 4px 0; }
-.highlight-text li::marker { color: var(--ink-3); }
-.highlight-text strong { color: var(--ink); font-weight: 650; }
-.highlight .more { display: inline-block; padding-block: 6px; color: var(--peri); font-weight: 650; font-size: 15.5px; text-decoration: none; }
-.highlight .more:hover { text-decoration: underline; }
-.highlight-code .admin-shot { margin: 0; }
-.highlight-result { margin: 14px 2px 0; color: var(--ink-3); font-size: 15px; }
-.highlight-result p { margin: 0; }
-
-/* The notes: each top-level heading in the left column, beside its section (everything up to the next one) on the right.
-   A heading and the block after it start their row together; text before the first heading spans both. */
-.release-notes .prose { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); column-gap: clamp(28px, 5vw, 80px); }
-.release-notes .prose > * { grid-column: 2; max-width: 46rem; }
-.release-notes .prose > :not(h2, h2 ~ *) { grid-column: 1 / -1; margin-top: clamp(32px, 4vw, 48px); margin-bottom: 0; }
-.release-notes .prose > h2 { grid-column: 1; margin: 0; font: 750 clamp(28px, 3vw, 42px)/1.05 var(--display); letter-spacing: -0.035em; }
-.release-notes .prose > :is(h2, h2 + *) { margin-top: clamp(48px, 6vw, 88px); padding-top: clamp(20px, 2.4vw, 28px); border-top: 1px solid var(--line); }
-.release-notes .prose > h2 + h3 { margin-top: clamp(48px, 6vw, 88px); }
-.release-notes .prose > h2 + .code-block pre { margin-top: 0; }
-
-@media (max-width: 860px) {
-  .highlight { grid-template-columns: minmax(0, 1fr); }
-  .release-notes .prose { display: block; }
-  .release-notes .prose > h2 + * { border-top: 0; padding-top: 0; margin-top: 0; }
-  .release-notes .prose > h2 { margin-bottom: 16px; }
-}
-/* A callout right after a heading keeps its own edge and padding instead of the section's hairline. */
-.release-notes .prose > h2 + .callout { padding-top: 15px; border-top: var(--edge); }
-
 /* An admin screenshot (Components/Docs/AdminShotView.razor): the admin's light picture on the night ground, its pins
    wine discs with white numerals at their elements' corners, and the list under it numbered with the same discs. The picture sits in a
    browser window a step lighter than the ground, so the admin's dark sidebar doesn't run into the page, and rounds its
@@ -459,8 +404,6 @@ html.js .topics-one > h2 button:not(:hover, [aria-expanded="true"]) { color: var
 }
 @media (max-width: 560px) {
   .recent-grid { grid-template-columns: minmax(0, 1fr); }
-  .releases li { grid-template-columns: minmax(0, 1fr); }
-  .releases time { padding-top: 0; }
   .pager { grid-template-columns: minmax(0, 1fr); }
   .pager-next { text-align: left; }
 }

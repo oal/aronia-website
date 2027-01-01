@@ -1,0 +1,12 @@
+@* A change on one line, its title beside its first sentence, which opens in place. The anchor is inside what opens, so that the
+   browser opens the line for a link to it, without scripts. *@
+<details class="note-row">
+    <summary><h3><NoteTitle Item="Item" /></h3><span class="note-line">@NoteText.Line(Item)</span></summary>
+    <span class="note-anchor" id="@Item.Heading.Id"></span>
+    <NoteBlocks Blocks="Item.Blocks" />
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public NoteItem Item { get; set; } = null!;
+}

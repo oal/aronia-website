@@ -54,9 +54,15 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   A `docPage` with text in `atAGlance` shows it in a box above its text (`Components/Docs/AtAGlanceView.razor`), open until
   the reader closes one; `seed/docs/AGENTS.md` says what to write there.
   Releases (`release`) are mounted under the release notes page
-  (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, up to three
-  highlights (copy beside a code window with a tab per file) and its notes, whose top-level headings (Upgrade, Breaking
-  changes, Also new, Fixed) the template sets beside their sections; `seed/changelog/0.1.0-preview.9.md` shows the form.
+  (`changelogPage`, at /release-notes) the site settings point to, and listed by date. A release has a headline, an optional line on what
+  to do before upgrading (`upgradeNote`) and its notes, with the headings Upgrade, Breaking changes, New and Fixed (others, such as
+  Faster, are set as they come). Under New, each `###` heading is followed by `:::change{for=editors}` and `:::`, which says who it is
+  for: `editors`, `developers` or `operations`. The page sets the changes by reader, and the list of releases names them by reader too
+  (computed values on `Release`, from `AroniaSite.Model/ReleaseNotes.cs`). Two or three changes a release should show something large:
+  a picture of the admin (`picture=<id> caption="…"`, and `earlier=<id>` for the release before; `scripts/release-picture.py` takes one
+  from the demo package) or code, written inside the directive as code blocks, each under a line with its file name as code. The other
+  changes are one line, their first sentence, which opens. Start a breaking change with "**Affects you if** …", which is its line.
+  `seed/changelog/0.1.0-preview.12.md` shows the form. What a release measured differently comes from `releases.json`.
 - `book/`: the docs as a book. `uv run book/build.py` writes the PDF; [book/README.md](book/README.md) says how it works, and how the
   deployed site gets it.
 - `seed/plan.yaml`: the site's content, the source of truth until the site is deployed. The docs' and release notes'

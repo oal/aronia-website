@@ -66,9 +66,10 @@ public sealed class PageAssetsTests
     }
 
     [Fact]
-    public void Changelog_and_search_load_the_docs_shell_without_diagrams()
+    public void Release_notes_and_search_load_the_docs_shell_without_diagrams()
     {
-        Assert.Equal(["styles/site.css", "styles/docs.css", "styles/search.css"], PageAssets.Stylesheets("changelogPage", []));
+        Assert.Equal(["styles/site.css", "styles/docs.css", "styles/releases.css", "styles/search.css"], PageAssets.Stylesheets("changelogPage", []));
+        Assert.Equal(["styles/site.css", "styles/docs.css", "styles/releases.css", "styles/search.css"], PageAssets.Stylesheets("release", []));
         Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts("changelogPage", []));
         Assert.Equal(["styles/site.css", "styles/docs.css", "styles/search.css"], PageAssets.Stylesheets(null, [], isSearch: true));
         Assert.Equal(["scripts/site.js", "scripts/search.js"], PageAssets.Scripts(null, [], isSearch: true));

@@ -292,7 +292,7 @@
     });
   }
 
-  // A release highlight's code window (Components/Docs/CodeWindow.razor): its file names are tabs, with the arrow keys,
+  // A code window (Components/Docs/CodeWindow.razor): its file names are tabs, with the arrow keys,
   // Home and End moving between them as in any tab list.
   document.querySelectorAll('[data-code-window] [role="tablist"]').forEach((list) => {
     const tabs = [...list.querySelectorAll('[role="tab"]')];

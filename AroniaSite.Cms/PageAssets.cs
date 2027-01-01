@@ -5,7 +5,7 @@ namespace AroniaSite.Cms;
 
 /// <summary>
 /// Which stylesheets and scripts a page needs: the shared core plus only the parts its type or sections use.
-/// The docs pages use the docs shell; the front page's sections use home.css and home.js, and its videos front.css and front.js; the role switcher uses
+/// The docs pages use the docs shell, and the release notes releases.css with it; the front page's sections use home.css and home.js, and its videos front.css and front.js; the role switcher uses
 /// demos.css and the demo scripts. Everything else (including the berry) is loaded by site.js when it is needed.
 /// </summary>
 public static class PageAssets
@@ -42,6 +42,10 @@ public static class PageAssets
         if (IsDocs(pageType, isSearch))
         {
             sheets.Add("styles/docs.css");
+        }
+        if (pageType is "changelogPage" or "release")
+        {
+            sheets.Add("styles/releases.css");
         }
         if (IsBlog(pageType))
         {

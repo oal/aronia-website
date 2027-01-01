@@ -1,0 +1,47 @@
+@* What a change shows large: the admin in that release, with the release before behind a switch (two radio buttons and CSS, so it
+   works without scripts), or its code in a window. site.js opens a picture larger. *@
+@inject SiteRequest Request
+
+@if (Proof.Picture is { } picture)
+{
+    <div class="proof proof-picture">
+        @if (Proof.Earlier is { } earlier)
+        {
+            <fieldset class="proof-switch">
+                <legend class="vh">The picture of</legend>
+                <label><input type="radio" name="@($"{Id}-picture")" value="before" /><span>Before</span></label>
+                <label><input type="radio" name="@($"{Id}-picture")" value="now" checked /><span>This release</span></label>
+            </fieldset>
+            @Figure(earlier, "proof-before")
+        }
+        @Figure(picture, "proof-now")
+    </div>
+}
+else if (Proof.Samples.Count > 0)
+{
+    <div class="proof proof-code">
+        <CodeWindow Samples="Proof.Samples" Id="@($"{Id}-code")" />
+        @if (!Proof.Result.IsEmpty)
+        {
+            <RichTextView Value="Proof.Result" Class="proof-result" Mark="InlineMarks.View" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ChangeProof Proof { get; set; } = null!;
+
+    /// <summary>A prefix for ids and names, unique on the page.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    private RenderFragment Figure(IAssetReference source, string name) =>
+        @<figure class="blog-inline-figure @name" data-preview="@(Request.Preview is not null)">
+            <div class="blog-media-frame"><Picture Source="source" Preset="shot" Sizes="(min-width: 1400px) 780px, (min-width: 1000px) 58vw, 94vw" /></div>
+            @if (Proof.Caption is { Length: > 0 } caption)
+            {
+                <figcaption><span class="blog-inline-caption">@caption</span></figcaption>
+            }
+        </figure>;
+}

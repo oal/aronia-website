@@ -72,7 +72,7 @@ public sealed class AtAGlanceTests
     }
 
     /// <summary>The test host maps Aronia's endpoints; this adds the site's Markdown views, as Program.cs does.</summary>
-    private sealed class MarkdownViewsFilter : IStartupFilter
+    internal sealed class MarkdownViewsFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
