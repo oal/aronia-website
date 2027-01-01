@@ -132,6 +132,14 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   `AroniaSite.Cms/Markdown/MarkdownViews.cs` writes them from the same content as the HTML. Each carries the cache tags
   of what it shows and of the page tree, so a docs page's view, which has no navigation, isn't purged when an unrelated
   docs page's text or summary changes, only when a page is added, removed or moved.
+- Structured data: Aronia writes a schema.org graph of the site, the page and its breadcrumbs into every page's head. Each template adds
+  what its page is about in `JsonLd`, with the nodes in `AroniaSite.Cms/StructuredData.cs`: Aronia and its videos on the front page, a
+  `Dataset` on the performance page (its file is `/performance/releases.json`), an article for each guide, comparison, release and blog
+  post, and a list for each page that lists others. Add a page type's nodes there, and only what the page shows.
+  `StructuredDataTests` checks each type.
+- Link previews: templates use `Components/PageMeta.razor` in place of `PageHead`, for the Open Graph tags. A page without a picture
+  of its own shows `wwwroot/brand/aronia-share.png`, drawn from `assets/brand/aronia-share.html`. `wwwroot/brand/aronia-logo-512.png` is the
+  logo for search engines.
 - `DESIGN.md` is the design system as built, `PRODUCT.md` the product facts the site may use (no invented customers
   or numbers; performance figures come from `docs/perf/v1.md` and `docs/perf/releases.md` in the Aronia repo).
 

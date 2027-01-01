@@ -1,7 +1,7 @@
 @* A page in the site's tree: its sections, after the heading and text unless the page opens with a hero, the video hero or the admin tour, which have the headline. *@
 @inherits PageTemplate<Page>
 
-<PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Summary" />
+<PageMeta Title="@Titles.Of(Request, Entry.Heading)" Heading="@Entry.Heading" Description="@Entry.Summary" />
 @if (Entry.Sections.Count == 0 || Entry.Sections[0].Value is not (Hero or VideoHero or AdminTour))
 {
     @* Over sections, the text starts where they do. *@
@@ -18,3 +18,42 @@
 <CascadingValue Name="Sections" Value="Entry.Sections" IsFixed="true">
     <ComponentList Items="Entry.Sections" Field="@nameof(AroniaSite.Model.Page.Sections)" />
 </CascadingValue>
+
+@code {
+    private EntryValue<ReleaseItem>? _latest;
+    private EntryRead<FrontVideos>? _videos;
+
+    /// <summary>The front page, which is about Aronia itself.</summary>
+    private bool IsFront => Page!.Breadcrumbs.Count == 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsFront)
+        {
+            _latest = (await DocsReading.ReleasesAsync(Site)).FirstOrDefault();
+            _videos = await Site.SingletonAsync<FrontVideos>();
+        }
+    }
+
+    protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
+    {
+        var sections = Entry.Sections.Select(section => section.Value).ToList();
+        if (IsFront)
+        {
+            var features = sections.OfType<FeatureGroups>().SelectMany(section => section.Groups).SelectMany(group => group.Features);
+            foreach (var node in StructuredData.Software(context, Entry.Summary, _latest, features.Select(feature => $"{feature.Name}: {feature.Text}")))
+            {
+                yield return node;
+            }
+            foreach (var video in sections.OfType<VideoHero>().SelectMany(hero => hero.Videos))
+            {
+                var file = video.Audience == VideoAudience.Editors ? _videos?.Entry.Editors : _videos?.Entry.Developers;
+                yield return StructuredData.Video(context, video, file?.File?.Url, $"/video/{video.Audience.ToString().ToLowerInvariant()}.webp", _videos?.PublishedAt);
+            }
+        }
+        if (sections.OfType<Benchmarks>().Any())
+        {
+            yield return StructuredData.Benchmarks(context, "Aronia benchmarks for every release", Entry.Summary);
+        }
+    }
+}
