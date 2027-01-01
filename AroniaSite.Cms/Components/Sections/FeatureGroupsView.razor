@@ -1,31 +1,35 @@
-@* Features in a few named groups. *@
+@* Features in a few named groups, as an index: the group, the feature, and a line about it. *@
 @inherits SectionView<FeatureGroups>
 
 <section class="features" aria-labelledby="@HeadingId">
     <h2 id="@HeadingId" @attributes="Edit(f => f.Heading)">@Value.Heading</h2>
-    <div class="groups">
+    <table aria-labelledby="@HeadingId">
         @for (var i = 0; i < Value.Groups.Count; i++)
         {
             var group = Value.Groups[i];
-            <div class="group" @attributes='EditItem("groups", i)'>
-                <h3>@group.Title</h3>
-                <ul>
-                    @foreach (var feature in group.Features)
-                    {
-                        <li>
+            <tbody @attributes='EditItem("groups", i)'>
+                @for (var f = 0; f < group.Features.Count; f++)
+                {
+                    var feature = group.Features[f];
+                    <tr>
+                        @if (f == 0)
+                        {
+                            <th class="group" scope="rowgroup" rowspan="@group.Features.Count">@group.Title</th>
+                        }
+                        <th scope="row">
                             @if (feature.Target is { } target)
                             {
-                                <b><SiteLink Link="target">@feature.Name</SiteLink></b>
+                                <SiteLink Link="target">@feature.Name</SiteLink>
                             }
                             else
                             {
-                                <b>@feature.Name</b>
+                                @feature.Name
                             }
-                            @feature.Text
-                        </li>
-                    }
-                </ul>
-            </div>
+                        </th>
+                        <td>@feature.Text</td>
+                    </tr>
+                }
+            </tbody>
         }
-    </div>
+    </table>
 </section>

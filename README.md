@@ -20,8 +20,14 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 
 - `AroniaSite.Model/SiteModel.cs`: the content model.
   - A `page` is a heading, a text and a list of sections.
-  - The front page has `adminTour`, `recordDemo`, `operations`, `featureGroups` and `projectBuilder`.
-  - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, `rulesText`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample.
+  - The front page has `videoHero`, `adminTour`, `recordDemo`, `operations`, `speed`, `featureGroups` and `projectBuilder`.
+  - `videoHero` has the headline and the two videos (`frontend/scripts/front.js`).
+    - The video files and their silent previews are media in the CMS, in the singleton `frontVideos`. They are too large for git and the seed, so
+      `scripts/front-videos.sh` encodes them from the renders (`../aronia-video/renders`) and applies `seed/videos/plan.yaml`. Run it once per
+      environment (`-e production` for the live site) and again when a video changes.
+    - Until then the page shows the stills (`wwwroot/video/*.webp`, cut from the videos), and Play leads to YouTube.
+  - `speed` fills `{time}`, `{cached}` and `{release}` in from the latest release in `releases.json`.
+  - `recordDemo` also carries optional privacy and access rules (`rulesHeading`, and the `[PersonalData]` / `[Visibility("members")]` headings, texts and notes), drawn below the record's code sample. Each shows when its heading is filled in; the front page uses the members one.
   - The performance page (`/performance`) has `benchmarks` sections (the tasks, the memory, the releases) and `steps`. Its numbers are
     `AroniaSite.Cms/Performance/releases.json`: after a release, run `scripts/import-performance.py [path to the Aronia repo]` and commit what it
     writes: the numbers, and the latest release's name in the seed's text, so that a CDN, if there is one, drops the page.

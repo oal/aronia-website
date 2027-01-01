@@ -1,0 +1,40 @@
+@* The front page's opening: the headline over two videos, one for editors and one for developers. Their files are media
+   in the CMS (FrontVideos, uploaded by scripts/front-videos.sh). Before Play each half shows a still, and a silent preview cut from its
+   video. Without the files, as in a fresh checkout, the stills stay and Play leads to YouTube. frontend/scripts/front.js runs the
+   previews and the player. Without scripts Play is a link. *@
+@inherits SectionView<VideoHero>
+
+<section class="front" aria-labelledby="@HeadingId" data-front>
+    <h1 id="@HeadingId" @attributes="Edit(h => h.Headline)">@Value.Headline</h1>
+    <div class="front-videos" data-videos>
+        @for (var i = 0; i < Value.Videos.Count; i++)
+        {
+            var video = Value.Videos[i];
+            var name = video.Audience.ToString().ToLowerInvariant();
+            var (file, preview) = FilesOf(video.Audience);
+            <article class="@(video.Audience == VideoAudience.Editors ? "on-peri" : "on-wine")" data-video="@file" data-loop="@preview" data-length="@video.Length" data-title="@($"Aronia: {video.Heading}")" @attributes='EditItem("videos", i)'>
+                <div class="front-head">
+                    <h2>@video.Heading</h2>
+                    <div class="front-watch"><a class="pill" href="@(file ?? $"https://www.youtube.com/watch?v={video.YouTubeId}")" target="_blank" rel="noopener" aria-label="@($"Play {video.Length}, {video.Heading}")"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.2v13.6L16.5 10z" /></svg>Play @video.Length</a></div>
+                    <p>@video.Text</p>
+                </div>
+                <div class="front-screen"><video muted playsinline preload="none" poster="@Assets[$"video/{name}.webp"]" width="1600" height="900" aria-hidden="true" tabindex="-1"></video></div>
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    private FrontVideos? _files;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _files = (await Request.Site.SingletonAsync<FrontVideos>())?.Entry;
+    }
+
+    /// <summary>The addresses of an audience's video and silent preview; null without the file.</summary>
+    private (string? Video, string? Preview) FilesOf(VideoAudience audience) => audience == VideoAudience.Editors
+        ? (_files?.Editors?.File?.Url, _files?.EditorsPreview?.File?.Url)
+        : (_files?.Developers?.File?.Url, _files?.DevelopersPreview?.File?.Url);
+}

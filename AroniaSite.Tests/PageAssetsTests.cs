@@ -41,6 +41,15 @@ public sealed class PageAssetsTests
     }
 
     [Fact]
+    public void The_front_page_adds_its_videos()
+    {
+        var sections = new[] { "videoHero", "adminTour", "recordDemo", "operations", "speed", "featureGroups", "projectBuilder" };
+
+        Assert.Equal(["styles/site.css", "styles/home.css", "styles/front.css", "styles/search.css"], PageAssets.Stylesheets("page", sections));
+        Assert.Equal(["scripts/site.js", "scripts/home.js", "scripts/front.js", "scripts/search.js"], PageAssets.Scripts("page", sections));
+    }
+
+    [Fact]
     public void The_performance_page_loads_its_own_assets()
     {
         Assert.Equal(["styles/site.css", "styles/performance.css", "styles/search.css"], PageAssets.Stylesheets("page", ["benchmarks", "steps"]));

@@ -47,6 +47,26 @@ public sealed partial record SiteSettings : IEntry
     public Ref<ChangelogPage>? Changelog { get; init; }
 }
 
+/// <summary>
+/// The front page's videos and their silent previews. An entry of its own, outside the seed, because the files are too large for
+/// git: <c>scripts/front-videos.sh</c> uploads them.
+/// </summary>
+[Entry("frontVideos"), Singleton, Display("Front-page videos", Description = "The video files the front page plays.")]
+public sealed partial record FrontVideos : IEntry
+{
+    [Display("For editors")]
+    public Asset<Aronia.Assets.Video>? Editors { get; init; }
+
+    [Display("For editors, silent preview", Description = "A short loop without sound, shown before Play.")]
+    public Asset<Aronia.Assets.Video>? EditorsPreview { get; init; }
+
+    [Display("For developers")]
+    public Asset<Aronia.Assets.Video>? Developers { get; init; }
+
+    [Display("For developers, silent preview", Description = "A short loop without sound, shown before Play.")]
+    public Asset<Aronia.Assets.Video>? DevelopersPreview { get; init; }
+}
+
 /// <summary>A labelled link, shown as a button.</summary>
 public sealed record CallToAction
 {
@@ -299,8 +319,67 @@ public sealed record Command
     public required string Text { get; init; }
 }
 
-/// <summary>The opening of the front page: a headline, a line of text and buttons over the live admin or agent demo, driven by a list of jobs.</summary>
-[Component("adminTour"), Display("Admin tour", Description = "The live admin demo and the agent demo, with a list of jobs that each open a part of them.")]
+/// <summary>
+/// The opening of the front page: a headline over two videos, one for editors and one for developers.
+/// </summary>
+[Component("videoHero"), Display("Video hero", Description = "A headline over two videos.")]
+public sealed partial record VideoHero : ISection
+{
+    [Title, MaxLength(80), Display("Headline")]
+    public required string Headline { get; init; }
+
+    [MaxItems(2), Display("Videos", Description = "One per audience, side by side.")]
+    public IReadOnlyList<HeroVideo> Videos { get; init; } = [];
+}
+
+/// <summary>One of the front page's videos. The files are in <see cref="FrontVideos"/>, and the still is part of the front end.</summary>
+public sealed record HeroVideo
+{
+    [Display("Audience", Description = "Picks the colour, the still and the files in Front-page videos.")]
+    public required VideoAudience Audience { get; init; }
+
+    [MaxLength(40), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(160), MultiLine, Display("Text")]
+    public required string Text { get; init; }
+
+    [MaxLength(20), Display("YouTube id", Description = "The last part of the video's address, such as \"K65QDyfSUDE\". Play leads there while Front-page videos has no file.")]
+    public required string YouTubeId { get; init; }
+
+    [MaxLength(6), Display("Length", Description = "As shown on the button, such as \"1:31\".")]
+    public required string Length { get; init; }
+}
+
+/// <summary>Who a front-page video is for.</summary>
+public enum VideoAudience
+{
+    [Display("Editors")]
+    Editors,
+
+    [Display("Developers")]
+    Developers,
+}
+
+/// <summary>How fast the latest release opens a page, as a large heading. The numbers come from the releases' measurements.</summary>
+[Component("speed"), Display("Speed", Description = "One measured number as a large heading, filled in from the latest release's measurements.")]
+public sealed partial record Speed : ISection
+{
+    [Title, MaxLength(100), Display("Heading", Description = "{time} becomes the time to open an article, such as \"14 ms\".")]
+    public required string Heading { get; init; }
+
+    [MaxLength(40), Display("Anchor", Description = "Lets links point here, such as \"speed\" for #speed.")]
+    public string? Anchor { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Text", Description = "How it was measured. {release} becomes the release, {time} the time, and {cached} the time from the page cache.")]
+    public string? Text { get; init; }
+
+    [Display("Link")]
+    public CallToAction? Action { get; init; }
+}
+
+/// <summary>A heading and a line of text over the live admin demo, driven by a list of jobs.</summary>
+[Component("adminTour"), Display("Admin tour", Description = "The live admin demo, with a list of jobs that each open a part of it.")]
 public sealed partial record AdminTour : ISection
 {
     [Title, MaxLength(80), Display("Headline")]
@@ -338,7 +417,7 @@ public sealed record TourJob
     public Link? Target { get; init; }
 }
 
-/// <summary>The parts of the demo a tour job can open at: the scenes of the Aronia.Admin.Demo package (<c>?scene=</c>) with a screenshot, and the agent demo.</summary>
+/// <summary>The parts of the demo a tour job can open at: the scenes of the Aronia.Admin.Demo package (<c>?scene=</c>) with a screenshot. The agent demo is now in the operations section, so the tour leaves out a job with <c>Agent</c>.</summary>
 public enum AdminScene
 {
     [Display("Home")]
@@ -350,7 +429,7 @@ public enum AdminScene
     [Display("Write mode")]
     Write,
 
-    [Display("Agent (MCP and CLI)")]
+    [Display("Agent (not shown: the operations section has it)")]
     Agent,
 
     [Display("Changeset in review")]
@@ -419,8 +498,8 @@ public sealed partial record RecordDemo : ISection
     public RichText MembersNote { get; init; } = RichText.Empty;
 }
 
-/// <summary>The same operations from the admin, an agent and the terminal, in a table beside a text.</summary>
-[Component("operations"), Display("Operations table")]
+/// <summary>A text beside an agent at work, and under them the same operations from the admin, an agent and the terminal. The agent demo is part of the front end.</summary>
+[Component("operations"), Display("Agents and operations")]
 public sealed partial record Operations : ISection
 {
     [Title, MaxLength(80), Display("Heading")]
@@ -431,6 +510,9 @@ public sealed partial record Operations : ISection
 
     [RichText(Allow = RichTextFeatures.Basic), Display("Text")]
     public RichText Text { get; init; } = RichText.Empty;
+
+    [MaxLength(300), MultiLine, Display("Text over the table")]
+    public string? TableText { get; init; }
 
     [MaxItems(10), Display("Operations")]
     public IReadOnlyList<OperationRow> Items { get; init; } = [];

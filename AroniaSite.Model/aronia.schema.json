@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:4e313705ad1dd8d044f5da372a698a526a33c173c357959e0694a6582b31a9d3",
+  "hash": "sha256:cc17a8fff81e55dff5366a41afef07a5db28c59cca9598aeb625dca61bc3271b",
   "sites": [
     {
       "id": "main",
@@ -87,7 +87,7 @@
       "route": null,
       "standalone": false,
       "label": "Admin tour",
-      "description": "The live admin demo and the agent demo, with a list of jobs that each open a part of them.",
+      "description": "The live admin demo, with a list of jobs that each open a part of it.",
       "fields": [
         {
           "key": "headline",
@@ -1373,6 +1373,73 @@
       ]
     },
     {
+      "key": "frontVideos",
+      "name": "FrontVideos",
+      "kind": "entry",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "singleton": true,
+      "label": "Front-page videos",
+      "description": "The video files the front page plays.",
+      "fields": [
+        {
+          "key": "editors",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["video"],
+          "label": "For editors"
+        },
+        {
+          "key": "editorsPreview",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["video"],
+          "label": "For editors, silent preview",
+          "description": "A short loop without sound, shown before Play."
+        },
+        {
+          "key": "developers",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["video"],
+          "label": "For developers"
+        },
+        {
+          "key": "developersPreview",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["video"],
+          "label": "For developers, silent preview",
+          "description": "A short loop without sound, shown before Play."
+        }
+      ]
+    },
+    {
       "key": "getStarted",
       "name": "GetStarted",
       "kind": "component",
@@ -1744,7 +1811,7 @@
       "titleField": "heading",
       "route": null,
       "standalone": false,
-      "label": "Operations table",
+      "label": "Agents and operations",
       "fields": [
         {
           "key": "heading",
@@ -1796,6 +1863,21 @@
             "marks": ["bold", "italic", "link"]
           },
           "label": "Text"
+        },
+        {
+          "key": "tableText",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text over the table",
+          "multiLine": true
         },
         {
           "key": "items",
@@ -1898,7 +1980,7 @@
           "default": [],
           "constraints": {},
           "builtIn": false,
-          "components": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
+          "components": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
           "interface": "ISection",
           "label": "Sections",
           "description": "The page's sections, in order."
@@ -2583,6 +2665,78 @@
       ]
     },
     {
+      "key": "speed",
+      "name": "Speed",
+      "kind": "component",
+      "localized": false,
+      "titleField": "heading",
+      "route": null,
+      "standalone": false,
+      "label": "Speed",
+      "description": "One measured number as a large heading, filled in from the latest release's measurements.",
+      "fields": [
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 100
+          },
+          "builtIn": false,
+          "label": "Heading",
+          "description": "{time} becomes the time to open an article, such as \"14 ms\"."
+        },
+        {
+          "key": "anchor",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Anchor",
+          "description": "Lets links point here, such as \"speed\" for #speed."
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 300
+          },
+          "builtIn": false,
+          "label": "Text",
+          "description": "How it was measured. {release} becomes the release, {time} the time, and {cached} the time from the page cache.",
+          "multiLine": true
+        },
+        {
+          "key": "action",
+          "kind": "object",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "object": "CallToAction",
+          "label": "Link"
+        }
+      ]
+    },
+    {
       "key": "steps",
       "name": "Steps",
       "kind": "component",
@@ -2700,6 +2854,93 @@
           },
           "searchable": "C",
           "label": "Text"
+        }
+      ]
+    },
+    {
+      "key": "video",
+      "name": "Video",
+      "kind": "asset",
+      "localized": true,
+      "titleField": "title",
+      "route": null,
+      "assetKind": "video",
+      "fields": [
+        {
+          "key": "blob",
+          "kind": "blob",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        },
+        {
+          "key": "title",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {},
+          "builtIn": false
+        }
+      ]
+    },
+    {
+      "key": "videoHero",
+      "name": "VideoHero",
+      "kind": "component",
+      "localized": false,
+      "titleField": "headline",
+      "route": null,
+      "standalone": false,
+      "label": "Video hero",
+      "description": "A headline over two videos.",
+      "fields": [
+        {
+          "key": "headline",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 80
+          },
+          "builtIn": false,
+          "label": "Headline"
+        },
+        {
+          "key": "videos",
+          "kind": "objects",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": [],
+          "constraints": {
+            "maxItems": 2
+          },
+          "builtIn": false,
+          "object": "HeroVideo",
+          "label": "Videos",
+          "description": "One per audience, side by side."
         }
       ]
     }
@@ -3070,6 +3311,84 @@
           },
           "builtIn": false,
           "label": "What it measures"
+        }
+      ]
+    },
+    {
+      "name": "HeroVideo",
+      "fields": [
+        {
+          "key": "audience",
+          "kind": "enum",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "enum": "VideoAudience",
+          "label": "Audience",
+          "description": "Picks the colour, the still and the files in Front-page videos."
+        },
+        {
+          "key": "heading",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 40
+          },
+          "builtIn": false,
+          "label": "Heading"
+        },
+        {
+          "key": "text",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Text",
+          "multiLine": true
+        },
+        {
+          "key": "youTubeId",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 20
+          },
+          "builtIn": false,
+          "label": "YouTube id",
+          "description": "The last part of the video's address, such as \"K65QDyfSUDE\". Play leads there while Front-page videos has no file."
+        },
+        {
+          "key": "length",
+          "kind": "text",
+          "format": null,
+          "required": true,
+          "nullable": false,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 6
+          },
+          "builtIn": false,
+          "label": "Length",
+          "description": "As shown on the button, such as \"1:31\"."
         }
       ]
     },
@@ -3680,7 +3999,7 @@
         "home": "Home",
         "editor": "Entry editor",
         "write": "Write mode",
-        "agent": "Agent (MCP and CLI)",
+        "agent": "Agent (not shown: the operations section has it)",
         "review": "Changeset in review",
         "changesets": "Changesets",
         "tree": "Page tree",
@@ -3734,6 +4053,14 @@
         "developer": "Developer",
         "agent": "Agent"
       }
+    },
+    {
+      "name": "VideoAudience",
+      "values": ["editors", "developers"],
+      "labels": {
+        "editors": "Editors",
+        "developers": "Developers"
+      }
     }
   ],
   "presets": [
@@ -3774,7 +4101,7 @@
     {
       "name": "ISection",
       "kind": "component",
-      "types": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "steps"],
+      "types": ["adminTour", "benchmarks", "featureGroups", "figures", "getStarted", "hero", "operations", "projectBuilder", "recordDemo", "roleSwitcher", "speed", "steps", "videoHero"],
       "fields": []
     }
   ]

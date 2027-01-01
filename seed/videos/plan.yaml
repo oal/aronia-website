@@ -1,0 +1,17 @@
+# The front page's videos, as media in the CMS. The files are too large for git, so they are not in the seed:
+# scripts/front-videos.sh makes them from the renders into files/ (ignored by git) and applies this plan. Without it the front page
+# shows the stills and links to YouTube.
+version: 1
+namespace: 9b1e5c2a-7d34-4f0e-8a61-2c5d9e7f3b10
+changeset:
+  title: Front-page videos
+publish: true
+steps:
+  - create: frontVideos
+    key: front-videos
+    site: main
+    fields:
+      editors: { $asset: "@files/aronia-for-editors.mp4", type: video, title: Aronia for editors }
+      editorsPreview: { $asset: "@files/aronia-for-editors-preview.mp4", type: video, title: "Aronia for editors, silent preview" }
+      developers: { $asset: "@files/aronia-for-developers.mp4", type: video, title: Aronia for developers }
+      developersPreview: { $asset: "@files/aronia-for-developers-preview.mp4", type: video, title: "Aronia for developers, silent preview" }

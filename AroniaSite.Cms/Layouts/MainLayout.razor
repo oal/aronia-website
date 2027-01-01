@@ -105,13 +105,13 @@
         pageId is not null && link is { Kind: LinkKind.Internal, EntryId: var targetId } && targetId == pageId;
 
     /// <summary>
-    /// Links to a place on a page give way first on narrow screens ("wide"); the main menu has none at the moment. On the
-    /// narrowest screens only the first two other links stay ("narrow" marks the rest: Docs and GitHub stay, Release notes goes).
+    /// Links to a place on a page give way first on narrow screens ("wide"); the main menu has none at the moment. On
+    /// phones only the first other link, Docs, stays beside the button ("narrow" marks the rest, which the footer has too).
     /// </summary>
     private static List<(MenuItem, string?)> WithClasses(List<MenuItem> items)
     {
         var offPage = 0;
-        return [.. items.Select(item => (item, OnPage(item.Link) ? "wide" : offPage++ >= 2 ? "narrow" : null))];
+        return [.. items.Select(item => (item, OnPage(item.Link) ? "wide" : offPage++ >= 1 ? "narrow" : null))];
     }
 
     private static bool OnPage(Link? link) => link is { Kind: LinkKind.Internal, Anchor: not null };

@@ -1,0 +1,45 @@
+/* The front page's opening (VideoHeroView.razor). scripts/front.js plays the videos. */
+/* Measured from the section, because 100vw counts the scrollbar too. */
+.front { container-type: inline-size; }
+.front-head { --edge: max(var(--gutter), calc((100cqw - var(--max)) / 2)); }
+.front { padding-top: clamp(20px, 4svh, 44px); }
+.front h1 { max-width: none; margin: 0 max(var(--gutter), calc((100% - var(--max)) / 2)) clamp(28px, 5svh, 52px); font-size: clamp(42px, 6.7vw, 96px); font-weight: 780; line-height: .98; letter-spacing: -0.04em; text-wrap: balance; }
+.front h1 { color: var(--peri); }
+.front-videos { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); transition: grid-template-columns .6s var(--ease); }
+.front-videos[data-playing="0"] { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); }
+.front-videos[data-playing="1"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); }
+.front-videos article { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.front-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: center; padding: clamp(18px, 2vw, 28px) var(--gutter) clamp(20px, 2.1vw, 30px); }
+.front-videos article:first-child .front-head { padding-left: var(--edge); }
+.front-videos article:last-of-type .front-head { padding-right: var(--edge); }
+.front-videos h2 { margin: 0; font: 750 clamp(28px, 3vw, 44px)/1.05 var(--display); letter-spacing: -0.035em; }
+.front-videos p { grid-column: 1 / -1; margin: 0; max-width: 40em; color: var(--ink-2); text-wrap: pretty; }
+.front-videos h2 { overflow-wrap: normal; }
+/* Beside a playing video the other half is narrow, so its button goes under the text. */
+@media (min-width: 721px) {
+  .front-videos[data-playing="0"] article:nth-of-type(2) .front-head, .front-videos[data-playing="1"] article:nth-of-type(1) .front-head { grid-template-columns: minmax(0, 1fr); }
+  .front-videos[data-playing="0"] article:nth-of-type(2) .front-watch, .front-videos[data-playing="1"] article:nth-of-type(1) .front-watch { order: 1; margin-top: 8px; }
+  .front-videos[data-playing="0"] article:nth-of-type(2) h2, .front-videos[data-playing="1"] article:nth-of-type(1) h2 { font-size: clamp(24px, 2.2vw, 34px); }
+}
+.front-watch .pill { min-height: 44px; gap: 8px; border: 0; font-variant-numeric: tabular-nums; cursor: pointer; }
+.front-watch svg, .front-pause svg { width: 16px; height: 16px; fill: currentColor; }
+.front-videos article { overflow: hidden; }
+/* The shadow covers the fraction of a pixel a 16:9 box can leave under it. */
+.front-screen { box-shadow: 0 2px 0 #0b0920; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0920; }
+[data-video] .front-screen { cursor: pointer; }
+.front-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.front-screen .front-player { position: absolute; inset: 0; background: #0b0920; object-fit: contain; }
+.front-player:focus-visible { outline-offset: -3px; outline-color: #c3c9f2; }
+.front-pause { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: rgb(11 9 32 / .82); color: #f1f2fb; cursor: pointer; }
+.front-pause:hover { background: #2b2560; }
+.front-pause:focus-visible { outline-color: #fff; }
+.front-pause[hidden] { display: none; }
+.on-peri .pill.ghost { box-shadow: inset 0 0 0 1.5px rgb(11 9 32 / .6); }
+.on-peri .pill.ghost:hover { background: rgb(11 9 32 / .08); }
+@media (max-width: 720px) {
+  .front-videos, .front-videos[data-playing] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+  .front-videos h2 { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .front-videos { transition: none; } }
