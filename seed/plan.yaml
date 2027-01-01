@@ -5160,6 +5160,19 @@ steps:
       intro: "Each release lists what is new, what to do on upgrade, what was fixed, and breaking changes where there are any."
 
   - create: release
+    key: release-0-1-0-preview-28
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-28
+      version: 0.1.0-preview.28
+      releasedOn: 2027-01-01
+      headline: Projects and docs in the CLI, field editors, and media thumbnails
+      summary: "Create a project and read the bundled docs from the CLI, give fields their own editors, show thumbnails of PDFs and videos, align matched lists in use, and translate the blog starter. Hosts also start faster."
+      upgradeNote: Stop all older hosts before starting this version.
+      body: { $markdown: "@changelog/0.1.0-preview.28.md" }
+
+  - create: release
     key: release-0-1-0-preview-27
     site: main
     locale: en
