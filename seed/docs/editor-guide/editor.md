@@ -35,6 +35,8 @@ While an entry is unpublished, its slug tracks the title until you edit the slug
 
 Invalid or incomplete dates and times (such as 31 April) are also rejected on blur with a prompt showing the expected format. This applies to every date and time input, including the event log's **From** filter.
 
+Your site may have editors of its own for some fields, such as a week of opening hours. If one can't be used, the field says "The usual editor isn't available now, so here is a simpler one. It saves as usual." You can go on working, and nothing is lost. Tell whoever runs the site if it keeps happening.
+
 ## Check for problems
 
 Run **Check for problems** from the "…" menu or the drawer's **Problems** tab to see everything that would block publishing, even if you do not have publish rights. **Go to field** jumps to each field-level error in its language; entry-wide errors have no field link.

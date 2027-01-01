@@ -766,6 +766,18 @@ steps:
       body: { $markdown: "@docs/how-to/write-mode.md" }
 
   - create: docPage
+    key: field-editor
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: field-editor
+      heading: Give a field its own editor
+      summary: "Write an editor in React for a field, build it with your host, and name it in the content model."
+      subject: contentModel
+      body: { $markdown: "@docs/how-to/field-editor.md" }
+
+  - create: docPage
     key: field-placeholders
     site: main
     parent: { $key: how-to }
@@ -2370,6 +2382,17 @@ steps:
           - Keep forms on server-rendered pages, because a prerendered page cannot re-render validation errors after a plain POST ([`@aronia-cms/forms/astro`](#aronia-cms-forms-astro)).
           - See [Add a contact form](aronia:$add-a-form) for setup and [Forms](aronia:$forms) for submission storage and spam handling.
       body: { $markdown: "@docs/ref/js/forms.md" }
+
+  - create: docPage
+    key: js-admin-extensions
+    site: main
+    parent: { $key: js-client }
+    locale: en
+    fields:
+      slug: admin-extensions
+      heading: "Admin extensions package"
+      summary: "Props, hooks, components, build options, and host registration for @aronia-cms/admin-extensions."
+      body: { $markdown: "@docs/ref/js/admin-extensions.md" }
 
   - create: docPage
     key: cache-headers
