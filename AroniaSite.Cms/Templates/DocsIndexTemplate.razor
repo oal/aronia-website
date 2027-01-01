@@ -4,6 +4,7 @@
    there a click edits the group, so it can't also open a topic. The quickstart, when there is one, is the first topic: text
    with a tab per front end, then screenshots. *@
 @using Aronia.Content
+@using AroniaSite.Cms.Docs
 @inherits PageTemplate<DocsIndex>
 @inject IWebHostEnvironment Environment
 
@@ -16,7 +17,7 @@
     }
     @if (_book is { } book)
     {
-        <p class="docs-book"><a href="/@BookFile" download>Download the docs as a book</a> <span>PDF, @book</span></p>
+        <p class="docs-book"><a href="/@Book.FileName" download>Download the docs as a book</a> <span>PDF, @book</span></p>
     }
     @if (_topics.Count > 0 || _quickstart)
     {
@@ -114,10 +115,7 @@
 
     private bool _quickstart;
 
-    /// <summary>The docs as a PDF, which only a build with <c>-p:BuildBook=true</c> has (book/README.md).</summary>
-    private const string BookFile = "aronia-book.pdf";
-
-    /// <summary>The book's size, such as "15 MB", or null when this build has no book.</summary>
+    /// <summary>The book's pages and size, such as "930 pages, 19 MB", or null when this build has no book (book/README.md).</summary>
     private string? _book;
 
     /// <summary>The docs' first level (Tutorial, Topic guides…): the pages that list every guide of a kind.</summary>
@@ -129,8 +127,7 @@
     protected override async Task OnInitializedAsync()
     {
         _quickstart = !Entry.Quickstart.IsEmpty;
-        var book = Environment.WebRootFileProvider.GetFileInfo(BookFile);
-        _book = book.Exists ? FormattableString.Invariant($"{book.Length / 1e6:0} MB") : null;
+        _book = Book.Describe(Environment.WebRootFileProvider.GetFileInfo(Book.FileName));
         var tree = await DocsReading.TreeAsync(Site, Page!.Page.Id, Page.Page.Title, Page.Page.Url);
         _kinds = [.. tree.Children.Where(kind => kind.Url is not null)];
         _recent = await DocsReading.RecentlyUpdatedAsync(Site, tree, 4);

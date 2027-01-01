@@ -12,7 +12,7 @@ included. The first build needs the network, for those packages and for the Typs
 ## On the website
 
 A build of the site with `-p:BuildBook=true` writes the PDF to `AroniaSite.Cms/wwwroot/aronia-book.pdf` and serves it at
-`/aronia-book.pdf`. The docs' front page links to it when the file is there. The deploy and CI build with it, always with `--strict`.
+`/aronia-book.pdf`. The docs' front page links to it when the file is there, with its page count and size. The deploy and CI build with it, always with `--strict`.
 Other builds don't have the book, unless an earlier one left the file there. Git ignores it.
 
 ## What is in it
