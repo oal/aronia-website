@@ -89,6 +89,10 @@ html:has(.search-box[open]) { overflow: hidden; }
 /* Facets: kinds as pressed pills, the counts beside them. A checked pill is filled, as the project's pressed tiles are. */
 .search-facets { margin: 0 0 18px; }
 .search-facets fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; padding: 0; border: 0; }
+.search-facets fieldset + fieldset { margin-top: 12px; }
+.search-facets-name { float: left; min-width: 40px; padding: 0; color: var(--ink-3); font-size: 14.5px; }
+.search-facets-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.search-facets-actions:not(:has(> :not([hidden]))) { display: none; }
 .search-facets-list { display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .search-facet { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
 .search-facet:hover { background: rgb(195 201 242 / .08); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); }

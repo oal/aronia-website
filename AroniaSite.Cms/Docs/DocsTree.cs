@@ -40,6 +40,9 @@ public sealed record DocsNode(Guid Id, string Type, string? Title, string? Url, 
 /// <summary>A recently updated docs page, for the docs index: what it is, where it is and when it was last updated.</summary>
 public sealed record RecentDoc(string Title, string Url, string? Summary, string Kind, DateTimeOffset? UpdatedAt);
 
+/// <summary>A docs tag: its name, slug (the end of its address, and what the search's <c>tag</c> takes) and what it covers.</summary>
+public sealed record DocsTag(Guid Id, string Slug, string Name, string? Text, string Url);
+
 /// <summary>A docs tag in the list of them: its name, address, what it covers and how many pages have it.</summary>
 public sealed record TagItem(string Title, string Url, string? Text, int Count);
 
@@ -163,12 +166,20 @@ public static class DocsReading
     public static async Task<IReadOnlyList<TagItem>> TagsAsync(SiteReader site, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(site);
+        var (tags, ofPages) = await PageTagsAsync(site, cancellationToken);
+        var counts = ofPages.Values.SelectMany(ids => ids).CountBy(id => id).ToDictionary();
+        return [.. tags.Where(tag => counts.ContainsKey(tag.Id)).Select(tag => new TagItem(tag.Name, tag.Url, tag.Text, counts[tag.Id]))];
+    }
+
+    /// <summary>The docs' tags by name, and the tags of each page that has any.</summary>
+    public static async Task<(IReadOnlyList<DocsTag> Tags, IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> OfPages)> PageTagsAsync(SiteReader site, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(site);
         var tags = site.Query<DocTag>().OrderBy("title").Select(tag => new { tag.Name, tag.Text }).Take(100).ToListAsync(cancellationToken);
-        var pages = site.Query<DocPage>().Select(page => new { page.Tags }).Take(500).ToListAsync(cancellationToken);
+        var pages = site.Query<DocPage>().WhereExists(page => page.Tags).Select(page => new { page.Tags }).Take(500).ToListAsync(cancellationToken);
         await Task.WhenAll(tags, pages);
-        var counts = (await pages).SelectMany(page => page.Value.Tags.Select(tag => tag.Id)).CountBy(id => id).ToDictionary();
-        return [.. (await tags).Where(tag => tag.Url is not null && counts.ContainsKey(tag.Id))
-            .Select(tag => new TagItem(tag.Value.Name, tag.Url!, tag.Value.Text, counts[tag.Id]))];
+        return ([.. (await tags).Where(tag => tag.Url is not null).Select(tag => new DocsTag(tag.Id, tag.Url![(tag.Url!.LastIndexOf('/') + 1)..], tag.Value.Name, tag.Value.Text, tag.Url!))],
+            (await pages).ToDictionary(page => page.Id, page => (IReadOnlyList<Guid>)[.. page.Value.Tags.Select(tag => tag.Id)]));
     }
 
     /// <summary>The docs pages with a tag, by kind, each kind's in the navigation's order, and the docs index they are under.</summary>

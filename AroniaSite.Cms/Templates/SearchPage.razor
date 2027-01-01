@@ -33,11 +33,11 @@
         </p>
         @if (_facets.Count > 0)
         {
-            @* Kinds, with how many results of the query are in each. Without JavaScript the form submits; with it, search.js
-               submits on change instead. The counts are for the query before filtering. *@
+            @* Kinds and tags, with how many results of the query are in each. Without JavaScript the form submits; with it, search.js
+               submits on change instead. The kinds' counts are for the query before filtering. *@
             <form class="search-facets" action="/search" method="get" data-search-facets>
                 <fieldset>
-                    <legend class="vh">Filter by kind</legend>
+                    <legend class="search-facets-name">Kind</legend>
                     <input type="hidden" name="q" value="@_query" />
                     <div class="search-facets-list">
                         @foreach (var facet in _facets)
@@ -49,12 +49,30 @@
                             </label>
                         }
                     </div>
+                </fieldset>
+                @if (_tags.Count > 0)
+                {
+                    <fieldset>
+                        <legend class="search-facets-name">Tag</legend>
+                        <div class="search-facets-list">
+                            @foreach (var tag in _tags)
+                            {
+                                <label class="search-facet">
+                                    <input type="checkbox" name="tag" value="@tag.Slug" checked="@tag.Selected" />
+                                    <span>@tag.Label</span>
+                                    <span class="search-facet-count">@tag.Count</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+                <div class="search-facets-actions">
                     <button class="search-facets-apply" type="submit">Apply filter</button>
                     @if (_selected.Length > 0)
                     {
                         <a class="search-facets-clear" href="/search?q=@Uri.EscapeDataString(_query)">Clear filter</a>
                     }
-                </fieldset>
+                </div>
             </form>
         }
         @* Counts the search and the result opened, for the admin's Statistics section; it goes by data-aronia-entry. *@
@@ -64,8 +82,8 @@
                 @foreach (var result in _results)
                 {
                     <li data-aronia-entry="@result.Id">
-                        <a href="@result.Url">
-                            <span class="sr-kind">@result.Kind</span>
+                        <a href="@result.Url" data-front-ends="@(result.FrontEnds.Count > 0 ? string.Join(' ', result.FrontEnds) : null)">
+                            <span class="sr-kind">@result.Kind@(result.FrontEnds.Count > 0 ? $" › {FrontEnds.NameOf(result.FrontEnds)}" : "")</span>
                             <span class="sr-title">@result.Title@if (result.Section is not null) {<span class="sr-section">@result.Section</span>}</span>
                             @if (result.Snippet is not null)
                             {
@@ -84,14 +102,19 @@
     [Parameter]
     public string? Query { get; set; }
 
-    /// <summary>The kinds to filter by: the repeated <c>kind</c> of the address (slugs, see <see cref="DocsSearch.CleanKinds"/>).</summary>
+    /// <summary>The kinds to filter by: the repeated <c>kind</c> of the address (slugs, see <see cref="DocsSearch.CleanSlugs"/>).</summary>
     [Parameter]
     public string[]? Kinds { get; set; }
+
+    /// <summary>The tags to filter by: the repeated <c>tag</c> of the address.</summary>
+    [Parameter]
+    public string[]? Tags { get; set; }
 
     private string _query = "";
     private DocsNode? _tree;
     private IReadOnlyList<DocsSearchResult> _results = [];
     private IReadOnlyList<DocsSearchFacet> _facets = [];
+    private IReadOnlyList<DocsSearchFacet> _tags = [];
     private int _total;
     private string[] _selected = [];
     private string _selectedLabels = "";
@@ -103,15 +126,16 @@
     {
         _query = DocsSearch.Clean(Query).Trim();
         var tree = DocsSearch.TreeAsync(Request.Site);
-        var page = DocsSearch.FindPageAsync(Request.Site, _query, DocsSearch.MaxResults, Kinds);
+        var page = DocsSearch.FindPageAsync(Request.Site, _query, DocsSearch.MaxResults, Kinds, Tags);
         await Task.WhenAll(tree, page);
         _tree = await tree;
         var found = await page;
         _results = found.Results;
         _facets = found.Facets;
+        _tags = found.Tags;
         _total = found.Total;
-        _selected = [.. _facets.Where(facet => facet.Selected).Select(facet => facet.Slug)];
-        _selectedLabels = string.Join(", ", _facets.Where(facet => facet.Selected).Select(facet => facet.Label));
+        _selected = [.. _facets.Concat(_tags).Where(facet => facet.Selected).Select(facet => facet.Slug)];
+        _selectedLabels = string.Join(", ", _facets.Concat(_tags).Where(facet => facet.Selected).Select(facet => facet.Label));
         // Kept a few minutes at the edge, as the box's answers are (DocsSearchEndpoints.CacheControl says why not longer).
         if (Request.Preview is null && !Request.Site.Personal)
         {

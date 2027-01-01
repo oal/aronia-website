@@ -16,7 +16,8 @@ namespace AroniaSite.Cms.Docs;
 /// <param name="Section">The heading above the match, or null when it is above the page's first heading.</param>
 /// <param name="Snippet">An excerpt around the matches, as text.</param>
 /// <param name="Matches">Where the matches are in <paramref name="Snippet"/>.</param>
-public sealed record DocsSearchResult(Guid Id, string Title, string Url, string Kind, string? Section, string? Snippet, IReadOnlyList<Range> Matches)
+/// <param name="FrontEnds">The front ends whose variant of the text has the match (<see cref="VariantText"/>); none when every reader sees it. <paramref name="Url"/> then asks for the first.</param>
+public sealed record DocsSearchResult(Guid Id, string Title, string Url, string Kind, string? Section, string? Snippet, IReadOnlyList<Range> Matches, IReadOnlyList<string> FrontEnds)
 {
     /// <summary>The snippet as runs of text, each marked when it is a match: render them as text, the matches in <c>&lt;mark&gt;</c>.</summary>
     public IEnumerable<(string Text, bool Match)> Parts()
@@ -54,6 +55,7 @@ public sealed record DocsSearchResult(Guid Id, string Title, string Url, string 
         ["url"] = Url,
         ["kind"] = Kind,
         ["section"] = Section,
+        ["frontEnds"] = new JsonArray([.. FrontEnds.Select(key => (JsonNode)key)]),
         ["snippet"] = new JsonArray([.. Parts().Select(part => (JsonNode)new JsonArray(part.Text, part.Match))]),
     };
 }
@@ -68,8 +70,9 @@ public sealed record DocsSearchFacet(string Slug, string Label, int Count, bool 
 /// <summary>The results page's answer: the results shown, the kinds to filter by, and how many results the query found.</summary>
 /// <param name="Results">The results shown, best first, after filtering.</param>
 /// <param name="Facets">The kinds with results, in the docs tree's order, then release notes, blog and docs.</param>
+/// <param name="Tags">The docs' tags on the results, those with the most first, up to <see cref="DocsSearch.MaxTags"/> and every chosen one.</param>
 /// <param name="Total">How many results the query found, before filtering, up to the scan limit.</param>
-public sealed record DocsSearchPage(IReadOnlyList<DocsSearchResult> Results, IReadOnlyList<DocsSearchFacet> Facets, int Total);
+public sealed record DocsSearchPage(IReadOnlyList<DocsSearchResult> Results, IReadOnlyList<DocsSearchFacet> Facets, IReadOnlyList<DocsSearchFacet> Tags, int Total);
 
 /// <summary>
 /// The docs search: Aronia's full-text search over the docs and the release notes (<see cref="IDocsText"/>), as you type,
@@ -82,6 +85,9 @@ public static class DocsSearch
 
     /// <summary>The most results a search returns.</summary>
     public const int MaxResults = 50;
+
+    /// <summary>How many tags the results page offers to filter by, besides those chosen.</summary>
+    public const int MaxTags = 8;
 
     /// <summary>
     /// How many of a query's results the results page scans to count its kinds and to filter by them. A search returns at
@@ -128,56 +134,68 @@ public static class DocsSearch
             hits = [];
         }
         var named = await places;
-        var anchors = await AnchorsAsync(site, [.. hits.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
+        var anchors = await AnchorsAsync(site, [.. hits.Select(hit => hit.Entry)], cancellationToken);
         return [.. hits.Where(hit => hit.Entry.Url is not null).Select(hit => Result(hit, named, anchors))];
     }
 
     /// <summary>
     /// The results page's answer for a query: the best results, filtered to <paramref name="kinds"/> when given, with the
-    /// kinds' counts taken before filtering, so a kind that is not chosen still shows how many results it holds. The
-    /// <c>kind</c> values are slugs (see <see cref="CleanKinds"/>); an unknown one is ignored. The search box uses
+    /// kinds' counts taken before filtering, so a kind that is not chosen still shows how many results it holds. With <paramref name="tags"/>, a result has every one of them, and a
+    /// tag's count is of the results in the chosen kinds. The
+    /// <c>kind</c> and <c>tag</c> values are slugs (see <see cref="CleanSlugs"/>); an unknown one is ignored. The search box uses
     /// <see cref="FindAsync"/> instead: it shows few results and asks as you type.
     /// </summary>
-    public static async Task<DocsSearchPage> FindPageAsync(SiteReader site, string? query, int limit, IEnumerable<string?>? kinds, CancellationToken cancellationToken = default)
+    public static async Task<DocsSearchPage> FindPageAsync(SiteReader site, string? query, int limit, IEnumerable<string?>? kinds, IEnumerable<string?>? tags = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(site);
         var text = Clean(query);
         if (string.IsNullOrWhiteSpace(text))
         {
-            return new DocsSearchPage([], [], 0);
+            return new DocsSearchPage([], [], [], 0);
         }
         var facets = FacetsAsync(site, cancellationToken);
         var places = PlacesAsync(site, cancellationToken);
+        var tagsOf = DocsReading.PageTagsAsync(site, cancellationToken);
         // Only hits that can be shown: a hit without an address is dropped before counting, so facet counts and the
         // total never name results the page cannot show.
         var hits = (await HitsAsync(site, text, FacetScanLimit, cancellationToken))
             .Where(hit => hit.Entry.Url is not null)
             .ToList();
         var (order, byId) = await facets;
-        string[] selected = [.. CleanKinds(kinds).Where(slug => order.Any(def => def.Slug == slug))];
+        string[] selected = [.. CleanSlugs(kinds).Where(slug => order.Any(def => def.Slug == slug))];
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var hit in hits)
         {
             var slug = FacetOf(hit.Entry, byId).Slug;
             counts[slug] = counts.GetValueOrDefault(slug) + 1;
         }
-        var shown = hits
-            .Where(hit => selected.Length == 0 || selected.Contains(FacetOf(hit.Entry, byId).Slug))
+        var (docTags, tagged) = await tagsOf;
+        HashSet<Guid> chosen = [.. CleanSlugs(tags).SelectMany(slug => docTags.Where(tag => tag.Slug == slug)).Select(tag => tag.Id)];
+        var inKinds = hits.Where(hit => selected.Length == 0 || selected.Contains(FacetOf(hit.Entry, byId).Slug)).ToList();
+        var tagCounts = inKinds.SelectMany(hit => tagged.GetValueOrDefault(hit.Entry.Id, [])).CountBy(id => id).ToDictionary();
+        IReadOnlyList<DocsSearchFacet> tagFacets = [.. docTags
+            .Where(tag => tagCounts.ContainsKey(tag.Id) || chosen.Contains(tag.Id))
+            .OrderByDescending(tag => chosen.Contains(tag.Id))
+            .ThenByDescending(tag => tagCounts.GetValueOrDefault(tag.Id))
+            .Take(Math.Max(MaxTags, chosen.Count))
+            .Select(tag => new DocsSearchFacet(tag.Slug, tag.Name, tagCounts.GetValueOrDefault(tag.Id), chosen.Contains(tag.Id)))];
+        var shown = inKinds
+            .Where(hit => chosen.IsSubsetOf(tagged.GetValueOrDefault(hit.Entry.Id, [])))
             .Take(Math.Clamp(limit, 1, MaxResults))
             .ToList();
         var named = await places;
-        var anchors = await AnchorsAsync(site, [.. shown.Where(hit => hit.Section?.Field == "body").Select(hit => hit.Entry)], cancellationToken);
+        var anchors = await AnchorsAsync(site, [.. shown.Select(hit => hit.Entry)], cancellationToken);
         IReadOnlyList<DocsSearchFacet> resultFacets = [.. order
             .Where(def => counts.GetValueOrDefault(def.Slug) > 0 || selected.Contains(def.Slug))
             .Select(def => new DocsSearchFacet(def.Slug, def.Label, counts.GetValueOrDefault(def.Slug), selected.Contains(def.Slug)))];
-        return new DocsSearchPage([.. shown.Select(hit => Result(hit, named, anchors))], resultFacets, hits.Count);
+        return new DocsSearchPage([.. shown.Select(hit => Result(hit, named, anchors))], resultFacets, tagFacets, hits.Count);
     }
 
     /// <summary>
-    /// The <c>kind</c> values as slugs: repeated values and comma-separated ones alike, trimmed, lower case, without
+    /// The <c>kind</c> or <c>tag</c> values as slugs: repeated values and comma-separated ones alike, trimmed, lower case, without
     /// duplicates. Unknown slugs are left for <see cref="FindPageAsync"/> to ignore.
     /// </summary>
-    public static string[] CleanKinds(IEnumerable<string?>? values) => [.. (values ?? [])
+    public static string[] CleanSlugs(IEnumerable<string?>? values) => [.. (values ?? [])
         .SelectMany(value => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         .Select(slug => slug.ToLowerInvariant())
         .Distinct()];
@@ -253,37 +271,42 @@ public static class DocsSearch
             _ => new FacetDef("docs", "Docs"),
         };
 
-    private static DocsSearchResult Result(SearchValue<bool> hit, IReadOnlyDictionary<Guid, string> places, IReadOnlyDictionary<Guid, IReadOnlyList<string>> anchors)
+    private static DocsSearchResult Result(SearchValue<bool> hit, IReadOnlyDictionary<Guid, string> places, IReadOnlyDictionary<Guid, BodyText> anchors)
     {
         var entry = hit.Entry;
-        var anchor = hit.Section is { Field: "body" } section && anchors.TryGetValue(entry.Id, out var ids) && section.Index < ids.Count ? ids[section.Index] : null;
+        var anchor = hit.Section is { Field: "body" } section && anchors.TryGetValue(entry.Id, out var text) && section.Index < text.Ids.Count ? text.Ids[section.Index] : null;
+        var frontEnds = hit.Snippet is not null && anchors.GetValueOrDefault(entry.Id)?.Variants is { } variants ? variants.KeysFor(hit.Snippet, hit.Matches) : [];
+        var url = frontEnds.Count > 0 ? $"{entry.Url}?frontend={frontEnds[0]}" : entry.Url!;
         var kind = entry.Type switch
         {
             "release" => "Release notes",
             "blogPost" => "Blog",
             _ => places.GetValueOrDefault(entry.Id) is { Length: > 0 } place ? place : "Docs",
         };
-        return new DocsSearchResult(entry.Id, entry.Title ?? "", anchor is null ? entry.Url! : $"{entry.Url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
-            hit.Snippet, hit.Matches);
+        return new DocsSearchResult(entry.Id, entry.Title ?? "", anchor is null ? url : $"{url}#{anchor}", kind, anchor is null ? null : hit.Section!.Heading,
+            hit.Snippet, hit.Matches, frontEnds);
     }
 
-    // The anchors of each published text's headings, with when it was published: one per page and locale, a few short strings each.
-    private static readonly ConcurrentDictionary<(Guid Id, string Locale), (DateTimeOffset PublishedAt, IReadOnlyList<string> Ids)> KeptAnchors = new();
+    /// <summary>What a result needs of a text: its headings' anchors, and its words by front end when it has variants.</summary>
+    private sealed record BodyText(IReadOnlyList<string> Ids, VariantText? Variants);
+
+    // Of each published text, with when it was published: one per page and locale.
+    private static readonly ConcurrentDictionary<(Guid Id, string Locale), (DateTimeOffset PublishedAt, BodyText Text)> KeptAnchors = new();
 
     /// <summary>
-    /// The anchors of the headings in these results' texts. An anchor depends on the headings before it (a repeated one is
+    /// The anchors of the headings in these results' texts, and the texts' variants. An anchor depends on the headings before it (a repeated one is
     /// numbered), so it takes the whole text: read once per publish of a page, not for every search that finds it. What isn't
     /// public is read each time.
     /// </summary>
-    private static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> AnchorsAsync(SiteReader site, IReadOnlyList<EntryValue<bool>> entries, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyDictionary<Guid, BodyText>> AnchorsAsync(SiteReader site, IReadOnlyList<EntryValue<bool>> entries, CancellationToken cancellationToken)
     {
-        var anchors = new Dictionary<Guid, IReadOnlyList<string>>();
+        var anchors = new Dictionary<Guid, BodyText>();
         var unread = new List<Guid>();
         foreach (var entry in entries)
         {
             if (!site.Personal && KeptAnchors.TryGetValue((entry.Id, entry.Locale), out var kept) && kept.PublishedAt == entry.PublishedAt)
             {
-                anchors[entry.Id] = kept.Ids;
+                anchors[entry.Id] = kept.Text;
             }
             else
             {
@@ -307,11 +330,11 @@ public static class DocsSearch
             {
                 continue;
             }
-            IReadOnlyList<string> ids = [.. DocsReading.Headings(body).Headings.Select(heading => heading.Id)];
-            anchors[read.Id] = ids;
+            var text = new BodyText([.. DocsReading.Headings(body).Headings.Select(heading => heading.Id)], VariantText.Of(body));
+            anchors[read.Id] = text;
             if (!site.Personal && read.PublishedAt is { } publishedAt)
             {
-                KeptAnchors[(read.Id, read.Locale)] = (publishedAt, ids);
+                KeptAnchors[(read.Id, read.Locale)] = (publishedAt, text);
             }
         }
         return anchors;

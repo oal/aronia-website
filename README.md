@@ -44,8 +44,12 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
 - `AroniaSite.Cms`: the host. `AroniaSite.Tests`: integration tests (`dotnet test`, Testcontainers). `AroniaSite.AppHost`:
   Aspire, if you prefer `aspire run`.
 - `AroniaSite.Model/Docs.cs`: the docs and the release notes. A `docsIndex` at /docs holds the quickstart
-  (`seed/docs/quickstart.md` and its screenshots in `seed/files/`) and topics (groups of links picked by hand), shown one at a time; below them "Recently updated" lists the four guides or parts revised last, without the kind hubs. `docPage`s nest under it (first level: the kind of page, Tutorial,
-  Topic guides, How-to guides or Reference; then the guides; then their parts), and their text may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
+  (`seed/docs/quickstart.md` and its screenshots in `seed/files/`) and topics (the tutorial, a topic per subject, and groups of links picked by hand), shown one at a time; below them "Recently updated" lists the four guides or parts revised last, without the kind hubs. `docPage`s nest under it (first level: the kind of page, Tutorial,
+  Topic guides, How-to guides or Reference, and beside them the editor guide and the comparisons; then the guides; then their parts). Inside a
+  kind, the navigation, the kind's page and /docs group guides by their `subject` (`DocSubject`, named in `Docs/DocSubjects.cs`), and a guide's `tags` lead to
+  a page per tag (`docTag`, mounted under the `docTagsPage` at /docs/tags) with its pages by kind. `scripts/check-docs-structure.py`
+  checks that guides have a subject and that no tag is nearly empty. Sections that moved to another page are in
+  `Docs/moved-sections.json`: the old page carries them in a `<template>`, and `frontend/scripts/site.js` follows an old `#anchor`. In the text, guides may embed `callout`s, front-end `variant`s, and `adminShot`s: a screenshot of the admin
   with numbered pins, from the `Aronia.Admin.Demo` package (`Docs/AdminShots.cs` reads its `shots/shots.json`), written
   `:::adminShot{shot=media pins="upload view"}` over a numbered list that says what each pin is. The shot and pin names
   are the package's (`scripts/admin-demo-shots.mjs` in the Aronia repo); pointing at a pin or its line lights up
@@ -87,7 +91,8 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
   links each result to the heading its match is under; `/search?q=` is the results page (`Templates/SearchPage.razor`)
   and `/search.json?q=` what the search box (`frontend/scripts/search.js`, Ctrl/⌘ K or `/`) asks as you type. The results
   page filters by kind with facets (`?kind=how-to-guides`, repeatable), counted before filtering, from the docs tree's
-  first level plus release notes, blog and docs. Both are
+  first level plus release notes, blog and docs, and by tag (`?tag=sqlite`, a result has every one chosen). A result whose match is only
+  in one front end's variant (`Docs/VariantText.cs`) links with `?frontend=`, so the match is on the page it opens. Both are
   never in the host's page cache. A CDN may keep them, for at most five minutes, because the search index trails a publish
   by a few seconds. They are rate-limited like pages. `scripts/check-links.py` crawls a few results pages, so their anchors are checked.
 - Page cache: getaronia.com has no CDN in front. In production the host keeps finished pages in 32 MB of its memory

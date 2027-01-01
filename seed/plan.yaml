@@ -2425,7 +2425,7 @@ steps:
     locale: en
     fields:
       slug: editor-guide
-      heading: The admin UI
+      heading: Editor guide
       summary: "The editorial interface at /admin, part by part: the page tree, editing on the page, editing together, requests and review, media, People, Statistics, and System."
       atAGlance:
         $markdown: |

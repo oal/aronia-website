@@ -29,7 +29,7 @@ import time
 import urllib.request
 import uuid
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import typst
@@ -46,11 +46,11 @@ SITE = "https://getaronia.com"
 
 # The parts after the first, by the key of the page their chapters are under. The first part is the quickstart and the
 # tutorial. Pages outside these parts (the comparisons) are not in the book, and links to them go to the website.
-PARTS = ["topics", "how-to", "reference"]
+PARTS = ["topics", "how-to", "reference", "admin"]
 
 # Text that is only true on the website, by file. The build stops when one no longer matches, so none goes stale.
 REWRITES = {
-    "topics/admin.md": [
+    "editor-guide/index.md": [
         (
             "Hover over a pin to see what it marks, or expand any screenshot for a closer look.",
             "The numbers on a screenshot are those of the list under it.",
@@ -75,6 +75,20 @@ FRONT_ENDS = {
 # same as in book.typ.
 MEASURE = 126 / 25.4 * 72
 TABLE_TEXT, TABLE_CODE, TABLE_GUTTER = 4.15, 4.55, 11.0
+
+# The subjects the website groups a part's chapters by, in its order (AroniaSite.Model/Docs.cs has the names too).
+SUBJECTS = {
+    "contentModel": "Content model",
+    "changesetsAndPlans": "Changesets and plans",
+    "frontEnds": "Front ends",
+    "siteFeatures": "Site features",
+    "apis": "APIs",
+    "toolsAndAgents": "Tools and agents",
+    "eventsAndJobs": "Events and jobs",
+    "accessAndSecurity": "Access and security",
+    "developAndTest": "Develop and test",
+    "deployAndOperate": "Deploy and operate",
+}
 
 problems: list[str] = []
 
@@ -130,7 +144,7 @@ def read_pages() -> dict[str, Page]:
             parent=(step.get("parent") or {}).get("$key"),
             title=fields.get("heading") or step["key"],
             summary=fields.get("summary") or fields.get("intro") or "",
-            group=fields.get("group") or "",
+            group=SUBJECTS[fields["subject"]] if fields.get("subject") else "",
             glance=markdown_of(fields.get("atAGlance"))[0],
             body=body,
             file=file,
@@ -165,8 +179,8 @@ def read_images() -> dict[str, tuple[Path, str]]:
 
 
 def by_group(pages: list[Page]) -> list[Page]:
-    """The pages with each group's together, the groups in the order they first appear, as in the website's navigation."""
-    order = list(dict.fromkeys(page.group for page in pages))
+    """The pages with each subject's together, in the subjects' order, as in the website's navigation."""
+    order = ["", *SUBJECTS.values()]
     return sorted(pages, key=lambda page: order.index(page.group))
 
 
@@ -591,7 +605,9 @@ def write_book(version: str, day: datetime.date) -> None:
     ]
     for key in PARTS:
         part = pages[key]
-        parts.append((key, part.title, part.summary, by_group(part.children)))
+        # The editor guide's own page has text to read; the kinds' only introduce their lists.
+        own = [replace(part, children=[])] if part.parent == "docs" and key == "admin" else []
+        parts.append((key, part.title, part.summary, own + by_group(part.children)))
 
     chapters = [page for _, _, _, listed in parts for page in listed]
     included = {"docs", *PARTS, *(page.key for page in chapters)}
