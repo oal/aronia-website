@@ -133,7 +133,7 @@ A missing template for a page type is a TypeScript error, so adding a page type 
 
 A template's optional `head` sets the page's `title`, `description`, `noIndex`, `canonical`, `image` (a share image for Open Graph and Twitter cards), `type` (default `website`), and `shareTitle` (an `og:title` override). `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, Open Graph tags, share image tags, and structured data.
 
-Setting `noIndex: true` asks search engines not to index the page. A page in preview or on a non-indexable site always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing the page. Each template receives the typed `entry`:
+Setting `noIndex: true` asks search engines not to index the page. A page in preview or on a non-indexable site always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing the page, and `componentJsonLd` adds what its component views contribute, after the template's nodes. A view gets a `jsonLd` of its own with `defineComponentView`, and `componentJsonLd` or `richTextComponentJsonLd` collects its components' nodes in render order; see [JavaScript packages](aronia:$js-core#aronia-cms-react). Each template receives the typed `entry`:
 
 ```astro
 ---

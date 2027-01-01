@@ -232,7 +232,9 @@ On `<PageHead>`, `Canonical` replaces the page's own URL. A query string such as
 
 `NotFoundTemplate` and `ErrorTemplate` define the site's 404 and error pages. Any component inheriting one is picked up automatically. `NotFoundTemplate.Gone` reports whether something was once published at the path. `ErrorTemplate.TraceId` holds the identifier logged by the host. The error page is shown outside development and should not read content, because reading may be what failed.
 
-Structured data is on by default. Every entry page with an absolute canonical URL gets a JSON-LD graph of the site and page. A canonical URL is absolute when a configured origin makes it so, or when the page's own canonical URL is already absolute. Without an absolute canonical URL, no graph is emitted. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main node first. Null and empty values are omitted. The breadcrumb list ends with the entry's title, and its root uses `SiteName` when set; `WebPage.name` is the page's title.
+Structured data is on by default. Every entry page with an absolute canonical URL gets a JSON-LD graph of the site and page. A canonical URL is absolute when a configured origin makes it so, or when the page's own canonical URL is already absolute. Without an absolute canonical URL, no graph is emitted. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main node first.
+
+Component views add nodes to the same graph by overriding `JsonLd(JsonLdContext context)` on `ComponentView<T>`. Their nodes follow the template's in document order: a view's own nodes, then its nested views in render order, then the next sibling's. A view that isn't rendered adds nothing, and a component view's nodes never become what the page is about. Nodes with the same `@id` merge, later winning. Null and empty values are omitted. The breadcrumb list ends with the entry's title, and its root uses `SiteName` when set; `WebPage.name` is the page's title.
 
 ### Share images
 
