@@ -48,7 +48,7 @@
             foreach (var video in sections.OfType<VideoHero>().SelectMany(hero => hero.Videos))
             {
                 var file = video.Audience == VideoAudience.Editors ? _videos?.Entry.Editors : _videos?.Entry.Developers;
-                yield return StructuredData.Video(context, video, file?.File?.Url, $"/video/{video.Audience.ToString().ToLowerInvariant()}.webp", _videos?.PublishedAt);
+                yield return StructuredData.Video(context, video, file?.File?.Url, $"/video/{video.Audience.ToString().ToLowerInvariant()}.webp", _videos?.FirstPublishedAt);
             }
         }
         if (sections.OfType<Benchmarks>().Any())

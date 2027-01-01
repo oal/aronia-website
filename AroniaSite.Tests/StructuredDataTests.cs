@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Aronia;
+using Aronia.AspNetCore;
 using Aronia.Razor;
 using Aronia.Testing;
 using AroniaSite.Cms;
@@ -22,9 +23,10 @@ public sealed partial class StructuredDataTests
     [Fact]
     public async Task Every_page_type_describes_what_it_shows()
     {
+        var blobs = Path.Combine(Path.GetTempPath(), "aronia-site-tests", Guid.NewGuid().ToString("N"));
         await using var host = await AroniaTestHost.StartAsync<SiteModel>(cms =>
         {
-            cms.AddSite<MainSite>().AddRazorSite<App>(site =>
+            cms.AddSite<MainSite>().UseFileSystemBlobs(blobs).AddRazorSite<App>(site =>
             {
                 site.SiteName = "Aronia";
                 site.Organization = StructuredData.Organization(Origin);
@@ -46,7 +48,11 @@ public sealed partial class StructuredDataTests
         {
             Heading = "Aronia: Content management",
             Summary = "A CMS.",
-            Sections = [new(new FeatureGroups { Heading = "More", Groups = [new FeatureGroup { Title = "Building", Features = [new Feature { Name = "Tests", Text = "Run them." }] }] }, "features")],
+            Sections =
+            [
+                new(new VideoHero { Headline = "A CMS", Videos = [new HeroVideo { Audience = VideoAudience.Editors, Heading = "For editors", Text = "Write a post.", YouTubeId = "XjMXV63Zu58", Length = "1:53" }] }, "videos"),
+                new(new FeatureGroups { Heading = "More", Groups = [new FeatureGroup { Title = "Building", Features = [new Feature { Name = "Tests", Text = "Run them." }] }] }, "features"),
+            ],
         }, "home");
         await AddAsync(new Page
         {
@@ -70,6 +76,19 @@ public sealed partial class StructuredDataTests
         var blog = await AddAsync(new BlogIndex { Heading = "Blog" }, "blog", home);
         await AddAsync(new BlogPost { Heading = "A post", Summary = "About it.", PublishedOn = new DateOnly(2026, 12, 31), Author = author }, "a-post", blog);
 
+        await AddAsync(new BlogPost { Heading = "No author", PublishedOn = new DateOnly(2026, 12, 30) }, "no-author", blog);
+        var linked = await AddAsync(new Author { Name = "李小龍", Url = "https://example.org/li" });
+        await AddAsync(new BlogPost { Heading = "No bio", PublishedOn = new DateOnly(2026, 12, 29), Author = linked }, "no-bio", blog);
+
+        // An MP4's first box, which is enough to upload it as one.
+        using var form = new MultipartFormDataContent { { new ByteArrayContent([0, 0, 0, 24, .. "ftypisom"u8, 0, 0, 2, 0, .. "isommp41"u8]), "file", "editors.mp4" } };
+        using var uploaded = await host.Authoring.PostAsync(new Uri("uploads", UriKind.Relative), form, Ct);
+        Assert.True(uploaded.IsSuccessStatusCode, await uploaded.Content.ReadAsStringAsync(Ct));
+        var sha = (string)JsonNode.Parse(await uploaded.Content.ReadAsStringAsync(Ct))!["blob"]!["sha256"]!;
+        var file = await host.CreateAsync(new Aronia.Assets.Video { Blob = new AssetBlob(sha), Title = "For editors" });
+        await host.PublishAsync(file.Entry.Id);
+        await AddAsync(new FrontVideos { Editors = file.Entry.Id });
+
         using var client = new HttpClient(host.CreateHandler());
         async Task<Graph> ReadAsync(string path)
         {
@@ -92,6 +111,13 @@ public sealed partial class StructuredDataTests
         Assert.Equal($"{Origin}/", (string?)front.Of("Organization")["url"]);
         Assert.Equal($"{Origin}/search?q={{search_term_string}}", (string?)front.Of("WebSite")["potentialAction"]!["target"]!["urlTemplate"]);
 
+        var video = front.Of("VideoObject");
+        Assert.Equal("Aronia: For editors", (string?)video["name"]);
+        Assert.Equal("PT1M53S", (string?)video["duration"]);
+        Assert.Equal($"{Origin}/video/editors.webp", (string?)video["thumbnailUrl"]);
+        Assert.Contains("editors.mp4", (string?)video["contentUrl"], StringComparison.Ordinal);
+        Assert.NotNull(video["uploadDate"]);
+
         var dataset = (await ReadAsync("/performance")).Of("Dataset");
         Assert.Equal(Origin + ReleaseResults.Path, (string?)dataset["distribution"]!["contentUrl"]);
         Assert.Equal(Measures.All.Count, dataset["variableMeasured"]!.AsArray().Count);
@@ -113,6 +139,9 @@ public sealed partial class StructuredDataTests
         Assert.Equal(["Aronia and Other"], (await ReadAsync("/docs/compare")).Listed("CollectionPage"));
         var comparison = await ReadAsync("/docs/compare/other");
         Assert.Equal(["Aronia", "Other"], comparison.Of("TechArticle")["about"]!.AsArray().Select(about => (string?)about!["name"]));
+        // Modified when it was last changed, which isn't the day its facts were checked.
+        var compared = comparison.Of("TechArticle");
+        Assert.True(DateTimeOffset.Parse((string)compared["dateModified"]!) >= DateTimeOffset.Parse((string)compared["datePublished"]!));
         Assert.Equal("2026-12-20", (string?)comparison.Of("WebPage")["lastReviewed"]);
 
         // The day the page shows, not the day the notes were published in the CMS.
@@ -124,9 +153,14 @@ public sealed partial class StructuredDataTests
         var post = (await ReadAsync("/blog/a-post")).Of("BlogPosting");
         Assert.Equal("2026-12-31", (string?)post["datePublished"]);
         Assert.Equal("https://github.com/oal", (string?)post["author"]!["url"]);
-        Assert.Equal($"{Origin}/#person-olav", (string?)post["author"]!["@id"]);
+        Assert.Equal($"{Origin}/#person-{author}", (string?)post["author"]!["@id"]);
+        Assert.Equal($"{Origin}/#organization", (string?)(await ReadAsync("/blog/no-author")).Of("BlogPosting")["author"]!["@id"]);
+        // An address without a bio is still shown, and a name without Latin letters is still its own person.
+        Assert.Equal($"{Origin}/#person-{linked}", (string?)(await ReadAsync("/blog/no-bio")).Of("BlogPosting")["author"]!["@id"]);
+        Assert.Contains("<a href=\"https://example.org/li\" rel=\"author\">", await client.GetStringAsync(new Uri(Origin + "/blog/no-bio"), Ct), StringComparison.Ordinal);
         var listed = (await ReadAsync("/blog")).Of("Blog")["blogPost"]![0]!;
         Assert.Equal((string?)post["@id"], (string?)listed["@id"]);
+        Directory.Delete(blobs, recursive: true);
     }
 
     [Theory]

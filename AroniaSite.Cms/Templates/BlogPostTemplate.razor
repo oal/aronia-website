@@ -59,7 +59,7 @@
     <div class="blog-article-body">
         <div @attributes="Edit(p => p.Body)"><Prose Value="Entry.Body" Field="@nameof(BlogPost.Body)" Headings="_headings" /></div>
 
-        @if (_author is { Bio.Length: > 0 })
+        @if (_author is { Bio.Length: > 0 } or { Url.Length: > 0 })
         {
             <aside class="blog-author-bio" aria-label="About the author">
                 @if (_author.Photo is { } bioPhoto)
@@ -141,7 +141,7 @@
         var post = StructuredData.Post(context, context.Url, Entry, null, ShareImageOf(Entry.Cover, "blogCover")?.Url, Page!.Page.UpdatedAt);
         if (_author is not null)
         {
-            post["author"] = StructuredData.Person(context, _author, ShareImageOf(_author.Photo, "avatar")?.Url);
+            post["author"] = StructuredData.Person(context, Entry.Author!.Id, _author, ShareImageOf(_author.Photo, "avatar")?.Url);
         }
         post["wordCount"] = BlogReading.CountWords(Entry.Body.ToJson());
         post["timeRequired"] = $"PT{BlogReading.ReadingMinutes(Entry.Body)}M";

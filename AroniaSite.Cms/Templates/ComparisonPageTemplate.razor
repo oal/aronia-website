@@ -93,7 +93,7 @@
 
     protected override IEnumerable<JsonObject?> JsonLd(JsonLdContext context)
     {
-        var article = StructuredData.Article(context, Entry.Heading, Entry.Summary, Page!.Page.FirstPublishedAt, StructuredData.Date(Entry.CheckedOn));
+        var article = StructuredData.Article(context, Entry.Heading, Entry.Summary, Page!.Page.FirstPublishedAt, Page.Page.UpdatedAt ?? Page.Page.PublishedAt);
         article["about"] = new JsonArray(StructuredData.Aronia(context), new JsonObject { ["@type"] = "Thing", ["name"] = Entry.OtherCms });
         article["articleSection"] = Page.Breadcrumbs.LastOrDefault()?.Title;
         article["isPartOf"] = Page.Breadcrumbs.LastOrDefault() is { } parent ? StructuredData.Page(context, parent.Title, parent.Url) : null;

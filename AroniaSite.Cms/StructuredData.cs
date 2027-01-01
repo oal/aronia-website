@@ -100,7 +100,7 @@ public static class StructuredData
         };
     }
 
-    /// <summary>A video the front page plays; null without its file or the day it went up, which search engines require.</summary>
+    /// <summary>A video the front page plays; null without its file or the day the videos were first published, which search engines require.</summary>
     public static JsonObject? Video(JsonLdContext context, HeroVideo video, string? file, string thumbnail, DateTimeOffset? uploaded) =>
         file is null || uploaded is null ? null : new JsonObject
         {
@@ -171,15 +171,15 @@ public static class StructuredData
         ["image"] = context.Absolute(cover ?? SharePath),
         ["datePublished"] = Date(post.PublishedOn),
         ["dateModified"] = modified,
-        ["author"] = author is null ? Reference(context.Ids.Organization) : Person(context, author),
+        ["author"] = author is null ? Reference(context.Ids.Organization) : Person(context, post.Author!.Id, author),
         ["publisher"] = Reference(context.Ids.Organization),
     };
 
     /// <summary>A person who writes posts, with one id on every page.</summary>
-    public static JsonObject Person(JsonLdContext context, Author author, string? photo = null) => new()
+    public static JsonObject Person(JsonLdContext context, Guid id, Author author, string? photo = null) => new()
     {
         ["@type"] = "Person",
-        ["@id"] = context.Absolute("/") + "#person-" + DocsReading.Slugify(Stega.Clean(author.Name)),
+        ["@id"] = context.Absolute("/") + $"#person-{id}",
         ["name"] = author.Name,
         ["jobTitle"] = author.Role,
         ["description"] = author.Bio,
