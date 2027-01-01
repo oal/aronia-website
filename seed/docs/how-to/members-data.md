@@ -437,7 +437,7 @@ In the host, as shown in this guide, one database holds both content and app row
 
 In the front end's own database, a server function reads and writes your database right beside the session, with no second API between servers. Read content by ID through the Query API: `cms.entry(id, { type: "article" })` for one entry, or `cms.entries("article", { where: { id: { in: ids } } })` for up to 100 entries (see [Query API](aronia:$query-api)).
 
-Pass the visitor with `withRequest(cms, ...)` or `cms.withVisitor(...)` so restricted entries stay restricted and previews work. Choose this when the data is small, belongs to one member's screen, and needs no SQL join with content or content lifecycle events. Back up this database yourself, because `storage.backup` copies only Aronia's database.
+Pass the visitor with `withRequest(cms, ...)` or `cms.withVisitor(...)` so restricted entries stay restricted and previews work. Choose this when the data is small, belongs to one member's screen, and needs no SQL join with content or content lifecycle events. Back up this database yourself, because [`storage.backup`](aronia:$handlers-and-jobs#aronia-s-own-jobs) copies only Aronia's database.
 
 ## 11. How to test it
 

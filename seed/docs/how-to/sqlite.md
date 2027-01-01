@@ -86,7 +86,7 @@ A rolling deploy, which waits for the new host to become healthy before stopping
 
 Projects from the template keep the database in `data/` under the host's content root. Point `Data__Root` at the mounted folder instead (`/data` here). Stop the host before running any command that opens the database directly, such as `recovery-link` or the [schema check](aronia:$check-before-deploy), or run the schema check on a copy. Run those commands with the same working directory and environment as the host so they open the same file.
 
-Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. The template's host already sets `ServerGarbageCollection` to `false` and `System.GC.ConserveMemory` to `9` in its project. A host built without them needs `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9`; a container's memory limit alone does not keep the server collector small.
+Give a site of a few thousand pages 384 MB of memory, and no less than 256 MB. The template's host already sets [`ServerGarbageCollection`](aronia:$small-server) to `false` and `System.GC.ConserveMemory` to `9` in its project. A host built without them needs `DOTNET_gcServer=0` and `DOTNET_GCConserveMemory=9`; a container's memory limit alone does not keep the server collector small.
 
 ## Back it up
 

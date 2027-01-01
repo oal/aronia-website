@@ -60,7 +60,7 @@ export { expect } from "@aronia-cms/testing/playwright";
 
 In `playwright.config.ts`, set `globalSetup: "./e2e/global-setup.ts"` and `use.baseURL` to the front end's address. The fixtures need `baseURL` to set the preview cookie.
 
-The fixtures connect to the host at `ARONIA_URL` (default `http://localhost:5180`) using the Authoring API token in `ARONIA_TOKEN`. That token must be allowed to write, publish, and create preview tokens. Against a local development host, a loopback-only `Aronia:Authoring:DevelopmentToken` also works (see [Configuration](aronia:$configuration)). You can also pass `baseUrl` and `token` directly to `aroniaTest` and `aroniaGlobalSetup`.
+The fixtures connect to the host at `ARONIA_URL` (default `http://localhost:5180`) using the [Authoring API token](aronia:$authoring-api) in `ARONIA_TOKEN`. That token must be allowed to write, publish, and create preview tokens. Against a local development host, a loopback-only `Aronia:Authoring:DevelopmentToken` also works (see [Configuration](aronia:$configuration)). You can also pass `baseUrl` and `token` directly to `aroniaTest` and `aroniaGlobalSetup`.
 
 ## Write tests
 

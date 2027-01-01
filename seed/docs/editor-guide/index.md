@@ -35,7 +35,7 @@ Navigation shows only sections your role can access:
 - **Assistant** appears when [the assistant](aronia:$admin-assistant) is enabled.
 - [Forms](aronia:$forms) appears when the forms package is installed.
 - [Statistics](aronia:$admin-statistics) appears when the statistics module is enabled.
-- [People](aronia:$admin-people) requires the `users.manage` or `tokens.manage` permission.
+- [People](aronia:$admin-people) requires the [`users.manage` or `tokens.manage`](aronia:$permissions#permissions) permission.
 - [System](aronia:$admin-system) requires `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.
 
 Press `F6` to cycle focus between the panel, stage, bottom bar, and open field drawer, or `Shift+F6` to move backward.

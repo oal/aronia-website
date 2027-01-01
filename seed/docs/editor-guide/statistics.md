@@ -59,6 +59,6 @@ All built-in roles can view statistics. If your grants cover only part of the si
 - **Nothing is counted yet:** the front end has not sent any events yet.
 - **Nothing is counted here:** statistics collection is disabled on this host (for example, in development).
 - **This is a copy, and nothing is counted here:** the database was restored from another environment. Non-production hosts pause collection and drop buffered batches until the database is adopted; production hosts keep counting. Adopting resumes counting from that point forward. See [How statistics are counted](aronia:$statistics).
-- **Numbers suddenly drop to zero:** the front end's service token was likely revoked (for example, because its creator signed out or was disabled). An administrator must issue a new token.
+- **Numbers suddenly drop to zero:** the front end's [service token](aronia:$add-statistics#2-give-the-front-end-a-token) was likely revoked (for example, because its creator signed out or was disabled). An administrator must issue a new token.
 
 Aronia's totals will differ from client-side analytics tools. See [How statistics are counted](aronia:$statistics) for what is measured and stored.

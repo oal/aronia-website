@@ -83,7 +83,7 @@ Configure the CDN to honor origin `Cache-Control` headers and bypass the cache c
 
 | Request type | What to bypass |
 |---|---|
-| CMS paths | `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Alternatively, host the CMS on its own hostname (such as `cms.example.com`) and exclude that hostname from the CDN. |
+| CMS paths | `/admin`, `/api/authoring`, `/auth`, `/oauth`, `/mcp`, `/.well-known`, and `/__aronia`. Alternatively, [host the CMS on its own hostname](aronia:$cms-hostname) (such as `cms.example.com`) and exclude that hostname from the CDN. |
 | Preview requests | Any request carrying a cookie starting with `aronia_preview` or an `aronia_slot` query parameter. |
 | Signed-in visitors | Any request with your application's sign-in cookie, if your site serves members-only content. |
 | Authenticated Query API requests | Any Query API request with an `Authorization` header, if the CDN sits in front of the Query API. |
@@ -237,7 +237,7 @@ export const onRequest = aroniaMiddleware(cms, {
 
 ## 4. Keep the visitor's real IP address
 
-Rate limits and sign-in throttles track requests per client IP address. Because every request through a CDN arrives from a CDN edge IP, configure the host to read the visitor's real IP from `X-Forwarded-For` only from trusted hops.
+Rate limits and sign-in throttles track requests per client IP address. Because every request through a CDN arrives from a CDN edge IP, configure the host to read the visitor's real IP from [`X-Forwarded-For`](aronia:$deploy#3-trust-your-reverse-proxy) only from trusted hops.
 
 If the CDN connects directly to the Aronia host, add the CDN's published IP ranges to `KnownNetworks`:
 

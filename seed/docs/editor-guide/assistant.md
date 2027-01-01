@@ -1,6 +1,6 @@
 The **assistant** is a built-in AI agent in the admin. Describe a change in plain language, let it draft the edits in a request, and then review and publish the result. (The CLI and MCP call a request a [changeset](aronia:$changesets).) It is designed for editors who do not connect an external AI client over [MCP](aronia:$agents).
 
-The assistant is optional. Its tab appears in the panel when configured on the host and permitted by your role. On non-production hosts running a database restored from another environment, the assistant stays hidden until the database is adopted; production hosts keep calling the provider. To enable it, see [Add the admin assistant](aronia:$add-assistant).
+The assistant is optional. Its tab appears in the panel when configured on the host and permitted by your role. On non-production hosts running a [database restored from another environment](aronia:$backups#what-restored-mode-holds-back), the assistant stays hidden until the database is adopted; production hosts keep calling the provider. To enable it, see [Add the admin assistant](aronia:$add-assistant).
 
 ## Ask for a change
 
@@ -55,7 +55,7 @@ Confirmation prompts expire after 10 minutes. Clicking **Apply** after expiry do
 | Read entry and site statistics, search terms, and findings | |
 | List redirects and trace URLs | |
 
-The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague has claimed a field, the assistant warns you only when its edit changes that field. A claim never blocks the write. If a colleague holds a lease on the entry, the assistant warns you, or refuses the write if your site is configured to block on leases. Your own open form never blocks the assistant. A successful write shows the assistant as present on the entry for a minute.
+The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague has [claimed a field](aronia:$admin-together), the assistant warns you only when its edit changes that field. A claim never blocks the write. If a colleague holds a lease on the entry, the assistant warns you, or refuses the write if your site is configured to block on leases. Your own open form never blocks the assistant. A successful write shows the assistant as present on the entry for a minute.
 
 ## Point at something on the page
 

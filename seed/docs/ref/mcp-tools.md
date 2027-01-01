@@ -170,7 +170,7 @@ The remote server returns `token`, `expiresAt`, `site`, and `url`. `url` is buil
 | `delete_entry` | `entries.delete` | destructive | `content.delete` | Both |
 | `set_publish_until` | `entries.setPublishUntil` | destructive | `content.publish` | Both |
 
-The permissions map from a token's scopes: `content:read` grants `content.read`, `content:write` grants `content.write`, and so on. `content.visibility` has no separate scope; a token receives it when the user's role has it (such as `editor`) and the token includes `content:write`.
+The [permissions](aronia:$permissions) map from a token's scopes: `content:read` grants `content.read`, `content:write` grants `content.write`, and so on. `content.visibility` has no separate scope; a token receives it when the user's role has it (such as `editor`) and the token includes `content:write`.
 
 ### `find_entries`
 
@@ -343,7 +343,7 @@ Add a variant of an entry in another of its site's locales, empty or copied from
 
 ### `set_entry_visibility`
 
-Set who can read an entry on the published site. A tree page's subtree is never more public than the page itself. Like a move, the change is recorded in the changeset (an agent's by default) and applies when it publishes; in the shared draft (`target: "shared"`), it applies immediately to a live entry. Making anything more public needs a confirm token, while narrowing does not. The dry run lists the pages whose effective visibility changes.
+Set [who can read an entry](aronia:$visibility) on the published site. A tree page's subtree is never more public than the page itself. Like a move, the change is recorded in the changeset (an agent's by default) and applies when it publishes; in the shared draft (`target: "shared"`), it applies immediately to a live entry. Making anything more public needs a confirm token, while narrowing does not. The dry run lists the pages whose effective visibility changes.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|

@@ -88,7 +88,7 @@ Files stay with their assets because assets are shared; the `blobs.collect` job 
 ## Check that it worked
 
 - `dotnet aronia schema status` shows nothing pending, and the admin no longer offers the site.
-- **System → Sites** in the admin and `dotnet aronia doctor` show only the remaining sites.
+- [**System → Sites**](aronia:$admin-system#sites) in the admin and `dotnet aronia doctor` show only the remaining sites.
 - In the admin under **System**, check any webhooks that were filtered to the site.
 
 Removing a single locale from a site is not supported yet.
