@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:f57db2cbcb940223f984aff91a4b956c1fa22c62dbe0a07510dcf968cbbcdbb6",
+  "hash": "sha256:4e313705ad1dd8d044f5da372a698a526a33c173c357959e0694a6582b31a9d3",
   "sites": [
     {
       "id": "main",
@@ -1627,6 +1627,19 @@
           "constraints": {},
           "builtIn": false,
           "label": "Alt text"
+        },
+        {
+          "key": "decorative",
+          "kind": "boolean",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": false,
+          "constraints": {},
+          "builtIn": false,
+          "label": "Decorative",
+          "description": "The picture is only decoration, so it needs no alt text."
         },
         {
           "key": "caption",
