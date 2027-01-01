@@ -5,7 +5,7 @@
 @if (Changes is { Count: > 0 } changes)
 {
     <table class="measured">
-        <caption>Measured against @changes[0].Before.Name</caption>
+        <caption>Performance vs. @changes[0].Before.Name</caption>
         <thead><tr><th scope="col">Benchmark</th><th scope="col">@changes[0].Before.Name</th><th scope="col">@changes[0].Now.Name</th><th scope="col">Change</th></tr></thead>
         <tbody>
             @foreach (var change in changes)
@@ -14,7 +14,7 @@
             }
         </tbody>
     </table>
-    <p class="measured-note">PostgreSQL, on the same small server for every release. <a href="/performance">Every release's numbers</a></p>
+    <p class="measured-note">Measured with PostgreSQL on the same small server for every release. <a href="/performance">See all release benchmarks</a></p>
 }
 
 @code {
