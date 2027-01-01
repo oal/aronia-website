@@ -5465,6 +5465,80 @@ steps:
         - { type: menuItem, key: performance, fields: { label: Performance, link: { kind: internal, ref: { $key: performance } } } }
         - { type: menuItem, key: compare, fields: { label: Compare, link: { kind: internal, ref: { $key: comparisons } } } }
 
+  # The same for the order of the guides of a subject: a database from before has new guides last, and these get their place
+  # among the others. They do nothing where the order is right already.
+  - move: { $key: translate-content }
+    parent: { $key: how-to }
+    after: { $key: remove-a-site }
+
+  - move: { $key: apply-a-schema-change }
+    parent: { $key: how-to }
+    after: { $key: content-migrations }
+
+  - move: { $key: rebuild-static-site }
+    parent: { $key: how-to }
+    after: { $key: set-up-preview }
+
+  - move: { $key: customize-forms }
+    parent: { $key: how-to }
+    after: { $key: add-a-form }
+
+  - move: { $key: semantic-search }
+    parent: { $key: how-to }
+    after: { $key: pass-on-form-submissions }
+
+  - move: { $key: signed-image-urls }
+    parent: { $key: how-to }
+    after: { $key: semantic-search }
+
+  - move: { $key: read-content-in-dotnet }
+    parent: { $key: how-to }
+    before: { $key: ef-core }
+
+  - move: { $key: add-assistant }
+    parent: { $key: how-to }
+    after: { $key: add-an-mcp-tool }
+
+  - move: { $key: run-devtools }
+    parent: { $key: how-to }
+    after: { $key: add-assistant }
+
+  - move: { $key: aspire }
+    parent: { $key: how-to }
+    before: { $key: testing }
+
+  - move: { $key: upgrading }
+    parent: { $key: how-to }
+    after: { $key: check-before-deploy }
+
+  - move: { $key: backups }
+    parent: { $key: how-to }
+    after: { $key: upgrading }
+
+  - move: { $key: blob-storage }
+    parent: { $key: how-to }
+    after: { $key: backups }
+
+  - move: { $key: cdn }
+    parent: { $key: how-to }
+    after: { $key: blob-storage }
+
+  - move: { $key: redirects }
+    parent: { $key: topics }
+    after: { $key: routes }
+
+  - move: { $key: schema-migrations }
+    parent: { $key: topics }
+    after: { $key: sites }
+
+  - move: { $key: razor-reference }
+    parent: { $key: reference }
+    before: { $key: js-client }
+
+  - move: { $key: graphql }
+    parent: { $key: reference }
+    after: { $key: query-api }
+
   # Addresses the docs had before the editor guide was a section of its own. A database that had the pages there redirects by
   # itself, and a new one has only these.
   - create: redirect

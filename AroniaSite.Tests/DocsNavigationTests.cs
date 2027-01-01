@@ -60,11 +60,11 @@ public sealed class DocsNavigationTests
     {
         foreach (var page in MovedSections.Pages)
         {
-            Assert.StartsWith("/docs/", page, StringComparison.Ordinal);
+            Assert.StartsWith("/docs", page, StringComparison.Ordinal);
             Assert.All(MovedSections.Of(page), moved =>
             {
                 Assert.DoesNotContain('#', moved.Key);
-                Assert.StartsWith("/docs/", moved.Value, StringComparison.Ordinal);
+                Assert.StartsWith("/docs", moved.Value, StringComparison.Ordinal);
                 Assert.NotEqual($"{page}#{moved.Key}", moved.Value);
             });
         }

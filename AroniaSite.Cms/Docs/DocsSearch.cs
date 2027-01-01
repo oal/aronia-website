@@ -60,11 +60,11 @@ public sealed record DocsSearchResult(Guid Id, string Title, string Url, string 
     };
 }
 
-/// <summary>A kind a search result can be filtered by, with how many results of the query are in it.</summary>
-/// <param name="Slug">The kind's address form, as the <c>kind</c> of <c>/search</c> takes it ("how-to-guides").</param>
-/// <param name="Label">The kind's name, as the navigation shows it ("How-to guides").</param>
-/// <param name="Count">How many results of the query, before filtering, are in this kind.</param>
-/// <param name="Selected">Whether the search is filtered to this kind.</param>
+/// <summary>A kind or a tag a search result can be filtered by, with how many results have it.</summary>
+/// <param name="Slug">Its address form, as the <c>kind</c> or <c>tag</c> of <c>/search</c> takes it ("how-to-guides").</param>
+/// <param name="Label">Its name, as the docs show it ("How-to guides").</param>
+/// <param name="Count">How many results have it: for a kind of all the query's results, for a tag of those in the chosen kinds.</param>
+/// <param name="Selected">Whether the search is filtered by it.</param>
 public sealed record DocsSearchFacet(string Slug, string Label, int Count, bool Selected);
 
 /// <summary>The results page's answer: the results shown, the kinds to filter by, and how many results the query found.</summary>
@@ -86,7 +86,7 @@ public static class DocsSearch
     /// <summary>The most results a search returns.</summary>
     public const int MaxResults = 50;
 
-    /// <summary>How many tags the results page offers to filter by, besides those chosen.</summary>
+    /// <summary>How many tags the results page offers to filter by, the chosen ones first; more only when more are chosen.</summary>
     public const int MaxTags = 8;
 
     /// <summary>
@@ -140,10 +140,10 @@ public static class DocsSearch
 
     /// <summary>
     /// The results page's answer for a query: the best results, filtered to <paramref name="kinds"/> when given, with the
-    /// kinds' counts taken before filtering, so a kind that is not chosen still shows how many results it holds. With <paramref name="tags"/>, a result has every one of them, and a
-    /// tag's count is of the results in the chosen kinds. The
-    /// <c>kind</c> and <c>tag</c> values are slugs (see <see cref="CleanSlugs"/>); an unknown one is ignored. The search box uses
-    /// <see cref="FindAsync"/> instead: it shows few results and asks as you type.
+    /// kinds' counts taken before filtering, so a kind that is not chosen still shows how many results it holds.
+    /// With <paramref name="tags"/>, a result has every one of them, and a tag's count is of the results in the chosen kinds.
+    /// The <c>kind</c> and <c>tag</c> values are slugs (see <see cref="CleanSlugs"/>); an unknown one is ignored. The search box
+    /// uses <see cref="FindAsync"/> instead: it shows few results and asks as you type.
     /// </summary>
     public static async Task<DocsSearchPage> FindPageAsync(SiteReader site, string? query, int limit, IEnumerable<string?>? kinds, IEnumerable<string?>? tags = null, CancellationToken cancellationToken = default)
     {
@@ -330,7 +330,7 @@ public static class DocsSearch
             {
                 continue;
             }
-            var text = new BodyText([.. DocsReading.Headings(body).Headings.Select(heading => heading.Id)], VariantText.Of(body));
+            var text = new BodyText([.. DocsReading.Headings(body).Headings.Select(heading => heading.Id)], VariantText.Of(body, (read.Entry as DocPage)?.Summary));
             anchors[read.Id] = text;
             if (!site.Personal && read.PublishedAt is { } publishedAt)
             {

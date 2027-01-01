@@ -10,20 +10,22 @@ namespace AroniaSite.Cms.Docs;
 /// </summary>
 public sealed class VariantText
 {
-    // How much of the excerpt on each side of the match is looked up: enough to tell one place from another, then less, since
-    // an excerpt can run from one variant into the next.
-    private static readonly int[] Around = [24, 12, 6, 0];
+    // How much of the excerpt before and after the match is looked up: enough to tell one place from another, then less, and then
+    // one side alone, since an excerpt can run from one variant into the next. Never the match alone, which may be a common word.
+    private static readonly (int Before, int After)[] Around = [(24, 24), (12, 12), (0, 24), (24, 0), (0, 12), (12, 0)];
 
     private readonly string _common;
     private readonly IReadOnlyList<(IReadOnlyList<string> Keys, string Text)> _variants;
 
     private VariantText(string common, IReadOnlyList<(IReadOnlyList<string> Keys, string Text)> variants) => (_common, _variants) = (common, variants);
 
-    /// <summary>A text taken apart; null when it has no variants.</summary>
-    public static VariantText? Of(RichText text)
+    /// <summary>A text taken apart; null when it has no variants. Every reader sees the <paramref name="summary"/> above it.</summary>
+    public static VariantText? Of(RichText text, string? summary = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         var common = new StringBuilder();
+        Append(common, summary ?? "");
+        common.Append('\n');
         var variants = new List<(IReadOnlyList<string>, string)>();
         Walk(text.ToJson(), common);
         return variants.Count == 0 ? null : new VariantText(common.ToString(), variants);
@@ -65,24 +67,38 @@ public sealed class VariantText
         }
     }
 
-    /// <summary>The front ends whose variants have the excerpt's first match; none when every reader sees it.</summary>
+    /// <summary>
+    /// The front ends whose variants have every match in the excerpt; none when every reader sees one of them, or when no one
+    /// front end has them all.
+    /// </summary>
     public IReadOnlyList<string> KeysFor(string snippet, IReadOnlyList<Range> matches)
     {
         ArgumentNullException.ThrowIfNull(snippet);
         ArgumentNullException.ThrowIfNull(matches);
-        if (matches.Count == 0)
+        IReadOnlyList<string>? shared = null;
+        foreach (var match in matches)
         {
-            return [];
+            var keys = KeysFor(snippet, match);
+            shared = shared is null ? keys : [.. shared.Intersect(keys)];
+            if (shared.Count == 0)
+            {
+                return [];
+            }
         }
-        var (start, length) = matches[0].GetOffsetAndLength(snippet.Length);
+        return shared ?? [];
+    }
+
+    private IReadOnlyList<string> KeysFor(string snippet, Range match)
+    {
+        var (start, length) = match.GetOffsetAndLength(snippet.Length);
         // Not past the "…" between two parts of the text.
         var first = snippet.LastIndexOf('…', Math.Max(start - 1, 0)) + 1;
         var gap = snippet.IndexOf('…', start + length);
         var last = gap < 0 ? snippet.Length : gap;
-        foreach (var around in Around)
+        foreach (var (before, after) in Around)
         {
             var sought = new StringBuilder();
-            Append(sought, snippet[Math.Max(first, start - around)..Math.Min(last, start + length + around)]);
+            Append(sought, snippet[Math.Max(first, start - before)..Math.Min(last, start + length + after)]);
             var words = sought.ToString();
             if (words.Length == 0 || _common.Contains(words, StringComparison.Ordinal))
             {

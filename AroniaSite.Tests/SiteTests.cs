@@ -532,7 +532,7 @@ public sealed class SiteTests
             Target = "shared",
             Fields = new JsonObject
             {
-                ["slug"] = "pages", ["heading"] = "Render pages",
+                ["slug"] = "pages", ["heading"] = "Render pages", ["summary"] = "Write a component in Razor or Astro.",
                 ["body"] = new JsonObject
                 {
                     ["$markdown"] = """
@@ -563,6 +563,9 @@ public sealed class SiteTests
         Assert.Equal("/docs/pages?frontend=razor#write-it", razor.Url);
         Assert.Equal(["tanstack", "astro"], Assert.Single(await DocsSearch.FindAsync(site, "export", 8, Ct)).FrontEnds);
         Assert.Equal("/docs/pages", Assert.Single(await DocsSearch.FindAsync(site, "everyone", 8, Ct)).Url);
+        // The summary is every reader's, and so is an excerpt with a match in each front end's text.
+        Assert.Empty(Assert.Single(await DocsSearch.FindAsync(site, "astro", 8, Ct)).FrontEnds);
+        Assert.Empty(Assert.Single(await DocsSearch.FindAsync(site, "export inherit", 8, Ct)).FrontEnds);
     }
 
     [Fact]

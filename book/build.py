@@ -630,7 +630,8 @@ def write_book(version: str, day: datetime.date) -> None:
     def write() -> str:
         out = []
         for key, title, text, listed in parts:
-            out.append(f"#part({string("editor-guide" if key == "admin" else key)}, [{prose(title)}], [{prose(text)}])")
+            label = "editor-guide" if key == "admin" else key  # Its first chapter has the key.
+            out.append(f"#part({string(label)}, [{prose(title)}], [{prose(text)}])")
             out += [chapter(page) for page in listed]
         return "\n\n".join(out)
 
