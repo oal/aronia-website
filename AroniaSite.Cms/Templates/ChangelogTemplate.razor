@@ -1,48 +1,120 @@
-@* The release notes page: every release, newest first, each with its date, version, headline and summary, linking to its notes. *@
+@* The release notes page: the latest release with its first picture or code for each reader, then a row for every older release with
+   what it added for editors, developers and operations. Each title links to the change on the release's page. *@
 @inherits PageTemplate<ChangelogPage>
 
 <PageHead Title="@Titles.Of(Request, Entry.Heading)" Description="@Entry.Intro" />
-<article class="changelog">
-    <h1 @attributes="Edit(c => c.Heading)">@Entry.Heading</h1>
-    @if (Entry.Intro is not null)
+<div class="rn">
+    <header class="rn-wrap rn-open">
+        <h1 @attributes="Edit(c => c.Heading)">@Entry.Heading</h1>
+        @if (_releases is [.., var first])
+        {
+            <p class="rn-sub">@Counted(_releases.Count, "release") since @DocsReading.FormatDate(first.Value.ReleasedOn). <span @attributes="Edit(c => c.Intro)">@Entry.Intro</span></p>
+        }
+        else
+        {
+            <p class="rn-sub">No releases yet.</p>
+        }
+    </header>
+    @if (_releases is [var latest, ..])
     {
-        <p class="lede" @attributes="Edit(c => c.Intro)">@Entry.Intro</p>
-    }
-    @if (_releases.Count == 0)
-    {
-        <p class="lede">No releases yet.</p>
-    }
-    else
-    {
-        <ol class="releases">
-            @foreach (var release in _releases)
+        var at = UrlOf(latest);
+        <article class="rn-latest">
+            <header class="rn-wrap">
+                <h2><a href="@at">@latest.Value.Version</a></h2>
+                <p><Day Date="latest.Value.ReleasedOn" />. @latest.Value.UpgradeNote @Breaking(latest.Value.BreakingChanges)</p>
+                <a class="pill" href="@at">Read the notes</a>
+            </header>
+            <div class="rn-halves">
+                @Half("editors", "For editors", "on-peri", at)
+                @Half("developers", "For developers", "on-wine", at)
+            </div>
+            @if (latest.Value.Operations.Count > 0)
             {
-                <li>
-                    <time datetime="@release.Value.ReleasedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(release.Value.ReleasedOn)</time>
-                    <div>
-                        @if (release.Value.Headline is { Length: > 0 } headline)
-                        {
-                            <p class="releases-version">@release.Value.Version</p>
-                            <h2><a href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")">@headline</a></h2>
-                        }
-                        else
-                        {
-                            <h2><a href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")">@release.Value.Version</a></h2>
-                        }
-                        @if (release.Value.Summary is { Length: > 0 } summary)
-                        {
-                            <p>@summary</p>
-                        }
-                    </div>
-                </li>
+                <div class="rn-wrap rn-ops"><h3>For operations</h3>@Names(latest.Value.Operations, at, "operations")</div>
             }
-        </ol>
+        </article>
+        <div class="rn-wrap rn-older">
+            <div class="rn-heads" aria-hidden="true"><span></span><span>For editors</span><span>For developers</span><span>For operations</span></div>
+            @foreach (var release in _releases.Skip(1))
+            {
+                var url = UrlOf(release);
+                <article class="rn-row">
+                    <header>
+                        <h2><a href="@url">@release.Value.Name</a></h2>
+                        <p><Day Date="release.Value.ReleasedOn" /></p>
+                        @if (release.Value.BreakingChanges > 0)
+                        {
+                            <p><a href="@($"{url}#upgrade")">@Counted(release.Value.BreakingChanges, "breaking change")</a></p>
+                        }
+                    </header>
+                    <div data-for="For editors">@Names(release.Value.Editors, url, "editors")</div>
+                    <div data-for="For developers">@Names(release.Value.Developers, url, "developers")</div>
+                    <div data-for="For operations">@Names(release.Value.Operations, url, "operations")</div>
+                </article>
+            }
+        </div>
     }
-</article>
+</div>
 
 @code {
-    private IReadOnlyList<EntryValue<ReleaseItem>> _releases = [];
+    private const int Most = 4;
 
-    protected override async Task OnInitializedAsync() =>
+    private IReadOnlyList<EntryValue<ReleaseItem>> _releases = [];
+    private ReleaseNotes _latest = new([], []);
+
+    protected override async Task OnInitializedAsync()
+    {
         _releases = await DocsReading.ReleasesAsync(Site);
+        if (_releases is [{ Url: { } url }, ..] && await Site.ResolveAsync(url) is ResolvedPage page)
+        {
+            _latest = NoteText.Of(page.Page.Document);
+        }
+    }
+
+    private string UrlOf(EntryValue<ReleaseItem> release) => Request.UrlOf(release.Url, release.UrlLocale) ?? "#";
+
+    internal static string Counted(int count, string one) => $"{count}\u00a0{one}{(count == 1 ? "" : "s")}";
+
+    internal static string Breaking(int count) => count == 0 ? "No breaking changes." : $"{Counted(count, "breaking change")}.";
+
+    /// <summary>A release's new things for a reader, the first few by name: each is its anchor, a space and its title.</summary>
+    private static RenderFragment Names(IReadOnlyList<string> items, string url, string reader) =>
+        items.Count == 0 ? @<span class="rn-none">Nothing new</span> :
+        @<ul>
+            @foreach (var item in items.Take(Most))
+            {
+                var parts = item.Split(' ', 2);
+                <li><a href="@($"{url}#{parts[0]}")">@parts[^1]</a></li>
+            }
+            @if (items.Count > Most)
+            {
+                <li class="rn-more"><a href="@($"{url}#{reader}")">@(items.Count - Most) more</a></li>
+            }
+        </ul>;
+
+    /// <summary>The latest release for one reader: the first new thing that has a picture or code, and the titles of the others.</summary>
+    private RenderFragment Half(string reader, string heading, string ground, string url) => builder =>
+    {
+        var items = _latest.For(reader).ToList();
+        if (items.Count == 0)
+        {
+            return;
+        }
+        var first = items.Find(item => !ChangeProof.Of(item.Change).IsEmpty) ?? items[0];
+        builder.AddContent(0, @<section class="rn-half @ground">
+            <h3>@heading</h3>
+            <a class="rn-first" href="@($"{url}#{first.Heading.Id}")"><NoteTitle Item="first" /></a>
+            <p>@NoteText.Line(first)</p>
+            <ProofView Proof="ChangeProof.Of(first.Change)" Id="@reader" />
+            @if (items.Count > 1)
+            {
+                <ul>
+                    @foreach (var item in items.Where(item => item != first))
+                    {
+                        <li><a href="@($"{url}#{item.Heading.Id}")"><NoteTitle Item="item" /></a></li>
+                    }
+                </ul>
+            }
+        </section>);
+    };
 }

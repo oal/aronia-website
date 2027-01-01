@@ -1,0 +1,6 @@
+<time datetime="@Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@DocsReading.FormatDate(Date)</time>
+
+@code {
+    [Parameter, EditorRequired]
+    public DateOnly Date { get; set; }
+}

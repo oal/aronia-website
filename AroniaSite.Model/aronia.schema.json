@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:59c28f24b96de07956260926f11cd652a8606ad484cfaaee0d02692b0932c558",
+  "hash": "sha256:c6631113b01b9fca753565d308666143800fb5e41c3de65604a829ff202ebf71",
   "sites": [
     {
       "id": "main",
@@ -587,7 +587,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Text"
         }
@@ -652,6 +652,98 @@
           },
           "searchable": "C",
           "label": "Text"
+        }
+      ]
+    },
+    {
+      "key": "change",
+      "name": "Change",
+      "kind": "component",
+      "localized": false,
+      "titleField": null,
+      "route": null,
+      "standalone": false,
+      "label": "Change",
+      "fields": [
+        {
+          "key": "for",
+          "kind": "enum",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": "developers",
+          "constraints": {},
+          "builtIn": false,
+          "enum": "ChangeReader",
+          "label": "For",
+          "description": "The people it is listed under."
+        },
+        {
+          "key": "picture",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture",
+          "description": "The admin as this release has it: scripts/release-picture.py takes one from its demo package."
+        },
+        {
+          "key": "earlier",
+          "kind": "asset",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {},
+          "builtIn": false,
+          "targets": ["image"],
+          "label": "Picture before",
+          "description": "Optional: the same view in the release before. Readers switch between the two."
+        },
+        {
+          "key": "caption",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": false,
+          "default": null,
+          "constraints": {
+            "maxLength": 120
+          },
+          "builtIn": false,
+          "label": "Caption"
+        },
+        {
+          "key": "text",
+          "kind": "richText",
+          "format": null,
+          "required": false,
+          "nullable": false,
+          "localized": false,
+          "default": {
+            "type": "doc",
+            "attrs": {
+              "schemaVersion": 1
+            },
+            "content": []
+          },
+          "constraints": {},
+          "builtIn": false,
+          "allow": {
+            "nodes": ["paragraph", "bulletList", "orderedList", "codeBlock"],
+            "marks": ["bold", "italic", "code", "link"]
+          },
+          "searchable": "C",
+          "label": "Code",
+          "description": "Code blocks, each under a line with its file name as code. Text after the last one is set under the window."
         }
       ]
     },
@@ -897,7 +989,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Text",
           "description": "The detail below the cards and differences: how the other CMS works, editing and review, agents, what they have in common, migration, and the sources checked."
@@ -1001,7 +1093,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Text",
           "description": "The introduction above the list of comparison pages: how to read them, and what the checks mean."
@@ -1152,7 +1244,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Text"
         }
@@ -1230,7 +1322,7 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Quickstart",
           "description": "The shortest way to a running site. When filled in, it is the first topic, open when the page is."
@@ -2489,8 +2581,23 @@
           "builtIn": false,
           "searchable": "B",
           "label": "Summary",
-          "description": "A sentence or two: under the headline, on the release notes page and in link previews.",
+          "description": "A sentence or two, for search engines, link previews and the docs search. The page itself doesn't show it.",
           "multiLine": true
+        },
+        {
+          "key": "upgradeNote",
+          "kind": "text",
+          "format": null,
+          "required": false,
+          "nullable": true,
+          "localized": true,
+          "default": null,
+          "constraints": {
+            "maxLength": 160
+          },
+          "builtIn": false,
+          "label": "Before upgrading",
+          "description": "Optional: what to do before anything else, such as stopping older hosts. Shown under the headline."
         },
         {
           "key": "highlights",
@@ -2505,8 +2612,8 @@
           },
           "builtIn": false,
           "object": "Highlight",
-          "label": "Highlights",
-          "description": "The features most readers care about, each told beside its code. The notes don't repeat them, so name them in the headline or summary, which the search reads."
+          "retired": true,
+          "label": "Highlights"
         },
         {
           "key": "body",
@@ -2524,10 +2631,48 @@
           },
           "constraints": {},
           "builtIn": false,
-          "components": ["adminShot", "blogImage", "callout", "variant"],
+          "components": ["adminShot", "blogImage", "callout", "change", "variant"],
           "searchable": "C",
           "label": "Notes",
-          "description": "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section."
+          "description": "Under Upgrade, Breaking changes, New and Fixed. Each heading under New starts with a Change, which says who it is for."
+        }
+      ],
+      "computed": [
+        {
+          "key": "newForEditors",
+          "kind": "list",
+          "format": null,
+          "nullable": false,
+          "item": {
+            "kind": "text",
+            "format": null
+          }
+        },
+        {
+          "key": "newForDevelopers",
+          "kind": "list",
+          "format": null,
+          "nullable": false,
+          "item": {
+            "kind": "text",
+            "format": null
+          }
+        },
+        {
+          "key": "newForOperations",
+          "kind": "list",
+          "format": null,
+          "nullable": false,
+          "item": {
+            "kind": "text",
+            "format": null
+          }
+        },
+        {
+          "key": "breakingChanges",
+          "kind": "number",
+          "format": "int32",
+          "nullable": false
         }
       ]
     },
@@ -4144,6 +4289,15 @@
         "note": "Note",
         "tip": "Tip",
         "warning": "Warning"
+      }
+    },
+    {
+      "name": "ChangeReader",
+      "values": ["editors", "developers", "operations"],
+      "labels": {
+        "editors": "Editors",
+        "developers": "Developers",
+        "operations": "Operations"
       }
     },
     {

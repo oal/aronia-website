@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:59c28f24b96de07956260926f11cd652a8606ad484cfaaee0d02692b0932c558). The model build writes it; don't edit it by hand.
+# manifest (sha256:c6631113b01b9fca753565d308666143800fb5e41c3de65604a829ff202ebf71). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -341,6 +341,20 @@ input CalloutToneFilter {
   ne: CalloutTone
   in: [CalloutTone!]
   nin: [CalloutTone!]
+  exists: Boolean
+}
+
+enum ChangeReader {
+  editors
+  developers
+  operations
+}
+
+input ChangeReaderFilter {
+  eq: ChangeReader
+  ne: ChangeReader
+  in: [ChangeReader!]
+  nin: [ChangeReader!]
   exists: Boolean
 }
 
@@ -768,6 +782,16 @@ type Callout {
   key: String
   tone: CalloutTone
   title: String
+  text: RichText
+}
+
+"Change: the component type 'change'."
+type Change {
+  key: String
+  for: ChangeReader
+  picture: Image
+  earlier: Image
+  caption: String
   text: RichText
 }
 
@@ -1277,8 +1301,13 @@ type Release implements Entry & IPage {
   releasedOn: Date
   headline: String
   summary: String
-  highlights: [Highlight!]!
+  upgradeNote: String
+  highlights: [Highlight!]! @deprecated(reason: "Retired: it will be pruned.")
   body: RichText
+  newForEditors: [String]
+  newForDevelopers: [String]
+  newForOperations: [String]
+  breakingChanges: Int
 }
 
 input ReleaseWhere {

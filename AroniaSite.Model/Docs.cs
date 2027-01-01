@@ -97,10 +97,9 @@ public sealed partial record ChangelogPage : IPage<ChangelogPage>
 }
 
 /// <summary>
-/// The release notes for one version: a headline, up to three highlights shown as copy beside code, then the notes (how to
-/// upgrade, breaking changes, what else is new, fixes), each section of which has its heading beside it. Releases are
-/// mounted under the release notes page by their slug ("/release-notes/0-1-0-preview-1"), not placed in the tree, and
-/// listed by date.
+/// The release notes for one version: a headline and the notes (how to upgrade, breaking changes, what is new, fixes). Each
+/// new thing starts with a <see cref="Change"/> that says who it is for, and the page sets them by reader. Releases are mounted
+/// under the release notes page by their slug ("/release-notes/0-1-0-preview-1"), not placed in the tree, and listed by date.
 /// </summary>
 [Page("release"), Localized, Display("Release", Description = "The release notes for one version.")]
 public sealed partial record Release : IPage<Release>, IDocsText
@@ -118,19 +117,39 @@ public sealed partial record Release : IPage<Release>, IDocsText
     [MaxLength(120), Searchable(SearchWeight.B), Display("Headline", Description = "What the release brings, in plain words: the page's heading, under the version.")]
     public string? Headline { get; init; }
 
-    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two: under the headline, on the release notes page and in link previews.")]
+    [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "A sentence or two, for search engines, link previews and the docs search. The page itself doesn't show it.")]
     public string? Summary { get; init; }
 
-    // Fields in a list of objects can't be searchable, so the search finds a release's highlights by its headline and summary:
-    // name the highlights there.
-    [MaxItems(3), Display("Highlights", Description = "The features most readers care about, each told beside its code. The notes don't repeat them, so name them in the headline or summary, which the search reads.")]
+    [MaxLength(160), Display("Before upgrading", Description = "Optional: what to do before anything else, such as stopping older hosts. Shown under the headline.")]
+    public string? UpgradeNote { get; init; }
+
+    /// <summary>What the page led with before the notes said who each change is for. Nothing shows it any more.</summary>
+    [Retired, MaxItems(3), Display("Highlights")]
     public IReadOnlyList<Highlight> Highlights { get; init; } = [];
 
-    [Searchable(SearchWeight.C), Display("Notes", Description = "Each top-level heading (Upgrade, Breaking changes, Also new, Fixed) sits beside its section.")]
+    [Searchable(SearchWeight.C), Display("Notes", Description = "Under Upgrade, Breaking changes, New and Fixed. Each heading under New starts with a Change, which says who it is for.")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
+
+    /// <summary>What is new for editors, each as its anchor on the page, a space and its title: what the list of releases shows.</summary>
+    [Computed]
+    public IReadOnlyList<string> NewForEditors => Listed("editors");
+
+    /// <summary>What is new for developers, as <see cref="NewForEditors"/>.</summary>
+    [Computed]
+    public IReadOnlyList<string> NewForDevelopers => Listed("developers");
+
+    /// <summary>What is new for those who run the site, as <see cref="NewForEditors"/>.</summary>
+    [Computed]
+    public IReadOnlyList<string> NewForOperations => Listed("operations");
+
+    [Computed]
+    public int BreakingChanges => ReleaseNotes.Read(Body.ToJson()).Breaking.Count;
+
+    private IReadOnlyList<string> Listed(string reader) =>
+        [.. ReleaseNotes.Read(Body.ToJson()).For(reader).Select(item => $"{item.Heading.Id} {item.Heading.Text}")];
 }
 
-/// <summary>A feature a release leads with: what it lets you do, beside the code that does it.</summary>
+/// <summary>A feature a release led with. Retired: see <see cref="Release.Highlights"/>.</summary>
 public sealed record Highlight
 {
     [MaxLength(30), Display("Area", Description = "A short tag above the title, such as Razor or Admin.")]
@@ -158,7 +177,7 @@ public sealed record Highlight
     public string? LinkLabel { get; init; }
 }
 
-/// <summary>A piece of code shown in a highlight's code window, under its file name.</summary>
+/// <summary>A piece of code shown in a code window, under its file name.</summary>
 public sealed record CodeSample
 {
     [MaxLength(60), Display("File", Description = "The file name on its tab, such as Program.cs, or a short label.")]
@@ -219,6 +238,42 @@ public sealed partial record AdminShot : IDocEmbed
 
     [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists), Searchable(SearchWeight.C), Display("Text", Description = "Under the picture: a numbered list, item n for pin n.")]
     public RichText Text { get; init; } = RichText.Empty;
+}
+
+/// <summary>
+/// The start of a new thing in a release's notes, right under its heading: who it is for, and a picture of the admin or the
+/// code to show large beside it. One with neither is a line that opens.
+/// </summary>
+[Component("change"), Display("Change")]
+public sealed partial record Change : IDocEmbed
+{
+    [Display("For", Description = "The people it is listed under.")]
+    public ChangeReader For { get; init; } = ChangeReader.Developers;
+
+    [Display("Picture", Description = "The admin as this release has it: scripts/release-picture.py takes one from its demo package.")]
+    public Asset<Aronia.Assets.Image>? Picture { get; init; }
+
+    [Display("Picture before", Description = "Optional: the same view in the release before. Readers switch between the two.")]
+    public Asset<Aronia.Assets.Image>? Earlier { get; init; }
+
+    [MaxLength(120), Display("Caption")]
+    public string? Caption { get; init; }
+
+    [RichText(Allow = RichTextFeatures.Basic | RichTextFeatures.Code | RichTextFeatures.Lists | RichTextFeatures.CodeBlock), Searchable(SearchWeight.C), Display("Code", Description = "Code blocks, each under a line with its file name as code. Text after the last one is set under the window.")]
+    public RichText Text { get; init; } = RichText.Empty;
+}
+
+/// <summary>The people a change in a release can be for.</summary>
+public enum ChangeReader
+{
+    [Display("Editors")]
+    Editors,
+
+    [Display("Developers")]
+    Developers,
+
+    [Display("Operations")]
+    Operations,
 }
 
 /// <summary>The front ends the docs are written for, in the order the template offers them, named as its --frontend option is.</summary>

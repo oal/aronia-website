@@ -1,0 +1,55 @@
+@* Some of a release's notes, as the docs' text. The blocks are taken out of the page's document, where an embedded component is
+   only data, so the callout is made here. *@
+
+@foreach (var (callout, blocks) in _runs)
+{
+    if (callout is not null)
+    {
+        <div class="prose"><CalloutView Value="callout" /></div>
+    }
+    else
+    {
+        <Prose Value="blocks" Headings="[]" CopyCode="true" />
+    }
+}
+
+@code {
+    private readonly List<(Callout? Callout, RichText Blocks)> _runs = [];
+
+    [Parameter, EditorRequired]
+    public IEnumerable<JsonObject> Blocks { get; set; } = [];
+
+    protected override void OnParametersSet()
+    {
+        _runs.Clear();
+        var run = new List<JsonObject>();
+        foreach (var block in Blocks)
+        {
+            if ((string?)block["type"] != "component")
+            {
+                run.Add(block);
+                continue;
+            }
+            End();
+            if ((string?)block["attrs"]?["componentType"] == "callout" && block["attrs"]!["fields"] is JsonObject fields)
+            {
+                _runs.Add((new Callout
+                {
+                    Tone = Enum.TryParse<CalloutTone>((string?)fields["tone"], ignoreCase: true, out var tone) ? tone : CalloutTone.Note,
+                    Title = (string?)fields["title"],
+                    Text = fields["text"] is JsonObject text ? RichText.FromJson(text) : RichText.Empty,
+                }, RichText.Empty));
+            }
+        }
+        End();
+
+        void End()
+        {
+            if (run.Count > 0)
+            {
+                _runs.Add((null, NoteText.Document(run)));
+                run.Clear();
+            }
+        }
+    }
+}
