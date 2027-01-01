@@ -1,86 +1,86 @@
-[Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft and requests.
+For the admin layout and terms, see [Finding your way around](aronia:$admin#finding-your-way-around) and [Words in the admin](aronia:$admin#words-in-the-admin).
 
-The panel's **Site** tab is where you find everything on a site: its pages as a tree, and every other entry by type.
+The **Site** tab in the left panel lists everything on the site: pages in a hierarchy and all other entries grouped by type.
 
 :::adminShot{shot=tree pins="types newPage drag actions"}
-1. **Also on the site:** a list for each type without a place in the tree, then Media, the menus, the site's settings, and Redirects.
-2. **New content:** makes a page or another entry. It offers only what your content model and your role allow.
-3. **Drag handle:** move a page among its siblings or under another page.
-4. **Actions:** what you can do with the page, such as moving, unpublishing, or deleting it.
+1. **Also on the site:** lists for non-page types, followed by Media, menus, site settings, and Redirects.
+2. **New content:** creates a page or entry, filtered to what your content model and role allow.
+3. **Drag handle:** reorders a page among its siblings or moves it under another parent.
+4. **Actions:** page actions such as move, unpublish, and delete.
 :::
 
 ## The page tree
 
-The tree shows the site's pages, including the ones that aren't published. While you work in a request, it shows them as the request has them. A mark says when a page has unpublished edits, isn't on the site, is restricted, is read-only for you, or is open by someone else.
+The tree displays all pages on the site, including unpublished ones. When working inside a request, it reflects the request's moves and drafts. Badges indicate unpublished edits, unpublished status, restricted visibility, read-only access, and active editors.
 
-Choose a page to open it on the stage. A level with many pages shows the first 40, those with edits, and the open one. Its last row, such as **All 214**, opens the level [as a list](#entry-lists).
+Click a page to open it on the stage. Levels with many pages display the first 40 plus any edited pages and the active page, ending with a row such as **All 214** that opens the level [as a list](#entry-lists).
 
-**Organize** opens the same tree on the stage, with a column for languages, whether each page is on the site, and who has it open. Use it for larger moves, and to find and restore deleted pages.
+**Organize** opens the full tree on the stage with columns for languages, live status, and active editors. Use it for bulk reorganization and to find or restore deleted pages.
 
 ### Make a page
 
-Choose **New content**, or the plus sign beside a page to make one under it. Types that belong under that page come first. The new page opens in Edit, and nobody sees it until you publish.
+Click **New content**, or click the plus icon beside a page to create a child beneath it. Content types allowed under that parent appear first. New pages open in **Edit** mode and remain invisible to visitors until published.
 
 ### Move a page
 
-Drag a page, or choose **Move to…** in its menu. From the keyboard, `Alt+Up` and `Alt+Down` move a page among its siblings, and `Ctrl+X` and `Ctrl+V` cut and paste it. A page is pasted under the page you are on when the rules allow that, otherwise after it. If neither is allowed, nothing moves. The rules are those of your [content model](aronia:$content-model): `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]`.
+Drag a page by its handle or select **Move to…** from its menu. With the keyboard, use `Alt+Up` and `Alt+Down` to reorder among siblings, and `Ctrl+X` / `Ctrl+V` to cut and paste. Pasting places the page as a child of the selected page if your model allows it, or as a sibling right after it; if neither is permitted, nothing moves. Rules come from `[ChildTypes<…>]`, `[ParentTypes<…>]`, and `[LeafPage]` in your [content model](aronia:$content-model).
 
 :::callout{tone=warning title="A published page moves on the site at once"}
-This is so when your edits go to the draft. The admin first shows which addresses change and asks you to confirm. In a request, the move happens when the request is published.
+When editing in the shared draft, moving a published page updates live URLs immediately after you confirm the affected paths. Inside a request, the move takes effect when the request publishes.
 :::
 
-Where a move needs approval, the admin offers **Move in a new request**.
+If moving requires approval, the admin offers **Move in a new request**.
 
-A page can't go under itself or one of the pages below it. In a request, that includes the pages the request's own moves put below it, so you can't move two pages under each other there. A move published elsewhere can still create a loop with your request's moves. For example, if your request moves page A under page B and someone then publishes B under A, you can't publish the request until you move A somewhere else in it.
+A page cannot be moved under itself or any of its descendants. Inside a request, this check includes descendants created by earlier moves in the same request, preventing cycles. If someone else publishes a move that creates a cycle with your request (for example, your request moves A under B while someone publishes B under A), you must move A elsewhere in the request before publishing.
 
 ## Entry lists
 
-Each type without a place in the tree has a list, and so has a long level of the tree. The list is on the stage, and its search and filters are in the panel: status, language, **Edited by me**, and the sort order. A type's list also has **Deleted**, and a level has the type. The language filter appears only for types that have languages.
+Non-page content types and large tree levels open as lists on the stage, with search and filters in the panel: status, language (for localized types), **Edited by me**, and sort order. Type lists also include a **Deleted** filter, and tree levels include a type filter.
 
-The search finds entries that have all your words in the title, in any order, or in their searchable text. The number of filters that are set stands under the list's name, with **Clear filters**. Filters are part of the address, so a link or a reload keeps them.
+Search matches entries containing all your words in the title (in any order) or in searchable fields. Active filter counts appear beneath the list heading with **Clear filters**. Filters are stored in the URL, so links and reloads preserve them.
 
-A row says when its entry is taken off the site, if it has an [end time](aronia:$admin-editor#take-a-page-off-the-site-at-a-time).
+Rows display a scheduled [end time](aronia:$admin-editor#take-a-page-off-the-site-at-a-time) when one is set.
 
 ## Unpublish or delete
 
-**Unpublish** takes an entry off the site and keeps it as a draft. **Delete** also takes it out of the tree and the lists, and it can be restored.
+**Unpublish** removes an entry from the live site while keeping it as a draft. **Delete** also hides it from the tree and lists, though it can still be restored.
 
-Before either one, the admin says where the entry is used, with links, and what happens there:
+Before confirming either action, the admin lists known references to the entry with links and explains the impact:
 
-- If content on the site needs the entry, it can't be deleted or unpublished until something else is chosen there.
-- Where the site shows it without needing it, it disappears from there.
-- Links to it in text become plain text.
+- If live content requires the entry, you cannot unpublish or delete it until those references change.
+- Optional references disappear from the live site.
+- Inline rich-text links become plain text.
 
-You are told only about places you can read, so the dialog never promises that nothing uses the entry. When pages that aren't published are under a page you delete, it also says that the tree will hide them.
+The dialog lists only references you have permission to read, so it never guarantees zero references exist elsewhere. Deleting a page with unpublished children also warns that those children will be hidden from the tree.
 
 ## Redirects
 
-**Redirects**, under **Also on this site**, lists every redirect for the site: both manual redirects and redirects Aronia recorded when a page moved. Each row shows the address, target, redirect type (301, 302, 307, 308, or 410), and status. A 410 redirect says that the address is gone for good, so it has no target.
+**Redirects** (under **Also on this site**) lists both manual redirects and automatic redirects recorded when pages move. Each row displays the source path, target, status code (301, 302, 307, 308, or 410), and publish status. A 410 redirect marks an address as permanently gone and has no target.
 
-Redirects recorded for moved pages are read-only and show how long Aronia keeps them. Manual redirects open in the entry editor when clicked, and you can publish them from their row when your edits go to the draft.
+Automatic redirects from moved pages are read-only and show their retention period. Click a manual redirect to open it in the editor, or publish it directly from its row when working in the shared draft.
 
 ### Look up an address
 
-Type in the search box in the panel to filter the list by address or target page. If you enter a path starting with `/` or paste a full URL, Aronia also follows that address on the published site and shows where a visitor lands:
+Use the panel's search box to filter by source path or target page. If you enter a path starting with `/` or paste a full URL, Aronia also traces that address on the live site and shows where a visitor lands:
 
-| Result | What it means |
+| Result | Meaning |
 |---|---|
-| A page | A published page answers, either directly or after the redirects listed. |
-| Another site | A redirect points to another site. Aronia does not follow external sites. |
-| A loop | Redirects cycle back to an address already visited, or exceed 20 hops. |
-| Gone | What was at the address is no longer published, or a 410 redirect says it is gone for good. Click **Create redirect** to open the form with the address filled in, unless a redirect from there is waiting to be published. A manual 410 answer offers no new redirect. |
-| Nothing | No page or redirect answers. Click **Create redirect** to open the form with the address filled in, unless a redirect from there is waiting to be published. |
+| A page | A published page responds, either directly or after the listed redirects. |
+| Another site | A redirect points to an external domain (not followed by Aronia). |
+| A loop | Redirects cycle back to an earlier address or exceed 20 hops. |
+| Gone | The page is no longer published, or a 410 redirect marks it gone. Click **Create redirect** to prefill a new redirect (hidden if a draft redirect is already pending or a manual 410 exists). |
+| Nothing | No page or redirect matches. Click **Create redirect** to prefill a new redirect (unless a draft redirect is already pending). |
 
-Each step shows the redirect that forwards the visitor. A step that answers because the address differs only in letter case says so and, when it leads straight to a page, has no entry to open. When a path takes two or more hops to reach a page and the first redirect is a manual one, Aronia suggests pointing that first redirect straight to the final page.
+Each hop shows the redirect that handled it. Case-only matches are labeled accordingly and have no redirect entry when they lead straight to a page. If a chain takes two or more hops and starts with a manual redirect, Aronia suggests pointing the first redirect straight to the final page.
 
-A draft or changed redirect that would answer at an address appears as waiting, except where a page still answers there in the draft. In a request, it also stays hidden when the request does not take that page away. Waiting redirects do not take effect until published.
+Draft or modified redirects appear as waiting unless a draft page still occupies that path (or, inside a request, the request does not remove that page). Waiting redirects take effect only after publishing.
 
 ### Add a redirect
 
 1. Click **New redirect**.
-2. Enter the old address. End it with `/*` to match everything under that prefix.
-3. Enter the destination URL, or click **Choose page**. Redirects to a page keep working if that page moves later.
-4. Choose the redirect type and create the redirect. With **410 Gone** there is no destination to enter: visitors get your not-found page.
-5. Publish it. In a request, the redirect goes live when the request is published.
+2. Enter the old path. Append `/*` to match everything under a prefix.
+3. Enter a destination URL or click **Choose page** (page targets follow future page moves automatically).
+4. Choose a redirect status code and create it. **410 Gone** takes no destination and serves your not-found page.
+5. Publish it (or publish the active request).
 
-For address syntax and validation rules, see [Pages and routes](aronia:$routes).
+For path syntax and validation rules, see [Pages and routes](aronia:$routes).

@@ -6,7 +6,7 @@ An entry's end time is not a changeset: it is set with the entry's published sta
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It fits quick, everyday updates.
 
-To keep editors from accidentally overwriting each other in the admin, open forms report **presence** and claim each field as it is changed. A field someone else has claimed is read-only for you until they leave it, with **Take over** available, while the other fields stay editable. Open screens read again as saves arrive. Whole-part **edit leases** remain for structural actions, API clients, and agents, and are advisory by default: set `Aronia:Leases:Blocking: true` to make them blocking. See [Editing together](aronia:$admin-together).
+To prevent editors from overwriting each other in the admin, open forms broadcast **presence** and claim each field as it is modified. Fields claimed by someone else appear read-only with **Take over** available while other fields stay editable, and open screens refresh as saves arrive. Whole-part **edit leases** remain for structural actions, API clients, and agents, and are advisory by default (set `Aronia:Leases:Blocking: true` to enforce them). See [Editing together](aronia:$admin-together).
 
 ## Changesets
 

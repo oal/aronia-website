@@ -118,8 +118,10 @@ In an interactive terminal, `dotnet aronia cs abandon` shows what will be remove
 `changesets.removeEntry` removes an entry's drafts from a changeset, and its structural changes too when no `parts` are given. Pass `move: true` to move the drafts into the shared draft instead of throwing them away. In the admin, **Remove** on the request's page keeps the edits as a draft unless you choose to throw them away. With other `parts`, only those parts are discarded.
 
 :::callout{tone=warning title="Removing a new entry deletes it"}
-If the entry was created inside the changeset and no `parts` are given (or `parts` includes `invariant`), it exists nowhere else, so removing it deletes the entry. In that case, removal is refused if other drafts in the changeset reference it (`referenced`) or if pages sit under it in the changeset (`draftedChildren`, which lists those pages). Only pages created in the changeset, or moved there by environment sync, can sit under it: other moves under it are refused (`notAllowedChild`). Publish the parent first, or create the page under it in this changeset instead. Pages already under it can still be reordered there with `after` or `before`. Other removals discard only the named parts and are not refused on those grounds.
+If an entry was created inside the changeset and you omit `parts` (or include `invariant`), removing it deletes the entry because it exists nowhere else. Removal fails if other drafts in the changeset reference it (`referenced`) or if child pages sit under it (`draftedChildren`).
 :::
+
+Only pages created in the changeset or moved there by environment sync can sit under an unpublished parent created in that changeset; other moves fail with `notAllowedChild` (publish the parent first, or create the child inside the changeset). Existing children can still be reordered with `after` or `before`. Removing specific non-invariant `parts` discards only those parts without triggering these checks.
 
 Remove or reparent those dependent entries first; Aronia does not delete them automatically. To discard everything created in the changeset at once, abandon the changeset instead.
 

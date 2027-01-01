@@ -1,47 +1,47 @@
-**Media**, under **Also on this site** in the panel, is the library of images, video, audio, and documents. It shows the draft, or the request you're working in. For how assets are stored and transformed, see [Media and image transforms](aronia:$media).
+**Media** (under **Also on this site** in the panel) is the library for images, video, audio, and documents. It reflects the shared draft or the request you are working in. For storage and image transforms, see [Media and image transforms](aronia:$media).
 
 :::adminShot{shot=media pins="upload filters view status"}
-1. **Upload files:** or drop files anywhere on the page, with upload and create permission. When the asset type is limited to several sites and no site is selected, the upload asks which site to use, and you can cancel there.
-2. **Search and filters:** in the panel, by title or alt text, kind of file, status, and what you edited, plus **Deleted**.
-3. **Grid or list:** the list shows each file's dimensions and size when the file has them (a dash otherwise), and its last edit.
-4. **Status:** whether the file is published, has unpublished changes, or is a draft.
+1. **Upload files:** upload or drop files anywhere on the page (requires upload and create permissions). If an asset type allows multiple sites and no site is selected, the dialog asks which site to use.
+2. **Search and filters:** filter in the panel by title or alt text, file kind, status, **Edited by me**, or **Deleted**.
+3. **Grid or list:** the list view shows each file's dimensions and size when available (a dash otherwise) and its last edit time.
+4. **Status:** shows whether a file is published, has unpublished edits, or is a draft.
 :::
 
-The list view keeps a small thumbnail beside each file's details for raster images. Other files show an icon with the file's extension instead:
+The list view shows a thumbnail beside each raster image and a file-extension icon for other file types:
 
 :::adminShot{shot=media-list pins="list"}
-1. **List:** each file's dimensions and size when the file has them (a dash otherwise), status, and last edit.
+1. **List:** displays each file's dimensions and size (when available), status, and last edit.
 :::
 
 ## Alt text and focal points
 
-Open a file to see it large on the stage, with its fields in the drawer beside it. You can edit the fields its type declares: for example, a built-in image has localized alt text and caption, video and audio have title and caption, and files have title and description. Set the **focal point** on a raster image so cover crops keep the subject in frame.
+Select a file to view it on the stage with its fields in the drawer beside it. Available fields come from the asset type: built-in images have localized alt text and caption, video and audio have title and caption, and generic files have title and description. On raster images, set the **focal point** so cover crops keep the subject framed.
 
-If a picture is only decoration, tick **Decorative picture** in its fields, or beside its alt text when it is used in a field. A decorative picture needs no description: the publish reminder skips it, and front ends render it with `alt=""`, so any alt text it still has is not read out.
+If an image is purely decorative, check **Decorative picture** in its fields or beside its alt text when selected in a field. Decorative images skip the missing-alt-text publish reminder and render with `alt=""` on front ends, suppressing any stored alt text.
 
 :::adminShot{shot=asset pins="altText focal publish"}
-1. **Alt text:** describes the image for people who can't see it, in each language.
-2. **Focal point:** drag it (or use the arrow keys) to the part of the raster image that must stay in cover crops.
-3. **The main action:** says that there is nothing to publish, or publishes your edits.
+1. **Alt text:** describes the image for screen readers, per language.
+2. **Focal point:** drag (or use arrow keys) to mark the part of a raster image that cover crops should keep in frame.
+3. **The main action:** publishes your edits or shows that there is nothing to publish.
 :::
 
 ## Video and audio
 
-Opening a video or audio file shows it on the stage with the browser's own controls. Nothing starts by itself.
+Opening a video or audio file renders it on the stage with native browser controls and autoplay off.
 
-- **Seeking:** works in long files. The player asks `uploads.link` for a short-lived signed address, and the content endpoint answers `Range` requests with `206 Partial Content`.
-- **An unsupported format:** says so and offers **Download**. A video with no picture (sound only, or a codec the browser cannot show) keeps its controls and adds a note with **Download**.
-- **Leaving view:** the player pauses when it leaves view or the stage is hidden.
-- **The signed address:** works until the end of the next hour, for that one file only. Signing out does not end an address already given.
+- **Seeking:** works in long files. The player requests a short-lived signed URL from `uploads.link`, and the content endpoint serves `Range` requests with `206 Partial Content`.
+- **Unsupported formats:** displays a notice with a **Download** link. Videos with no renderable picture (audio-only or unsupported video codec) keep playback controls and add a download note.
+- **Leaving view:** playback pauses automatically when you navigate away or the stage is hidden.
+- **Signed URLs:** valid until the end of the next hour for that single file. Signing out does not revoke an already issued URL.
 
 ## Choose a picture for a field
 
-**Choose from Media…** in a field opens the library over the editor. Choose a picture, then **Use image** in the bar. You can upload a file there too. Write the alt text beside the picture, or tick **Decorative picture** if it is only decoration. Both belong to the picture, so they apply everywhere the picture is used, and the admin says in how many places that is.
+Click **Choose from Media…** on an image field to open the library over the editor. Pick an existing image (or upload a new one) and click **Use image** in the bar. You can edit alt text or toggle **Decorative picture** right beside the preview. Because both are stored on the asset itself, changes apply everywhere the image is used, and the admin shows the usage count.
 
-A field whose picture or file was deleted says so, and offers another.
+If a field's referenced image or file was deleted, the field notes this and lets you pick a replacement.
 
 ## Where used
 
-**Where used**, in the drawer's **Details** tab, lists the entries that use the file: published ones and drafts, plus those in the request you're working in.
+**Where used** in the drawer's **Details** tab lists every entry referencing the file across published content, drafts, and the active request.
 
-Before you delete or unpublish a file, the admin says [where it is used and what happens there](aronia:$admin-content#unpublish-or-delete). Deleting is refused while published content requires the file.
+Before you delete or unpublish a file, the admin shows [where it is used and what will happen](aronia:$admin-content#unpublish-or-delete). Deleting a file required by published content is blocked.

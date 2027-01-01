@@ -82,14 +82,14 @@ Entry, route, and breadcrumb locales are typed from the schema's sites. Call `fo
 | `fetch` | The global `fetch` | A `fetch` implementation. |
 | `timeoutMs` | `10000` | The timeout of each attempt, in milliseconds. A timeout is not retried, also in a static build or the Astro content layer loader, which use the same client. |
 | `retries` | `1` | How often a GET is retried after a network failure (a refused or dropped connection, not a timeout) or a `502`, `503`, or `504`, waiting 100 ms, then 200 ms, and so on, within `deadlineMs`. A POST is never retried. |
-| `deadlineMs` | none | The most a read may take in all, in milliseconds, from when it is sent to its answer: every attempt and every retry, and a slow body too. When it runs out the read throws a `DeadlineError` (`unavailable`, reason `deadline`, status `0`) and late reads fail at once instead of starting. `0` means no limit; a value too large for a timer is capped to about 24.8 days. The framework adapters set one deadline for each page view (10 000 ms by default); when it runs out during a `site()` or `sites()` refresh and a good answer is within its day, that answer is returned, and a late answer fills the entry unless a newer read has answered. `feed()` is not limited by it. |
+| `deadlineMs` | none | Maximum total time in milliseconds for a read across all attempts, retries, and response body reads. Exceeding it throws `DeadlineError` (`unavailable`/`deadline`, status `0`). `0` disables the limit (capped at ~24.8 days). Adapters set a 10,000 ms per-request deadline; `site()`/`sites()` refreshes fall back to a cached answer within 24 hours. `feed()` is exempt. |
 | `headers` | `{}` | Extra request headers. |
 | `cacheTagHeader` | `Cache-Tag` | The response header the host sends cache tags in (`Aronia:Cache:TagHeader`: `Cache-Tag`, or `Surrogate-Key` for Fastly). Tags are also read from the body's `meta.cacheTags`. |
 | `batchGetLimit` | `4000` | The longest URL sent as a GET. A longer query is sent as a `POST` batch of one, which returns the same response but isn't cached by shared caches or retried. |
 | `documents` | none | The trusted documents `dotnet aronia codegen --graphql-documents` writes (`documents` from `aronia.documents.gen.ts`), for `graphql`. |
 | `trustedDocuments` | `true` when `NODE_ENV` is `production` | Whether `graphql` sends a document by its trusted-document ID (`GET /graphql?id=`) or as text. |
 
-Identical GETs in flight at the same time share one request, unless a caller passes its own `signal`.
+Identical GETs in flight at the same time share one request, unless a caller passes its own `signal`. Under `deadlineMs`, reads started after the deadline fail immediately without starting, and a late `site()`/`sites()` refresh writes to cache only if no newer read has answered.
 
 ### Reading
 
@@ -175,7 +175,7 @@ Each of these returns a new client with the same configuration, sharing in-fligh
 | `withStega(on)` | Asks for stega marks (`Aronia-Stega: 1`) when `on`. Only a preview read is marked, and the header goes only with a token. The adapters turn it on in the admin's preview. |
 | `withHints(on)` | Asks for field hints (`Aronia-Hints: 1`) when `on`: a preview read's entry documents carry `sys.hints` for empty fields that declare a placeholder. Only a preview read gets them, and the header goes only with a token. The adapters turn it on in preview. |
 | `withVisitor(visitor)` | Reads for a visitor: `{ groups }` for a signed-in visitor, `null` for a signed-out visitor (public content only), `undefined` for nobody in particular (the token's groups). |
-| `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`; `null` or `0` removes it) between every read through this client and every client made from it. Reads past it fail at once with `DeadlineError` (`unavailable`/`deadline`) without starting; a read already waiting stops waiting at it, while a shared in-flight GET goes on for the others. When a caller gives up on a shared read or a kept `site()` answer at its deadline, new callers no longer join it, while those already waiting keep it. Keeps the token, visitor, stega and tag collector. The framework adapters set a page view's deadline this way. |
+| `withDeadline(deadline)` | Shares one absolute deadline (`Date.now() + ms`, or `null`/`0` to remove it) across this client and derived clients. Past-deadline reads fail immediately with `DeadlineError` (`unavailable`/`deadline`); abandoned shared reads continue for other callers while new callers start fresh reads. Preserves token, visitor, stega, and tag collector. |
 | `forSite(site)` | Reads `site` in every query that names none, passes it to a GraphQL document's `$site`, and narrows the client's entry, route, and breadcrumb locale types to `site`'s locales. Keeps the token, visitor, stega, and tag collector. Throws a `TypeError` if `site` is not in the schema. The adapters bind each request's client this way. |
 
 `client.forgetReads()` forgets this client's GETs in flight and makes its kept `site()`/`sites()` answers stale, so callers after it start new reads instead of joining old ones. The last good `site()` answer stays as the fallback for a refresh that fails or runs out of time. The exported `forgetReads()` does the same for every client made by `createClient`. In a runtime without `WeakRef` or `FinalizationRegistry`, clients aren't registered, so the exported function doesn't reach them: call the client's own `forgetReads()` instead. Callers already waiting keep their answers.
@@ -280,7 +280,9 @@ Handles incoming [revalidation webhooks](aronia:$webhooks) and checks Standard W
 
 `purge` receives the tags and the payload so you can purge an in-process cache, a CDN's purge-by-tag API, or both. `secret` is the webhook's `whsec_…` value.
 
-An app that wires `createTagCache` and `handleRevalidate` itself must call the exported `forgetReads()` from `@aronia-cms/client` in `purge` before `cache.purge(tags)`. Otherwise a render that starts after the purge can join a read that began before it, and the page cache can store the old content under a ticket from after the purge. The adapters do this in their revalidate endpoint. `forgetReads()` forgets every client's GETs in flight and makes kept `site()`/`sites()` answers stale while keeping their last good answer as the fallback; those already waiting still get their answers. In a runtime without `WeakRef` or `FinalizationRegistry`, clients aren't registered, so call `client.forgetReads()` instead. The Astro adapter does. With TanStack Start on such a runtime, call it in the `purge` option of `aroniaHandler`.
+If you wire `createTagCache` and `handleRevalidate` manually, call `forgetReads()` from `@aronia-cms/client` inside `purge` before `cache.purge(tags)`. Otherwise, a render starting after the purge can join an in-flight read started before it and cache stale content. The framework adapters do this automatically.
+
+`forgetReads()` clears in-flight `GET` deduplication across registered clients and marks cached `site()`/`sites()` responses stale while keeping the last good value as a fallback (in-flight callers still receive their results). On runtimes without `WeakRef` or `FinalizationRegistry`, call `client.forgetReads()` directly (Astro does this automatically; on TanStack Start, call it in `aroniaHandler`'s `purge` option).
 
 ### Page cache
 
@@ -297,6 +299,8 @@ cache.purge(["e:0195f3a2-…"]); // `s:{site}` drops the whole site; `x:{site}` 
 `budgetTags(tags, sites, max = 200)` applies the tag budget to a tag list: unchanged up to `max`, otherwise `s:{site}` and `x:{site}` for each site named by the `r:`, `l:`, `s:`, and `x:` tags or given in `sites`. If no site is known it keeps the first `max` tags rather than collapsing a non-empty list to nothing; a `max` below 1 is treated as 1.
 
 If a page's tag or site is purged while the page is rendering, the response is still sent to the visitor, but the cache does not store it.
+
+#### Cache lifetime and tag budgeting
 
 A page is kept for `ttlMs`. A page with a [cache limit](aronia:$cdn#shorten-one-page-s-lifetime) is kept for the shortest of `ttlMs`, the limit and the shared lifetime its `Cache-Control` states, and a hit of it has an `Age` header.
 
@@ -670,22 +674,24 @@ A bare `{}` trusts `X-Forwarded-Host` from any caller, which lets a visitor pois
 | `stega` | `true` | Asks for stega marks in the admin's preview. `false` for a front end that can't take marked strings. |
 | `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `visitor` | none | `(context) => Visitor \| null \| undefined`: the signed-in visitor's groups, from the app's own sign-in. Their requests skip the page cache and are `private`. Without it, every request reads as a signed-out visitor. |
-| `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: the site read, the resolve, the page's own reads, the site's own endpoint reads, and the error page Astro renders for it all share it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting, and an error page's reads start nothing new. The answer is a `500` with `500.astro`, `Cache-Control: no-store` (also for a signed-in visitor's error page), never kept by the page cache, with the security headers. `0` turns it off; a value too large for a timer is capped. An endpoint that needs longer calls `Astro.locals.aronia.client.withDeadline(null)`. In development a cold start's first compile counts too. The `visitor` hook is always asked, also with a preview cookie; any answer to a request carrying one is never public (`private, no-store` in a valid preview, at least `private, max-age=0` otherwise). A throwing `visitor` hook renders the 500 page, no-store, with the security headers, never the cached public page. Prerendered pages, preview routes and stream, statistics and change feeds are not limited. |
+| `deadlineMs` | `10000` | Maximum total time in milliseconds for all reads in a request (including retries and error-page reads). Exceeding it throws `DeadlineError` and renders `500.astro` with `no-store` and security headers. Pass `0` to disable, or call `Astro.locals.aronia.client.withDeadline(null)` per endpoint. Prerendered pages, preview routes, statistics, and change feeds are exempt. |
 | `fetch` | The global `fetch` | A `fetch` implementation for the preview check and stream. |
+
+The `visitor` hook always runs on Astro requests, even with a preview cookie present (responses with a preview cookie are never public: `private, no-store` for valid previews, at least `private, max-age=0` otherwise). If `visitor` throws, Astro renders `500.astro` with `no-store` and security headers rather than a cached public page.
 
 #### Forms middleware options
 
-`aroniaMiddleware(cms, { forms: { ... } })` takes:
+`aroniaMiddleware(cms, { forms: { ... } })` accepts:
 
 | Option | Default | What it does |
 |---|---|---|
-| `site` | The middleware's `site`, else `main`; the preview's site in preview | The site to submit as, or `(request, previewToken) => string \| Promise<string>`. |
-| `token` | `ARONIA_FORMS_TOKEN` | The service token with the scope `forms:submit`, or a function that returns it. |
-| `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
-| `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
-| `path` | `/__aronia/form` | The address the endpoint is mounted at. |
+| `site` | Middleware's `site`, else `main` (preview's site in preview) | Target site key, or `(request, previewToken) => string \| Promise<string>`. |
+| `token` | `ARONIA_FORMS_TOKEN` | Service token with the `forms:submit` scope, or a function returning it. |
+| `timeoutMs` | `10000` | Maximum wait time for the CMS in milliseconds (also the upper limit). |
+| `messages` | Built-in English and Norwegian | Additional localized visitor messages, or a function of the locale. |
+| `path` | `/__aronia/form` | Route path for the forms endpoint. |
 
-The visitor's address is Astro's `clientAddress`, sent in `Aronia-Visitor-Address` for the rate limit and a spam check only, and never from a request header. Visitor groups come from the middleware's `visitor` hook. The service token is `forms.token` or `ARONIA_FORMS_TOKEN`. The CMS is the middleware's `baseUrl`, else the client's `baseUrl`, which in the starter reads `ARONIA_URL`.
+The visitor IP comes from Astro's `clientAddress` (sent in `Aronia-Visitor-Address` for rate limiting and spam checks only, never from a raw request header), and visitor groups come from the middleware's `visitor` hook. The CMS URL comes from the middleware's `baseUrl` or the client's `baseUrl` (`ARONIA_URL` in the starter).
 
 Development means a dev server: Vite's `import.meta.env.DEV`, else `NODE_ENV=development`. Vitest sets `import.meta.env.DEV`, so tests get no default page cache. Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
@@ -980,25 +986,27 @@ export default createServerEntry({ fetch: (request) => aronia(request, (r) => ha
 | `maxTags` | `200` | The most tags a page's `tagHeader` carries before collapsing to `s:{site}` and `x:{site}` for each site named by its tags or the resolved site. Applies with or without the page cache. The handler caps the union of the page's server functions' tags on the way out. |
 | `statistics` | `true` | Handles `/__aronia/collect` for [statistics](aronia:$add-statistics) components, counts bot fetches, and forwards batches to the CMS using `ARONIA_STATISTICS_TOKEN`. Without the token, nothing is sent. Set to `false` to omit the endpoint. |
 | `site` | none | The site an over-budget page belongs to when its tags name none and its server functions didn't use `withRequest`, which passes the request's resolved site in the internal `Aronia-Site` header. |
-| `deadlineMs` | `10000` | The most a page view may take, in milliseconds, from the request to its answer: every `loadPage` and `withRequest` of that request shares it, with every attempt and retry. A read past it fails with a `DeadlineError` (`unavailable`/`deadline`) without starting. A server function can drop the limit for its own client with `client.withDeadline(null)`. The error answer is `no-store`, never kept by the page cache. `0` turns it off; a value too large for a timer is capped. In development a cold start's first compile counts too. The `visitor` hook is always asked, also with a preview cookie; any answer to a request carrying one is never public (`private, no-store` in a valid preview, at least `private, max-age=0` otherwise). Preview routes and stream, the revalidate endpoint, statistics and change feeds are not limited. |
-| `visitor` | none | `(request) => Visitor \| null \| undefined \| Promise<…>`: the signed-in visitor's groups, from the app's own sign-in, asked once per request before the cache, also with a preview cookie (a valid preview still reads its token's stack; the hook's answer is what the page reads as when the token is refused). A signed-in visitor's request neither reads from nor fills the shared page cache; its final answer is `private, max-age=0` unless already `private` or `no-store`, whatever the page's reads or the route's headers said, and an error answer is `no-store`. Its answer reaches `loadPage` and `withRequest` of that request unless they name a visitor themselves. If the hook throws, the answer is `500` with `no-store` and the security headers, never the cached public page. Without it, every request reads as a signed-out visitor. |
+| `deadlineMs` | `10000` | Maximum total time in milliseconds for all `loadPage` and `withRequest` reads in a request (including retries). Exceeding it throws `DeadlineError` (`unavailable`/`deadline`) with `no-store`. Pass `0` to disable, or override per client with `client.withDeadline(null)`. Preview routes, revalidation, statistics, and change feeds are exempt. |
+| `visitor` | none | `(request) => Visitor \| null \| undefined \| Promise<…>` returning the signed-in visitor's groups. Runs once per request before the cache (including with a preview cookie). Signed-in requests bypass the shared cache and send `private, max-age=0` (or `no-store` on error); throwing returns `500` with `no-store`. Defaults to signed-out. |
 
 Outside development, leaving `cache` at its default without a revalidation secret logs one warning at the first request naming `ARONIA_REVALIDATE_SECRET` and `cache: null`; the secret is never logged. Pass `cache: null` when a CDN or proxy caches pages, which also silences the warning.
 
+In `aroniaHandler`, timer values exceeding the platform limit are capped, and requests with a preview cookie are never cached publicly (`private, no-store` for valid previews, at least `private, max-age=0` otherwise). Valid previews still read the preview token's stack while rejected tokens fall back to the `visitor` hook, whose result propagates to `loadPage` and `withRequest` unless overridden; if `visitor` throws, the handler returns `500` with `no-store` and security headers.
+
 #### Forms handler options
 
-`aroniaHandler({ forms: { ... } })` takes:
+`aroniaHandler({ forms: { ... } })` accepts:
 
 | Option | Default | What it does |
 |---|---|---|
-| `visitorAddress` | (required) | `(request) => address \| null \| undefined \| Promise<…>`. The visitor's address for the rate limit and a spam check only, from the request after the proxies the site trusts, never from a header the visitor sent. Without it, `aroniaHandler` throws a `TypeError`. |
-| `site` | The handler's `site`, else `main`; the preview's site in preview | The site to submit as, or `(request, previewToken) => string \| Promise<string>`. |
-| `token` | `ARONIA_FORMS_TOKEN` | The service token with the scope `forms:submit`, or a function that returns it. |
-| `timeoutMs` | `10000` | The most the site waits for the CMS, in milliseconds. The default is also the maximum. |
-| `messages` | English and Norwegian built in | Extra visitor messages by locale, or a function of the locale. |
-| `path` | `/__aronia/form` | The address the endpoint is mounted at. |
+| `visitorAddress` | (required) | `(request) => address \| null \| undefined \| Promise<…>` returning the client IP after trusted proxies (never a raw visitor header) for rate limiting and spam checks. Omitting it throws `TypeError`. |
+| `site` | Handler's `site`, else `main` (preview's site in preview) | Target site key, or `(request, previewToken) => string \| Promise<string>`. |
+| `token` | `ARONIA_FORMS_TOKEN` | Service token with the `forms:submit` scope, or a function returning it. |
+| `timeoutMs` | `10000` | Maximum wait time for the CMS in milliseconds (also the upper limit). |
+| `messages` | Built-in English and Norwegian | Additional localized visitor messages, or a function of the locale. |
+| `path` | `/__aronia/form` | Route path for the forms endpoint. |
 
-The service token is `forms.token` or `ARONIA_FORMS_TOKEN`. The CMS is the handler's `baseUrl`, else `ARONIA_URL`.
+The handler resolves the CMS URL from its `baseUrl` option or `ARONIA_URL`.
 
 #### `contentSecurity`
 
@@ -1028,9 +1036,13 @@ The handler lists the router's scripts by hash and removes the nonce from the HT
 - `clientForRequest(cms, request, { site, visitor })` returns a client bound to a request's site outside a page server function, using the same site-resolution rules without preview. Use it in server routes such as `/sitemap.xml` and `/robots.txt` in apps that serve several sites. It reads as a signed-out visitor unless you pass `visitor`; mark an answer read for a signed-in visitor `private`.
 - A request on a host that matches no site (in an app serving several, on an indexable site) returns not-found in `loadPage`.
 
-`@aronia-cms/tanstack-start/server` also exports `formStateOf(formId, instance = 0)`, the state of one form copy on the page being rendered after a plain post or a `303` (null on an ordinary page), `currentFormPost()`, and `bypassesPageCacheForForm(request)`, with the types `FormContext`, `FormPost`, and `FormState`.
+### Forms helpers
 
-TanStack Start writes errors thrown in a loader into the page's HTML. In production, `loadPage` and `withRequest` log the original error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a general message (omitting `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). A `RestrictedError` passes unchanged, and development builds show everything. Always `await` reads inside the function, because returning an unawaited promise skips this sanitization.
+`@aronia-cms/tanstack-start/server` also exports `formStateOf(formId, instance = 0)` (returning post-submission state after a non-JavaScript post or `303`, or `null` on a normal page), `currentFormPost()`, and `bypassesPageCacheForForm(request)`, along with the types `FormContext`, `FormPost`, and `FormState`.
+
+### Loader error sanitization
+
+TanStack Start serializes errors thrown in a loader into the page HTML. In production, `loadPage` and `withRequest` log the full error on the server and throw a sanitized `AroniaError` keeping only `status`, `code`, `reason`, and a generic message (stripping `detail`, `hint`, `fix`, `fieldErrors`, and `extensions`). `RestrictedError` passes through unchanged, and development builds keep full details. Always `await` reads inside the handler, because returning an unawaited promise skips sanitization.
 
 ```ts
 // src/server/page.ts

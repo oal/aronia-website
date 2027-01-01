@@ -1,141 +1,141 @@
-Editors have the [admin UI](aronia:$admin). Aronia DevTools shows the content, changesets, schema, jobs, event handlers and webhooks of a running Aronia host in one desktop window. It uses the same [Authoring API](aronia:$apis) and permissions as the [CLI](aronia:$cli), and it is written in C# with Avalonia and compiles to a native program.
+While editors use the [admin UI](aronia:$admin), developers can use Aronia DevTools to inspect a running host's content, changesets, schema, jobs, event handlers, and webhooks in one desktop app. Written in C# with Avalonia and compiled to a native binary, it talks to the same [Authoring API](aronia:$apis) with the same permissions as the [CLI](aronia:$cli).
 
-Download builds for Windows, macOS and Linux from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1). [Run Aronia DevTools](aronia:$run-devtools) covers installing, starting and passing arguments to the app. The screenshots on this page use made-up demonstration content and environments, not a real site.
+Download builds for Windows, macOS, and Linux from the [0.1.0-preview.1 release](https://github.com/oal/aronia-devtools/releases/tag/v0.1.0-preview.1). See [Run Aronia DevTools](aronia:$run-devtools) for installation, startup, and command-line arguments. The screenshots below use sample demo data rather than a real site.
 
 ## Find your way around the window
 
-`Ctrl+O` lists the environments the `aronia` CLI knows. The app uses the CLI's sign-ins and offers to sign in when there is none. The top bar names the open environment and the active changeset. It also leads to Content, Changesets, Schema, Jobs, Event handlers, Webhooks, Redirects, Sync, Operations and Project.
+Press `Ctrl+O` to list the environments configured in the `aronia` CLI. DevTools shares the CLI's sign-ins and prompts you to sign in if needed. The top bar displays the active environment and changeset, and switches between Content, Changesets, Schema, Jobs, Event handlers, Webhooks, Redirects, Sync, Operations, and Project.
 
-The Content place shows a type's entries, up to 20,000, with a type sidebar, a query line and a grid. `F1` lists every shortcut, and `Ctrl+P` runs any command by name. On macOS, `Cmd` takes the place of `Ctrl` and `Option` takes the place of `Alt`.
+The Content view displays up to 20,000 entries for a content type, with a type sidebar, a query bar, and a data grid. Press `F1` to list all keyboard shortcuts, or `Ctrl+P` to run any command by name. On macOS, use `Cmd` instead of `Ctrl` and `Option` instead of `Alt`.
 
-:::blogImage{picture=96ace2fb-d742-567c-9ae4-e3738d6c7103 caption="The Content place: a type sidebar, a query line and a grid with facet counts, histograms and highlighted matches."}
+:::blogImage{picture=96ace2fb-d742-567c-9ae4-e3738d6c7103 caption="The Content view: a type sidebar, a query bar, and a grid with facet counts, histograms, and highlighted matches."}
 :::
 
 ## Query the content
 
-The first word of the query line is the content type. The rest filters and sorts:
+Start a query with the content type name, followed by filters and sort terms:
 
-| Term | Entries |
+| Term | Matches entries |
 |---|---|
-| `harbour` | whose title has the word |
-| `field:value` | whose field has the text, or one of several values separated by commas |
-| `place:"Bergen, Norway",Oslo` | the same, where quotes keep a comma or a space in a value |
-| `author:<id>` | whose field refers to that entry, at any depth |
-| `words>1000`, `updatedAt>=2026-12` | whose number or date is beyond a limit |
-| `has:field`, `no:field` | with and without a value |
-| `-term` | that the term excludes |
-| `sort:field`, `sort:-field` | all entries, sorted ascending or descending |
+| `harbour` | Whose title contains the word |
+| `field:value` | Whose field matches the text, or any comma-separated value |
+| `place:"Bergen, Norway",Oslo` | Same as above, using quotes to preserve spaces or commas |
+| `author:<id>` | That reference the given entry ID at any depth |
+| `words>1000`, `updatedAt>=2026-12` | Whose number or date satisfies the comparison |
+| `has:field`, `no:field` | With or without a value in that field |
+| `-term` | Excluding entries that match the term |
+| `sort:field`, `sort:-field` | All matching entries sorted ascending or descending |
 
-Tab completes a suggestion, and Up in an unedited line brings back earlier queries. Each column shows its commonest values or a histogram, and clicking one filters by it. Columns can be sorted, resized, fitted, moved and hidden, and these settings are kept for each type.
+Press Tab to accept autocomplete suggestions, and Up on an empty or unmodified query bar to recall previous queries. Each column header displays its most common values or a histogram; click any value to filter by it. You can sort, resize, auto-fit, reorder, and hide columns, and DevTools remembers those settings per content type.
 
 ## Read and edit an entry
 
-`Space` opens the selected entry below the grid or beside it. The drawer shows the entry's fields, its JSON, its references and its history. Following a reference adds a step to the trail, and `Alt+Left` goes back. The **Pages** tab beside **Types**, or `Ctrl+Shift+P`, shows each site's pages as a tree.
+Press Space to open the selected entry in a drawer below or beside the grid. The drawer shows the entry's fields, raw JSON, references, and history. Following a reference adds it to your navigation trail, and `Alt+Left` steps back. The **Pages** tab beside **Types** (`Ctrl+Shift+P`) shows each site's page tree.
 
-Click a field in the drawer, or move to it and press Enter, to edit it. `F2` does the same from the grid for the column you are in. Enter saves a short text, a number, a date or a choice. `Ctrl+S` saves all changes in the entry, including Markdown and JSON. `Shift+Enter` breaks the line. Escape closes the editor and keeps the text, marked **Unsaved**.
+To edit a field, click it in the drawer, select it and press Enter, or press `F2` directly on a grid cell. Enter saves short text, numbers, dates, and choices. `Ctrl+S` saves all changes in the entry, including Markdown and JSON. `Shift+Enter` inserts a newline, and Escape closes the editor while keeping your draft marked **Unsaved**.
 
 :::blogImage{picture=d31791e8-3ef4-5b1f-ade9-85d216597215 caption="An entry open in the drawer beside the grid, with its heading being edited. The save button names the changeset, and the status bar counts the unsaved entry."}
 :::
 
-Rich text is edited as Markdown. When Markdown cannot express the whole value, the editor switches to JSON and says why. References and images are chosen from a list. A field that cannot be edited says why.
+Rich text opens as Markdown. If Markdown cannot represent the full value, the editor switches to JSON and explains why. References and images use pickers, and read-only fields explain why they cannot be edited.
 
-On a development or test host on this machine, the app asks nothing. The first save goes into the changeset you used last, or into one called **DevTools edits**, and the top bar names it. Anywhere else, a card asks once which changeset to use. Agreeing takes a click, and on production it also takes the environment's name. A choice made anywhere else lasts until you choose another changeset, sign in again, or go an hour without saving. Every save goes into that changeset as a draft. Nothing goes live until the changeset is published.
+On a local development or test host, saves go straight into your last used changeset (or a new **DevTools edits** changeset) without prompting. On any other host, a prompt asks which changeset to use; confirming takes a click, or typing the environment's name in production. That selection lasts until you switch changesets, sign in again, or go an hour without saving. Every save creates a draft in the changeset, so nothing goes live until you publish.
 
-When someone else changed the same field, the editor shows their value and yours from when you opened it, and you choose between them. Changes to other fields do not get in the way. You can undo a save. Before you leave the changeset, the host or the app, it asks about text that is not saved. Unsaved text stays in memory while the app is open, never on disk, and the status line counts it.
+If someone else modified the same field, the editor shows both values side by side so you can pick one. Edits to other fields merge without conflict, and you can undo any save. DevTools warns you about unsaved text before switching changesets, changing hosts, or quitting. Unsaved edits stay in memory only, never on disk, and the status bar tracks the count.
 
 ## Find an entry
 
-`Ctrl+F` opens **Find an entry** in every place except Project, while an environment is open. In the Project place, `Ctrl+F` finds in the log. Type an entry's id, with an optional `:locale` or `@version`, a path such as `/docs/routes` or `docs:/en/routes`, a full URL, or words from its text. The list shows each result's title, type, locale, status, address or id, and matching text, 20 at a time. The arrow keys move through the list, Enter opens the entry, and Escape closes the search.
+Press `Ctrl+F` in any view (except Project, where `Ctrl+F` searches the log) to open **Find an entry**. Enter an entry ID (with optional `:locale` or `@version`), a path such as `/docs/routes` or `docs:/en/routes`, a full URL, or text keywords. Results load 20 at a time with title, type, locale, status, path or ID, and matched snippet. Use arrow keys to navigate, Enter to open, and Escape to close.
 
-:::blogImage{picture=16366a82-2313-535b-b63a-f23919f54bce caption="Find an entry searches by id, path, URL or words, and shows the type, locale, status, address or id and matching text of each result."}
+:::blogImage{picture=16366a82-2313-535b-b63a-f23919f54bce caption="Find an entry searches by ID, path, URL, or keywords, showing each result's type, locale, status, address or ID, and matching text."}
 :::
 
 ## See content as a changeset has it
 
-`Ctrl+E`, or **No changeset** in the top bar, lists the changesets under way, including those in review, approved or scheduled. After you choose one, the grid, drawer, query and references show content as that changeset has it. The top bar names it with its state. `Ctrl+Shift+E`, or the cross beside the name, leaves it. The query, selected entry and place in the list stay.
+Press `Ctrl+E` or click **No changeset** in the top bar to list active changesets, including those in review, approved, or scheduled. Selecting one switches the grid, drawer, queries, and references to that changeset's view, and displays its name and state in the top bar. Press `Ctrl+Shift+E` or click the close icon to leave it while keeping your query and scroll position.
 
-| Mark | The entry |
+| Mark | Meaning |
 |---|---|
-| `new here`, `changed here` | was made in the changeset, or has a draft there |
-| `unpublished here`, `deleted here` | is taken off the site, or deleted, when the changeset is published |
-| `here, shared draft` | is in the changeset, and the part shown comes from the shared draft |
-| `shared draft` | was never published, and the changeset has no draft of it. The values are those of the shared draft |
+| `new here`, `changed here` | Created or modified in this changeset |
+| `unpublished here`, `deleted here` | Scheduled to be unpublished or deleted when the changeset publishes |
+| `here, shared draft` | Present in this changeset, with the displayed part coming from the shared draft |
+| `shared draft` | Never published and not modified in this changeset; values come from the shared draft |
 
-When the changeset is published, closed or deleted meanwhile, a message says so and the window shows content without a changeset again. The app reads the state on a refresh and when the window gets focus. A new window starts without a changeset and suggests the last one and the one `aronia cs use` chose.
+If the changeset is published, closed, or deleted while you view it, DevTools notifies you and returns to the base view. State refreshes on manual reload and when the window regains focus. New windows start without a changeset selected, suggesting your last used one and the one set by `aronia cs use`.
 
-:::blogImage{picture=66ef5bc9-1385-5269-ae8c-64463dca6ccb caption="The article grid as the changeset Winter opening hours has it. The drawer compares the draft heading with the published one."}
+:::blogImage{picture=66ef5bc9-1385-5269-ae8c-64463dca6ccb caption="The article grid viewed through the Winter opening hours changeset. The drawer compares the draft heading with the published one."}
 :::
 
-Select rows with Shift and the arrow keys, by dragging, or with `Ctrl+A`. `Ctrl+Space` or `Ctrl+click` adds or removes one row. **Set a field**, or `F2`, changes one field in up to 500 entries at once, with a review before anything is written. Markdown, JSON and files cannot be set this way.
+Select multiple rows with Shift and arrow keys, by dragging, or with `Ctrl+A`. Toggle individual rows with `Ctrl+Space` or `Ctrl+click`. **Set a field** (`F2`) updates one field across up to 500 selected entries at once, showing a preview before writing. Markdown, JSON, and file fields are excluded from bulk edits.
 
 ## Run an operation
 
-Operations, or `Alt+0`, lists every operation the host has. Type to find one by name or by what it does. `Ctrl+P` finds them too. An operation that cannot be run from the app is listed with the reason.
+Open **Operations** (`Alt+0`) or use `Ctrl+P` to search every operation on the host by name or description. Operations that cannot run from DevTools appear with a reason.
 
-The form shows required inputs first. An optional input appears as its name; press it to add it to the call. Leaving an input out, sending `null` and sending an empty string are three different values, and the menu beside an input chooses between them. `Ctrl+T` fills in one of the host's examples, and `Ctrl+J` shows the whole input as JSON.
+The form lists required inputs first. Optional inputs appear as clickable pills to add to the payload. Because omitting a field, sending `null`, and sending an empty string are distinct in the API, each field has a menu to pick among them. Press `Ctrl+T` to load a host example, or `Ctrl+J` to view the full JSON payload.
 
-:::blogImage{picture=306d4147-1f08-56a0-8b06-c92833203a7c caption="The generated form for entries.create. Required inputs come first, and Check sends the call as a dry run."}
+:::blogImage{picture=306d4147-1f08-56a0-8b06-c92833203a7c caption="The generated form for entries.create. Required inputs come first, and Check runs the call as a dry run."}
 :::
 
-`Ctrl+Enter` continues. An operation that only reads gives its answer at once. Any other operation is tried by the host without changing anything, and a review shows the environment, where it writes, what would change, and what the host could not try. A review holds for ten minutes. When it runs out, or when the content has changed, click **Check again** for a new dry run and review. Changing the input or the environment ends the review.
+Press `Ctrl+Enter` to proceed. Read-only operations return immediately. Write operations run a server-side dry run first, displaying a review with the target environment, affected records, diffs, and anything the host could not simulate. Reviews expire after ten minutes; if one expires or content changes underneath it, click **Check again**. Editing inputs or switching environments clears the review.
 
-:::blogImage{picture=7a789689-95a7-5d57-84ba-5951acc03e1e caption="A dry-run review for entries.update on the local development host: the fields before and after, the target, the draft, and the buttons to run it or change the input."}
+:::blogImage{picture=7a789689-95a7-5d57-84ba-5951acc03e1e caption="A dry-run review for entries.update on the local development host: before and after fields, target, draft state, and buttons to run or edit."}
 :::
 
-How you agree depends on the environment:
+Confirmation rules depend on the environment:
 
-| Environment | To agree |
+| Environment | Confirmation required |
 |---|---|
-| Development or test, on this machine | Enter or a click, except only a click when the operation can delete, pull, push, adopt a database, or has an unknown effect |
-| Development, test or staging elsewhere | a click |
-| Production, or a kind the app does not know | type the environment's name, then click |
+| Local development or test | Enter or click, except destructive or unknown actions (delete, pull, push, adopt database) require a click |
+| Remote development, test, or staging | Click |
+| Production or unrecognized environment | Type the environment name, then click |
 
-When no answer comes, the call may have been carried out. **Ask again** sends the same call with the same key, so the host does not do it twice. A new review is a new call, and says so. A secret, such as a new token, is shown once, with a button that copies it.
+If a request times out or drops, the host may have already executed it. Click **Ask again** to retry with the same idempotency key so the host does not apply it twice; starting a fresh review creates a new call instead. Secrets such as new tokens are shown once with a copy button.
 
 ## Production and the other places
 
-A production host has a red frame around its name and the word "production" beside it.
+Production environments display a red border and a **production** badge around their name.
 
-:::blogImage{picture=6b75f7fd-7dff-59b0-9f9c-2df8702d592f caption="A production environment has its name and the word production inside a red frame."}
+:::blogImage{picture=6b75f7fd-7dff-59b0-9f9c-2df8702d592f caption="A production environment shows its name and the word production inside a red frame."}
 :::
 
-The top bar leads to the other places, and they all work alike. The line over the list finds words in what has been read so far, and **Read more** reads on. `Space` opens a record.
+The other top-bar views follow the same pattern. A filter bar searches loaded items, **Read more** loads the next page, and Space opens a record in the drawer.
 
-| Place | A record shows |
+| View | Drawer contents |
 |---|---|
-| Changesets | each field before and after, conflicts and reviews. A published changeset is compared through its entries' versions |
-| Schema | a type's fields. **About the list** shows what the next deploy changes, and what would lose data |
-| Jobs | the schedule, the latest runs and their errors |
-| Event handlers | what the handler waits on, the latest error and its failures |
-| Webhooks | the address, the filters and the deliveries |
-| Sync | how content moves between this environment and another. **About the list** says whose database it is |
+| Changesets | Field diffs, conflicts, and reviews; published changesets compare stored entry versions |
+| Schema | Type fields; **About the list** shows upcoming deploy changes and potential data loss |
+| Jobs | Schedule, recent runs, and errors |
+| Event handlers | Pending events, latest error, and failures |
+| Webhooks | Endpoint URL, filters, and delivery history |
+| Sync | Content transfers between environments; **About the list** identifies the database |
 
-The demo labels the Event handlers place **Handlers**. Jobs, event handlers and webhooks need a sign-in with admin rights. When a listing says they are missing, **Sign in with admin rights** continues in the prompt. That token can manage users, tokens, webhooks and jobs, and the `aronia` CLI on this machine gets the same rights. Approving a changeset needs a passkey, so the app opens the host's page for it.
+In demo mode, Event handlers is labeled **Handlers**. Viewing jobs, event handlers, and webhooks requires admin sign-in rights; if a list reports missing rights, click **Sign in with admin rights**. That token can manage users, tokens, webhooks, and jobs, and is shared with the local `aronia` CLI. Approving a changeset requires a passkey, so DevTools opens the host's web page for that step.
 
-A redirect opens the entry it leads to. An entry opened from a changeset is shown as that changeset has it when the host can.
+Opening a redirect jumps to its target entry. Opening an entry from a changeset displays it in that changeset's context when supported by the host.
 
-The app is an HTTP client of the Authoring API and never opens a database. Permissions and the audit therefore work as they do for the CLI, and a remote host works like a local one. It shares the CLI's credentials by copying the CLI's own code for them, so one sign-in serves both.
+DevTools is a pure HTTP client of the Authoring API and never connects directly to a database. Permissions and audit logs behave identically to the CLI, and remote hosts work the same as local ones. Because it reuses the CLI's credential store, signing in once works for both.
 
 ## Work with the project on this machine
 
-**Project**, or `Alt+P`, works without an environment too. Open a folder that has an `aronia.json` with `Ctrl+Shift+O`, or drop it on the window. Opening it only reads it. **Start** runs the project's own `aronia dev`, and the app asks once for each folder before it runs any of its code.
+**Project** (`Alt+P`) works even without an open environment. Open a folder containing `aronia.json` with `Ctrl+Shift+O` or drag it onto the window. Opening a folder is read-only. Clicking **Start** runs the project's `aronia dev`, prompting once per folder before executing local code.
 
-The log keeps up to 50,000 lines or 8 MB. `Ctrl+F` finds in it, and `F8` goes to the first error. When a build fails, the error stays at the top until the file is fixed and saved. **Check the setup** runs `aronia doctor` and shows what it found, with the commands that fix it to copy.
+The log buffer holds up to 50,000 lines or 8 MB. Press `Ctrl+F` to search it and `F8` to jump to the first error. Build errors stay pinned at the top until you save a fix. **Check the setup** runs `aronia doctor` and shows copyable commands for any issues found.
 
-:::blogImage{picture=3ec1add2-f902-52fe-90f8-1a5d9226fe5d caption="The Project place with the local project running: its host and site addresses, and a log that keeps the latest lines in memory."}
+:::blogImage{picture=3ec1add2-f902-52fe-90f8-1a5d9226fe5d caption="The Project view with the local project running, showing host and site addresses alongside the live log."}
 :::
 
-**Content**, or `Ctrl+3`, uses the open environment of the project. It applies the seed or another plan in the project's folder, writes into the seed, or resets the content. Each action has a review first. The app offers writing into the seed and resetting the content only for a development or test host on this machine. A reset deletes all content and applies the seed; users, sign-ins and uploaded files stay. A reset needs admin rights.
+**Content** (`Ctrl+3`) lets you apply the seed or another plan file, export into the seed, or reset content on the project's open environment. Every action shows a dry-run review first. Exporting into the seed and resetting content are enabled only on local development or test hosts. A reset requires admin rights, deletes all content, and reapplies the seed while keeping users, sign-ins, and uploaded files.
 
-Closing the window first waits for a plan, a reset or a seed that is being written, and then stops the project. Closing it again ends the waiting. With an older CLI, a project goes on running if the app crashes, and the page says so.
+Closing the window waits for any running plan, reset, or seed export to finish before stopping the project. Closing a second time cancels the wait. With an older CLI, the project may keep running if DevTools crashes, and the UI warns when that applies.
 
 ## Between environments
 
-A push copies published content from one environment to another. Start it in Sync's actions or in the palette, to or from the open environment. The review lists the entries, the ones left out because they were changed where they go, and the files that are sent. It says whether the push publishes at once or waits for approval. Stopping it publishes nothing, and a new push continues from there. A push is refused when both sides have the same address or database id, or when either side is a restored copy.
+A push copies published content from one environment to another. Start it from Sync's actions or the command palette, either from or to the open environment. The review lists entries to send, entries skipped because they changed on the target, files to transfer, and whether the push publishes immediately or waits for approval. Stopping a push publishes nothing, and a subsequent push resumes from where it stopped. Pushes are blocked when both sides share a URL or database ID, or when either side is a restored copy.
 
-:::blogImage{picture=0077109a-bbd0-51c6-a49f-04759829cd6d caption="A push from staging to local, reviewed before it runs: the entries left out, the entries to send, and what the check cannot show."}
+:::blogImage{picture=0077109a-bbd0-51c6-a49f-04759829cd6d caption="A push from staging to local, reviewed before running: skipped entries, entries to send, and items the check cannot preview."}
 :::
 
-When a database was restored from another environment, a line in every place says so. On a non-production host, jobs, webhooks, email, embeddings, pulling and fetching files stay off until the database is adopted. A production host keeps its outbound work on, but pushing is off for any restored database until it is adopted. **Adopt database** in Sync makes it this environment's own, after a review of what is lost. **Fetch files** gets the files that pulled content is missing.
+When a database was restored from another environment, a banner appears in every view. On non-production hosts, jobs, webhooks, email, embeddings, pulls, and file fetches stay disabled until you adopt the database. Production hosts keep outbound work running, but pushing remains disabled on any restored database until adopted. **Adopt database** in Sync claims the database for the current environment after reviewing what will be cleared. **Fetch files** downloads missing media for pulled content.
 
-Run **Pull content from another environment** from the command palette (`Ctrl+P`) to copy published content from a source that the open host knows, after a review. It takes several steps and says how far it is.
+Run **Pull content from another environment** from the command palette (`Ctrl+P`) to pull published content from a configured source. After a dry-run review, it runs in stages and reports progress.

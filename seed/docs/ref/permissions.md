@@ -191,7 +191,7 @@ Shared entries (entries with no site, such as authors, tags, or shared component
 
 A changeset whose entries are all in sites a grant cannot read behaves as an unknown ID: operations naming it return `not_found`/`changeset`, and `changesets.list` omits it before paging. A changeset stays visible when it has no entries, holds an entry in a readable site, holds a shared entry, or when the actor owns or wrote to it. Published and abandoned changesets keep the sites they had when they ended, which populate `sites` and the `site` filter.
 
-`events.list` omits events of unseen changesets and of entries outside the reader's sites before paging. An event naming neither a changeset nor an entry is shown, because `audit.read` is a platform permission. An unknown or unseen id gives an empty page, never a 404.
+`events.list` filters out events for unseen changesets and entries outside the reader's sites before paging. Because `audit.read` is a platform permission, events naming neither a changeset nor an entry remain visible. Querying an unknown or unseen ID returns an empty page rather than `404`.
 
 - `changesets.update` requires the changeset's owner or a grant with `content.write` in one of its sites. A non-owner needs a grant without a site limit to rename a changeset holding only shared entries; an empty changeset needs only the operation's permission. While a changeset accepts writes, `changesets.get` includes `mayRename` for an actor with any limited grant (not only a site limit).
 - `changesets.approve` requires read access to every site the changeset touches. Without it, the operation refuses with `missingPermission` before recording anything.

@@ -1,45 +1,45 @@
-**System** shows how the site reaches other systems and the work it does in the background. It is at the panel's foot for anyone with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`. Each permission shows its own tab, and **Sites** shows for all of them.
+**System** manages integrations and background work. It appears at the bottom of the panel for users with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`. Each permission unlocks its corresponding tab, and **Sites** is visible to anyone with access to System.
 
 ## Webhooks
 
 :::adminShot{shot=webhooks pins="newWebhook list"}
-1. **New webhook…:** a target URL to post events to, and the events it receives.
-2. **Webhooks:** each webhook's URL, events, and state, including any that are failing. Open a webhook to edit it, send a test, inspect its deliveries, or redeliver one.
+1. **New webhook…:** configure a target URL and the events to deliver.
+2. **Webhooks:** lists each webhook's URL, subscribed events, and health, highlighting any that are failing. Open a webhook to edit it, send a test event, inspect deliveries, or redeliver a payload.
 :::
 
-See [Webhooks](aronia:$webhooks) for the payloads and signatures.
+See [Webhooks](aronia:$webhooks) for payloads and signature verification.
 
 ## Jobs
 
 :::adminShot{shot=jobs pins="list runNow"}
-1. **Jobs:** each background job with its schedule and last run.
-2. **Run now:** trigger a job, with validated JSON input if it accepts parameters. A job that deletes for good says so, and may ask you to verify your identity.
+1. **Jobs:** lists each background job with its schedule and latest run.
+2. **Run now:** triggers a job manually, with validated JSON input if it accepts parameters. Destructive jobs warn before running and may require identity verification.
 :::
 
 ## Event handlers
 
 :::adminShot{shot=handlers pins="tabs parked replay"}
-1. **Tabs:** the parts of System you have access to.
-2. **Parked events:** events that failed processing and were set aside, along with the error.
-3. **Replay:** rerun a parked event. (When a handler waits on a failing event, or for another operation, you can skip that event to park it and unblock the handler. The admin says which of the two it is.)
+1. **Tabs:** switches between the System sections you have access to.
+2. **Parked events:** events that failed processing and were set aside, along with their error details.
+3. **Replay:** reruns a parked event. When a handler is blocked by a failing event or waiting on another operation, you can skip that event to park it and unblock the handler (the UI shows which state applies).
 :::
 
-Monitor each [event handler](aronia:$event-handlers)'s events, kinds, cursor lag, parked failures, replays, and skips.
+Monitor each [event handler](aronia:$event-handlers)'s subscribed events, kinds, cursor lag, parked failures, replays, and skips.
 
 ## Events
 
-The **Events** tab, shown to users with `audit.read`, reads the event log, newest first, 20 events at a time with **Show more**. Each event is a row with what happened, who did it, and when, and links to the entry and the request. Press an event to open it. It then shows the event type's own name, how long it is kept, the exact time, and the payload. Several can be open at once.
+The **Events** tab (requires `audit.read`) shows the event log newest first, 20 items at a time with **Show more**. Each row shows what happened, who triggered it, when it occurred, and links to the related entry and request. Click any row to expand the raw event type, retention policy, exact timestamp, and JSON payload; multiple rows can stay open at once.
 
-The filters are in the panel, and stay in the address:
+Filters live in the panel and persist in the URL:
 
-- **Type:** one event type, or all of a group. The admin names the events of a request in its own words, such as "Request published". The CLI and the API call the same event `changeset.published`.
-- **Who:** `me`, or a person's id.
-- **Through:** the client it was done through, such as `aronia-assistant`.
+- **Type:** filter by a single event type or group. The admin uses editorial labels such as "Request published" for events the CLI and API call `changeset.published`.
+- **Who:** `me` or a user ID.
+- **Through:** the client used, such as `aronia-assistant`.
 - **Entry ID** and **Request ID**.
-- **From:** a date. The log starts when that day begins in your time zone.
+- **From:** start date, beginning at midnight in your local time zone.
 
-A site-limited reader sees only events of requests they can see and of entries in the sites they read; platform events naming neither are shown. For a limited reader, entries they cannot read in a `changeset.published` payload keep only their id and type, and `changeset.failed` drops their places.
+Readers scoped to specific sites see only events for accessible requests and entries, plus platform events that name neither. For scoped readers, `changeset.published` payloads strip unreadable entries down to ID and type, and `changeset.failed` omits their paths.
 
 ## Sites
 
-**Sites** shows how each site is set up on this host: its id, name, locales, origin, aliases, preview address, and whether search engines may index it. It warns about a missing origin or preview address and names the setting to add. The values come from the model and the host's [configuration](aronia:$configuration#sites-aronia-sites-site), so you can't change them here.
+**Sites** displays each site's configuration on this host: ID, name, locales, origin, aliases, preview URL, and search-engine indexing status. It flags missing origins or preview URLs and names the configuration key to set. These values come from the content model and [host configuration](aronia:$configuration#sites-aronia-sites-site) and are read-only here.

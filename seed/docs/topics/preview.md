@@ -36,7 +36,7 @@ The token's draft target says what is overlaid on published content: a single [c
 - Clearing a collection's mount removes those entries' addresses.
 - Discarding a draft restores the published addresses.
 
-The page tree is in the order publishing the stack's layers in order would leave, including a page one layer takes down and moves and a later layer puts back.
+The preview page tree matches the order that publishing the stack's layers in sequence would produce, including when an earlier layer unpublishes and moves a page and a later layer republishes it.
 
 A token applies to one site, lasts 1 hour by default (at most 24 hours), and never outlives the token that created it. Only published or abandoned changesets are refused. Changesets in other states, including publishing and failed, pass the check.
 

@@ -1,65 +1,65 @@
-A page opens on the stage as it is on the real site, with your unpublished edits in it. You can look around the site there, change what you see, or write in another language, without going to another view.
+Pages open on the stage as rendered by the live site, with your unpublished edits applied. You can browse the site, edit fields in place, or translate into another language without leaving the view.
 
 :::adminShot{shot=preview pins="page modes view panel"}
-1. **The page:** the site itself, with the draft or the request you work in.
-2. **Browse, Edit, Translate:** what a click on the page does.
-3. **How the page is shown:** its width, Reload, and Open in a new tab.
-4. **The panel's button:** opens and closes the panel, so the page can have the whole window.
+1. **The page:** the live site showing your shared draft or active request.
+2. **Browse, Edit, Translate:** controls what clicking on the page does.
+3. **How the page is shown:** viewport width, Reload, and Open in a new tab.
+4. **The panel toggle:** collapses or expands the left panel so the page can fill the window.
 :::
 
 ## Open it
 
-Choose a page in the panel's **Site** tab, or find it with `Ctrl+K`. On a request's page, choose **Preview** in the bar's "…" menu to open the request's first page with its changes.
+Select a page from the **Site** tab or jump to it with `Ctrl+K`. From a request page, choose **Preview** in the bar's "…" menu to open the request's first page with its changes applied.
 
-The address in the browser holds the page, the language, and the request you work in. You can reload, go back, or send the link to a colleague who can sign in.
+The browser URL encodes the current page, language, and active request, so you can reload, use browser navigation, or share the link with a colleague who has admin access.
 
-An entry without a page of its own, such as an author, is shown on a page that uses it. If several do, you pick one. A page whose address needs a field that is empty, such as a date, asks for it on the stage.
+Entries without a page of their own (such as authors) open on a page that references them; if multiple pages use the entry, the admin asks you to pick one. If a page's URL depends on an empty field (such as a date), the stage prompts you to fill it in first.
 
 ## The modes
 
 | Mode | What it does |
 |---|---|
-| **Browse** | The page works as on the site. Follow its links, and the admin opens the page you come to. Double-click a text to get **Edit this**. |
-| **Edit** | Click what you want to change. A type in [write mode](aronia:$admin-editor#write-mode) shows its document instead of its page. |
-| **Translate** | The form, with another language beside each field. See [Translating in the admin](aronia:$localization#translating-in-the-admin). |
+| **Browse** | The page behaves like the live site. Follow links to navigate between pages, or double-click text for **Edit this**. |
+| **Edit** | Click any region to edit it. Types with [write mode](aronia:$admin-editor#write-mode) open as a document instead of the rendered page. |
+| **Translate** | Opens the form with a reference language beside each field. See [Translating in the admin](aronia:$localization#translating-in-the-admin). |
 
-An existing entry opens in Browse, and a new one in Edit. The mode stays as you go from entry to entry. A mode you can't use isn't shown. While you browse, colleagues can still edit the page.
+Existing entries open in **Browse** mode; new entries open in **Edit** mode. Your selected mode persists as you move between entries, and unavailable modes are hidden. While you are in **Browse** mode, colleagues can still edit the page.
 
-On a phone, the bar has one **Edit** button. Press it again to go back to browsing. The language and the page's width are in the "…" menu.
+On phones, the bar shows a single **Edit** toggle (tap again to return to browsing), while language and viewport width move into the "…" menu.
 
 ## How the page is shown
 
-Choose **Desktop**, **Tablet**, or **Phone** from the button with a screen icon in the bar. The page is laid out at that width and scaled to fit. The same menu has Reload and Open in a new tab.
+Click the screen icon in the bar to switch between **Desktop**, **Tablet**, and **Phone** viewports. The page renders at that width and scales to fit. The same menu includes **Reload** and **Open in a new tab**.
 
-On an address that isn't an entry, such as a search page, the bar says that there is nothing to edit there.
+On routes that do not correspond to an entry (such as a search page), the bar notes that there is nothing to edit there.
 
 ## Edit on the page
 
-Choose **Edit**. Double-click a heading or another plain text to write in it where it stands, or focus it with the keyboard and press Enter. Enter keeps the text, and Escape takes it back. In a text with several lines, `Ctrl+Enter` keeps it. Your change is saved as a draft where **Edits go to** says.
+Switch to **Edit** mode. Double-click a heading or plain-text field (or focus it with the keyboard and press Enter) to edit inline. Press Enter to save and Escape to cancel. In multi-line text fields, press `Ctrl+Enter` to save. Changes save to the draft or request selected in **Edits go to**.
 
-If the page refreshes while you are editing a field, the refresh waits until the edit ends, and a refresh already under way changes neither the text you typed nor the caret.
+If the preview triggers a refresh while you are editing inline, the refresh waits until you finish. An in-flight refresh never overwrites your typed text or moves your cursor.
 
-An empty field that has a placeholder shows its hint on the page when the site renders hints. Double-click a plain-text hint to write there. Click another hint to open its field. The hint is never saved as the value, and it comes back when the field is cleared. Pages in a [review](aronia:$admin-review#compare-on-the-pages) hide hints.
+Empty fields with placeholders display their hint on the page when the site renders hints. Double-click a plain-text hint to type into it, or click any other hint to open its field editor. Hints are never saved as values and reappear if the field is cleared. [Review comparisons](aronia:$admin-review#compare-on-the-pages) hide hints.
 
 ### Other fields
 
-Any other field with a region on the page opens over the page, with the same editor as in the form. That includes an image, formatted text, a link, a list, a number, and a date.
+Other fields mapped on the page, such as images, formatted text, links, lists, numbers, and dates, open in an overlay using the same editor as the form.
 
-- **On a computer**, click it. The field opens beside its place on the page, or in a dialog when there is no room. Click something else on the page to go to that field. A link is followed when you click it, so use Alt-click, or `Alt+Enter` from the keyboard.
-- **On a phone**, tap it. The field opens in a drawer over the foot of the page. Drag the handle up for more room, and swipe down to close it.
+- **Desktop:** Click the field to open it beside its position on the page, or in a dialog if space is tight. Click another region to switch fields. Because clicking a link follows it, use Alt-click or `Alt+Enter` to edit a link.
+- **Phone:** Tap the field to open it in a bottom drawer. Drag the handle up to expand or swipe down to close.
 
-In a list, **All of …** shows the whole list instead of the one item. Closing a field keeps your changes, because they are already saved to the draft. **Undo changes** takes back what you changed since you opened the field, and keeps what a colleague saved in the meantime. If something you typed isn't finished, such as half a number, the admin asks before it closes the field.
+Inside a list, click **All of …** to view the entire list instead of one item. Closing a field keeps your edits because they autosave to the draft. **Undo changes** reverts edits made since you opened the field while preserving concurrent saves from colleagues. If a field contains an incomplete value (such as a partial number), the admin warns you before closing.
 
-While **All fields** stands open beside the page, a click goes to the field in the form instead. The same happens on a site whose preview package is too old to open fields over the page.
+When **All fields** is open beside the page, clicking a region focuses that field in the form drawer instead. Sites running an older preview package also fall back to the form drawer.
 
 ### Content from another entry
 
-A part of the page can belong to another entry, such as an author or a menu. Click it, and the admin says whose it is and that a change shows on every page that uses it. **Edit** opens that entry at the field.
+If a region belongs to a different entry (such as an author or menu), clicking it identifies the owner entry and warns that edits affect every page using it. Click **Edit** to open that entry at the field.
 
 ### When someone else is editing
 
-If someone else is editing the page, the fields they have claimed cannot be edited in place on the page; the form shows who has them, with **Take over**, and the other fields stay editable. If they hold a lease on the whole entry, a strip over the bar says who. See [Editing together](aronia:$admin-together).
+Fields claimed by another editor cannot be edited inline on the page. Open the form to see who holds the claim and click **Take over** if needed; unclaimed fields remain editable. If someone holds a whole-entry lease, a banner above the bar names them. See [Editing together](aronia:$admin-together).
 
 ## What it needs
 
-You need a site with [live preview](aronia:$preview) set up. A Razor site in the host has it already. Without a preview address, or without the right to create preview tokens, the stage shows the entry's form instead.
+On-page editing requires a site configured for [live preview](aronia:$preview) (built in for Razor sites). Without a preview URL or permission to create preview tokens, the stage shows the entry form instead.

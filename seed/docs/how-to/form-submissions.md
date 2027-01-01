@@ -1,18 +1,18 @@
-Send each form submission on to another system, such as a customer register or a team chat. This guide does it in two ways: with a job in the host, and with a webhook to a service that reads the submission.
+Forward form submissions to another system, such as a CRM or team chat, using either a host job or a webhook.
 
-You need a site [with forms](aronia:$add-a-form). To only get submissions by email, [add recipients to the form](aronia:$add-a-form#7-send-submissions-by-email) instead.
+You need a site [with forms configured](aronia:$add-a-form). If you only need email notifications, [add recipients to the form](aronia:$add-a-form#7-send-submissions-by-email) instead.
 
 ## How a submission is passed on
 
-When a visitor sends a form, the host writes the event `form.submitted`. It has the ids of the submission and the form, the site, and the language. It never has the answers, so they do not end up in the event log or in a webhook's delivery history.
+When a visitor submits a form, the host writes a `form.submitted` event containing the submission ID, form ID, site, and language. The event never includes the answers, keeping personal data out of the event log and webhook delivery histories.
 
-Your code gets the event and reads the answers with the operation `forms.getSubmission`. That takes the permission `forms.readSubmissions`.
+Your handler or receiver reads the answers using `forms.getSubmission`, which requires the `forms.readSubmissions` permission.
 
-Suspected spam does not cause an event. If someone marks it as **Not spam** later, the event is written then.
+Suspected spam does not emit an event. If an editor later marks it as **Not spam**, the host writes the event then.
 
 ## With a job in the host
 
-An [event handler](aronia:$event-handlers) receives the event and queues a [job](aronia:$jobs). The job reads the answers and calls the other system. If that system is down, the job is tried again.
+An [event handler](aronia:$event-handlers) listens for `form.submitted` and queues a [job](aronia:$jobs). The job fetches the answers and sends them to the external system. If that system is down, Aronia retries the job automatically.
 
 ```csharp
 using System.Net.Http.Json;
@@ -67,9 +67,9 @@ public sealed class SendContact(IHttpClientFactory http) : IJob<SendContactInput
 }
 ```
 
-`Answer` finds an answer by the input's **Name**, which the editor sets in the form. Use the name and not the label: a label is a text that can change and that differs between languages. For a choice, the value is the option's key, and the option's text is in `Options`.
+The `Answer` helper looks up fields by the input's **Name** set in the admin. Always match by name rather than label, because labels can change and vary by language. For choice inputs, `Values` contains the option keys and `Options` contains the option labels.
 
-Register both in `Program.cs`:
+Register both the event handler and the job in `Program.cs`:
 
 ```csharp
 builder.Services.AddHttpClient();
@@ -80,7 +80,7 @@ builder.AddAronia(cms => cms
     .AddJob<SendContact, SendContactInput>());
 ```
 
-A job acts as `system:{name}` and cannot read submissions until you let it. Give it a role with the permission in the host's configuration:
+Jobs run as `system:{name}` and cannot read submissions by default. Grant the job a role with `forms.readSubmissions` in your host configuration:
 
 ```json
 {
@@ -98,33 +98,33 @@ A job acts as `system:{name}` and cannot read submissions until you let it. Give
 ```
 
 :::callout{tone=warning title="Keep the answers out of the job's result"}
-A job's input, result, and errors are stored with the run, and people who may run jobs can read them. Return ids or nothing. Do not put an answer in an exception's message.
+Job inputs, results, and errors are stored with the run history and visible to anyone who can run jobs. Return IDs or `null`, and never include form answers in exception messages.
 :::
 
-A job that is tried again may send the same submission twice. Send the submission's id along, as the example does, so the other system can recognize it.
+A retried job may deliver the same submission more than once. Include the submission ID in your payload so the receiving system can deduplicate it.
 
 ## With a webhook
 
-Use this when the receiver runs somewhere else. Create a [webhook](aronia:$webhooks) for the event `form.submitted`. The receiver gets the ids and reads the answers from the Authoring API:
+If the receiving service runs outside the host, create a [webhook](aronia:$webhooks) subscribed to `form.submitted`. When the webhook fires, the receiver fetches the answers from the Authoring API:
 
 ```sh
 curl https://cms.example.com/api/authoring/v1/forms/{form}/submissions/{submission} \
   -H "Authorization: Bearer ars_..."
 ```
 
-It needs a service token with the scope `forms:read` and a role that has the permission, such as the `formsReader` role above. You must have the permission yourself, for every site and language, to create the token:
+This call needs a service token with the `forms:read` scope and a role that includes `forms.readSubmissions` (such as `formsReader` above). You must hold `forms.readSubmissions` across all sites and languages to create the token:
 
 ```sh
 dotnet aronia login --admin --env production
 dotnet aronia op tokens.create kind=service name="Contacts" scopes='["forms:read"]' roles='["formsReader"]' --env production
 ```
 
-The token can read and delete the submissions of every form, and change who gets them by email. Store it like a password.
+This token can read and delete submissions for every form and edit email recipients. Store it like a password.
 
 ## Check that it works
 
-1. Send the form on the site.
-2. Run `dotnet aronia jobs show register.sendContact`, or look under **System** in the admin. The latest run has succeeded.
-3. For a webhook, look at its deliveries under **System**.
+1. Submit the form on the site.
+2. Run `dotnet aronia jobs show register.sendContact`, or open **System** in the admin and verify that the latest run succeeded.
+3. For a webhook, inspect its delivery log under **System**.
 
-If the run's error says that `forms.getSubmission` needs the permission `forms.readSubmissions`, the job's role or grant is missing. If it says that there is no such submission, the submission was deleted before the job ran, or the job's grant does not cover the form's site.
+If the job fails saying `forms.getSubmission` requires `forms.readSubmissions`, check the job's role and grant. If it reports that the submission does not exist, either the submission was deleted before the job ran or the grant does not cover the form's site.

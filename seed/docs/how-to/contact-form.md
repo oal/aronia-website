@@ -1,49 +1,49 @@
-Let editors build forms in the admin and put them on your pages. This guide creates a form, puts it on a page of a Razor, TanStack Start or Astro site, draws it, and gives someone access to what visitors send.
+Add editor-built forms to a Razor, TanStack Start, or Astro site, render them on pages, and grant team members access to submissions.
 
-For how forms work and what is stored, see [Forms](aronia:$forms).
+For how forms work and how submissions are stored, see [Forms](aronia:$forms).
 
 :::callout{tone=note title="Version"}
-Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`. TanStack Start and Astro sites draw them with `@aronia-cms/forms`, Astro sites from 0.1.0-preview.27.
+Forms require Aronia 0.1.0-preview.26 or later. Razor sites render them with `Aronia.Forms.Razor`. TanStack Start and Astro sites render them with `@aronia-cms/forms` (Astro support starts in 0.1.0-preview.27).
 :::
 
 ## 1. Create the form
 
-In a new project, the **Form** type appears after the site has the forms package ([steps 2 to 4](#2-add-the-packages)).
+In a new project, the **Form** content type appears once you add the forms package ([steps 2 to 4](#2-add-the-packages)).
 
-In the admin, create an entry of the type **Form**. Give it a title, and add its inputs with the **Add** button. When a list allows several input types, the button says **Add** and its menu names the types. Every input except rich text needs a label, and a choice needs at least one option. A form needs at least one input that asks for an answer, so rich text alone is not enough. Write the text on the send button. Write a message to show after sending, or choose a page on the same site to go to.
+In the admin, create a **Form** entry. Give it a title and add inputs using the **Add** button (when a list allows multiple input types, **Add** opens a menu of types). Every input except rich text requires a label, and choice inputs require at least one option. A form must include at least one input that accepts an answer, so rich text alone is not valid. Enter the submit button label, then write a confirmation message or pick a success page on the same site.
 
 ### Create the form from the page
 
-You can create the form from the page it will be on. Open the page in the admin, click **Choose…** in its form field, and click **Create new…** in the picker.
+You can create a form directly from the page that uses it. Open the page in the admin, click **Choose…** on its form field, and select **Create new…**.
 
-The field is marked `[RequiresTargetLanguage]`, so the new form gets every language the page has. The language you are editing is created first, and the other languages are added empty. The dialog says which languages it gets, for example "Languages: English and Norwegian Bokmål."
+Because the field has `[RequiresTargetLanguage]`, the new form inherits all of the page's languages. Aronia creates the language you are currently editing first and adds the rest empty, noting the languages in the dialog (for example, "Languages: English and Norwegian Bokmål.").
 
-Fill in the form and click **Done** to pick it. If a language cannot be added, the dialog names it. The form is created without that language. Click **Done** to pick it, and add the language later in the form's language menu.
+Fill in the form and click **Done** to select it. If a language cannot be added, the dialog names it and creates the form without that language. You can add it later from the form's language menu.
 
-A form created on its own offers a choice of the site's languages when the site has more than one and a `[RequiresTargetLanguage]` field can point to a form. It starts with the language the Form list is filtered on, else the site's default language. Select at least one language.
+When you create a form on its own, the admin offers a language picker only if the site has multiple languages and a `[RequiresTargetLanguage]` field can reference forms. It preselects the Form list's active language filter, or the site's default language. Select at least one language.
 
 ### Languages of a form
 
-With `[RequiresTargetLanguage]` on the page's form field, a page cannot be published in a language its form does not have. When publishing is refused for this, the dialog says "Missing language" and names the form and the language, for example "Contact form doesn't have content in Norwegian Bokmål yet."
+With `[RequiresTargetLanguage]` on the page's form field, publishing fails if the form lacks the page's language. The publish dialog displays "Missing language" and names the form and language (for example, "Contact form doesn't have content in Norwegian Bokmål yet.").
 
-The dialog offers the hint "Add the language, then publish." beside a button such as **Add Norwegian Bokmål to Contact form**. The button adds the language to the form in the same layer, shared draft or changeset, and offers to open the form there. Without the right to change the form in that language, the dialog says why and shows no button.
+The dialog shows the hint "Add the language, then publish." next to a button such as **Add Norwegian Bokmål to Contact form**. Clicking it adds the language to the form in the same layer (shared draft or changeset) and lets you open the form there. If you lack permission to edit the form in that language, the dialog explains why and hides the button.
 
-A form that has the language but is not live, such as one whose time published has passed, does not stop the page. The page then shows no form. A fallback language does not count, so the form needs a variant in the page's own language.
+A form that has the language but is not live (for instance, because its publish window ended) does not block the page. The page publishes and renders no form. Fallback languages do not count, so the form needs a variant in the page's own language.
 
-Open the page and choose the form in its form field. Publish both the form and the page.
+Open the page, pick the form in its form field, and publish both the form and the page.
 
 ## 2. Add the packages
 
-There are two .NET packages. `Aronia.Forms` has the content types, the submissions, the inbox, and the email. `Aronia.Forms.Razor` draws the forms on a Razor site and receives the posts.
+Forms use two .NET packages. `Aronia.Forms` provides the content types, submission storage, inbox, and email delivery. `Aronia.Forms.Razor` renders forms on Razor sites and handles posts.
 
-Use the same version as your other Aronia packages. In a template project, add the versions to `Directory.Packages.props`:
+Match the version of your other Aronia packages. In a template project, add both to `Directory.Packages.props`:
 
 ```xml
 <PackageVersion Include="Aronia.Forms" Version="$(AroniaVersion)" />
 <PackageVersion Include="Aronia.Forms.Razor" Version="$(AroniaVersion)" />
 ```
 
-Reference `Aronia.Forms` from the model project. A Razor host also references `Aronia.Forms.Razor`:
+Reference `Aronia.Forms` in your model project. On a Razor site, also reference `Aronia.Forms.Razor` in the host project:
 
 ```xml
 <!-- The model project -->
@@ -53,24 +53,24 @@ Reference `Aronia.Forms` from the model project. A Razor host also references `A
 <PackageReference Include="Aronia.Forms.Razor" />
 ```
 
-A TanStack Start or Astro front end draws the form with the npm package `@aronia-cms/forms`. The template project already has its adapter and `@aronia-cms/client`. Add the forms package to the front end:
+TanStack Start and Astro front ends render forms with `@aronia-cms/forms`. Install it in the front-end project (the template already includes the framework adapter and `@aronia-cms/client`):
 
 ```sh
 npm install @aronia-cms/forms
 ```
 
-TanStack Start and Astro sites send each submission to the CMS with a service token that has the scope `forms:submit`. Set it in the front end's environment as `ARONIA_FORMS_TOKEN`. To create one:
+TanStack Start and Astro sites forward submissions to the CMS using a service token with the `forms:submit` scope. Set it as `ARONIA_FORMS_TOKEN` in the front end's environment:
 
 ```sh
 dotnet aronia login --admin --env production
 dotnet aronia op tokens.create kind=service name="Website forms" scopes='["forms:submit"]' --env production
 ```
 
-The secret is shown once. Keep it on the server.
+The token secret is displayed once. Keep it on the server.
 
 ## 3. Add forms to the content model
 
-Name the package on your model class, which is `StarterModel` in a project from the template. Then give a page type a field that refers to a form:
+Include `IFormInput` on your content model class (`StarterModel` in template projects) and add a form reference field to a page type:
 
 ```csharp
 using Aronia;
@@ -90,13 +90,13 @@ public sealed partial record ContactPage : IPage<ContactPage>
 }
 ```
 
-`[RequiresTargetLanguage]` refuses to publish the page in a language the form does not have. The page can still be published while the form is not live. It then shows no form. A form belongs to one site, so the page and the form are in the same site.
+`[RequiresTargetLanguage]` prevents publishing the page in a language the form does not have. The page can still publish while the form is unpublished, in which case it renders no form. Because forms belong to a single site, the page and form must be in the same site.
 
-The TypeScript types for the front end, such as `FormEntry` and `Locale`, come from `dotnet aronia codegen`. `aronia dev` runs codegen by itself when the model changes.
+TypeScript types (`FormEntry`, `Locale`, and so on) are generated by `dotnet aronia codegen`. `aronia dev` runs codegen automatically whenever the model changes.
 
 ## 4. Add forms to the host
 
-Call `AddRazorForms()` in `Program.cs` of a Razor site. It adds both packages:
+On a Razor site, call `AddRazorForms()` in `Program.cs` (this registers both `Aronia.Forms` and `Aronia.Forms.Razor`):
 
 ```csharp
 using Aronia.Forms.Razor;
@@ -110,7 +110,7 @@ builder.AddAronia(cms => cms
     .AddRazorSite<App>());
 ```
 
-A host that serves TanStack Start or Astro calls `AddForms()` instead, without `Aronia.Forms.Razor`:
+On a host serving TanStack Start or Astro, call `AddForms()` instead:
 
 ```csharp
 using Aronia.Forms;
@@ -123,40 +123,40 @@ builder.AddAronia(cms => cms
     .AddAdmin());
 ```
 
-The host creates the tables for submissions when it starts, on both PostgreSQL and SQLite.
+The host creates the submission tables automatically at startup on both PostgreSQL and SQLite.
 
-Forms have built-in messages in English and Norwegian. If your site has another language, [add its messages](#add-messages-in-another-language).
+Built-in form messages are provided in English and Norwegian. For other languages, see [Add messages in another language](#add-messages-in-another-language).
 
 ## 5. Draw the form
 
-A page with a form can still be served from the page cache. The form works without JavaScript, and a small script sends it without loading the page again.
+Pages with forms remain cacheable. Forms work without JavaScript, and a small progressive-enhancement script submits them in place without a full page reload.
 
-The form comes without styles on every front end. Its elements have classes to style:
+Forms ship unstyled on every front end, with CSS classes on each element:
 
 | Class | Element |
 |---|---|
-| `aronia-form` | The wrapper around everything the form draws |
+| `aronia-form` | Outer wrapper around the rendered form |
 | `aronia-form-form` | The `<form>` element |
-| `aronia-form-field` | One input with its label, help text, and error |
-| `aronia-form-required` | The text beside a required input's label |
-| `aronia-form-help` | An input's help text |
-| `aronia-form-error` | An input's error |
-| `aronia-form-errors` | The list of errors above the inputs |
-| `aronia-form-notice` | The notice when a form could not be sent or should be tried again |
-| `aronia-form-sent` | The message after sending |
-| `aronia-form-preview` | The note in a preview that nothing is sent |
-| `aronia-form-choices` | The fieldset around a choice or several-choices group |
-| `aronia-form-choice` | One option of a choice group, or a checkbox with its label |
-| `aronia-form-text` | A rich text input's text |
-| `aronia-form-protection` | The hidden honeypot wrapper |
+| `aronia-form-field` | Wrapper for one input, its label, help text, and error |
+| `aronia-form-required` | Indicator beside a required input's label |
+| `aronia-form-help` | Input help text |
+| `aronia-form-error` | Input validation error |
+| `aronia-form-errors` | Error summary list above the inputs |
+| `aronia-form-notice` | Notice shown when a submission fails or must be retried |
+| `aronia-form-sent` | Confirmation message shown after submission |
+| `aronia-form-preview` | Banner shown in preview mode noting nothing is submitted |
+| `aronia-form-choices` | Fieldset around a single-choice or multi-choice group |
+| `aronia-form-choice` | Single choice option or checkbox with its label |
+| `aronia-form-text` | Static rich text block |
+| `aronia-form-protection` | Hidden honeypot wrapper |
 
 :::callout{tone=warning title="Name your proxy"}
-The host accepts 10 posts per minute from one visitor's address by default, outside development. Behind a reverse proxy, every visitor has the proxy's address until the site trusts the proxy, so all of them share that limit. On a Razor site, configure [`Aronia:ForwardedHeaders`](aronia:$deploy). On TanStack Start, `visitorAddress` returns the address with `getRequestIP()`. On Astro, `clientAddress` needs the adapter's proxy trust and the public host in `security.allowedDomains` ([below](#keep-astro-s-origin-check-on)).
+Outside development, the host allows 10 posts per minute per visitor IP address by default. Behind a reverse proxy, every visitor shares the proxy's IP unless the site trusts the proxy. On Razor, configure [`Aronia:ForwardedHeaders`](aronia:$deploy). On TanStack Start, return the client IP from `visitorAddress` using `getRequestIP()`. On Astro, `clientAddress` requires adapter proxy trust and your public host in `security.allowedDomains` ([below](#keep-astro-s-origin-check-on)).
 :::
 
 ### On a Razor site
 
-Add `@using Aronia.Forms.Razor` to `_Imports.razor`. Then include the reference in the page's template and draw it with `FormView`:
+Add `@using Aronia.Forms.Razor` to `_Imports.razor`. Include the form reference on your page template and render it with `FormView`:
 
 ```razor
 @inherits PageTemplate<ContactPage>
@@ -167,7 +167,7 @@ Add `@using Aronia.Forms.Razor` to `_Imports.razor`. Then include the reference 
 <FormView Value="Entry.Form" />
 ```
 
-To change one input's markup, write a view for its type. It replaces the package's view:
+To customize a single input's markup, create a view inheriting from `FormInputView<T>` for that input type. It overrides the built-in view automatically:
 
 ```razor
 @inherits FormInputView<EmailInput>
@@ -177,7 +177,7 @@ To change one input's markup, write a view for its type. It replaces the package
        required="@Value.Required" @attributes="Aria" />
 ```
 
-To change what is around the inputs, give `FormView` content of its own. `form.Fields` draws every input with its label and error:
+To customize the form chrome around the inputs, pass child content to `FormView`. `form.Fields` renders all inputs with their labels and errors:
 
 ```razor
 <FormView Value="Entry.Form" Context="form">
@@ -209,11 +209,11 @@ To change what is around the inputs, give `FormView` content of its own. `form.F
 </FormView>
 ```
 
-Keep the hidden fields and the honeypot. The site needs the first to know which form was sent, and the second to catch spam.
+Keep both the hidden fields and the honeypot. The endpoint uses the hidden fields to identify the form and the honeypot to catch spam.
 
 ### On a TanStack Start site
 
-1. In `src/server.ts`, mount `POST /__aronia/form` with `aroniaHandler`:
+1. In `src/server.ts`, mount `POST /__aronia/form` through `aroniaHandler`:
 
    ```ts
    import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
@@ -222,7 +222,7 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
 
    const aronia = aroniaHandler({
      forms: {
-       // The visitor's address for the form's rate limit only: the connection's, after the proxies the site trusts.
+       // Visitor IP for rate limiting only, resolved after trusted proxies.
        visitorAddress: (request) => getRequestIP() ?? null,
      },
    });
@@ -230,9 +230,11 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
    export default createServerEntry({ fetch: (request) => aronia(request, (r) => handler.fetch(r)) });
    ```
 
-   `visitorAddress` has no default. Return the visitor's address from the request, after the proxies the site trusts, and never from a header the visitor sent. The endpoint uses it for the rate limit and a spam check only. The token is `forms.token` or `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is the handler's `baseUrl`, else `ARONIA_URL`. The site is `forms.site`, else the handler's `site`, else `main`; in preview it is the preview's site. `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it further. Without `forms`, the site has no forms endpoint.
+   `visitorAddress` has no default. Return the client IP resolved after trusted proxies, never a raw visitor-supplied header. The endpoint uses it only for rate limiting and spam checks.
 
-2. Read the form whole and its state in server functions, for example in `src/server/forms.ts`:
+   The handler reads the `forms:submit` token from `forms.token` or `ARONIA_FORMS_TOKEN`, the CMS URL from the handler's `baseUrl` or `ARONIA_URL`, and the site from `forms.site`, the handler's `site`, or `main` (preview requests use the preview's site). You can also set `forms.messages`, `forms.timeoutMs`, and `forms.path`. Without `forms`, no forms endpoint is mounted.
+
+2. Load the full form entry and its post state in server functions, for example in `src/server/forms.ts`:
 
    ```ts
    import { isAroniaError } from "@aronia-cms/client";
@@ -275,9 +277,9 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
      .handler(({ data }): FormState | null => formStateOf(data.formId, data.instance));
    ```
 
-   `loadForm` reads the form in the page's language. A form that is not published in that language returns `null`, and the form draws nothing. `readFormState` reads what the page shows after a post: the kept answers, the problems, the try again notice, or the sent message.
+   `loadForm` fetches the form in the page's language and returns `null` if it is not published in that language, so nothing renders. `readFormState` retrieves post-submission state, including preserved answers, validation errors, the retry notice, and the confirmation message.
 
-3. In the route's loader, read the form reference from the page, then the form and its state:
+3. In your route loader, read the form reference from the page, then load the form and its state:
 
    ```tsx
    // src/routes/$.tsx
@@ -289,7 +291,7 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
    const state = form ? await readFormState({ data: { formId: form.id, instance } }) : null;
    ```
 
-4. Draw the form in the page's template with `<Form>` from `@aronia-cms/forms/react`, which `@aronia-cms/tanstack-start` also re-exports:
+4. Render the form with `<Form>` from `@aronia-cms/forms/react` (also re-exported by `@aronia-cms/tanstack-start`):
 
    ```tsx
    import { Form } from "@aronia-cms/forms/react";
@@ -304,9 +306,9 @@ Keep the hidden fields and the honeypot. The site needs the first to know which 
    />
    ```
 
-   `value` is the form read whole. A reference stub, a draft, or `null` draws nothing. `page` is the path a plain post goes back to. `locale` defaults to the form entry's locale, `page` defaults to `/`, `instance` defaults to `0`, and `preview` defaults to `false`.
+   `value` must be the full form entry; a reference stub, draft, or `null` renders nothing. `page` is the return path for non-JavaScript posts. By default, `locale` uses the form entry's locale, `page` is `/`, `instance` is `0`, and `preview` is `false`.
 
-To change one input's markup, pass a component under its input type with `components`. The component gets `field` and `context`, and the form draws the error text under it:
+To override a single input's markup, pass a component map via `components`. Each component receives `field` and `context`, and `<Form>` renders the error message below it:
 
 ```tsx
 // src/components/EmailInput.tsx
@@ -338,7 +340,7 @@ export function EmailInput({ field }: FormInputComponentProps) {
 <Form value={form} locale={entry.locale} page={page.route.path} state={state} components={{ formEmailInput: EmailInput }} />
 ```
 
-To replace the whole form, pass `children`, as a node or a function of the form's context. A replacement draws its own error summary, each input's error, the try-again notice, and the sent message, from `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent` and `context.sentMessage`:
+To replace the entire form markup, pass `children` as a render function receiving `context`. Your custom renderer is responsible for drawing the error summary, field errors, retry notice, and confirmation message using `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent`, and `context.sentMessage`:
 
 ```tsx
 <Form value={form} locale={entry.locale} page={page.route.path} state={state}>
@@ -387,7 +389,7 @@ To replace the whole form, pass `children`, as a node or a function of the form'
 </Form>
 ```
 
-Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The script needs them. `renderRichText` draws a rich text input's text, and `messages` adds or changes visitor messages.
+Keep `context.formAttributes`, the hidden fields, and `context.honeypot` so the enhancement script works. Use `renderRichText` to customize rich text inputs and `messages` to override visitor messages.
 
 ### On an Astro site
 
@@ -402,9 +404,9 @@ Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The scr
    });
    ```
 
-   `forms: {}` mounts `POST /__aronia/form` with the defaults. The service token is `ARONIA_FORMS_TOKEN`, with the scope `forms:submit`. The CMS is the middleware's `baseUrl`, else the client's `baseUrl`, which in the starter reads `ARONIA_URL`. The site is the middleware's `site`, else `main`; in preview it is the preview's site. The visitor's address is Astro's `clientAddress`, never a request header. `forms.token`, `forms.site`, `forms.messages`, `forms.timeoutMs` and `forms.path` adjust it. Without `forms`, the site has no forms endpoint.
+   Passing `forms: {}` mounts `POST /__aronia/form` with default settings. It reads the `forms:submit` token from `ARONIA_FORMS_TOKEN`, the CMS URL from the middleware or client `baseUrl` (`ARONIA_URL` in the starter), and the site from the middleware's `site` or `main` (preview requests use the preview's site). The visitor IP comes from Astro's `clientAddress`, never a raw request header. Override defaults with `forms.token`, `forms.site`, `forms.messages`, `forms.timeoutMs`, and `forms.path`. Without `forms`, no forms endpoint is mounted.
 
-2. In the catch-all page, select the form whole and draw it with `<Form>` from `@aronia-cms/forms/astro`:
+2. In your catch-all page, select the full form entry and render `<Form>` from `@aronia-cms/forms/astro`:
 
    ```astro
    ---
@@ -422,9 +424,9 @@ Keep `context.formAttributes`, the hidden fields and `context.honeypot`. The scr
    <Form value={form} locale={page.entry.locale} page={Astro.url.pathname} preview={preview !== null} />
    ```
 
-   `value` is the form read whole. A reference stub, a draft, or `null` draws nothing. The form's locale must match the page's language, since a fallback does not count. `<Form>` reads the post's state from the request itself, including a sent message after a plain post. To pass the state yourself, read `formStateOf(Astro.request, formId, instance)` from `@aronia-cms/astro` or `@aronia-cms/forms/server` and pass it as `state`.
+   `value` must be the full form entry; a reference stub, draft, or `null` renders nothing. Verify that the form's locale matches the page's locale because fallbacks do not count. `<Form>` reads post state directly from the request, including the confirmation state after a non-JavaScript post. If you want to pass state manually, call `formStateOf(Astro.request, formId, instance)` from `@aronia-cms/astro` or `@aronia-cms/forms/server` and pass it as `state`.
 
-To change one input's markup, pass an Astro component under its input type with `components`. The component gets `field` and `context`, and the form draws the error text under it:
+To override a single input's markup, pass an Astro component via `components`. It receives `field` and `context`, and `<Form>` renders the error text below it:
 
 ```astro
 ---
@@ -463,7 +465,7 @@ const { field } = Astro.props;
 />
 ```
 
-To replace the whole form, pass `form`, an Astro component that gets `context`. A replacement draws its own error summary, each input's error, the try-again notice, and the sent message, from `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent` and `context.sentMessage`:
+To replace the entire form markup, pass an Astro component via `form` that accepts `context`. Your component must render the error summary, field errors, retry notice, and confirmation message from `context.problems`, `context.problemOf(key)`, `context.notice`, `context.sent`, and `context.sentMessage`:
 
 ```astro
 ---
@@ -531,13 +533,13 @@ const { context } = Astro.props;
 <Form value={form} locale={page.entry.locale} page={Astro.url.pathname} preview={preview !== null} form={ContactForm} />
 ```
 
-Keep the `data-aronia-*` attributes, the hidden fields and the honeypot. The shared script reads them.
+Keep the `data-aronia-*` attributes, hidden fields, and honeypot so the shared script works.
 
 #### Keep Astro's origin check on
 
-Astro's own origin check, `security.checkOrigin`, stays on. Do not turn it off.
+Leave Astro's `security.checkOrigin` enabled.
 
-Behind a proxy that ends TLS, list the site's public host in Astro's `security.allowedDomains`, and have the proxy send `X-Forwarded-Proto: https` (and `X-Forwarded-Host` when it changes the host). Without the public host allowed, Astro refuses a plain form post that has no `Sec-Fetch-Site` before the middleware runs. Astro also trusts `X-Forwarded-For` for `clientAddress` only for hosts in `allowedDomains`.
+Behind a TLS-terminating proxy, add the site's public host to `security.allowedDomains` and configure the proxy to send `X-Forwarded-Proto: https` (plus `X-Forwarded-Host` if it rewrites the host). Without the host listed, Astro rejects plain form posts that lack `Sec-Fetch-Site` before the middleware runs. Astro also trusts `X-Forwarded-For` for `clientAddress` only for hosts in `allowedDomains`.
 
 ```js
 // astro.config.mjs
@@ -551,20 +553,20 @@ export default defineConfig({
 });
 ```
 
-The starter fills `allowedDomains` from `ARONIA_ALLOWED_HOSTS`.
+The Astro starter populates `allowedDomains` from `ARONIA_ALLOWED_HOSTS`.
 
 #### An endpoint at the posted page
 
-Astro has no public way to tell a page route from an endpoint before rendering. When the posted page's address is an endpoint, a plain post with problems runs it as a `GET` of that address, never as a `POST` to `/__aronia/form`. Put forms on page routes, or make sure the `GET` of the endpoint has no side effects.
+Astro has no public API to distinguish a page route from an endpoint before rendering. If a form posts from an endpoint URL and fails validation without JavaScript, Astro re-runs that URL as a `GET` request rather than `POST /__aronia/form`. Place forms on page routes, or ensure `GET` on the endpoint has no side effects.
 
-Put a form on a page rendered on demand. A prerendered page cannot be drawn again, so without JavaScript a post with problems answers `422` with an empty body, and a sent form shows no message.
+Always render form pages on demand. A prerendered page cannot re-render with state, so without JavaScript a failed post returns an empty `422` response and a successful post shows no confirmation message.
 
 ### Several forms or several copies of one form
 
-Different forms have different ids, so each form on a page starts at instance `0`. Two copies of the same form need different instances.
+Different forms have distinct IDs, so each unique form on a page can use instance `0`. Multiple copies of the same form on one page need distinct instance values.
 
-- On Razor, `FormView` numbers the copies itself, in the order they render. You do not pass an instance.
-- On TanStack Start, give each `<Form>` its own `instance` prop and read each copy's state with the same instance:
+- **Razor:** `FormView` numbers copies automatically in render order. No instance parameter is needed.
+- **TanStack Start:** Pass a distinct `instance` prop to each `<Form>` and load each copy's state with the matching instance:
 
   ```tsx
   const [state0, state1] = await Promise.all([
@@ -576,46 +578,46 @@ Different forms have different ids, so each form on a page starts at instance `0
   <Form value={form} locale={locale} page={path} instance={1} state={state1} />
   ```
 
-  A state that names another instance is ignored by this copy.
+  State belonging to another instance is ignored.
 
-- On Astro, two copies of one form need an explicit `instance`, because the default is `0`:
+- **Astro:** Pass an explicit `instance` prop to each copy, since the default is `0`:
 
   ```astro
   <Form value={form} locale={locale} page={path} instance={0} />
   <Form value={form} locale={locale} page={path} instance={1} />
   ```
 
-  `<Form>` reads the state of its own instance. A state you pass with another copy's instance is ignored.
+  `<Form>` reads state for its own instance and ignores state passed for another instance.
 
-In development, two copies with the same form id and instance warn once in the console. In production, copies without different instances would share ids and answers, so give every copy its own `instance`.
+In development, rendering two copies with the same form ID and instance logs a console warning once. In production, duplicate instances collide on element IDs and submitted answers.
 
-Input ids include the form's id, its instance and the input's place, so two forms or the same form twice have unique ids. A `422` page puts the answers and errors on the posted copy only.
+Because element IDs combine the form ID, instance, and input index, every input on the page gets a unique ID. On a `422` response, only the submitted copy shows errors and preserved answers.
 
 ### The page after sending
 
-After a visitor sends a form, they see the message the editor wrote in the form's place, or the page the editor chose.
+After a valid submission, visitors see the editor's confirmation message in place of the form, or are redirected to the chosen success page.
 
-- With JavaScript, the script sends the form in place as JSON. A successful answer shows the message in the form's place, or takes the browser to the success page.
-- Without JavaScript, the browser posts a plain form. The answer is `303` to the success page, or `303` to the form's page with the query parameter `aronia_form` and a minute-long `aronia_form_sent` cookie. The page shows the sent message only when it has both the cookie of that form and copy and the parameter. A request with that cookie or parameter is never served from the page cache and is `no-store`.
-- On TanStack Start, the loader reads the sent state with `formStateOf(formId, instance)`. On Astro, `<Form>` reads it from the request.
+- **With JavaScript:** The script posts JSON in place, then swaps in the confirmation message or navigates to the success page.
+- **Without JavaScript:** The browser submits a standard form post. The server responds with `303` to the success page, or `303` back to the form's page with the `aronia_form` query parameter and a one-minute `aronia_form_sent` cookie. The confirmation message renders only when both the matching cookie and query parameter are present. Requests carrying either bypass the page cache with `no-store`.
+- **Reading sent state:** On TanStack Start, your loader reads it with `formStateOf(formId, instance)`. On Astro, `<Form>` reads it from the request automatically.
 
-An ordinary page with a form stays cacheable. Only the post's answer and the page that depends on it stay out of the cache.
+Normal form pages remain cacheable; only the submission response and the resulting confirmation render are uncached.
 
-On Astro, after a plain post with problems, the browser's address stays at `/__aronia/form` without JavaScript. With JavaScript, the component's script puts the posted page's address back. The script is bundled by Astro and needs no inline script.
+On Astro, a non-JavaScript post with validation errors leaves the browser URL at `/__aronia/form`. With JavaScript enabled, the component script restores the page URL (Astro bundles this script with no inline script required).
 
 ### Error messages
 
-The server checks every answer against the form as it is published now. The visitor gets the errors beside the inputs, with their answers kept. Nothing is stored until every answer is accepted. Too many posts in a minute, or a CMS that did not answer, shows the try again notice and keeps the answers.
+The server validates every answer against the currently published form. If any field fails, errors appear beside the inputs with the visitor's answers preserved, and nothing is stored. Rate limits or an unreachable CMS show the retry notice while keeping the visitor's answers.
 
-- With JavaScript, a `422` answer lists the problems in a summary before the inputs, writes each error beside its input, and keeps the answers. The summary takes focus. A malformed post, a form that is no longer there, or a body over 256 KiB shows that the form could not be sent for `400`, `404` or `413`.
-- Without JavaScript, the server draws the posted page again with status `422`, the errors, the answers and the summary. On TanStack Start and Astro, that render is `no-store` and stays out of the page cache.
-- Without JavaScript, a malformed post, a bad media type, a form that is no longer there, or a body over 256 KiB gets a bare `400`, `415`, `404` or `413`, with no page. A `429` or `503` draws the posted page again with the try-again notice and the answers kept, or gets that bare status when the page cannot be drawn. On Razor, a `429` is read under the `query` rate limit, so a page limit that refuses it also gives a bare `429`.
+- **With JavaScript:** A `422` response renders a focused error summary above the inputs, places each error beside its field, and keeps entered values. A `400`, `404`, or `413` response (malformed post, deleted form, or payload over 256 KiB) shows a message that the form could not be sent.
+- **Without JavaScript (`422`):** The server re-renders the page with status `422`, the error summary, field errors, and preserved answers. On TanStack Start and Astro, this render is `no-store`.
+- **Without JavaScript (other errors):** A `400`, `415`, `404`, or `413` returns a bare status response with no page. A `429` or `503` re-renders the page with the retry notice and preserved answers (or returns the bare status if the page cannot render). On Razor, a `429` re-render counts against the `query` rate limit, so hitting that limit also returns a bare `429`.
 
-English and Norwegian messages are built in. To add another language or change a text, see [Add messages in another language](#add-messages-in-another-language).
+English and Norwegian messages are built in. To add another language or customize text, see [Add messages in another language](#add-messages-in-another-language).
 
 ## 6. Give someone access to the submissions
 
-No built-in role can read submissions, and that includes `admin`. Add `forms.readSubmissions` to a role in the host's configuration:
+No built-in role can read submissions, including `admin`. Add `forms.readSubmissions` to a role in your host configuration:
 
 ```json
 {
@@ -630,17 +632,17 @@ No built-in role can read submissions, and that includes `admin`. Add `forms.rea
 }
 ```
 
-This also gives the permission to administrators, because only someone who has it can give it to others. If your administrators should not read submissions, leave out the `admin` line and [give `formsReader` in the configuration](aronia:$permissions#grants) instead.
+Adding the permission to `admin` lets administrators grant it to others, because a user can only grant permissions they hold. If administrators should not read submissions, omit the `admin` line and [assign `formsReader` in configuration](aronia:$permissions#grants) instead.
 
-Restart the host. Then give `formsReader` to the people who answer submissions, under **People** in the admin. They can hold it together with another role, such as `editor`.
+Restart the host, then assign `formsReader` under **People** in the admin to anyone who handles submissions. It can be combined with other roles such as `editor`.
 
-The permission covers reading, exporting, and deleting submissions, and changing who gets them by email. In local development, the local developer already has it.
+`forms.readSubmissions` covers reading, exporting, and deleting submissions, as well as managing email recipients. In local development, the local developer account already has it.
 
 ## 7. Send submissions by email
 
-Email is optional. Submissions are always in the admin, under **Forms**.
+Email notifications are optional. Submissions always appear in the admin under **Forms**.
 
-Configure an SMTP server for the host. All settings are under [Email](aronia:$configuration#email-aronia-email):
+Configure an SMTP server for the host (see [Email](aronia:$configuration#email-aronia-email) for all options):
 
 ```text
 Aronia__Email__From=Example <no-reply@example.com>
@@ -650,25 +652,25 @@ Aronia__Email__Smtp__Password=...
 Aronia__Admin__Origin=https://cms.example.com
 ```
 
-`Aronia:Admin:Origin` is where people open the admin. The email links to the inbox there.
+`Aronia:Admin:Origin` sets the base URL for the inbox link in notification emails.
 
-Then open **Forms** in the admin, choose the form, and write the addresses under **Recipients**, one per line.
+Open **Forms** in the admin, select the form, and enter recipient email addresses under **Recipients**, one per line.
 
-The email contains the answers. To send only a link to the inbox, set `Aronia__Forms__EmailLinkOnly=true`.
+Notification emails include the visitor's answers by default. To send only a link to the inbox, set `Aronia__Forms__EmailLinkOnly=true`.
 
 ## Check that it works
 
-1. Open the page and send the form without filling in a required input. The input shows an error, and the answers you gave are still there.
-2. Fill it in and send it. The page shows the message you wrote, or opens the page you chose.
-3. Open **Forms** in the admin and choose the form. Your submission is at the top of the inbox.
+1. Open the page and submit the form with a required field blank. Verify that an error appears beside the field and other entered answers stay intact.
+2. Fill in the required fields and submit. Verify that the confirmation message appears or the browser navigates to your success page.
+3. Open **Forms** in the admin and select the form. Your submission appears at the top of the inbox.
 
-If the page shows no form, check that the form is published in the page's language.
+If the page renders no form, confirm that the form is published in the page's language.
 
 ## Add messages in another language
 
-A visitor sees English messages when the site's language has none, and the host logs a warning about it when it starts.
+If a site's language has no form messages configured, visitors see English and the host logs a startup warning.
 
-On a Razor site, add a language in `Program.cs`:
+On a Razor site, register custom messages in `Program.cs`:
 
 ```csharp
 using Aronia.Forms;
@@ -680,12 +682,12 @@ builder.AddAronia(cms => cms
         Required = "Fältet måste fyllas i.",
         Email = "Ange en giltig e-postadress.",
         Sent = "Tack. Dina svar har skickats.",
-        // … every message you leave out stays in English
+        // … any omitted message falls back to English
     }))
     .AddRazorForms());
 ```
 
-On TanStack Start and Astro, pass `messages` to `<Form>` and to the handler or middleware's `forms` option:
+On TanStack Start and Astro, pass `messages` to `<Form>` and to the handler or middleware `forms` option:
 
 ```tsx
 const messages = {
@@ -699,27 +701,27 @@ const messages = {
 <Form value={form} locale={locale} page={path} state={state} messages={messages} />
 ```
 
-On TanStack Start, pass the same object as `aroniaHandler({ forms: { visitorAddress, messages } })`. On Astro, pass it as `aroniaMiddleware(cms, { forms: { messages } })`. A message you leave out keeps the built-in text for that language, or English when the language has none.
+Pass the same object to `aroniaHandler({ forms: { visitorAddress, messages } })` on TanStack Start, or `aroniaMiddleware(cms, { forms: { messages } })` on Astro. Omitted keys keep the built-in text for that language, or fall back to English.
 
-`TooShort`, `TooLong`, and the other messages about a limit use `{0}` for the limit. `NumberRange` and `DateRange` use `{0}` and `{1}`.
+`TooShort`, `TooLong`, and other single-limit messages accept `{0}` for the limit. `NumberRange` and `DateRange` accept `{0}` and `{1}`.
 
 ## On site-only hosts
 
-A [site-only host](aronia:$site-only-hosts) sends each submission to the CMS host over HTTP. Create a service token that can send submissions and nothing else:
+A [site-only host](aronia:$site-only-hosts) forwards submissions to the CMS host over HTTP. Create a service token scoped solely to `forms:submit`:
 
 ```sh
 dotnet aronia login --admin --env production
 dotnet aronia op tokens.create kind=service name="Website forms" scopes='["forms:submit"]' --env production
 ```
 
-Set the token and the CMS host's origin on the site-only host:
+Configure the CMS host URL and token on the site-only host:
 
 ```text
 Aronia__Forms__Forward__Url=https://cms.example.com
 Aronia__Forms__Forward__Token=ars_...
 ```
 
-Without them, the site-only host logs a warning when it starts, and visitors are asked to try again. A CMS host refuses to start when they are set.
+If either setting is missing, the site-only host logs a startup warning and visitors see a retry notice. A CMS host refuses to start if these forwarding settings are configured.
 
 ## Next steps
 
