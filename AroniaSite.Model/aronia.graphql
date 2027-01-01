@@ -1,5 +1,5 @@
 # The read-only GraphQL schema of the Query API (docs/spec/06-api.md#graphql), written from the content model's
-# manifest (sha256:c6631113b01b9fca753565d308666143800fb5e41c3de65604a829ff202ebf71). The model build writes it; don't edit it by hand.
+# manifest (sha256:b8e6f63d3803e8c3d6afa50af595462923009fc27a07bf8f56bb5056c63ac766). The model build writes it; don't edit it by hand.
 
 schema {
   query: Query
@@ -238,7 +238,7 @@ type ImagePresets {
   shot: String
 }
 
-"Entries of the interface IPage: BlogIndex, BlogPost, ChangelogPage, ComparisonPage, ComparisonsIndex, DocPage, DocsIndex, Page, Release."
+"Entries of the interface IPage: BlogIndex, BlogPost, ChangelogPage, ComparisonPage, ComparisonsIndex, DocPage, DocTag, DocTagsPage, DocsIndex, Page, Release."
 interface IPage implements Entry {
   id: ID!
   locale: String
@@ -358,6 +358,27 @@ input ChangeReaderFilter {
   exists: Boolean
 }
 
+enum DocSubject {
+  contentModel
+  changesetsAndPlans
+  frontEnds
+  siteFeatures
+  apis
+  toolsAndAgents
+  eventsAndJobs
+  accessAndSecurity
+  developAndTest
+  deployAndOperate
+}
+
+input DocSubjectFilter {
+  eq: DocSubject
+  ne: DocSubject
+  in: [DocSubject!]
+  nin: [DocSubject!]
+  exists: Boolean
+}
+
 enum FrontEnd {
   tanstack
   astro
@@ -462,6 +483,7 @@ type DocGroup {
   key: String
   title: String
   text: String
+  subject: DocSubject
   links: [IPage!]!
 }
 
@@ -950,7 +972,9 @@ type DocPage implements Entry & IPage {
   slug: String
   heading: String
   summary: String
-  group: String
+  subject: DocSubject
+  tags: [DocTag!]!
+  group: String @deprecated(reason: "Retired: it will be pruned.")
   atAGlance: RichText
   body: RichText
 }
@@ -959,6 +983,8 @@ input DocPageWhere {
   and: [DocPageWhere!]
   or: [DocPageWhere!]
   not: DocPageWhere
+  subject: DocSubjectFilter
+  tags: IdsFilter
   id: EntryIdFilter
   publishedAt: DateTimeFilter
   updatedAt: DateTimeFilter
@@ -985,6 +1011,102 @@ enum DocPageSort {
 "A page of 'docPage' entries."
 type DocPageConnection {
   nodes: [DocPage!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"The fields 'docPage' entries are counted by."
+enum DocPageCountBy {
+  subject
+  tags
+}
+
+"DocTag: the page type 'docTag'."
+type DocTag implements Entry & IPage {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  name: String
+  text: String
+}
+
+input DocTagWhere {
+  and: [DocTagWhere!]
+  or: [DocTagWhere!]
+  not: DocTagWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum DocTagSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'docTag' entries."
+type DocTagConnection {
+  nodes: [DocTag!]!
+  pageInfo: PageInfo!
+  "With it selected, the listing counts every match."
+  totalCount: Int
+}
+
+"DocTagsPage: the page type 'docTagsPage'."
+type DocTagsPage implements Entry & IPage {
+  id: ID!
+  locale: String
+  sys: Sys!
+  slug: String
+  heading: String
+  intro: String
+}
+
+input DocTagsPageWhere {
+  and: [DocTagsPageWhere!]
+  or: [DocTagsPageWhere!]
+  not: DocTagsPageWhere
+  id: EntryIdFilter
+  publishedAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdAt: DateTimeFilter
+  firstPublishedAt: DateTimeFilter
+  locale: StringFilter
+  parent: IdFilter
+  ancestor: IdFilter
+}
+
+enum DocTagsPageSort {
+  publishedAt_ASC
+  publishedAt_DESC
+  updatedAt_ASC
+  updatedAt_DESC
+  createdAt_ASC
+  createdAt_DESC
+  firstPublishedAt_ASC
+  firstPublishedAt_DESC
+  title_ASC
+  title_DESC
+}
+
+"A page of 'docTagsPage' entries."
+type DocTagsPageConnection {
+  nodes: [DocTagsPage!]!
   pageInfo: PageInfo!
   "With it selected, the listing counts every match."
   totalCount: Int
@@ -1366,6 +1488,7 @@ type SiteSettings implements Entry {
   headerAction: CallToAction
   footerNote: RichText
   changelog: ChangelogPage
+  docTags: DocTagsPage
 }
 
 "Speed: the component type 'speed'."
@@ -1461,6 +1584,8 @@ enum EntryType {
   comparisonPage
   comparisonsIndex
   docPage
+  docTag
+  docTagsPage
   docsIndex
   frontVideos
   image
@@ -1568,6 +1693,44 @@ enum SearchMode {
   HYBRID
 }
 
+"How many entries have each value of a field."
+type ValueCounts {
+  "The largest counts first."
+  items: [ValueCount!]!
+  "Whether there are more values than first asked for. There are no pages."
+  more: Boolean!
+}
+
+"A value of the field, and how many entries have it."
+type ValueCount {
+  count: Int!
+  value: CountedValue!
+}
+
+"A field's value: an entry for a reference, a string (an enum's is its key), a number or a boolean."
+union CountedValue = CountedEntry | CountedString | CountedNumber | CountedBoolean
+
+"The entry a reference points to, with what a reference carries of it and no more."
+type CountedEntry {
+  id: ID!
+  "Its content type's key."
+  type: String!
+  title: String
+  url: String
+}
+
+type CountedString {
+  string: String!
+}
+
+type CountedNumber {
+  number: Float!
+}
+
+type CountedBoolean {
+  boolean: Boolean!
+}
+
 type Query {
   "The catch-all route: the entry published at a path (in locale, required with a host per locale), a redirect, or gone for good (410)."
   resolve(site: String, path: String!, locale: String): ResolveResult
@@ -1593,6 +1756,12 @@ type Query {
   comparisonsIndexes(site: String, locale: String, where: ComparisonsIndexWhere, sort: [ComparisonsIndexSort!], first: Int, after: String, offset: Int): ComparisonsIndexConnection
   "A listing of 'docPage' entries, filtered, sorted and paged."
   docPages(site: String, locale: String, where: DocPageWhere, sort: [DocPageSort!], first: Int, after: String, offset: Int): DocPageConnection
+  "How many of the 'docPage' entries a listing with the same where has for each value of a field, the largest counts first."
+  docPageCounts(site: String, locale: String, by: DocPageCountBy!, where: DocPageWhere, first: Int): ValueCounts
+  "A listing of 'docTag' entries, filtered, sorted and paged."
+  docTags(site: String, locale: String, where: DocTagWhere, sort: [DocTagSort!], first: Int, after: String, offset: Int): DocTagConnection
+  "A listing of 'docTagsPage' entries, filtered, sorted and paged."
+  docTagsPages(site: String, locale: String, where: DocTagsPageWhere, sort: [DocTagsPageSort!], first: Int, after: String, offset: Int): DocTagsPageConnection
   "A listing of 'docsIndex' entries, filtered, sorted and paged."
   docsIndexes(site: String, locale: String, where: DocsIndexWhere, sort: [DocsIndexSort!], first: Int, after: String, offset: Int): DocsIndexConnection
   "The site's 'frontVideos'."

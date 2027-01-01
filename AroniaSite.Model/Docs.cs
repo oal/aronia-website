@@ -9,10 +9,10 @@ namespace AroniaSite.Model;
 public interface IDocsText : IPage;
 
 /// <summary>
-/// The front page of the docs, at /docs. Its groups are picked by hand, by topic, the way Django's docs index is; the
-/// guides themselves are its children in the tree.
+/// The front page of the docs, at /docs. Its groups gather the guides of every kind by subject, the way Django's docs index
+/// does; the guides themselves are its children in the tree.
 /// </summary>
-[Page("docsIndex"), Localized, ChildTypes<DocPage, ComparisonsIndex>, Display("Docs index", Description = "The front page of the docs.")]
+[Page("docsIndex"), Localized, ChildTypes<DocPage, ComparisonsIndex, DocTagsPage>, Display("Docs index", Description = "The front page of the docs.")]
 public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
 {
     [Title, MaxLength(120), Display("Heading")]
@@ -27,7 +27,7 @@ public sealed partial record DocsIndex : IPage<DocsIndex>, IDocsText
     [MaxItems(2), Display("Quickstart screenshots", Description = "What the reader gets, under the quickstart, side by side.")]
     public IReadOnlyList<SiteShot> QuickstartShots { get; init; } = [];
 
-    [MaxItems(12), Display("Groups", Description = "Links to guides, grouped by topic, in order.")]
+    [MaxItems(14), Display("Groups", Description = "The topics on the page, in order.")]
     public IReadOnlyList<DocGroup> Groups { get; init; } = [];
 }
 
@@ -44,7 +44,9 @@ public sealed record SiteShot
     public string? Caption { get; init; }
 }
 
-/// <summary>A group of links on the docs index, such as "The content model".</summary>
+/// <summary>
+/// A topic on the docs index, such as "Content model": every guide of a subject, whatever its kind, or the pages picked here.
+/// </summary>
 public sealed record DocGroup
 {
     [MaxLength(60), Display("Title")]
@@ -53,7 +55,10 @@ public sealed record DocGroup
     [MaxLength(200), Display("Text", Description = "A line under the title.")]
     public string? Text { get; init; }
 
-    [MaxItems(12), Display("Guides")]
+    [Display("Subject", Description = "Lists every docs page of this subject, by kind. Leave it empty to pick the guides below.")]
+    public DocSubject? Subject { get; init; }
+
+    [MaxItems(12), Display("Guides", Description = "For a topic without a subject. One page alone is followed by the pages under it.")]
     public Refs<IPage> Links { get; init; } = [];
 }
 
@@ -70,8 +75,14 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
     [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
     public string? Summary { get; init; }
 
-    // Without stega marks: the navigation groups guides by comparing it, and a mark differs from page to page.
-    [Stega(false), MaxLength(60), Display("Group", Description = "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\".")]
+    [Invariant, Filterable, Display("Subject", Description = "What the page is about. The navigation, the lists of a kind's pages and the docs' front page group by it. Leave it empty for a kind's own page, a tutorial part, a page of the editor guide or a part of another page.")]
+    public DocSubject? Subject { get; init; }
+
+    [Invariant, Filterable, MaxItems(4), Display("Tags", Description = "What the page also covers that its subject doesn't say, such as SQLite or caching.")]
+    public Refs<DocTag> Tags { get; init; } = [];
+
+    /// <summary>What the navigation grouped by before <see cref="Subject"/>, as free text.</summary>
+    [Retired, Stega(false), MaxLength(60), Display("Group")]
     public string? Group { get; init; }
 
     // Not searchable: it repeats what the text says, and a match here would link to the page instead of the section that says it.
@@ -80,6 +91,72 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
 
     [Searchable(SearchWeight.C), Display("Text")]
     public RichText<IDocEmbed> Body { get; init; } = RichText<IDocEmbed>.Empty;
+}
+
+/// <summary>
+/// What a docs page is about. Every kind of page (how-to guides, topic guides, reference) is grouped by the same subjects, in
+/// this order.
+/// </summary>
+public enum DocSubject
+{
+    [Display("Content model")]
+    ContentModel,
+
+    [Display("Changesets and plans")]
+    ChangesetsAndPlans,
+
+    [Display("Front ends")]
+    FrontEnds,
+
+    [Display("Site features")]
+    SiteFeatures,
+
+    [Display("APIs")]
+    Apis,
+
+    [Display("Tools and agents")]
+    ToolsAndAgents,
+
+    [Display("Events and jobs")]
+    EventsAndJobs,
+
+    [Display("Access and security")]
+    AccessAndSecurity,
+
+    [Display("Develop and test")]
+    DevelopAndTest,
+
+    [Display("Deploy and operate")]
+    DeployAndOperate,
+}
+
+/// <summary>The page that lists the docs' tags, at /docs/tags. The site settings point to it: the tags are mounted under it.</summary>
+[Page("docTagsPage"), Localized, LeafPage, ParentTypes<DocsIndex>, Display("Docs tags page", Description = "Lists the docs' tags.")]
+public sealed partial record DocTagsPage : IPage<DocTagsPage>
+{
+    [Title, MaxLength(120), Display("Heading")]
+    public required string Heading { get; init; }
+
+    [MaxLength(300), MultiLine, Display("Introduction")]
+    public string? Intro { get; init; }
+}
+
+/// <summary>
+/// Something docs pages of several subjects cover, such as SQLite or caching. Its page lists them by kind. The tags are a fixed
+/// set: seed/docs/AGENTS.md says when to add one.
+/// </summary>
+[Page("docTag"), Localized, Display("Docs tag", Description = "Something docs pages of several subjects cover, such as SQLite.")]
+public sealed partial record DocTag : IPage<DocTag>
+{
+    public static RoutePattern<DocTag> Route { get; } = RoutePattern.For<DocTag>()
+        .MountedAt<SiteSettings>(s => s.DocTags)
+        .Slug();
+
+    [Title, MaxLength(40), Display("Name")]
+    public required string Name { get; init; }
+
+    [MaxLength(200), Display("Text", Description = "What the pages with this tag have in common, in a sentence.")]
+    public string? Text { get; init; }
 }
 
 /// <summary>
