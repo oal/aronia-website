@@ -23,7 +23,7 @@
                 <pre><span class="k">[</span><span class="ty">Page</span>(<span class="s">"post"</span>), <span class="ty">Localized</span><span class="k">]</span>
 <span class="k">public sealed partial record</span> <span class="ty">Post</span> : <span class="ty">IPage</span>&lt;<span class="ty">Post</span>&gt;
 {</pre>
-                <button type="button" data-field="heading" aria-pressed="true" data-why="Required, up to 120 characters, and used as the post's title in the admin. Enforced everywhere: admin, API, CLI, and MCP.">    [<span class="ty">Title</span>, <span class="ty">MaxLength</span>(<span class="n">120</span>)]
+                <button type="button" data-field="heading" aria-pressed="true" data-why="Required, up to 120 characters, and used as the post's title. Enforced everywhere: admin, API, CLI, and MCP.">    [<span class="ty">Title</span>, <span class="ty">MaxLength</span>(<span class="n">120</span>)]
     <span class="k">public required string</span> Heading { <span class="k">get</span>; <span class="k">init</span>; }</button>
                 <button type="button" data-field="body" aria-pressed="false" data-why="Structured rich text that can embed your own components. Agents and scripts can write to it in Markdown.">    <span class="k">public</span> <span class="ty">RichText</span> Body { <span class="k">get</span>; <span class="k">init</span>; } = <span class="ty">RichText</span>.Empty;</button>
                 <button type="button" data-field="publishedOn" aria-pressed="false" data-why="Shared across all languages. Filterable and Sortable add database indexes and expose filtering and sorting in the API.">    [<span class="ty">Invariant</span>, <span class="ty">Filterable</span>, <span class="ty">Sortable</span>]
@@ -32,7 +32,7 @@
     <span class="k">public</span> <span class="ty">Ref</span>&lt;<span class="ty">Person</span>&gt;? Author { <span class="k">get</span>; <span class="k">init</span>; }</button>
                 <pre>}</pre>
             </div>
-            <p class="record-why" aria-live="polite" data-why-text>Required, up to 120 characters, and used as the post's title in the admin. Enforced everywhere: admin, API, CLI, and MCP.</p>
+            <p class="record-why" aria-live="polite" data-why-text>Required, up to 120 characters, and used as the post's title. Enforced everywhere: admin, API, CLI, and MCP.</p>
             <div class="record-save">
                 <p><b>Save the file and <code>aronia dev</code> rebuilds the project, updates the database, and regenerates your types.</b> Destructive changes wait for your confirmation.</p>
             </div>
@@ -41,7 +41,7 @@
             <div class="record-out record-form">
                 <p class="record-file">The form editors get</p>
                 <div class="record-fields">
-                    <div class="on" data-for="heading"><b>Heading <i>*</i></b><span class="in">Fish market at sunrise</span><small>At most 120 characters</small></div>
+                    <div class="on" data-for="heading"><b>Heading <i>*</i></b><span class="in">Fish market at sunrise</span><small>Up to 120 characters</small></div>
                     <div data-for="body"><b>Body</b><span class="in rich"><strong>Come early.</strong> The boats land at six, and the best of it is gone by eight.</span></div>
                     <div data-for="publishedOn"><b>Published on <i>*</i></b><span class="in">12 March 2027</span><small>Shared by all languages</small></div>
                     <div data-for="author"><b>Author</b><span class="in"><em>Ingrid Berg</em></span><small>Shared by all languages</small></div>
