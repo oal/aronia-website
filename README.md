@@ -38,7 +38,7 @@ changes only what drifted). Under a coding agent, prefix CLI commands with `ARON
     - Texts can have numbers in them: `{openArticle}` is the latest release's, and `{openArticle:preview.9}` that release's.
   - `hero`, `roleSwitcher`, `figures` and `getStarted` are from the earlier front page, and no page uses them.
   - What the demos draw is in the front end, and their headings and texts are content:
-    - The project builder's options are those of `dotnet new aronia`.
+    - The project builder's options are those of `aronia new`.
     - Its template version is the field `templateVersion`, so change that with each release.
     - `siteSettings` holds the header button and the footer note.
     - The header and footer links are the built-in `menu` singletons `main` and `footer`.

@@ -47,7 +47,7 @@ The framework-agnostic packages (`@aronia-cms/client`, `@aronia-cms/richtext`, a
 
 ## Scaffolding a project
 
-The project template scaffolds any of these setups with `dotnet new aronia --frontend <tanstack|astro|razor|none>`; `--frontend none` creates the host, model, and tests without a front end.
+The project template scaffolds any of these setups with `aronia new Example --frontend <tanstack|astro|razor|none> --yes`; `--frontend none` creates the host, model, and tests without a front end.
 
 Add `--starter blog` to start from a finished blog with posts, categories, tags, search, and an RSS feed instead of two bare pages. The blog starter is available for all three front ends. Its posts open in [write mode](aronia:$write-mode) in the admin. The starter shows a language's search link only when that language has a front page; on a host-per-language Razor site, each language's search route answers only on that language's host. Its feed sends `Cache-Control: no-store` on hosts outside the site's configured origins. See [Create a project](aronia:$create-a-project).
 

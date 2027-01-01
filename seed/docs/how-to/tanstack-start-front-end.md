@@ -5,10 +5,10 @@
 The project template ships the front end alongside the host, the model, and the tests:
 
 ```sh
-dotnet new aronia -n Example --frontend tanstack   # the default
+aronia new Example --frontend tanstack --yes   # the default
 ```
 
-Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
+Without the CLI installed, [Create a project](aronia:$create-a-project) shows the `dnx` command. Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
 
 The front end lives in `web/`. Running `dotnet aronia dev` or `aspire run` starts it with the database, the host, and the initial seed when the database is empty. By default, the front end runs on port 5181 and the host runs on port 5180. You can change these ports with `--web-port` and `--cms-port` when scaffolding, or through `dev.webPort` in `aronia.json`.
 
@@ -98,7 +98,7 @@ function CatchAll() {
 
 ## Templates
 
-In React, the registry holds the components themselves, and a template's `head`, `jsonLd`, and `componentJsonLd` are static properties of its component:
+In React, the registry holds the components themselves, and a template's `head` and `jsonLd` are static properties of its component:
 
 ```tsx
 // src/templates/PageTemplate.tsx
@@ -125,7 +125,7 @@ import { PageTemplate } from "./PageTemplate";
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
-A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, `image`, `type`, and `shareTitle`), `jsonLd`, and `componentJsonLd` to `seoHead`. A view gets a `jsonLd` of its own with `defineComponentView`, and `componentJsonLd` or `richTextComponentJsonLd` collects its components' nodes in render order; see [JavaScript packages](aronia:$js-core#aronia-cms-react). The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
+A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, and `image`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
 
 ## Lists and menus
 

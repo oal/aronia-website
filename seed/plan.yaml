@@ -180,7 +180,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Pick your stack and run the commands. You get a working site, the admin UI, and sample content ready to edit.
-            templateVersion: 0.1.0-preview.27
+            templateVersion: 0.1.0-preview.28
             status: Aronia is a preview release, open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -257,7 +257,7 @@ steps:
               - { key: peakmemor-10, fields: { measure: peakMemory, release: preview.10, text: "New projects use defaults that release unused memory" } }
             note:
               $markdown: |-
-                These are the numbers from the first preview to 0.1.0-preview.27, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
+                These are the numbers from the first preview to 0.1.0-preview.28, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
 
                 Aronia and PostgreSQL may hit their peaks at different points in the run, and the OS file cache is excluded. See the [full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) in the repository.
         - type: steps
@@ -555,12 +555,12 @@ steps:
     fields:
       slug: create-a-project
       heading: Create a project
-      summary: "Install the template, start the dev loop, and tour the generated solution."
+      summary: "Create a project with the Aronia CLI, start the dev loop, and tour the generated solution."
       atAGlance:
         $markdown: |
           Aronia runs inside your ASP.NET Core app and stores content in Postgres, or in a SQLite file for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js.
 
-          - Pick `--frontend` (`tanstack`, `astro`, `razor`, or `none`) and pass `--skill` when you [install the template](#install-the-template) so coding agents get the project skill.
+          - [Create the project](#create-the-project) with one command. It uses PostgreSQL and adds files for coding agents unless you choose otherwise.
           - Run `dotnet aronia dev` (or `aspire run`) to [start the dev loop](#start-the-dev-loop) on `http://localhost:5180` (and `5181` for a headless front end), with no local sign-in required.
           - Run `git init` and commit everything, including `aronia.schema.json` and `aronia.graphql` and, for headless sites, `web/src/aronia.gen.ts`, from the [project layout](#project-layout), and add `dotnet aronia codegen --check` to CI, since committing alone does not check `aronia.gen.ts`.
           - If a port is busy or the host refuses to start after editing the starter model, see [Fix a local host that does not start](aronia:$troubleshoot-dev) for custom port flags and `dotnet aronia dev --reset`.
@@ -616,7 +616,7 @@ steps:
         $markdown: |
           Coding agents use the same operations as human editors, with guardrails enforced by the domain core across the CLI, MCP, and admin UI.
 
-          - The template wires `.mcp.json` and, with `--skill`, `.claude/skills/aronia` in [what the template set up](#what-the-template-set-up). When an agent runs the CLI, Aronia detects the agent environment and switches to an agent token ([Agents](aronia:$agents)).
+          - `aronia new` wires `.mcp.json` and, by default, the agent files (`AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`) in [what the template set up](#what-the-template-set-up). When an agent runs the CLI, Aronia detects the agent environment and switches to an agent token ([Agents](aronia:$agents)).
           - You can [ask for a revision](#ask-for-a-revision) in plain language or simulate an agent with `ARONIA_AGENT=1`, then, in JSON output (piped, or with `--json`), check `meta.changeset` to see where the draft landed.
           - Under the [Guardrails](#guardrails), agents write to an isolated changeset by default, must confirm destructive operations, any change to published content, and external calls with a dry-run token, and when publishing requires human approval (the default in production for agent clients), must request a review and may publish only after a person approves.
       body: { $markdown: "@docs/tutorial/let-an-agent-draft.md" }
@@ -778,6 +778,18 @@ steps:
           - When you [check that it worked](#check-that-it-worked), **Edit** in the bar shows the document, and **Browse** shows the entry's page.
           - For placeholder hints in empty fields, in the admin and on the previewed page, see [Show placeholders in empty fields](aronia:$field-placeholders).
       body: { $markdown: "@docs/how-to/write-mode.md" }
+
+  - create: docPage
+    key: field-editor
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: field-editor
+      heading: Give a field its own editor
+      summary: "Write an editor in React for a field, build it with your host, and name it in the content model."
+      subject: contentModel
+      body: { $markdown: "@docs/how-to/field-editor.md" }
 
   - create: docPage
     key: field-placeholders
@@ -1171,6 +1183,26 @@ steps:
       body: { $markdown: "@docs/how-to/likes-and-counters.md" }
 
   - create: docPage
+    key: agent-files
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: agent-files
+      heading: "Add agent files to an existing project"
+      summary: "Write or update the Aronia skill, the AGENTS.md block, and CLAUDE.md in an existing project, keep local edits, and check the files."
+      subject: toolsAndAgents
+      atAGlance:
+        $markdown: |
+          `dotnet aronia skill install` adds the Aronia skill and `AGENTS.md` block to an existing project, from the running host's operation catalog and your schema.
+
+          - Run it from the folder with `aronia.json` while the host is running ([Run the command](#run-the-command)).
+          - It writes the skill to `.claude/skills/aronia` and `.agents/skills/aronia`, the block to `AGENTS.md`, and `@AGENTS.md` to a missing `CLAUDE.md` ([What it writes](#what-it-writes)).
+          - Add `@AGENTS.md` to an existing `CLAUDE.md` yourself, and pass `--force` to overwrite local edits in a skill copy or the block ([Keep your own text and edits](#keep-your-own-text-and-edits)).
+          - Check the files with `dotnet aronia doctor`; `dotnet aronia dev` keeps existing ones current ([Check the files](#check-the-files)).
+      body: { $markdown: "@docs/how-to/agent-files.md" }
+
+  - create: docPage
     key: connect-an-mcp-client
     site: main
     parent: { $key: how-to }
@@ -1186,7 +1218,7 @@ steps:
 
           - Remote clients connect to `/mcp` and sign in with OAuth 2.1. Register `AddMcp()` on the host and run `claude mcp add --transport http aronia https://cms.example.com/mcp` ([Connect to the remote server](#connect-to-the-remote-server)).
           - Local coding agents run `dotnet aronia mcp`, which checks `ARONIA_TOKEN`, a stored agent token, the local developer identity, and the user's sign-in in that order ([Connect to the stdio server](#connect-to-the-stdio-server)).
-          - Run `dotnet aronia skill install` to generate the agent skill. By default it writes `.claude/skills/aronia` next to `aronia.json`, and `--user` writes `~/.claude/skills/aronia` ([Install the agent skill](#install-the-agent-skill)).
+          - To add or update the project's agent files, see [Add agent files to an existing project](aronia:$agent-files).
           - The stdio server starts even without credentials, but listing or calling tools fails. Tokens for `/mcp` and the Authoring API are not interchangeable ([Troubleshooting](#troubleshooting)).
           - Verify the setup by listing tools, calling `whoami` and `describe_schema`, and checking that stdio-only tools appear only on the stdio server ([Check that it worked](#check-that-it-worked)).
       body: { $markdown: "@docs/how-to/connect-an-mcp-client.md" }
@@ -1895,7 +1927,7 @@ steps:
       tags: [ { $key: tag-razor }, { $key: tag-astro }, { $key: tag-tanstack-start } ]
       atAGlance:
         $markdown: |
-          Both in-process Razor sites and headless front ends read the same published content and support live preview and click-to-edit. Outside development, headless front ends add tag-based cache invalidation when revalidation is configured (an explicit `cache` can override the default). Razor has an optional in-memory page cache (`Aronia:PageCache:Megabytes`) that purges by tag from publish events instead. Scaffold any option with `dotnet new aronia --frontend <tanstack|astro|razor|none>` (add `--starter blog` for a full example).
+          Both in-process Razor sites and headless front ends read the same published content and support live preview and click-to-edit. Outside development, headless front ends add tag-based cache invalidation when revalidation is configured (an explicit `cache` can override the default). Razor has an optional in-memory page cache (`Aronia:PageCache:Megabytes`) that purges by tag from publish events instead. Scaffold any option with `aronia new Example --frontend <tanstack|astro|razor|none> --yes` (add `--starter blog` for a full example).
 
           - Pick [`Aronia.Razor`](#razor-in-the-host) to render directly inside the .NET host with no Node.js runtime, second deployment, or codegen step.
           - Pick [`@aronia-cms/astro` or `@aronia-cms/tanstack-start`](#astro-or-tanstack-start) for a separate JavaScript front end with a catch-all route, template registry, preview routes, and, outside development when revalidation is configured, a tag-purged page cache (or wire the [framework-agnostic packages](#other-frameworks) yourself).
@@ -2112,7 +2144,7 @@ steps:
           Agents run the same shared operation catalog as the admin UI and Authoring API, so they follow the same permissions, validation rules, and review gates as your team.
 
           - Connect coding agents through [`dotnet aronia`](#the-cli) (which auto-switches to an agent token in detected agent environments), remote clients via OAuth 2.1 at [`/mcp`](#mcp), or editors through [the admin assistant](#the-admin-assistant).
-          - Run `dotnet aronia skill install` to write [the generated skill](aronia:$connect-an-mcp-client#install-the-agent-skill) (`SKILL.md` and `reference.md`) with your project's content types, plan formats, and safety rules.
+          - `aronia new` writes `AGENTS.md`, `CLAUDE.md` and the skill in `.claude/skills/aronia` and `.agents/skills/aronia`; in an existing project, `dotnet aronia skill install` writes or updates them. Use the bundled `dotnet aronia docs` commands because they match the installed CLI and work offline ([What a new project has for agents](#what-a-new-project-has-for-agents)).
           - By default, untargeted agent edits land in an isolated changeset. In the CLI, when piped, with `--json`, or for an agent, publishing or destructive commands that need a confirm token stop with exit code `6` (`needs_confirmation`) until confirmed with a single-use `--confirm <token>`; on an interactive terminal the CLI shows the dry run and asks first ([built-in guardrails](#built-in-guardrails)).
           - Non-terminal CLI runs (or `--json`) return a single JSON object with stable [exit codes](aronia:$problems#cli-output-contract-and-exit-codes); exit code `3` (`refused`) is a final permission or policy refusal that agents should report rather than retry.
       body: { $markdown: "@docs/topics/agents.md" }
@@ -2405,6 +2437,17 @@ steps:
           - Keep forms on server-rendered pages, because a prerendered page cannot re-render validation errors after a plain POST ([`@aronia-cms/forms/astro`](#aronia-cms-forms-astro)).
           - See [Add a contact form](aronia:$add-a-form) for setup and [Forms](aronia:$forms) for submission storage and spam handling.
       body: { $markdown: "@docs/ref/js/forms.md" }
+
+  - create: docPage
+    key: js-admin-extensions
+    site: main
+    parent: { $key: js-client }
+    locale: en
+    fields:
+      slug: admin-extensions
+      heading: "Admin extensions package"
+      summary: "Props, hooks, components, build options, and host registration for @aronia-cms/admin-extensions."
+      body: { $markdown: "@docs/ref/js/admin-extensions.md" }
 
   - create: docPage
     key: cache-headers
@@ -5117,6 +5160,19 @@ steps:
       intro: "Each release lists what is new, what to do on upgrade, what was fixed, and breaking changes where there are any."
 
   - create: release
+    key: release-0-1-0-preview-28
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-28
+      version: 0.1.0-preview.28
+      releasedOn: 2027-01-01
+      headline: Projects and docs in the CLI, field editors, and media thumbnails
+      summary: "Create a project and read the bundled docs from the CLI, give fields their own editors, show thumbnails of PDFs and videos, align matched lists in use, and translate the blog starter. Hosts also start faster."
+      upgradeNote: Stop all older hosts before starting this version.
+      body: { $markdown: "@changelog/0.1.0-preview.28.md" }
+
+  - create: release
     key: release-0-1-0-preview-27
     site: main
     locale: en
@@ -5598,3 +5654,11 @@ steps:
     fields:
       from: /docs/topics/devtools
       to: { kind: internal, ref: { $key: devtools } }
+
+  # Skills already released link to the Razor topic's old address.
+  - create: redirect
+    key: redirect-razor-sites
+    site: main
+    fields:
+      from: /docs/topics/razor-sites
+      to: { kind: internal, ref: { $key: razor-sites } }

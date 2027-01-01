@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -26,6 +27,22 @@ public static partial class MarkdownViews
     private const string MarkdownType = "text/markdown; charset=utf-8";
     private const string TextType = "text/plain; charset=utf-8";
     private const string Locale = "en";
+
+    /// <summary>The Aronia version this site builds against, for the commands in the agent note.</summary>
+    private static readonly string AroniaVersion =
+        typeof(MarkdownViews).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "AroniaVersion")?.Value ?? "latest";
+
+    /// <summary>
+    /// A note for agents that only have the web address. It has no Markdown links, so Aronia's docs import, which takes
+    /// its pages from the links in /llms.txt, takes no page from it. The import scripts drop the paragraph that starts
+    /// with "For agents: ", so keep it one paragraph with that start.
+    /// </summary>
+    private static string AgentNote() =>
+        $"For agents: to create a project, ask the user which front end (`tanstack`, `astro`, `razor` or `none`) and storage (`postgres` or `sqlite`) they want. "
+        + $"Run `dnx Aronia.Cli@{AroniaVersion} -y -- new <name> --frontend <front end> --storage <storage>`, which needs the .NET 10 SDK. "
+        + "Then read `AGENTS.md` in the new project. In an existing project, run `dotnet aronia docs search <words> --text`, which matches its version. "
+        + "Use these pages if its CLI has no `docs` command.";
 
     /// <summary>The Markdown view of a page path: <c>/</c> → <c>/index.md</c>, <c>/docs</c> → <c>/docs.md</c>.</summary>
     public static string PathOf(string? path) => path is null or "" or "/" ? "/index.md" : $"{path.TrimEnd('/')}.md";
@@ -88,6 +105,7 @@ public static partial class MarkdownViews
         {
             parts.Add($"> {summary}");
         }
+        parts.Add(AgentNote());
         parts.Add("Every page of this site has a Markdown version at its path plus `.md` (the front page at `/index.md`, without its sections). "
             + "Where the docs differ by front end, these show every version under its label; add `?frontend=tanstack`, `astro` or `razor` to a view for one front end's only.");
         if ((await site.Query<DocsIndex>().Select(_ => true).Take(1).ToListAsync(cancellationToken)).FirstOrDefault() is { Url: { } docsUrl } docs)
@@ -193,7 +211,7 @@ public static partial class MarkdownViews
                 var index = (await site.EntryAsync<DocsIndex>(entry.Id, cancellationToken: cancellationToken))!.Entry;
                 var groups = index.Groups.Select(group => Join($"## {group.Title}", group.Text, Lists(DocsReading.PagesOf(group, tree), links)).TrimEnd());
                 var quickstart = RichText(doc, "quickstart", links);
-                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
+                return Join([$"# {Field(doc, "heading")}", Field(doc, "intro"), AgentNote(), string.IsNullOrWhiteSpace(quickstart) ? null : $"## Quickstart\n\n{quickstart.Trim()}", .. groups, $"## Every page\n\n{Outline(tree, links)}", source]);
             case "changelogPage":
                 var releases = (await DocsReading.ReleasesAsync(site, cancellationToken))
                     .Where(release => release.Url is not null)

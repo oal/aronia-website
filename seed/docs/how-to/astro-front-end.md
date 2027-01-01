@@ -5,10 +5,10 @@
 The project template ships the front end alongside the host, the model, and the tests:
 
 ```sh
-dotnet new aronia -n Example --frontend astro
+aronia new Example --frontend astro --yes
 ```
 
-Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
+Without the CLI installed, [Create a project](aronia:$create-a-project) shows the `dnx` command. Add `--starter blog` for a finished blog with numbered pages, search, a feed, and a component inside rich text to copy from.
 
 The front end lives in `web/`. Running `dotnet aronia dev` or `aspire run` starts it with the database, the host, and the initial seed when the database is empty. By default, the front end runs on port 5181 and the host runs on port 5180. You can change these ports with `--web-port` and `--cms-port` when scaffolding, or through `dev.webPort` in `aronia.json`.
 
@@ -131,9 +131,9 @@ export const templates = defineTemplates<Schema>()({
 
 A missing template for a page type is a TypeScript error, so adding a page type to the C# model and running codegen highlights the templates left to create. You can add a `fallback` template to cover any remaining types.
 
-A template's optional `head` sets the page's `title`, `description`, `noIndex`, `canonical`, `image` (a share image for Open Graph and Twitter cards), `type` (default `website`), and `shareTitle` (an `og:title` override). `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, Open Graph tags, share image tags, and structured data.
+A template's optional `head` sets the page's `title`, `description`, `noIndex`, `canonical`, and `image` (a share image for Open Graph and Twitter cards). `pageHead` forwards those fields to `seoHead`, which writes the canonical link, `hreflang` alternates, robots meta tag, share image tags, and structured data.
 
-Setting `noIndex: true` asks search engines not to index the page. A page in preview or on a non-indexable site always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing the page, and `componentJsonLd` adds what its component views contribute, after the template's nodes. A view gets a `jsonLd` of its own with `defineComponentView`, and `componentJsonLd` or `richTextComponentJsonLd` collects its components' nodes in render order; see [JavaScript packages](aronia:$js-core#aronia-cms-react). Each template receives the typed `entry`:
+Setting `noIndex: true` asks search engines not to index the page. A page in preview or on a non-indexable site always renders `noindex`, and a template cannot remove it. `jsonLd` provides structured data describing the page. Each template receives the typed `entry`:
 
 ```astro
 ---
@@ -156,7 +156,7 @@ const editable = editableFor(Astro.locals.aronia.preview);
 
 `image` is `{ url, alt?, width?, height? }` or `null`. Build it from an asset stub with [`shareImageOf(asset, preset?)`](aronia:$js-core#images) from `@aronia-cms/client`, which returns a JPEG or PNG transform for link previews, or `null` for an SVG, a file the host doesn't transform, or a preset that allows neither JPEG nor PNG.
 
-`seoHead` writes `og:title`, `og:description`, `og:type` (default `website`), `og:url`, and `og:site_name`, then, with an image, `og:image` and `twitter:card` (`summary_large_image`), plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. `shareTitle` overrides `og:title`; pass `defaultImage` to use a site-wide share image when the page has no `image`. Relative image URLs are made absolute on the site's origin, while absolute URLs are kept as-is. Without a site origin or `baseUrl`, `seoHead` omits the share image. All head text and image text are cleaned of stega marks.
+`seoHead` writes `og:image` and `twitter:card` (`summary_large_image`), plus `og:image:alt`, `og:image:width`, and `og:image:height` when the image carries them. Relative image URLs are made absolute on the site's origin, while absolute URLs are kept as-is. Without a site origin or `baseUrl`, `seoHead` omits the share image. It writes no other Open Graph tags, and template head text and image text pass through `stegaClean`.
 
 The `defineTemplates`, `pageHead`, and `seoHead` signatures and options are in [Astro package](aronia:$js-astro#pages-and-templates).
 

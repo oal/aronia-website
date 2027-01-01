@@ -1,39 +1,31 @@
 Aronia runs as a library inside your own ASP.NET Core app. It stores content in Postgres, or in [a SQLite file](aronia:$sqlite) for a small site. Local development with Postgres requires Podman or Docker, and a headless front end requires Node.js. The project template sets up the content model, the host, the front end, and starter content.
 
-## Install the template
+## Create the project
 
-Install the template package and scaffold a new project. Choose a front end with `--frontend`: `tanstack` (the default), `astro`, `razor`, or `none`. With `none`, you get the host, the model, and the tests, and no front end. Razor renders inside the host and does not need Node.js.
-
-Every project includes [`.mcp.json` to connect coding agents to the host's MCP server](aronia:$connect-an-mcp-client). Add `--skill` to include the agent skill in `.claude/skills/aronia`, which this tutorial uses.
-
-The project starts with one page type and two pages. Pass `--starter blog` for a full starter blog to explore instead, or `--storage sqlite` to store content in [a SQLite file](aronia:$sqlite) instead of Postgres. This tutorial uses neither:
+This command creates the project and restores its tools. It needs the .NET 10 SDK. `--yes` takes the defaults for the rest: PostgreSQL, the starter with one page type and two pages, and [files for coding agents](aronia:$agents).
 
 :::variant{for=tanstack}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --skill
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend tanstack --yes
 cd Example
-dotnet tool restore
 ```
 :::
 
 :::variant{for=astro}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --frontend astro --skill
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend astro --yes
 cd Example
-dotnet tool restore
 ```
 :::
 
 :::variant{for=razor}
 ```sh
-dotnet new install Aronia.Templates@0.1.0-preview.27
-dotnet new aronia -n Example --frontend razor --skill
+dnx Aronia.Cli@0.1.0-preview.28 -y -- new Example --frontend razor --yes
 cd Example
-dotnet tool restore
 ```
 :::
+
+To choose each option yourself, leave out the name and the options, and the command asks. [CLI](aronia:$cli#aronia-new-name) lists them. With the CLI installed, `aronia new` does the same. `dotnet new aronia` also works after `dotnet new install Aronia.Templates@<version>`.
 
 ## Start the dev loop
 
@@ -80,7 +72,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 
@@ -95,7 +88,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments, codegen, and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 
@@ -114,7 +108,8 @@ seed/plan.yaml      the starter content
 aronia.json         environments and the dev loop
 Example.slnx        the solution
 .config/            the aronia CLI as a local tool
-.claude/, .mcp.json the agent skill and the MCP server, for coding agents
+AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json
+                      agent files and the MCP server, for coding agents
 ```
 :::
 

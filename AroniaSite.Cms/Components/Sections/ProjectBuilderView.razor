@@ -1,5 +1,5 @@
 @* A project's options, the commands that create it, and how its front end renders a post. The options are those of
-   `dotnet new aronia`; wwwroot/scripts/home.js writes the command as they change. Without scripts the form is hidden and the
+   `aronia new`; wwwroot/scripts/home.js writes the command as they change. Without scripts the form is hidden and the
    commands are the first choices'. The code for the chosen front end is picked in CSS (:has). *@
 @inherits SectionView<ProjectBuilder>
 @inject HighlightedCode Highlighter
@@ -32,15 +32,13 @@
                 }
             </fieldset>
         }
-        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Include a project skill for coding agents</span></label>
+        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Files for coding agents</span></label>
     </form>
     <div class="builder-result">
         <div class="builder-commands">
             <div class="cmd" tabindex="0" role="group" aria-label="Commands" data-commands>
-                <code><span aria-hidden="true">$</span> dotnet new install Aronia.Templates@(At)@Value.TemplateVersion</code>
-                <code><span aria-hidden="true">$</span> <b data-new>dotnet new aronia -n @DefaultName <span>--frontend razor</span> <span>--starter blog</span> <span>--storage sqlite</span> <span>--skill</span></b></code>
+                <code><span aria-hidden="true">$</span> <b data-new data-version="@Value.TemplateVersion">dnx Aronia.Cli@(At)@Value.TemplateVersion -y -- new @DefaultName <span>--frontend razor</span> <span>--storage sqlite</span> <span>--starter blog</span> <span>--yes</span></b></code>
                 <code><span aria-hidden="true">$</span> cd <b data-dir>@DefaultName</b></code>
-                <code><span aria-hidden="true">$</span> dotnet tool restore</code>
                 <code><span aria-hidden="true">$</span> dotnet aronia dev</code>
             </div>
             <div class="builder-foot">
@@ -71,7 +69,7 @@
 
     private string NameId => $"{HeadingId}-name";
 
-    /// <summary>The template's options (`dotnet new aronia --help`), each with the first choice chosen.</summary>
+    /// <summary>The options of `aronia new`, each with the first choice chosen.</summary>
     private static readonly (string Name, string Legend, (string Value, string Name, string Text)[] Choices)[] Options =
     [
         ("frontend", "Front end", [("razor", "Razor", "Same process, no Node.js"), ("astro", "Astro", "Headless, with typed content"), ("tanstack", "TanStack Start", "Headless React")]),

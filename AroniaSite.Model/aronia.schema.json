@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "hash": "sha256:2062855ae4b21147d59e5607d8f688c4f61d591e21d9dbcc071b8a4fc755d98e",
+  "hash": "sha256:2bdb76cb9aa276ac2113c0ed976019d84255297093bf5f782b195baa0d2814bf",
   "sites": [
     {
       "id": "main",
@@ -2352,8 +2352,8 @@
             "maxLength": 40
           },
           "builtIn": false,
-          "label": "Template version",
-          "description": "The version of Aronia.Templates to install, such as \"0.1.0-preview.9\"."
+          "label": "CLI and template version",
+          "description": "The Aronia CLI version in the project builder's command and the Aronia.Templates version it installs, such as \"0.1.0-preview.9\"."
         },
         {
           "key": "status",

@@ -1,4 +1,4 @@
-Connect Claude Code, Codex, Cursor, Gemini CLI, or another MCP client to an Aronia host, sign it in, and check which tools it can use. You can connect to the remote server over HTTP, run the stdio server through the `aronia` CLI, or install the generated agent skill for a coding agent working in your repository.
+Connect Claude Code, Codex, Cursor, Gemini CLI, or another MCP client to an Aronia host, sign it in, and check which tools it can use. You can connect to the remote server over HTTP, run the stdio server through the `aronia` CLI, or add the project's agent files for a coding agent working in your repository: see [Add agent files to an existing project](aronia:$agent-files).
 
 ## What you need
 
@@ -44,18 +44,6 @@ To run it from a `.mcp.json` next to `aronia.json`:
 `--env` (or `ARONIA_ENV`) also accepts the host's URL directly. The stdio server fetches the host's operation catalog once when its tools are first listed or called, and keeps it until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response.
 
 See [Stdio server authentication](aronia:$mcp-tools#stdio-server-authentication) for the server's token and instruction details.
-
-## Install the agent skill
-
-For coding agents that use the CLI inside your repository, `dotnet aronia skill install` generates an agent skill (`SKILL.md` and `reference.md`) from the host's operation catalog and your project's schema. It gives coding agents a concise reference to your content types, plan value formats, CLI commands, and safety rules.
-
-When the project has a C# model, the skill also includes model and front-end guidance. The model guidance maps each C# field type to its Aronia field kind and notes what to use instead when a type is not supported. If the CLI detects your front end from the project files (TanStack Start/React, Astro, or Razor), it includes one short example with sample types for that stack. Otherwise, or for a headless project, it includes a short pointer instead.
-
-By default, the command writes the skill to `.claude/skills/aronia` next to `aronia.json`. If there is no `aronia.json` in the current directory or above, it writes to `~/.claude/skills/aronia` instead. Pass `--out <dir>` to write to another folder, or `--user` to install into `~/.claude/skills/aronia` for all projects. Agents prefer the user-level copy over a project-level copy. Passing `--skill` to `dotnet new aronia` includes a repository skill from the start, and `dotnet aronia dev` updates it after codegen unless you customize it manually.
-
-If `aronia.json` lives in a subfolder of a git repository and no skill exists at the repository root, installing next to `aronia.json` warns that an agent started at the root will not find it and prints the `--out` command to write a root copy. It never writes to the root automatically. `dotnet aronia doctor` checks a skill at the repository root too when one exists.
-
-See [`aronia skill install`](aronia:$cli#aronia-skill-install) for every option.
 
 ## Troubleshooting
 

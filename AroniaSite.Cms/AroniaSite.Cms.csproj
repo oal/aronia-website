@@ -16,6 +16,10 @@
     <ProjectReference Include="../AroniaSite.Model/AroniaSite.Model.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The version in the agent commands of the Markdown views, from Directory.Packages.props. -->
+    <AssemblyMetadata Include="AroniaVersion" Value="$(AroniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Aronia" />
     <PackageReference Include="Aronia.Media.NetVips" />
     <PackageReference Include="Aronia.Razor" />

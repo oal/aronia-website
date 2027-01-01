@@ -670,7 +670,7 @@ public sealed partial record ProjectBuilder : ISection
     [MaxLength(300), MultiLine, Display("Text")]
     public string? Text { get; init; }
 
-    [MaxLength(40), Display("Template version", Description = "The version of Aronia.Templates to install, such as \"0.1.0-preview.9\".")]
+    [MaxLength(40), Display("CLI and template version", Description = "The Aronia CLI version in the project builder's command and the Aronia.Templates version it installs, such as \"0.1.0-preview.9\".")]
     public required string TemplateVersion { get; init; }
 
     [MaxLength(160), Display("Status", Description = "A line at the end, such as the release's status and licence.")]
