@@ -125,7 +125,7 @@ import { PageTemplate } from "./PageTemplate";
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
-A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, and `image`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
+A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, `image`, `type`, and `shareTitle`) to `seoHead`. The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
 
 ## Lists and menus
 
