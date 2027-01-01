@@ -32,7 +32,7 @@
                 }
             </fieldset>
         }
-        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Add a skill that teaches coding agents your project</span></label>
+        <label class="builder-check"><input type="checkbox" name="skill" checked /><span>Include a project skill for coding agents</span></label>
     </form>
     <div class="builder-result">
         <div class="builder-commands">
@@ -44,7 +44,7 @@
                 <code><span aria-hidden="true">$</span> dotnet aronia dev</code>
             </div>
             <div class="builder-foot">
-                <p role="status" data-needs>You need the .NET 10 SDK, and nothing else. The site opens at localhost:5180, and the admin at localhost:5180/admin.</p>
+                <p role="status" data-needs>Requires only the .NET 10 SDK. Opens the site at localhost:5180 and the admin at localhost:5180/admin.</p>
                 <button type="button" class="pill" data-copy hidden>Copy commands</button>
             </div>
         </div>
@@ -74,9 +74,9 @@
     /// <summary>The template's options (`dotnet new aronia --help`), each with the first choice chosen.</summary>
     private static readonly (string Name, string Legend, (string Value, string Name, string Text)[] Choices)[] Options =
     [
-        ("frontend", "Front end", [("razor", "Razor", "In the same process, no Node.js"), ("astro", "Astro", "Headless, with typed content"), ("tanstack", "TanStack Start", "Headless, in React")]),
-        ("starter", "Start with", [("blog", "A blog", "Photos, tags, search, and RSS"), ("minimal", "Two pages", "Hardly any styling, to build on")]),
-        ("storage", "Content in", [("sqlite", "SQLite", "One file, for a small site"), ("postgres", "PostgreSQL", "Every feature, for most sites")]),
+        ("frontend", "Front end", [("razor", "Razor", "Same process, no Node.js"), ("astro", "Astro", "Headless, with typed content"), ("tanstack", "TanStack Start", "Headless React")]),
+        ("starter", "Start with", [("blog", "A blog", "Photos, tags, search, and RSS"), ("minimal", "Two pages", "Minimal styling, ready to build on")]),
+        ("storage", "Content in", [("sqlite", "SQLite", "Single file, for small sites"), ("postgres", "PostgreSQL", "Full feature set, for most sites")]),
     ];
 
     /// <summary>How each front end renders a post: the shortest template with the author and editing in the preview.</summary>

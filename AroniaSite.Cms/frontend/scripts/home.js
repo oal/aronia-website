@@ -215,8 +215,8 @@
       const needs = ['the .NET 10 SDK'], razor = chosen.frontend === 'razor';
       if (!razor) needs.push('Node.js 22 or later');
       if (chosen.storage === 'postgres') needs.push('Podman or Docker for PostgreSQL');
-      const needed = $('[data-needs]', builder), text = 'You need ' + (needs.length === 1 ? needs[0] + ', and nothing else' : list(needs)) +
-        '. The site opens at localhost:' + (razor ? '5180' : '5181') + ', and the admin at localhost:5180/admin.';
+      const needed = $('[data-needs]', builder), text = (needs.length === 1 ? 'Requires only ' + needs[0] : 'Requires ' + list(needs)) +
+        '. Opens the site at localhost:' + (razor ? '5180' : '5181') + ' and the admin at localhost:5180/admin.';
       if (needed.textContent !== text) needed.textContent = text; // A screen reader reads it out when it is written.
     };
     form.addEventListener('input', update);
