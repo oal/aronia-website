@@ -6,9 +6,9 @@ The self-hosted line runs on ASP.NET Core on .NET with SQL Server only, deployed
 
 Content modelling depends on the product line. On the self-hosted line, content types are C# classes decorated with `ContentTypeAttribute`. On CMS (SaaS), content types are defined in the UI or through the REST API. Aronia defines content types as C# records and generates TypeScript from the same model ([Content model](aronia:$content-model)).
 
-Delivery also splits by product line: Optimizely Graph serves GraphQL for both lines, and the self-hosted line can also render in process with MVC. Aronia serves [headless front ends](aronia:$headless) through its [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql), or renders in process with [Razor](aronia:$razor-sites).
+Delivery also splits by product line. Optimizely Graph is a cloud service and is not available for self-hosted or on-premises deployments, so it does not serve GraphQL for the self-hosted line. The self-hosted line can render in process with MVC. Aronia serves [headless front ends](aronia:$headless) through its [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql), or renders in process with [Razor](aronia:$razor-sites).
 
-Optimizely provides Visual Builder and DAM across both product lines, plus Commerce Connect as an add-on to the self-hosted line. Aronia includes [live preview with click-to-edit](aronia:$preview) (via stega marks), [editing on the page](aronia:$admin-preview), and typed section lists (`Components<T>`), without a standalone DAM, commerce product, or multi-tenant isolation.
+Optimizely provides Visual Builder in both product lines. Its DAM is a cloud service and is not available for on-premises self-hosted installs. Commerce Connect is an add-on for the self-hosted line. Aronia includes [live preview with click-to-edit](aronia:$preview) (via stega marks), [editing on the page](aronia:$admin-preview), and typed section lists (`Components<T>`), without a standalone DAM, commerce product, or multi-tenant isolation.
 
 ## Editing, drafts and review
 

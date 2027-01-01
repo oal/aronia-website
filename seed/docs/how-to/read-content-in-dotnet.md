@@ -102,7 +102,7 @@ Check the reader's state before storing a response in a shared cache:
 | `CacheTags` | The cache tags of everything read so far, in ordinal order. |
 | `Searched` | True if any search ran. Do not store the response in a shared cache after a search because the index lags behind a publish. |
 | `Failed` | A read threw something other than a `badCursor` refusal. What was read may be incomplete, with no tag a later publish would purge. |
-| `Cacheable` | Every read so far may be shared by caches. `SiteReader.Search<T>` is always full-text, so `Cacheable` is unaffected. |
+| `Cacheable` | Every read so far may be shared by caches. `SiteReader.Search<T>` is always full-text, so `Cacheable` is unaffected. A vector search that fell back to full text, or returned its approximate scan, sets `Cacheable` to `false`. |
 | `Personal` | The response is for this visitor only, such as a preview, a visitor with groups, a private site, or non-public content. Never store it in a shared cache. |
 
 :::callout{tone=warning title="A preview reader is never public"}

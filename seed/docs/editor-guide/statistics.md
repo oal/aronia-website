@@ -4,7 +4,7 @@ All metrics are scoped to a single site. On multi-site hosts, pick the site from
 
 ## To do
 
-**Statistics** opens on **To do**, listing up to 20 actionable findings (at most 8 of any one kind) from the last 28 days, ranked by impact within each group.
+**Statistics** opens on **To do**, listing up to 20 actionable findings (at most 8 of any one kind) from the last 28 days, ranked by impact across all kinds.
 
 :::adminShot{shot=statistics pins="tabs findings act dismiss numbers"}
 1. **Tabs:** To do, Pages, Searches, Missing pages, and Sources.
@@ -42,7 +42,7 @@ Dismissed findings stay hidden for 90 days, or reappear earlier if their count d
 
 Trends compare the selected period's daily average against the preceding period, excluding today. Pages show **New** when there is no prior traffic or views rose over 500%, and **Too early to compare** when tracking started mid-period.
 
-The same page metrics appear in the editor drawer's **Details** tab. Unpublish and delete confirmation dialogs also display the page's 28-day views and AI fetches.
+The same page metrics appear in the editor drawer's **Details** tab for published pages and routed entries. Unpublish and delete confirmation dialogs also display the page's 28-day views and AI fetches.
 
 ## Searches, missing pages, and sources
 

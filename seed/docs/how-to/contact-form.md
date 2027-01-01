@@ -149,7 +149,7 @@ Pages with forms remain cacheable. Forms work without JavaScript, and a small pr
 Forms ship unstyled on every front end, with CSS classes on each element. To replace an input's or a form's markup, style the classes, put several forms on a page, or change the messages, see [Change how a form looks](aronia:$customize-forms).
 
 :::callout{tone=warning title="Name your proxy"}
-Outside development, the host allows 10 posts per minute per visitor IP address by default. Behind a reverse proxy, every visitor shares the proxy's IP unless the site trusts the proxy. On Razor, configure [`Aronia:ForwardedHeaders`](aronia:$deploy). On TanStack Start, return the client IP from `visitorAddress` using `getRequestIP()`. On Astro, `clientAddress` requires adapter proxy trust and your public host in `security.allowedDomains` (see the Astro step below).
+Outside development, the host allows 10 posts per minute per visitor network by default (one IPv4 address or one IPv6 `/64`). Behind a reverse proxy, every visitor shares the proxy's IP unless the site trusts the proxy. On Razor, configure [`Aronia:ForwardedHeaders`](aronia:$deploy). On TanStack Start, return the client IP from `visitorAddress` using `getRequestIP()`. On Astro, `clientAddress` requires adapter proxy trust and your public host in `security.allowedDomains` (see the Astro step below).
 :::
 
 :::variant{for=razor}

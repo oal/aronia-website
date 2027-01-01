@@ -19,7 +19,7 @@ Both servers act as an agent, so a write that names no `changeset` and no `targe
 
 `AddMcp()` adds Aronia's OAuth 2.1 authorization server. A request to `/mcp` needs a bearer access token (`aro_…`) issued for the `/mcp` resource. Without one, the server returns `401` with a `WWW-Authenticate` header naming the protected resource metadata (`/.well-known/oauth-protected-resource/mcp`) and the default scopes, `content:read content:write`. MCP hosts follow this metadata to register using a Client ID Metadata Document or dynamic registration, sign the user in, and show the consent page.
 
-The consent page offers `content:read` (always), `content:write`, `content:publish`, and `content:delete`, as far as the user's grants allow. A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
+The consent page offers the scopes the client requested, filtered to what the user's grants allow (`content:read` always when requested). A tool call runs as the signed-in user, narrowed by the scopes they consented to and marked as an agent whose client is the MCP host. See [Security](aronia:$security) for the sign-in flows.
 
 :::callout{tone=note title="Tokens do not cross between the two APIs"}
 A token issued for the Authoring API is refused at `/mcp`, and one issued for `/mcp` is refused by the Authoring API.
@@ -189,6 +189,7 @@ Lists entries as the Authoring API sees them, drafts included, newest first. Eac
 | `deleted` | boolean | No | Find deleted entries instead. Same as `status: "deleted"`. Default `false`. |
 | `editedBy` | string | No | Only entries this actor last wrote: `me`, or an actor's ID. |
 | `mediaType` | string | No | Only assets of this media type: `image/png`, or `image/*`. |
+| `publishUntilFailed` | boolean | No | Only entries whose end-time takedown failed (`true`), or only those whose takedown has not failed (`false`). |
 | `sort` | string | No | `createdAt`, `updatedAt`, or `title`, with a leading `-` for descending. Default `-createdAt`. |
 | `limit` | integer | No | 1 to 100. Default 20. |
 | `cursor` | string | No | The previous page's `next`. |

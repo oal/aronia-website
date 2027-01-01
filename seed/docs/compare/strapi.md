@@ -8,7 +8,7 @@ Strapi runs on Node.js with TypeScript support and connects to PostgreSQL, MySQL
 
 In Strapi, the visual Content-type Builder and CLI define collection types and single types by writing `schema.json` files, with reusable components created in the Builder or by hand. REST is the default API, and GraphQL comes from the built-in `@strapi/plugin-graphql` plugin, which uses `status` and `publicationFilter` to query draft or published content. Aronia defines content types as C# records with generated TypeScript ([Content model](aronia:$content-model)), renders in process with [Razor](aronia:$razor-sites) or serves [headless front ends](aronia:$headless) through the [Query API](aronia:$query-api) and read-only [GraphQL](aronia:$graphql).
 
-Internationalization and the Media Library are in Strapi core, with upload providers including S3 and Cloudinary. Admin roles and API tokens are included in Community; SSO is a Growth add-on or part of Enterprise, and passkeys are not documented. Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (stega marks), per-entry [localization](aronia:$localization), [S3 and Azure Blob Storage](aronia:$blob-storage) ([Media](aronia:$media)), passkeys and [OIDC](aronia:$sso) ([Security](aronia:$security)), and full-text search in core on PostgreSQL and SQLite. Semantic and hybrid [search](aronia:$semantic-search) is an opt-in `Aronia.Search.Vector` package that requires PostgreSQL, the pgvector extension, and an embedding provider.
+Internationalization and the Media Library are in Strapi core, with upload providers including S3 and Cloudinary. Admin roles and API tokens are included in Community; SSO is a Growth add-on or part of Enterprise, and passkeys are not documented. Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (stega marks), per-entry [localization](aronia:$localization), [S3 and Azure Blob Storage](aronia:$blob-storage) ([Media](aronia:$media)), passkeys and [OIDC](aronia:$sso) ([Security](aronia:$security)), and full-text search in core on PostgreSQL. Full-text search on SQLite uses the `Aronia.Sqlite` package. Semantic and hybrid [search](aronia:$semantic-search) is an opt-in `Aronia.Search.Vector` package that requires PostgreSQL, the pgvector extension, and an embedding provider.
 
 ## Editing, drafts and review
 
@@ -20,9 +20,9 @@ Aronia includes a shared draft and isolated [changesets](aronia:$changesets) in 
 
 ## Agents, CLI and MCP
 
-Strapi ships a CLI and a built-in MCP server at `/mcp` that is generally available and free on all plans, including Community.
+Strapi ships a CLI and a built-in MCP server at `/mcp` that is generally available and free on all plans, including Community. It is off until `mcp.enabled` is set in server configuration.
 
-Admin token permissions gate access, and the MCP tools can create, read, update, delete, publish, and unpublish content. The documentation checked does not describe a human review and approval gate before MCP publishes.
+Admin token permissions gate access, and the MCP tools can create, read, update, delete, publish, and unpublish content. No human review and approval gate before MCP publishes was found.
 
 The [Authoring API](aronia:$authoring-api) and its OpenAPI projection are projected from Aronia's [operation catalog](aronia:$apis) ([Agents](aronia:$agents)). [MCP tools](aronia:$mcp-tools) project only `[McpTool]`-marked operations plus hand-written composites (`whoami`, `describe_schema`, `preview_link`; stdio adds `upload_asset`, `schema_status`, `schema_plan`, `codegen`). [CLI](aronia:$cli) verbs are curated wrappers plus the generic `aronia op`. Agent writes land in an isolated changeset by default and do not touch live content until published.
 

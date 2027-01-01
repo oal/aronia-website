@@ -20,7 +20,7 @@ Failures are gathered into one `AroniaStartupException`, one failure per line na
 | `Aronia:Plans:ChunkSize` | `100` | Steps per transaction during a chunked plan run. |
 | `Aronia:Plans:MaxUnfinishedRuns` | `5` | Maximum queued and running plan runs per actor. |
 | `Aronia:Plans:CheckStepLimit` | `50000` | Maximum steps `plans.check` accepts in one plan. |
-| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30 MB`, `30 MB` | Maximum request body of `plans.apply`, `plans.check` and `sync.push`. |
+| `Aronia:Plans:MaxRequestBytes`, `Aronia:Sync:MaxRequestBytes` | `30,000,000 bytes`, `30,000,000 bytes` | Maximum request body of `plans.apply`, `plans.check` and `sync.push`. |
 | `Aronia:Health:MaxOutboxLag` | `00:10:00` | Maximum age of an event consumer's oldest pending event before `/health/ready` reports `unhealthy` and names the non-advisory (critical) lagging consumers. Advisory-only lag reports `degraded` instead and keeps `/health/ready` ready; when both advisory and non-advisory consumers lag, the host is unhealthy and the advisory consumers are not named in that result. |
 
 ### PostgreSQL storage options

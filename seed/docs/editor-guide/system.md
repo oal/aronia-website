@@ -1,4 +1,4 @@
-**System** manages integrations and background work. It appears at the bottom of the panel for users with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read` ([Permissions](aronia:$permissions#permissions)). Each permission unlocks its corresponding tab, and **Sites** is visible to anyone with access to System.
+**System** manages integrations and background work. It appears at the bottom of the panel for users with `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read` ([Permissions](aronia:$permissions#permissions)). Each tab requires its matching permission, except **Sites**, which needs no extra permission and also opens from **Settings**.
 
 ## Webhooks
 

@@ -24,7 +24,7 @@ You need the Aronia CLI (`dotnet aronia`). Every command is listed in the [CLI r
    dotnet aronia get <id>
    ```
 
-   `get` reads the current changeset for an entry it has changed or created, and the shared draft for any other. An agent with no target set reads its own changeset the same way. Pass `--shared` to read the shared draft, or `--changeset <id>` to read another changeset. `meta.changeset` in the JSON output names the changeset that was read.
+   `get` reads the current changeset for an entry it has changed or created, and the shared draft for any other. An agent with no target set reads its own changeset the same way. Pass `--shared` to read the shared draft, or `--changeset <id>` to read another changeset. `meta.changeset` in the JSON output holds the ID of the changeset that was read.
 
 ## Preview and publish a changeset
 

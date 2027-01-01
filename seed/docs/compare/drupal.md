@@ -16,7 +16,7 @@ Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-
 
 ## Agents, CLI and MCP
 
-Drupal includes a `dr` command-line tool in core, which Drush builds on. MCP support comes from a contributed MCP Server module that is in beta, with no stable release or first-party MCP server listed.
+Drupal 11.4.0 added `dr`, an experimental CLI in core intended to replace Drush over time. MCP support comes from a contributed MCP Server module that is in beta, with no stable release or first-party MCP server listed.
 
 The [Authoring API](aronia:$authoring-api) and its OpenAPI projection come from Aronia's operation catalog ([Agents](aronia:$agents)). [CLI](aronia:$cli) verbs are curated wrappers plus generic `aronia op`, and both [MCP tools](aronia:$mcp-tools) servers add hand-written composite tools alongside the catalog's `[McpTool]` subset. Rule and permission changes apply through the shared executor. Agent writes land in an isolated changeset by default and do not touch live content until published.
 

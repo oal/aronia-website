@@ -6,7 +6,7 @@ Prismic is SaaS only, storing content in a hosted, proprietary store whose backe
 
 Prismic models pages from reusable slices that editors assemble in a visual Page Builder. The Type Builder defines page types, custom types, and slices, and the CLI syncs models and generates TypeScript types. Aronia defines content types as C# records with typed section lists (`Components<T>`) and generates TypeScript from the same model, catching unknown or incompatible field types at compile time ([Content model](aronia:$content-model)).
 
-Delivery in Prismic uses a REST Content API; its read-only GraphQL API is deprecated and not recommended for new projects. Aronia includes a [Query API](aronia:$query-api), read-only [GraphQL](aronia:$graphql), and in-process [Razor rendering](aronia:$razor-sites). Prismic also includes image processing and optimization on every plan, including Free; Aronia handles [media and image transforms](aronia:$media) in core.
+Delivery in Prismic uses a REST Content API; its read-only GraphQL API is deprecated and not recommended for new projects. Aronia includes a [Query API](aronia:$query-api), read-only [GraphQL](aronia:$graphql), and in-process [Razor rendering](aronia:$razor-sites). Prismic includes image processing and optimization on every plan, including Free. Aronia handles [media](aronia:$media) in core, while image transforms require the `Aronia.Media.NetVips` package.
 
 ## Editing, drafts and review
 

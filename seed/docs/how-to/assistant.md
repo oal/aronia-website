@@ -170,7 +170,7 @@ You can expose operations from your own modules to both the assistant and MCP by
 [McpTool("check_stock", Assistant = true, Title = "Check stock", Description = "How many of a product are in stock.")]
 ```
 
-The tool runs with the signed-in user's permissions. A write whose input model includes a `changeset` property receives the active conversation's changeset ID. The model never sees the property. A read tool keeps the `changeset` property, and the model supplies it.
+The tool runs with the signed-in user's permissions. A write that has a `changeset` property receives the conversation's changeset ID, and the model does not see the property. A read tool keeps the property, so the model supplies the changeset to read.
 
 While the tool cannot write Aronia content outside that changeset, your code controls any side effects in external systems. To make the admin prompt the user for confirmation before a tool with lasting side effects runs, have its dry run return a confirm token. Either call `ctx.RequireConfirmation(...)` in the handler, or set the effect to `Destructive` or `External`, which issue a token on any dry run. A publish effect only confirms when it changes published state. Setting `Destructive = true` on `[Operation]` alone is not enough.
 

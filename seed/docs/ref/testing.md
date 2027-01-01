@@ -23,13 +23,22 @@ The host runs with `Aronia:Environment` set to `development` and provides these 
 |---|---|
 | `Authoring` | An Authoring API client signed in as the local developer (through a development token). `CreateAuthoringClient(token)` creates one with another bearer token, or none when given `null`. |
 | `Query` | An anonymous Query API client. |
+| `Address` | The host's real loopback address when started with `listen: true`, or `null` otherwise. |
 | `ExecuteAsync(operation)` | Runs an operation through the executor as the local developer. |
 | `ExecuteConfirmedAsync(operation)` | Runs an operation as the local developer, confirming it with its dry run's token as a user would. |
+| `CreateAsync(value, ...)` | Creates an entry from a typed value through the executor. |
+| `PublishAsync(entry)` | Publishes an entry's shared draft through the executor. |
+| `Plan(title)` | A typed plan builder over the host's content model. |
+| `ApplyAsync(plan)` | Applies a plan through `plans.apply`, publishing when the plan says so. |
 | `Clock` | The fake clock every timestamp comes from. |
 | `Services` | The host's service provider. |
+| `Executor` | The host's `OperationExecutor`. |
+| `Actor` | The local developer actor `ExecuteAsync` runs as. |
 | `ConnectionString` | The connection string for the test's own database. |
 | `CreateHandler()` | Returns an `HttpMessageHandler` for a custom `HttpClient`, such as a visitor's. |
 | `RemoteAddress` | The address requests appear to come from (loopback by default). |
+| `RestartAsync()` | Stops this host and starts a new one over the same database and clock. |
+| `WaitForEventsAsync()` | Waits until every event committed so far is readable by event consumers. |
 
 ## How PostgreSQL is provided
 

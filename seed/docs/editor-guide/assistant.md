@@ -10,7 +10,7 @@ Open the **Assistant** tab, or type a prompt in quick search (`Ctrl+K`, or `⌘K
 
 The assistant knows your current context: the open page or entry, its language, where your edits go, and today's date. Requests like "translate this page to Norwegian" work without naming the page. Each action appears inline in the conversation (for example, "Updated *Garden talk in April*") with a link to the entry. External links in answers display their hostname beside the link.
 
-Click **Stop** to cancel a response early. Edits already written remain in the request and are listed in the panel, but the assistant does not remember the interrupted turn. Check the request before sending your next prompt.
+Click **Stop** to cancel a response early. The conversation stays open in the tab, and any edits already written remain in the request. The stopped turn lists the actions it finished, so review them before sending your next prompt.
 
 You can keep working in the admin while the assistant responds. A badge on the tab signals when it finishes, needs confirmation, or fails.
 
@@ -55,7 +55,7 @@ Confirmation prompts expire after 10 minutes. Clicking **Apply** after expiry do
 | Read entry and site statistics, search terms, and findings | |
 | List redirects and trace URLs | |
 
-The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague holds a claim or lease on an entry, host lease settings decide whether the assistant warns or is blocked; your own open form does not block it. A successful write shows the assistant as present on the entry for a minute.
+The assistant inherits your permissions and never exceeds them. If you cannot edit an entry, it explains why the action was refused. If a colleague has claimed a field, the assistant warns you only when its edit changes that field. A claim never blocks the write. If a colleague holds a lease on the entry, the assistant warns you, or refuses the write if your site is configured to block on leases. Your own open form never blocks the assistant. A successful write shows the assistant as present on the entry for a minute.
 
 ## Point at something on the page
 

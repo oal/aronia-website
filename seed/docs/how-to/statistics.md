@@ -37,7 +37,7 @@ builder.AddAronia(cms => cms
 
 The module creates its own tables at startup on a CMS host, on both PostgreSQL and SQLite. A site-only host creates no tables. It forwards counts to the CMS host instead (see [Razor on site-only hosts](#razor-on-site-only-hosts)).
 
-Collection is active in every environment except `development`, where it stays off unless you [enable it](#try-it-in-development). It also pauses on a non-production host whose database was restored from another environment. Counts from that period are discarded at flush (forwarder batches are dropped), so adopting resumes counting from that point only and nothing counted while restored appears afterwards. A production host keeps counting.
+Collection is active in every environment except `development`, where it stays off unless you [enable it](#try-it-in-development). It also pauses on a non-production host whose database was restored from another environment. On a CMS host, counts collected during that period are discarded on flush. A site-only forwarder holds off on sending batches while collection is paused. Adopting the database resumes counting from that point forward, and nothing from the paused period appears afterwards. A production host keeps counting.
 
 ## 2. Give the front end a token
 

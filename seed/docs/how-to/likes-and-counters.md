@@ -8,7 +8,7 @@ Do not store visitor-updated counters as fields on an Aronia content type. Updat
 
 - Saves a new permanent version of the entry (published versions are never deleted).
 - Purges cached pages that display the entry or list its content type.
-- Editing the entry inside an approved [changeset](aronia:$changesets) drops that changeset's approval, so it must be re-approved; a publish by itself does not clear approvals on other approved changesets.
+- Editing an entry inside an approved [changeset](aronia:$changesets) drops that changeset's approval, so it must be re-approved. A publish that rebases another changeset's drafts drops its approval the same way.
 
 Use a content field only when an editor sets the value or when it needs review, scheduling, or preview alongside the rest of the entry.
 

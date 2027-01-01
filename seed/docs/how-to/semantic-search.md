@@ -64,6 +64,8 @@ Referenced titles from `[Searchable]` references are never embedded, so renaming
 
 `Model` and `Dimensions` are required, and the host will not start without them. `Dimensions` sets the expected vector length from `1` to `2000`. An embedding of a different length causes an error. Both the built-in generators and Aronia's calls to a custom generator always request `Dimensions`, so the provider must accept a `dimensions` request or return vectors of that exact length. Changing `Model` or `Dimensions` on a CMS host drops the index at the next startup and rebuilds it from the published documents.
 
+Long text is split into 1,500-character chunks with a 200-character overlap, up to 64 chunks per document. Text beyond that limit is not embedded.
+
 ### OpenAI
 
 ```json
