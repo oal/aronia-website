@@ -1,177 +1,169 @@
-A **request** gathers edits so they can be approved, scheduled, or published together. The CLI, the API, and MCP call it a [changeset](aronia:$changesets), and that page explains how changesets work. This page covers them in the admin. [Finding your way around](aronia:$admin#finding-your-way-around) explains the panel, the stage, and the bar, and [Words in the admin](aronia:$admin#words-in-the-admin) explains the draft.
+A **request** groups edits so they can be reviewed, scheduled, or published together. The CLI, API, and MCP call this a [changeset](aronia:$changesets). For the admin layout and terminology, see [Finding your way around](aronia:$admin#finding-your-way-around) and [Words in the admin](aronia:$admin#words-in-the-admin).
 
 ## The list of requests
 
-Open the list with **All requests** at the foot of **Today**, or find it with `Ctrl+K`.
+Open **All requests** at the bottom of **Today**, or jump to it with `Ctrl+K`.
 
 :::adminShot{shot=changesets pins="filters newChangeset list"}
-1. **Filters:** all requests, those waiting for your review (shown only if you may approve), those you own or wrote in, and by state and kind. The kinds are **Named**, which people make, **Agent**, **Migration**, and **Sync**.
-2. **New request:** start one, then work in it.
-3. **The list:** each request's state, who wrote in it, and when it last changed.
+1. **Filters:** filter by all requests, waiting for your review (if you can approve), requests you own or edited, state, and kind (**Named**, **Agent**, **Migration**, or **Sync**).
+2. **New request:** create a new request and start working in it.
+3. **The list:** shows each request's state, contributors, and last updated time.
 :::
 
-You see a request if you can read at least one of its sites, or if you own it or wrote in it. A request with no entries, or with a shared entry, is always shown. A link to a request you can't see leads to the same not-found page as an unknown ID.
+You can see a request if you have read access to at least one of its sites, or if you own or contributed to it. Empty requests and requests containing shared entries are always visible. Visiting a request you cannot access shows the standard not-found page.
 
-If many requests are outside your grants, **Waiting for you** or the list may show **Show more** before the requests you can approve appear: `changesets.list` with `awaitingMyReview` looks at at most 200 changesets per call. The list reads a few pages by itself first.
+If many requests fall outside your grants, **Waiting for you** or the list may show **Show more** before listing approvable requests. `changesets.list` with `awaitingMyReview` scans up to 200 changesets per call, and the admin fetches several pages automatically first.
 
-An agent's request has no title of its own, so the admin names it after the agent and its owner, such as "Claude's changes for Kari Nordmann".
+Agent requests have no custom title, so the admin labels them by agent and owner (for example, "Claude's changes for Kari Nordmann").
 
 ## Request approval
 
-Ask from the entry you are editing with [Request approval…](aronia:$admin-editor#request-approval), or from a request's own page. The dialog names up to three people who can approve it and how many others there are. It says so if nobody can.
+Request approval from the entry editor ([Request approval…](aronia:$admin-editor#request-approval)) or from a request's page. The dialog names up to three eligible approvers plus the count of any others, or warns if no one can approve.
 
-While the request waits, those names stand in **Today**, on the entry, and on the request's page. You can go on editing the request. An edit after an approval means that it has to be approved again.
+While awaiting review, approver names appear in **Today**, on the entry, and on the request page. You can keep editing while it waits, though editing an already approved request invalidates its approval.
 
-Approval doesn't publish anything. Someone who may publish still chooses **Publish…** or **Schedule…** afterwards.
+Approval does not publish the request. Someone with publish rights still clicks **Publish…** or **Schedule…** afterward.
 
-If the request is sent back, it is under **Sent back to you** in **Today**, with the comment. Open it, change what the comment asks for, and ask for approval again.
+If a reviewer sends a request back, it appears under **Sent back to you** in **Today** with their comment. Open it, apply the requested changes, and request approval again.
 
 ## Review a request
 
-**Waiting for you** in **Today** lists the requests you can approve, except those that you or your agent wrote in and those you asked for approval of. Those are under **With an editor**. A request opens on the stage with what it changes marked. The panel lists its entries with their changes, what stops it from being published, and its history.
+**Waiting for you** in **Today** lists requests you can approve, excluding any that you or your agent edited or submitted for approval (those appear under **With an editor**). Opening a request shows its changes on the stage, while the panel lists touched entries, publishing blockers, and history.
 
 :::adminShot{shot=review pins="entries diff decision publish"}
-1. **Entries:** what the request touches, each with its changes and a **Reviewed** tick.
-2. **What changes:** the text before and after, or the pages, as you choose in the bar.
-3. **Your decision:** approve, with an optional comment. **Send back…** is beside it.
-4. **More:** the other steps, such as previewing the request, working in it, or abandoning it.
+1. **Entries:** every touched entry, its change count, and a **Reviewed** checkbox.
+2. **What changes:** text diffs or page comparisons, controlled from the bottom bar.
+3. **Your decision:** approve (with an optional comment) or **Send back…**.
+4. **More:** additional actions such as previewing, working in, or abandoning the request.
 :::
 
-1. Read the writer's message, then step through the changes in the bar.
-2. Choose **Approve…** or **Send back…** in the bar. Sending back needs a comment that says what must change.
-3. Confirm that it's you with your passkey, or your identity provider's multi-factor sign-in, if the admin asks. You come back to the same place.
+1. Read the author's note and step through the changes using the bottom bar.
+2. Click **Approve…** or **Send back…** (sending back requires a comment explaining what must change).
+3. Complete step-up authentication with your passkey (user verification) or identity provider MFA if prompted. Approving requires a live, first-party browser session.
+
+A reviewer must have read access to every site the request touches; otherwise approval is blocked and the UI names who can approve. When four-eyes approval is enabled, anyone who edited the request, including through an agent, cannot approve it.
 
 :::callout{tone=warning title="Any edit after approval drops it"}
-Approval is bound to the exact content you reviewed. If someone changes the request while you read it, the admin says so, and you must say that you have looked at the latest changes before you can approve.
+Approval binds to the exact content hash reviewed. If someone edits the request while you review it, you must confirm you have seen the latest changes before approving. Any edit after approval, including setting, changing, or removing an end time, returns the request to **In review** (the end-time dialog warns you beforehand).
 :::
-
-You must be able to read every site the request touches. A request with something you can't see says so and names who can approve it. When four-eyes approval is on, nobody who wrote in the request can approve it, also not when they wrote through an agent.
 
 ### After an earlier review
 
-When a request comes back to you, the panel says when it was last reviewed and what changed since. Choose **Changed only** or **All**. If you gave the earlier review, it starts with only what changed.
+When a request returns for a second review, the panel shows when it was last reviewed and what changed since. Switch between **Changed only** and **All**. If you were the previous reviewer, the view defaults to **Changed only**.
 
 ### How changes are shown
 
-Every changed field shows its value before and after, in each language. Formatted text is in one column, with added and removed words marked inside each paragraph or heading. Unchanged paragraphs fold into a line.
+Each modified field displays its before and after values per language. Formatted text renders in a single column with inline word diffs, folding unchanged paragraphs into a summary line.
 
 | Content | How changes appear |
 |---|---|
-| Formatting and line breaks | Kept words whose formatting changed are marked and labeled **Formatting changed**. Inserted, deleted, or changed code line breaks show a visible `↵`. |
-| Links | Link targets appear after the link text: external addresses in parentheses, and internal links as the target entry's title and address (with its query and anchor, or its ID if it has no address). |
-| Tables | Changed tables are compared row by row and word by word in each changed cell. Unchanged rows fold into a line such as "2 unchanged rows", while the header row stays visible. Wide tables scroll inside their own box instead of widening the page. |
-| Lists and code blocks | Small changed lists are compared item by item. A changed multi-line code block stays one code block. |
+| Formatting and line breaks | Words whose formatting changed are marked and labeled **Formatting changed**. Added, removed, or changed line breaks in code show `↵`. |
+| Links | Link targets appear after the link text: external URLs in parentheses, internal links as the target's title and path (including query and anchor, or ID if unrouted). |
+| Tables | Compared row by row and word by word in changed cells. Unchanged rows fold into a line such as "2 unchanged rows" while keeping the header visible. Wide tables scroll horizontally within their container. |
+| Lists and code blocks | Short changed lists compare item by item. Multi-line code blocks stay together as a single block. |
 
-Link titles and addresses are those the request gives them, so pages it creates or moves are named too. A changed image or file shows a small thumbnail with its title, file name, and size. A change of who can read an entry, and of when it is taken off the site, is a change of its own in the list.
+Internal link titles and paths reflect the request's own creates and moves. Changed images and files show a thumbnail with title, file name, and size. Visibility changes and scheduled end times appear as separate items in the change list.
 
 ### What stops a request
 
-**Publishing blockers** in the panel lists each problem under its entry, with a link to the entry. It stops at the first 100. It is the same check as `dotnet aronia cs validate`. When something stops the request, the main action is **View blockers**.
+**Publishing blockers** in the panel groups validation issues by entry (up to 100) with links to each entry, matching `dotnet aronia cs validate`. When blockers exist, the primary action becomes **View blockers**.
 
-A reference to something that won't be on the site is named too. It doesn't stop the request, but the reference won't show.
+References to unpublished targets are also listed as warnings; they do not block publishing, but the reference will not render on the live site.
 
-New pictures without a description are named here too, and in the dialogs to ask for approval and to publish. That is a reminder. It never stops the request.
+New images missing alt text are flagged here and in the approval and publish dialogs as a non-blocking reminder.
 
-Reviewers approve in `/admin` after stepping up (passkey with user verification, or the identity provider's multi-factor sign-in). A reviewer must be able to read every site the changeset touches; otherwise approval is refused before anything is recorded. When four-eyes approval is on, an author, including through an agent, is refused before anything is recorded. Approving also requires a person in a live, session-bound first-party session.
-
-:::callout{tone=warning title="Any edit after approval drops it"}
-Approval is bound to the exact content hash reviewed. Any edit after approval invalidates it and returns the changeset to **In review**. Setting, changing or cancelling an end time counts as an edit, and when the request is approved the end time dialog says so before you make the change.
-:::
-
-Someone may publish an entry while your request also changes it. If both changed the same field, the field has a conflict. Open the entry and choose what to keep. The request can't be published before that.
+If someone publishes a conflicting edit to the same field while your request is open, the field enters a conflict state. Open the entry and choose which value to keep before publishing.
 
 ## Compare on the pages
 
-A review shows the page of the selected entry, so you can see the change where visitors will. The published page is **Live now**, and the other side is **With this request**.
+Reviews can display the live site page alongside the request's version (**Live now** vs. **With this request**).
 
 :::adminShot{shot=compare pins="rail diff after next"}
-1. **Entries:** each with a **Reviewed** tick, its changes, and the pages that use it.
-2. **Text:** the selected entry's changes in reading order, with the current change marked.
-3. **Page:** the page with the changes applied and outlined.
-4. **Reviewed, next entry:** tick the entry and go to the next unticked one.
+1. **Entries:** each entry with its **Reviewed** checkbox, change count, and pages that display it.
+2. **Text:** the selected entry's diffs in reading order, highlighting the active change.
+3. **Page:** the rendered page with modified regions outlined.
+4. **Reviewed, next entry:** marks the entry reviewed and advances to the next unchecked entry.
 :::
 
-Choose the view in the bar:
+Choose a layout in the bottom bar:
 
-- **Page**: one page. Press **F** to flip between before and after.
-- **Side by side**: both pages, where there is room.
-- **Text and page**: the changed text beside the page. Phones don't have this one.
-- **Text**: the changes as text.
+- **Page:** single page view; press **F** to toggle between before and after.
+- **Side by side:** both pages next to each other when screen width allows.
+- **Text and page:** text diff beside the rendered page (desktop and tablet only).
+- **Text:** text diff only.
 
-An entry with only text changes opens on its text, beside the page where there is room. A new page opens on the page alone. Anything else opens side by side. A view you choose stays as you go on. An entry that no page shows has its text.
+Text-only edits default to **Text and page** (where width allows), new pages open in **Page**, and other changes open **Side by side**. Entries without a page open in **Text**. Your chosen layout persists as you move through the request.
 
-**Display options**, the button with a screen icon in the bar, sets the width of the pages to **Desktop** or **Phone**. It also turns **Highlight changes** and **Sync scroll** on and off. In a narrow window, it is in the "…" menu.
+**Display options** (the screen icon in the bar, or inside the "…" menu on narrow windows) switches between **Desktop** and **Phone** widths and toggles **Highlight changes** and **Sync scroll**.
 
-Changed parts are outlined, solid after and dashed before. The site can set the colors with `--aronia-compare-after-color` and `--aronia-compare-before-color`. In formatted text, each changed block or table row is outlined by itself. The two pages scroll together by the content they share, so one waits while the other scrolls through new text.
+Modified regions are outlined with a solid border after and a dashed border before (customizable via `--aronia-compare-after-color` and `--aronia-compare-before-color`). In formatted text, each changed block or table row is outlined individually. Synced scrolling anchors on shared content so one pane pauses while the other scrolls through new blocks.
 
 ### Change by change
 
-The bar counts all the changes in the request, such as **Change 2 of 5**. Use the arrow buttons, or press **J** for the next and **K** for the previous. The keys do nothing while you type or a dialog is open.
+The bar tracks total changes (for example, **Change 2 of 5**). Step through them with the arrow buttons or press **J** (next) and **K** (previous). Keyboard shortcuts are ignored while typing or in a dialog.
 
-The pages follow the change you are on: both sides are shown in that change's language. If the language isn't on the site yet, such as a request that only adds a translation, it shows as a new page and **Live now** has nothing rather than showing another language's page.
+Both preview panes follow the active change's language. If the request adds a brand-new translation not yet on the site, it displays as a new page and **Live now** stays blank rather than showing a different language.
 
 ### Pages that use an entry
 
-An entry such as an author can show on several pages. The panel lists them under the entry. Choose one to see the change there.
+Shared entries such as authors can appear on multiple pages. The panel lists those pages beneath the entry so you can inspect the change in context.
 
 ### Reviewed ticks
 
-Tick **Reviewed** on each entry as you go. The ticks are your own notes and stay in your browser. Nobody else sees them, and they are not an approval. If someone edits an entry after you tick it, that entry's tick clears while the others stay. **Approve…** names the entries you haven't ticked.
+Check **Reviewed** on each entry as you inspect it. Ticks are stored locally in your browser as personal progress notes, not approvals. If an entry is edited after you tick it, that entry's tick clears while others remain. Clicking **Approve…** lists any unchecked entries.
 
 ### Published requests
 
-**Recently published** in **Today** leads to requests that went live, including those published by `dotnet aronia seed` or `plans.apply`. You can compare them the same way. Both sides are today's site, with the entries as they were **Before this request** and as the **Published version**. Notes above the pages say more:
+**Recently published** in **Today** opens published requests (including those applied by `dotnet aronia seed` or `plans.apply`) in the same comparison view. Both sides render on the current site using **Before this request** and **Published version** snapshots, with status notes where relevant:
 
-| Note | What it means |
+| Note | Meaning |
 |---|---|
-| **Updated since** | Someone published the entry again after this request. Both sides still show the request's versions. |
-| **Moved** | The request moved or renamed the page. Both sides open at today's address, and the note names the old one. |
-| The replaced version isn't in this database | Because of a sync or a restore, for example. Before shows the entry as it is published now. |
+| **Updated since** | The entry was published again later; both sides still show this request's versions. |
+| **Moved** | This request moved or renamed the page; both sides open at the current URL and note the old one. |
+| The replaced version isn't in this database | The prior version is unavailable (for example, after a sync or restore); the before view shows the current published version. |
 
-Here the ticks read **Checked**. An abandoned request has no pages to compare.
+On published requests, checkboxes are labeled **Checked**. Abandoned requests have no page comparison.
 
 ### What a comparison doesn't show
 
-- Members-only content shows on both sides, as in any preview.
-- Who may see a page is today's rule on both sides, so a change to an entry's visibility shows in the list of changes and not on the page.
-- A reference shown only by its title, such as a byline, isn't outlined.
+- Members-only content is visible on both sides, as in any preview.
+- Visibility rules reflect current settings on both sides, so visibility changes appear in the change list rather than on the page.
+- References rendered only as a title (such as a byline) are not outlined.
 
-Outlines and scrolling together need a current version of the site's preview package. A site on an older version is shown one side at a time, with a note to update the site's Aronia packages. A site without a preview address shows the changes as text. Each page opens at its own site's preview address, so a request that touches two sites compares each page where it belongs. See [Live preview](aronia:$preview) for details.
+Outlines and synced scrolling require an up-to-date preview package on the site; older versions display one side at a time with a reminder to update. Sites without a preview URL fall back to text diffs. Multi-site requests open each page on its own site's preview URL. See [Live preview](aronia:$preview).
 
 ## Publish or schedule
 
-The bar's main action is the next step for the request that you may take:
+The bottom bar's primary action reflects the next step you are permitted to take:
 
-| The request | Main action |
+| Request state | Primary action |
 |---|---|
-| Has no entries | **Add entry…** |
-| Waits for approval, and you can approve it | **Approve…**, with **Send back…** beside it |
-| Can't be published as it is | **View blockers** |
-| Is open or approved, and you may publish | **Publish…**, with **Schedule…** beside it once the request is approved |
-| Is open, and you may not publish | **Request approval…** |
-| Couldn't be published at its scheduled time | **Unschedule** |
+| Empty | **Add entry…** |
+| Awaiting approval (you can approve) | **Approve…**, with **Send back…** beside it |
+| Has publishing blockers | **View blockers** |
+| Open or approved (you can publish) | **Publish…**, with **Schedule…** beside it once approved |
+| Open (you cannot publish directly) | **Request approval…** |
+| Failed scheduled publish | **Unschedule** |
 
-The other steps are in the "…" menu, such as **Schedule…** before the request is approved.
+Additional actions, such as scheduling before approval, live in the "…" menu.
 
-- **Publish…** lists what each entry publishes and publishes exactly that.
-- **Schedule…** asks for a date, a time, and a time zone. It says if something would stop the request at that time.
-- **Unschedule** takes a scheduled request back, so that it can be edited again.
+- **Publish…** lists every change in the request and publishes them atomically.
+- **Schedule…** prompts for a date, time, and time zone, warning if anything would block publishing at that time.
+- **Unschedule** cancels the scheduled publish so the request can be edited again.
 
-A request whose scheduled publish failed keeps its changes. Unschedule it, fix what stopped it, and schedule it again.
+If a scheduled publish fails, the request keeps all of its changes. Unschedule it, fix the blockers, and reschedule.
 
-To take newer edits from the draft into a scheduled request, open the entry and choose [Update scheduled request…](aronia:$admin-editor#update-a-scheduled-request).
+To pull newer shared-draft edits into a scheduled request, open the entry and choose [Update scheduled request…](aronia:$admin-editor#update-a-scheduled-request).
 
 ## Change what is in a request
 
-- **Add entry…** asks how the entry comes in: a copy of the draft, the draft moved there, or what is published.
-- **Remove** takes an entry out. Its edits go to the draft, or you choose **Discard edits**. The dialog says what isn't kept, such as a new place in the page tree.
-- **Remove from schedule** removes one entry from a scheduled request and schedules the rest again at the same time. Where approval is needed, the rest must be approved again first.
-- **Edit title and description** and **Abandon…** are in the "…" menu. Abandoning throws away the request's edits for good.
+- **Add entry…** adds an entry by copying its draft, moving its draft into the request, or starting from its published version.
+- **Remove** removes an entry, moving its edits to the shared draft or discarding them (**Discard edits**). The dialog notes anything that cannot transfer, such as a page tree move.
+- **Remove from schedule** takes one entry out of a scheduled request and reschedules the rest for the same time (re-approval is required if approval rules apply).
+- **Edit title and description** and **Abandon…** live in the "…" menu. Abandoning permanently discards the request's edits.
 
-You can edit the title if you own the request or may write in one of its sites. A request with only shared entries needs a write grant that isn't limited to a site, unless you own it.
+You can rename a request if you own it or have write access to one of its sites. Renaming a request that contains only shared entries requires an unscoped write grant unless you own the request.
 
 ## When an entry is in a request
 
-When you open an entry in the draft, a strip over the bar says if changes to it wait for approval, are approved, or are scheduled. The same goes for taking it down, and for a new end time. It names the request and links to it.
-
-The strip covers every unfinished request. It reads the changes from the `changes` list of `drafts.list`.
+When you open an entry in the shared draft, a banner above the bar notifies you if changes to that entry, an unpublish, or a new end time are pending approval, approved, or scheduled in an open request, with a link to that request. This banner reads from `changes` in `drafts.list` across all unfinished requests.

@@ -24,13 +24,13 @@ dotnet aronia ops entries.update          # inspect one operation's input schema
 dotnet aronia op entries.update --input '{…}'
 ```
 
-An operation whose answer is a file (such as `uploads.file`) is saved with `--output <path>` or streamed to redirected standard output:
+Operations that return a file (such as `uploads.file`) save to disk with `--output <path>` or stream to redirected standard output:
 
 ```sh
 dotnet aronia op uploads.file sha256=… --output hero.jpg
 ```
 
-Prefer `--output` to a shell redirect in Windows PowerShell, because older versions change the bytes written through `>`.
+In Windows PowerShell, use `--output` rather than `>` because older PowerShell versions alter binary output when redirecting.
 
 Callers authenticate with bearer tokens: personal access tokens, OAuth access tokens from a sign-in or a service client, service tokens, and the admin's session-bound tokens. The Authoring API does not accept the Query API's read or preview tokens. A user token's permissions are the user's grants narrowed by the token's scopes; a service token's, or a service client's OAuth token's, permissions are its roles narrowed by its scopes (see [Security](aronia:$security)).
 

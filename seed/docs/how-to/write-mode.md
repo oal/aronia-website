@@ -48,7 +48,7 @@ A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `
 
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
-When a rich-text field begins with a heading, as a new article's starting content often does, the caret opens in a paragraph under that heading. Empty paragraphs that give headings room to write are editor-only and are not stored.
+When a rich-text field starts with a heading (as new articles with starting content often do), the editor places the cursor in an empty paragraph below that heading. These temporary paragraphs make room to type and are never saved.
 
 :::callout{tone=warning title="ARN0039 needs an ungrouped writing field"}
 The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing field (a text, rich-text, or component-list field that is not grouped, hidden, or retired). It also fires when `[WriteMode]` is put on a component, asset, or plain-object type.

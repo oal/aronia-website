@@ -56,7 +56,7 @@ You can configure the event-handler loop under `Aronia:EventHandlers` in [Config
 
 ## Event types from modules
 
-A module can register event types of its own with `cms.AddEventTypes(…)` and emit them in the transaction it writes in. Handlers match them like core events, with exact names (`order.placed`), prefixes (`order.*`), or `*`:
+Modules can register custom event types with `cms.AddEventTypes(…)` and emit them in the same database transaction as their writes. Handlers match module events just like core events using exact names (`order.placed`), prefixes (`order.*`), or `*`:
 
 ```csharp
 builder.AddAronia(cms => cms

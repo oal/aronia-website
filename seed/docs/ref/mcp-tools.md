@@ -44,7 +44,7 @@ claude mcp add --transport http aronia https://cms.example.com/mcp
 
 Without any of these, the server still starts. During `initialize`, it adds the sign-in problem and hint to the server instructions ("Not connected yet: …"), and listing or calling tools fails with a JSON-RPC error containing the problem's message.
 
-The `initialize` instructions include a version difference, and the connection warnings known when the server starts, such as a removed setting in `aronia.json`. The version warning comes first.
+The `initialize` instructions report any version mismatch first, followed by startup connection warnings such as a removed setting in `aronia.json`.
 
 `--env` (or `ARONIA_ENV`) also takes the host's URL directly. When its tools are first listed or called, the server gets the host's operation catalog. It may use a per-host cache on disk, validated against the host's catalog hash and a recorded SHA-256. It fetches `GET /api/authoring/v1/operations` only on a cache miss. It keeps the catalog in memory until it exits. Closing standard input exits the server, even while waiting for a confirmation or approval response; if standard input is already closed, the server skips asking.
 
@@ -540,17 +540,17 @@ Publish every draft and structural change in the changeset in one transaction, o
 
 ### `update_scheduled_changeset`
 
-Take newer edits from the shared draft into a scheduled changeset, and schedule it again for the same time. The shared draft's changed fields win. The result names the fields taken in and those that were replaced. Where approval is required, the changeset moves to `in_review` and keeps its time as `wantedPublishAt`.
+Pull newer edits from the shared draft into a scheduled changeset and reschedule it for the same time. Changed fields in the shared draft take precedence, and the response lists which fields were added or replaced. If approval is required, the changeset moves to `in_review` and stores its target time in `wantedPublishAt`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `changeset` | uuid | Yes | The scheduled changeset. |
-| `entries` | uuid[] | No | Only these entries. Default: every entry in it. |
-| `locales` | string[] | No | The parts to take in, `invariant` included. Default: the parts the changeset already has. |
+| `changeset` | uuid | Yes | The scheduled changeset ID. |
+| `entries` | uuid[] | No | Specific entry IDs to update. Defaults to all entries in the changeset. |
+| `locales` | string[] | No | Parts to pull in, including `invariant`. Defaults to the parts already in the changeset. |
 
 ## Forms tools
 
-Available when [`Aronia.Forms`](aronia:$add-a-form) is registered. Agents may run `list_forms`, which carries counts and no answers. Reading, exporting, handling, deleting or marking a submission, and reading or changing a form's recipients, need `forms.readSubmissions` and are refused to agents. See [Forms](aronia:$forms).
+Available when [`Aronia.Forms`](aronia:$add-a-form) is registered. Agents can run `list_forms`, which returns submission counts without answers. Operations that read, export, triage, or delete submissions, or read and edit recipients, require `forms.readSubmissions` and are blocked for agents. See [Forms](aronia:$forms).
 
 | Tool | Operation | Annotations | Needs | Servers |
 |---|---|---|---|---|
@@ -558,9 +558,9 @@ Available when [`Aronia.Forms`](aronia:$add-a-form) is registered. Agents may ru
 
 ### `list_forms`
 
-Lists the site's forms with how many submissions each has, how many are unhandled and how many are spam. Submissions and unhandled leave out suspected spam, which spam counts. A deleted form stays in the list under the title its latest submission kept, while it still has submissions.
+Lists the site's forms with total, unhandled, and spam submission counts (`submissions` and `unhandled` exclude suspected spam). Deleted forms remain listed under the title captured by their latest submission until all their submissions expire or are deleted.
 
-It takes no arguments. It returns `items` (each form's id, site, title, `live`, `deleted`, `access`, counts and `hasRecipients`) and `emailSender`.
+Takes no arguments. Returns `items` (each form's `id`, `site`, `title`, `live`, `deleted`, `access`, counts, and `hasRecipients`) and `emailSender`.
 
 ## Statistics tools
 

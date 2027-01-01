@@ -31,23 +31,19 @@ dotnet aronia sync pull --env staging --from production --scrub
 
 Pulled changes land in a sync [changeset](aronia:$changesets) and publish when complete, or wait for human approval if the target's approval policy requires it. If a previous sync changeset is still pending and the sync actor cannot read the sites it touches, sync refuses with `syncChangesetWaiting`; someone who reads those sites must publish or abandon the pending changeset first, then sync again.
 
-`sync.sources` reports `caughtUp: true` once the last sync read the source's feed to its end, and keeps it true after that changeset publishes; it is `false` while more pages remain, after an abandoned or failed changeset, when an empty changeset is removed, or after a reset.
+`sync.sources` reports `caughtUp: true` once the latest sync has read the source's feed to its end, and keeps it `true` after that changeset publishes. It becomes `false` while more pages remain, after an abandoned or failed changeset, when an empty changeset is removed, or after a reset.
 
-:::callout{tone=note title="New parents in sync"}
-A page may move under a parent that the same sync changeset creates: the new parent and the moved page arrive together and publish together. The same applies to `push`.
-:::
+If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. Pulls and pushes with the same environment share a sync baseline, so content written in one direction is not flagged as modified in the other. Pass `--reset` to re-read from the start of the source's feed, for example after restoring the source.
 
-If the target modified an entry since the last sync, Aronia flags it as a conflict and leaves the target's version untouched unless you pass `--theirs`. A pull and a push with the same environment share what was last synced, so content written by one direction isn't reported as changed by the other. Pass `--reset` to re-read from the start of the source's feed, for example after the source was restored.
+### Edge cases for pull and push
 
-:::callout{tone=note title="References to deleted entries"}
-If an entry refers to one that is deleted in the target, sync keeps the reference. An optional reference reads as `null` until the entry is restored. An entry whose required reference is deleted there is left out and reported as `invalid`.
-:::
+These rules apply equally to `pull` and `push`:
+
+- **New parents:** A page can move under a parent created in the same sync changeset; both arrive and publish together.
+- **References to deleted entries:** Sync preserves references pointing to entries deleted on the target. Optional references resolve as `null` until restored; entries with a required reference to a deleted target are skipped and reported as `invalid`.
+- **Entries with no published language:** Shared fields publish with no live language variant. New pages without a published language sit at the top level of the target tree until a language publishes at the source, then move into place.
 
 Entries new to the target keep the date they were first published at the source so listings sorted by `publishedAt` match in both environments. This requires the `content.backdate` permission on the target without grant limits (the local developer has it; `admin` does not). Without `content.backdate`, copied entries are dated when they publish on the target. The same rule applies to `push`.
-
-:::callout{tone=note title="Entries with no published language"}
-An entry with no published language at the source arrives the same way: its shared fields are published and no language is. A new page like this sits at the top level of the target's tree until a language is published at the source, then moves to its place. The same applies to `push`.
-:::
 
 Referenced assets' files are not copied up front. Each file is fetched from the source the first time it is needed, checked against its SHA-256, and kept (set `ReadToken` on the source config if the source site is private). This **blob fall-through** requires the source to stay reachable.
 

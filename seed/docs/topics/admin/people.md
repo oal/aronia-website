@@ -1,39 +1,39 @@
-**People** lists everyone who can sign in to the CMS, with their roles and how they sign in. It is at the panel's foot, for those with the permission `users.manage` or `tokens.manage`.
+**People** lists every user who can sign in to the CMS, along with their roles and sign-in method. It appears at the bottom of the panel for users with `users.manage` or `tokens.manage`.
 
 :::adminShot{shot=people pins="invite roles actions"}
-1. **Invite…:** by email, or with a link you share yourself.
-2. **Roles:** each person's roles. A role from configuration or an identity provider says so.
-3. **A person's name:** opens their page, where you change their roles or their access.
+1. **Invite…:** invite a user by email or generate a shareable link.
+2. **Roles:** lists each person's roles and notes when a role comes from configuration or an identity provider.
+3. **A person's name:** opens their profile page to edit roles or access.
 :::
 
-Search by name, email, or id, and filter by state, in the panel.
+Use the panel to search by name, email, or ID and filter by account state.
 
 ## Invite someone
 
-1. Choose **Invite…** in the bar and enter their email.
-2. Choose how they get the invitation. An email has a link that works for seven days by default. **Get a link to share** shows a link once. It works once, for 24 hours by default, and needs no email.
-3. Choose the language of the email and their roles. Giving roles needs `roles.manage`.
+1. Click **Invite…** in the bar and enter the person's email address.
+2. Choose how to deliver the invitation. An email invitation stays valid for seven days by default. **Get a link to share** displays a single-use link once (valid for 24 hours by default) without sending email.
+3. Choose the email language and initial roles (assigning roles requires `roles.manage`).
 
 :::callout{tone=warning title="Whoever opens a shared link signs in as that person"}
-Send it only over a channel you trust.
+Share invitation links only over a trusted channel.
 :::
 
-An invitation stops working once the person has signed in.
+An invitation expires as soon as the person signs in.
 
 ## A person's page
 
-The page shows how the person signs in, their roles, and their access. What you can do depends on their state:
+A user's page displays their sign-in method, roles, and access. Available actions depend on their account state:
 
-- **Edit roles…** changes the roles given here. Roles from configuration or an identity provider can only change there. A **limited grant** gives a role for a part of the content: a site, a page and everything under it, some types, some languages, or only the person's own entries.
-- **Recovery link…** helps an active person who can't sign in, by email or as a link to share.
-- **Resend invitation…** and **Revoke invitation…** are for someone who hasn't signed in yet.
-- **Disable…** signs the person out everywhere until someone chooses **Enable…**. It also ends their unused links.
-- **Delete…** removes the person for good. The history keeps an anonymous ID.
+- **Edit roles…** updates CMS-assigned roles. Roles defined in configuration or an identity provider can only be changed there. A **limited grant** scopes a role to a site, a page subtree, specific types, specific languages, or only the user's own entries.
+- **Recovery link…** helps an active user who is locked out, either by email or via a shareable link.
+- **Resend invitation…** and **Revoke invitation…** apply to users who have not signed in yet.
+- **Disable…** signs the user out everywhere and invalidates unused links until someone clicks **Enable…**.
+- **Delete…** permanently removes the account while keeping an anonymous ID in audit history.
 
-Inviting, recovering, changing roles, enabling, and deleting may ask you to verify your identity first. You then come back to the form as you left it, and nothing is sent until you finish it. What you typed is kept for you only, and signing out forgets it.
+Inviting, recovering, changing roles, enabling, and deleting may prompt you to verify your identity first. After verifying, you return to the form with your input intact; nothing is submitted until you confirm. Draft form input is kept only for your session and cleared on sign-out.
 
 ## Connected apps
 
-**Connected apps** lists the apps that act for people here, such as MCP hosts and the CLI, and whom each one acts for. **Revoke** stops an app within seconds. The tab needs `tokens.manage`.
+**Connected apps** lists external clients acting on behalf of users (such as MCP hosts and the CLI) and who each app acts for. Click **Revoke** to cut off an app within seconds. This tab requires `tokens.manage`.
 
-Each person manages their own passkeys and connections in **Settings**, from their picture at the panel's foot. For how sign-in, passkeys, and roles work, see [Security](aronia:$security).
+Users manage their own passkeys and connected apps in **Settings** (from their avatar at the bottom of the panel). See [Security](aronia:$security) for details on sign-in, passkeys, and roles.

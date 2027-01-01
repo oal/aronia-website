@@ -1,33 +1,33 @@
-Editors build forms in the admin, and visitors send them on the site. The optional package `Aronia.Forms` stores what they send and shows it in an inbox. This page explains how the parts work together, how long submissions are kept, and what happens to spam.
+Editors build forms in the admin, and visitors submit them on the site. The optional `Aronia.Forms` package stores submissions and displays them in an inbox.
 
-To set it up, see [Add a contact form](aronia:$add-a-form). Razor, TanStack Start, and Astro sites can draw and send the forms editors build.
+To set up forms on a Razor, TanStack Start, or Astro site, see [Add a contact form](aronia:$add-a-form).
 
 ## When to use a form from an editor
 
-A form that an editor builds suits questions whose answers a person reads: contact, feedback, sign-up for an event. An editor can add a question without a developer or a deploy.
+Editor-built forms suit questions whose answers a person reads, such as contact inquiries, feedback, or event sign-ups. Editors can add or change questions without a developer or a deploy.
 
-Write an [ordinary endpoint](aronia:$razor-sites#forms) for a form that your code acts on, such as an order or a login. There the fields are typed in C#, and a change to them is a change to the code.
+For forms that your application code acts on, such as an order or a login, write a [standard endpoint](aronia:$razor-sites#forms) instead. That keeps the fields strongly typed in C#.
 
 ## A form is an entry
 
-A form is an entry of the type `form`, with drafts, versions, changesets, and languages like any other. It belongs to one site. A page refers to it, so one form can be on several pages.
+Each form is a `form` entry with drafts, versions, changesets, and languages like any other entry. It belongs to one site. Pages reference the form, so you can place one form on multiple pages.
 
-A form created from a page gets every language of the page. A form created on its own offers the editor a choice of languages only when the site has several languages and a `[RequiresTargetLanguage]` field can refer to a form. With `[RequiresTargetLanguage]` on the page's form field, a page cannot be published in a language its form does not have. A form that has the language but is not live does not stop the page, and the page then shows no form.
+A form created from a page gets all of that page's languages. A form created on its own offers a language picker only when the site has multiple languages and a `[RequiresTargetLanguage]` field can reference a form. When a page's form field has `[RequiresTargetLanguage]`, you cannot publish the page in a language the form lacks. If the form has the language but is not live, the page still publishes and renders no form.
 
-The inputs are a [matched list](aronia:$content-model#matched-lists). Every language has the same inputs in the same order, with its own labels, help texts, and options. Adding a question in one language adds it in the others, where its texts are to be translated.
+Form inputs use a [matched list](aronia:$content-model#matched-lists). Every language shares the same inputs in the same order, while keeping its own labels, help text, and option text. Adding a question in one language adds it to the others for translation.
 
 | Input | Answer |
 |---|---|
-| Short text, long text | Text, with an optional smallest and largest length |
-| Email, phone | Checked for the right form |
-| Number, date | With an optional smallest and largest value |
-| One choice, several choices | Among the editor's options |
+| Short text, long text | Text with optional minimum and maximum length |
+| Email, phone | Validated email address or phone number |
+| Number, date | Number or date with optional minimum and maximum value |
+| One choice, several choices | One or more of the editor's options |
 | Checkbox | A statement the visitor agrees to |
-| Rich text | None. It is text between the inputs. |
+| Rich text | None (static text between inputs) |
 
-A site can [add inputs of its own](aronia:$add-a-form-input).
+You can also [add custom input types](aronia:$add-a-form-input).
 
-A form that is not live shows nothing on the published page. To close a form at a given time, set when the form is unpublished, as for [any other entry](aronia:$content-model#publish-until).
+An unpublished form renders nothing on the live page. To close a form at a set time, schedule its unpublish time like [any other entry](aronia:$content-model#publish-until).
 
 ## What happens when a visitor sends
 
@@ -46,64 +46,64 @@ sequenceDiagram
     C->>C: Send the email
 ```
 
-The form posts to the site's own address, `/__aronia/form`. On a host with both the site and the CMS, the rest happens in the same process.
+The form posts to `/__aronia/form` on the site's own origin. When the site and CMS run on the same host, the rest happens in-process.
 
-The server checks every answer against the form as it is published at that moment. The visitor gets the errors beside the inputs, with the answers kept. Nothing is stored until every answer is accepted.
+The server validates every answer against the currently published form. If any field fails validation, the visitor sees errors beside those inputs and keeps their entered values. Nothing is stored until every answer is valid.
 
-A page with a form can still be cached. That is why the form has no antiforgery token. Instead, the site refuses a post that comes from another origin.
+Pages with forms remain cacheable because forms do not use antiforgery tokens. Instead, the site rejects posts from other origins.
 
-In a [preview](aronia:$preview), the answers are checked, but nothing is stored or sent. The form says so.
+In a [preview](aronia:$preview), the server validates the answers without storing or sending anything, and the form notes this to the editor.
 
 ## Spam
 
-Each form has a hidden field that people do not see. A post that fills it in is suspected spam. You can add a check of your own, such as a captcha service, by registering an `IFormSpamCheck`:
+Every form includes a hidden honeypot field. If a submission fills it in, Aronia marks the submission as suspected spam. You can add custom checks, such as a captcha service, by registering an `IFormSpamCheck`:
 
 ```csharp
 builder.Services.AddScoped<IFormSpamCheck, MySpamCheck>();
 ```
 
-Suspected spam is stored, but causes no email and no event. The visitor gets the same answer as for any other submission. In the admin it is under **Spam**. When someone chooses **Not spam**, the submission moves to the inbox and is kept for the usual time. Its email and event are sent then, unless they were sent before someone marked it as spam.
+Suspected spam is stored under **Spam** in the admin, without sending emails or writing events. The visitor receives the same confirmation response as a normal submission. If someone marks an item **Not spam**, it moves to the inbox with standard retention and triggers its email and event (unless they were already sent before it was marked as spam).
 
-One visitor's address can post 10 times per minute by default, outside development. The address is not stored.
+Outside development, each visitor IP address can submit 10 times per minute by default. The IP address is not stored.
 
 ## The inbox
 
-**Forms** in the admin lists every form with its number of unhandled submissions. Open a form to read them, mark them as handled, delete them, or export them as CSV.
+**Forms** in the admin lists every form and its count of unhandled submissions. Open a form to read submissions, mark them as handled, delete them, or export them as CSV.
 
-The inbox is for reading and sorting submissions. It has no replies or assignments. For that, [pass them on](aronia:$pass-on-form-submissions) to a system made for it.
+The inbox is for reading and triaging submissions, not replying or assigning tickets. To handle workflows elsewhere, [forward submissions](aronia:$pass-on-form-submissions) to another system.
 
-Agents cannot read submissions. An agent can list the forms and their numbers, and help build a form.
+Agents cannot read submissions. They can list forms, see submission counts, and help build forms.
 
 ## Who can read submissions
 
-Reading takes the permission [`forms.readSubmissions`](aronia:$permissions#explicit-permissions). No built-in role has it, not even `admin`, because submissions often contain personal data. You name it in a role in the host's configuration.
+Reading submissions requires the [`forms.readSubmissions`](aronia:$permissions#explicit-permissions) permission. No built-in role includes it, not even `admin`, because submissions often contain personal data. Add it explicitly to a role in your host configuration.
 
-Someone without the permission still sees the forms and how many submissions they have.
+Users without `forms.readSubmissions` still see the list of forms and how many submissions each has.
 
-A grant can be limited to a site or to a language. Someone who may read one language only cannot export the form's submissions, and does not see its recipients or how many submissions it has.
+You can scope a grant to a specific site or language. A user restricted to one language cannot export submissions, view recipients, or see total submission counts.
 
 ## How long submissions are kept
 
-Submissions are deleted after 30 days. The host can change that with `Aronia:Forms:DefaultRetentionDays`, and an editor can set the number of days for each form, up to `Aronia:Forms:MaxRetentionDays` (365 by default).
+Submissions are deleted after 30 days by default. Change the host default with `Aronia:Forms:DefaultRetentionDays`, or let editors set a per-form retention period up to `Aronia:Forms:MaxRetentionDays` (365 days by default).
 
-Suspected spam is deleted 7 days after it was received or marked as spam, or earlier if the submission's usual time is up before that.
+Suspected spam is deleted 7 days after it arrives or is marked as spam, or earlier if the form's normal retention period expires first.
 
-The usual time is set when a submission is received. Changing the form's number of days later applies to new submissions only.
+Retention is calculated when a submission arrives. Changing a form's retention period later affects only new submissions.
 
-If someone deletes a form, its submissions stay in the inbox until their time is up. Emails that are waiting are still sent.
+If someone deletes a form, its submissions remain in the inbox until their retention expires, and any queued emails still send.
 
 ## Email
 
-A form can have up to 50 recipients. Each gets an email of their own, in the language of the submission. Replying goes to the visitor, when the form has an email input and it was filled in.
+A form can notify up to 50 recipients. Each recipient gets an individual email in the submission's language. When the form includes an email input and the visitor fills it in, replies go to the visitor.
 
-The addresses are not part of the form's content. They are set under **Recipients** in the inbox and take effect at once, without publishing.
+Recipient addresses are not part of the form's content. Configure them under **Recipients** in the inbox; changes take effect immediately without publishing.
 
-An email that fails is tried 8 times over about an hour. After that, the inbox shows that the email failed. If the host has no email sender, the inbox shows it at once. The submission itself is not affected.
+Failed emails retry 8 times over about an hour before the inbox marks them as failed. If the host has no email sender configured, the inbox shows the failure immediately. Email failures do not affect storing the submission.
 
-A mail server that accepts a message and then stops answering can cause a recipient to get the same email more than once.
+If a mail server accepts a message and then drops the connection, a recipient may receive a duplicate email.
 
 ## Where answers are stored
 
-Answers are in the forms package's own tables, and in the emails sent to recipients. They are not in the event log, webhook deliveries, job runs, the search index, or the host's logs. [Environment sync](aronia:$sync) does not copy them.
+Submission answers live only in the forms package's own tables and in notification emails. They are excluded from the event log, webhook deliveries, job runs, the search index, and host logs. [Environment sync](aronia:$sync) does not copy them.
 
-A backup of the database contains them, so [restored copies](aronia:$backups) do too.
+Database backups include the forms tables, so [restored copies](aronia:$backups) contain them as well.

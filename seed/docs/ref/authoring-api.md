@@ -401,11 +401,11 @@ Every operation in the built-in catalog is listed below with its HTTP method and
 
 #### Edit leases and field claims
 
-- Edit leases and field claims are live while unexpired and in a layer that can be written (the shared draft, or a changeset that is open, in review, or approved). A write that meets someone else's lease returns a `leasedBy` warning naming the holder, or is refused with `refused`/`draftLeased` when `Aronia:Leases:Blocking` is `true`, dry runs included.
-- A write is warned about a claim only when it changes that field. `entries.replacePart` and a component list move meet every claim on the part.
-- `drafts.lease` with `field` takes a claim, without it the whole part. An agent's lease defaults to the layer its writes go to, and `drafts.releaseLease` never creates a changeset. `takeOver: true` takes all conflicting leases over and writes `draft.leaseTakenOver` for each holder taken over from. `drafts.lease` returns `held: false` instead of failing when someone else holds a conflicting lease. `drafts.releaseLease` releases only the caller's own live lease or claim.
-- The result of `drafts.lease` has `entry`, `locale`, `changeset`, `field`, `held`, `lease`, `others`, `takenOver` (true when the caller was taken over from), and `renewAfter` in seconds. The result of `drafts.releaseLease` has `entry`, `locale`, `changeset`, `field`, and `released` (`false` when someone else holds it or the caller's own lease has already lapsed).
-- A `lease` in the lease answer (and each item in `others`) has `locale`, `layer`, `field` (`null` for a whole part), `actor`, `name`, `since`, and `expiresAt`.
+- Edit leases and field claims remain active while unexpired and while their layer accepts writes (the shared draft, or an open, in-review, or approved changeset). Writing under someone else's lease returns a `leasedBy` warning naming the holder, or fails with `refused`/`draftLeased` when `Aronia:Leases:Blocking` is `true` (including on dry runs).
+- A write triggers a claim warning only when it modifies the claimed field. `entries.replacePart` and component list moves check every claim on the part.
+- Calling `drafts.lease` with `field` acquires a field claim; omitting `field` acquires a whole-part lease. Agent leases default to the agent's target layer, while `drafts.releaseLease` never creates a changeset. Pass `takeOver: true` to displace conflicting leases and emit `draft.leaseTakenOver` for each displaced holder. When someone else holds a conflicting lease, `drafts.lease` returns `held: false` rather than failing. `drafts.releaseLease` releases only the caller's own active lease or claim.
+- `drafts.lease` returns `entry`, `locale`, `changeset`, `field`, `held`, `lease`, `others`, `takenOver` (`true` if the caller was displaced), and `renewAfter` (seconds). `drafts.releaseLease` returns `entry`, `locale`, `changeset`, `field`, and `released` (`false` if another actor holds it or the caller's lease already expired).
+- Each `lease` object (and each item in `others`) contains `locale`, `layer`, `field` (`null` for a whole-part lease), `actor`, `name`, `since`, and `expiresAt`.
 
 ### Changesets
 
@@ -572,23 +572,23 @@ All endpoints except `statistics.findings` and `statistics.dismiss` accept `days
 
 ### Forms
 
-Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise these endpoints return `404`. Agents can run `forms.list` only. The other operations require `forms.readSubmissions`.
+Available when [`Aronia.Forms`](aronia:$add-a-form) is registered; otherwise these endpoints return `404`. Agents can run `forms.list` only. All other operations require `forms.readSubmissions`.
 
 | Method and path | Operation | Scope | Purpose |
 |---|---|---|---|
-| `GET /forms` | `forms.list` | `content:read` | The forms with their number of submissions, unhandled submissions, and spam. `access` says what the caller can open of each: `none`, `locales`, or `whole`. A deleted form is listed while it has submissions. |
-| `GET /forms/{form}/submissions` | `forms.listSubmissions` | `forms:read` | A form's submissions, newest first, each with a summary of its first answers. Filter with `spam` and `handled`. `limit` is 1 to 100 (default 20). |
-| `GET /forms/{form}/submissions/{submission}` | `forms.getSubmission` | `forms:read` | One submission with every answer and the labels as they were. |
-| `GET /forms/{form}/submissions/export` | `forms.exportSubmissions` | `forms:read` | The submissions as a CSV file. Filter with `spam`. |
-| `POST /forms/{form}/submissions/handled` | `forms.setHandled` | `forms:read` | Mark up to 1,000 submissions as handled, or take it back with `handled: false`. |
-| `POST /forms/{form}/submissions/spam` | `forms.setSpam` | `forms:read` | Move up to 1,000 submissions into spam, or out of it with `spam: false`. |
-| `POST /forms/{form}/submissions/delete` | `forms.deleteSubmissions` | `forms:read` | Delete up to 1,000 submissions for good. A dry run returns a confirm token, which the admin and the CLI send. |
-| `GET /forms/{form}/recipients` | `forms.getRecipients` | `forms:read` | The email addresses that get the form's submissions. |
-| `PUT /forms/{form}/recipients` | `forms.setRecipients` | `forms:read` | Replace the addresses (at most 50). With `expected`, the list you read, the call returns `conflict` if someone has changed it since. |
+| `GET /forms` | `forms.list` | `content:read` | Lists forms with total, unhandled, and spam counts. `access` indicates what the caller can open (`none`, `locales`, or `whole`). Deleted forms remain listed while they have submissions. |
+| `GET /forms/{form}/submissions` | `forms.listSubmissions` | `forms:read` | Lists a form's submissions newest first with a preview of the first answers. Filter by `spam` and `handled`. `limit` is 1 to 100 (default 20). |
+| `GET /forms/{form}/submissions/{submission}` | `forms.getSubmission` | `forms:read` | Returns one submission with all answers and the field labels at submission time. |
+| `GET /forms/{form}/submissions/export` | `forms.exportSubmissions` | `forms:read` | Exports submissions as CSV. Filter by `spam`. |
+| `POST /forms/{form}/submissions/handled` | `forms.setHandled` | `forms:read` | Marks up to 1,000 submissions as handled (or unhandled with `handled: false`). |
+| `POST /forms/{form}/submissions/spam` | `forms.setSpam` | `forms:read` | Marks up to 1,000 submissions as spam (or not spam with `spam: false`). |
+| `POST /forms/{form}/submissions/delete` | `forms.deleteSubmissions` | `forms:read` | Permanently deletes up to 1,000 submissions. Dry runs return a confirm token used by the admin and CLI. |
+| `GET /forms/{form}/recipients` | `forms.getRecipients` | `forms:read` | Lists email recipients for the form. |
+| `PUT /forms/{form}/recipients` | `forms.setRecipients` | `forms:read` | Replaces recipients (up to 50). Passing `expected` returns `conflict` if the list changed since you read it. |
 
-A caller limited to some languages cannot export a form's submissions or read and change its recipients.
+Callers restricted to specific languages cannot export submissions or view and edit recipients.
 
-`POST /forms/submit` accepts a visitor's submission from a site's server, with a service token that has the scope `forms:submit`. It is not a catalog operation; `Aronia.Forms.Razor` calls it from a site-only host.
+`POST /forms/submit` accepts visitor submissions forwarded from a site server using a service token with the `forms:submit` scope. It is not a catalog operation; `Aronia.Forms.Razor` calls it from site-only hosts.
 
 ## Reasons
 

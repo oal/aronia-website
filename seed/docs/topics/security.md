@@ -224,12 +224,12 @@ Successful writes, publishes, approvals, role changes, and token creations appen
 
 An event names the user, the client, and whether the admin assistant acted; it holds no IP address or session. Audit-class events are retained indefinitely, while draft-level events prune after 90 days. Deleting a user pseudonymizes their actor references in the audit trail while preserving history.
 
-\`events.list\` (\`GET /events\`, \`dotnet aronia events\`, and the admin's **System → Events**) reads the whole event log and needs the \`admin\` scope and \`audit.read\`:
+`events.list` (`GET /events`, `dotnet aronia events`, and **System → Events** in the admin) reads the full event log and requires the `admin` scope and `audit.read`:
 
-\`\`\`sh
+```sh
 dotnet aronia events --type operation.refused --since 2026-01-01T00:00:00Z --limit 20
-\`\`\`
+```
 
-An actor with \`audit.read\` but a site-limited grant sees only events of changesets they can see and of entries in the sites they read (shared entries included). Platform events that name neither a changeset nor an entry are still shown, because \`audit.read\` is a platform permission. These rows are filtered in SQL before paging. For a limited reader, \`changeset.published\` payloads reduce unreadable entries to \`entry\` and \`type\`, and \`changeset.failed\` drops their places; legacy \`detail\` text is removed for every reader.
+A user with `audit.read` and a site-limited grant sees only events for accessible changesets and entries in their readable sites (including shared entries), plus platform events naming neither. Filtering runs in SQL before paging. For limited readers, unreadable entries in `changeset.published` payloads keep only `entry` and `type`, and their paths are omitted from `changeset.failed`; legacy `detail` text is stripped for all readers.
 
 By default, published content on the [Query API](aronia:$query-api) is public. Add a site ID to `Aronia:Query:PrivateSites` to require a Query API token for that site on every Query API call to that site: a read token (`arr_…`) or a preview token (`arp_…`). To restrict specific pages to signed-in visitors or groups, set a visibility on those entries: see [Members-only content](aronia:$visibility).

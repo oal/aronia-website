@@ -28,7 +28,7 @@ steps:
                 fields:
                   scene: editor
                   name: Edit on the real page
-                  text: "Click a text on the page and type. Open the form beside it for every other field. Changes save as you go, with full history."
+                  text: "Click text on the page and type, or open the form beside it for every other field. Changes save as you go, with full history."
                   target: { kind: internal, ref: { $key: admin-editor } }
               - key: tour-write
                 fields:
@@ -959,15 +959,15 @@ steps:
     fields:
       slug: contact-form
       heading: Add a contact form
-      summary: "Let editors build forms in the admin, draw them on a Razor, TanStack Start or Astro site, and read what visitors send."
+      summary: "Let editors build forms in the admin, render them on Razor, TanStack Start, or Astro sites, and manage submissions."
       group: "Develop"
       atAGlance:
         $markdown: |
-          Editors build the form in the admin. A Razor page draws it with `<FormView>`, and a TanStack Start or Astro page with `<Form>` from `@aronia-cms/forms`. All three work with and without JavaScript.
+          Editors build forms in the admin. Razor pages render them with `<FormView>`, and TanStack Start or Astro pages use `<Form>` from `@aronia-cms/forms`. All three work with or without JavaScript.
 
-          - Create the form in the admin, or from the page it will be on. A form made from a page gets the page's languages.
-          - Submissions are in the admin under **Forms**. No built-in role can read them, so you [give someone access](#6-give-someone-access-to-the-submissions).
-          - [Email](#7-send-submissions-by-email) is optional, and needs an SMTP server.
+          - Create a form in the admin or directly from a page (forms created from a page inherit its languages).
+          - Submissions appear under **Forms** in the admin. No built-in role can read them, so [grant `forms.readSubmissions`](#6-give-someone-access-to-the-submissions).
+          - [Email notifications](#7-send-submissions-by-email) are optional and require an SMTP server.
           - Behind a reverse proxy, make sure the visitor's address reaches the site. Use `Aronia:ForwardedHeaders` on Razor, `visitorAddress` on TanStack Start, and the adapter's proxy trust with `security.allowedDomains` on Astro. Otherwise all visitors share one limit on how often they can post.
       body: { $markdown: "@docs/how-to/contact-form.md" }
 
@@ -979,14 +979,14 @@ steps:
     fields:
       slug: form-input
       heading: Add your own form input
-      summary: "Write an input for the forms editors build, with a check of the answer and a view that draws it."
+      summary: "Create a custom input for editor-built forms, with server-side validation and a Razor view."
       group: "Develop"
       atAGlance:
         $markdown: |
-          An input is a C# record that implements `IFormInput`, and a Razor view that inherits `FormInputView<T>`.
+          A custom input is a C# record implementing `IFormInput` paired with a Razor view inheriting `FormInputView<T>`.
 
-          - [Check the answer](#2-check-the-answer) in the record. The check runs on the server for every submission.
-          - Mark `Required` and `Name` with `[Invariant]`, or the host does not start.
+          - [Validate answers](#2-check-the-answer) in the record's `Check` method on the server for every submission.
+          - Mark `Required` and `Name` with `[Invariant]`, or the host refuses to start.
       body: { $markdown: "@docs/how-to/form-input.md" }
 
   - create: docPage
@@ -997,15 +997,15 @@ steps:
     fields:
       slug: form-submissions
       heading: Pass form submissions on
-      summary: "Send each form submission to another system, with a job in the host or with a webhook."
+      summary: "Forward form submissions to another system using a host job or a webhook."
       group: "Develop"
       atAGlance:
         $markdown: |
-          The event `form.submitted` says that a form was sent. It has ids and no answers. Your code reads the answers with `forms.getSubmission`.
+          The `form.submitted` event carries submission and form IDs without answers. Your code fetches answers via `forms.getSubmission`.
 
-          - [A job in the host](#with-a-job-in-the-host) needs a grant for `system:{job name}`.
-          - [A webhook's receiver](#with-a-webhook) needs a service token with the scope `forms:read`.
-          - The event is not sent for suspected spam.
+          - [A host job](#with-a-job-in-the-host) needs a role grant for `system:{job name}`.
+          - [A webhook receiver](#with-a-webhook) needs a service token with the `forms:read` scope.
+          - Suspected spam does not emit an event.
       body: { $markdown: "@docs/how-to/form-submissions.md" }
 
   - create: docPage
@@ -1453,14 +1453,14 @@ steps:
     fields:
       slug: together
       heading: Editing together
-      summary: "Presence, field claims, live updates, and edit leases: how people and agents work in one entry at the same time."
+      summary: "Presence, field claims, live updates, and edit leases for concurrent editing by people and agents."
       atAGlance:
         $markdown: |
-          People and agents can edit the same entry at once.
+          People and agents can edit the same entry concurrently.
 
-          - The [page tree, lists, and editor](#presence) show who has an entry open in an editing form, and which agents wrote to it in the last minute.
-          - Open screens [read again when something changes](#live-updates) over one stream shared across a browser's tabs; without it they fall back to their own refresh timers.
-          - A field you change is [claimed for you](#field-claims). Someone else sees it read-only, with your name and **Take over**, while the other fields stay editable.
+          - The [page tree, lists, and editor](#presence) show who has an entry open for editing and which agents wrote to it in the last minute.
+          - Open screens [refresh automatically](#live-updates) over one live stream shared across browser tabs, falling back to polling when unavailable.
+          - Fields you edit are [claimed for you](#field-claims). Colleagues see them read-only with your name and **Take over**, while other fields remain editable.
           - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and are advisory unless `Aronia:Leases:Blocking` is `true`.
           - `Aronia:Live:Enabled: false` turns off presence and live updates ([Settings](#settings)); field claims stay on.
       body: { $markdown: "@docs/topics/admin/together.md" }

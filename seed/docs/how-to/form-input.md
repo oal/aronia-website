@@ -1,10 +1,10 @@
-Add an input of your own to the forms editors build. This guide adds an order number that is checked against a pattern: you write a record for the input, a check of the visitor's answer, and a view that draws it.
+Add a custom input type to editor-built forms. In this guide, you will add an order number input with regex validation by creating a model record, a server-side check, and a Razor view.
 
-You need a Razor site [with forms](aronia:$add-a-form).
+You need a Razor site [with forms configured](aronia:$add-a-form).
 
 ## 1. Write the input
 
-Write a record in the model project that implements `IFormInput`:
+Create a record in your model project that implements `IFormInput`:
 
 ```csharp
 using System.Text.RegularExpressions;
@@ -44,34 +44,34 @@ public sealed partial record OrderNumberInput : IFormInput
 }
 ```
 
-The properties are what an editor fills in for each input:
+Editors configure these properties on each input in the admin:
 
 | Property | Purpose |
 |---|---|
-| `Label` | The text beside the input. The editor writes one for each language. |
-| `HelpText` | An optional text that explains what to write. |
-| `Required` | Whether the visitor must answer. |
-| `Name` | An optional name for the answer in the CSV export and in your own code. |
+| `Label` | Text beside the input, translated per language |
+| `HelpText` | Optional hint explaining what to enter |
+| `Required` | Whether the visitor must fill in the field |
+| `Name` | Optional key for CSV exports and custom code |
 
-Mark `Required` and `Name` with `[Invariant]`, so they are the same in every language. The host refuses to start without it.
+Mark `Required` and `Name` with `[Invariant]` so they stay identical across languages. The host refuses to start without `[Invariant]` on those properties.
 
-You can add properties of your own, such as a prefix or a limit that the editor sets. Mark those that are not texts with `[Invariant]` too.
+You can add your own configuration properties, such as a prefix or limit. Mark any non-text properties with `[Invariant]` as well.
 
 ## 2. Check the answer
 
-`Check` returns a message for the visitor, or `null` when the answer is fine. It runs on the server for every submission, before anything is stored.
+`Check` runs on the server for every submission before anything is stored. Return an error message for the visitor, or `null` if the answer is valid.
 
-- `answer.Text` is the answer when the visitor sent one value. `answer.Values` has all of them.
-- `answer.IsEmpty` is true when nothing was filled in. The package has already refused an empty answer to a required input, so here it means that the visitor left out an optional one.
-- `context.Locale` is the visitor's language, and `context.Messages` has the built-in messages in it.
+- `answer.Text` holds a single submitted value. `answer.Values` holds all submitted values.
+- `answer.IsEmpty` is `true` when the visitor left the field blank. The package rejects empty required fields before calling `Check`, so `IsEmpty` here means an optional field was skipped.
+- `context.Locale` gives the visitor's language, and `context.Messages` provides the built-in localized messages.
 
 :::callout{tone=warning title="The answer is text from a stranger"}
-Anyone can post anything to the form's address, whatever your view allows. Check everything you rely on here, and never write the answer to a log.
+Anyone can post arbitrary payloads to the form endpoint regardless of your client-side markup. Validate everything you rely on in `Check`, and never log visitor answers.
 :::
 
 ## 3. Draw the input
 
-Write a view in the host project that inherits `FormInputView<T>`. The base class gives it the ids, the answer, and the attributes that tie the error and the help text to the input:
+Create a Razor view in your host project that inherits from `FormInputView<T>`. The base class supplies the element IDs, submitted value, and accessibility attributes that link errors and help text to the control:
 
 ```razor
 @using Aronia.Forms.Razor
@@ -91,29 +91,29 @@ Write a view in the host project that inherits `FormInputView<T>`. The base clas
        required="@Value.Required" @attributes="Aria" />
 ```
 
-`FormView` draws the error below the input, so the view does not have to.
+`FormView` renders the validation error below the input automatically.
 
 | Member | Value |
 |---|---|
-| `Value` | The input as the editor filled it in |
-| `InputId`, `InputName` | The control's `id` and `name` |
-| `Text` | What the visitor wrote, when the page is shown again with errors |
-| `Values`, `Checked` | The same for an input with several values, and for a checkbox |
-| `Error` | The error message, or `null` |
-| `HelpId` | The id for the help text, or `null` when there is none |
+| `Value` | The input configuration saved by the editor |
+| `InputId`, `InputName` | The control's `id` and `name` attributes |
+| `Text` | The visitor's submitted text when re-rendering with errors |
+| `Values`, `Checked` | Submitted values for multi-value inputs and checkboxes |
+| `Error` | The validation error message, or `null` |
+| `HelpId` | The `id` for the help text element, or `null` if unset |
 | `Aria` | The `aria-invalid` and `aria-describedby` attributes |
 
-The host finds the view by its type. There is nothing to register.
+The host discovers the view by its model type, so no registration is needed.
 
 ## Check that it works
 
-1. Start the host and open a form in the admin. **Order number** is among the inputs you can add.
+1. Start the host and open a form in the admin. **Order number** appears in the input picker.
 2. Add it to the form and publish.
-3. Send `12345` on the page. The input shows your message. Then send `A-12345`, and the submission is in the inbox.
+3. Submit `12345` on the site to confirm your validation message appears. Then submit `A-12345` and verify the submission arrives in the inbox.
 
 ## Leave out a built-in input
 
-Name the inputs your site should not have in `Except`:
+Exclude built-in input types you do not want using `Except`:
 
 ```csharp
 [ContentModel(Include = typeof(IFormInput), Except = [typeof(PhoneInput)])]

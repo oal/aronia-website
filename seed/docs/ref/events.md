@@ -1,18 +1,18 @@
 Every change in Aronia appends an event to the event log in the same database transaction. [Event handlers](aronia:$event-handlers) read the log in C#, and [webhooks](aronia:$webhooks) deliver events over HTTP. This page lists every event type, its payload, filter matching rules, and webhook delivery bodies, headers, and signatures.
 
-`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, with each type's name, document source, and English label. With `--json`, the operation also carries each type's retention class, whether it is an entry event, and its Norwegian label. `events.types` needs only the `admin` scope; its names, labels and retention classes are documentation.
+`dotnet aronia webhooks events` (the `events.types` operation) prints the same list of types from the running host, including each type's name, document source, and English label. With `--json`, it also returns each type's retention class, whether it is an entry event, and its Norwegian label. `events.types` requires only the `admin` scope because its names, labels, and retention classes are static metadata.
 
 ## Reading the log
 
-\`events.list\` (\`GET /events\`, \`dotnet aronia events\`, and the admin's **System → Events**) reads the log newest first, one page at a time. It needs the \`admin\` scope and \`audit.read\`.
+`events.list` (`GET /events`, `dotnet aronia events`, and **System → Events** in the admin) reads the event log newest first, one page at a time. It requires the `admin` scope and `audit.read`.
 
-\`\`\`sh
+```sh
 dotnet aronia events --type entry.published --actor me --since 2026-01-01T00:00:00Z --limit 20
-\`\`\`
+```
 
-Filters: \`type\` (an exact name, \`prefix.*\`, or \`*\`), \`actor\` (an actor id or \`me\`), \`client\`, \`entry\`, \`changeset\`, and \`since\` (inclusive). \`limit\` is 1 to 100 (default 20); pass the previous reply's \`next\` as \`cursor\`. Each item has \`id\`, \`type\`, \`retention\`, \`entry\`, \`changeset\`, \`actor\`, \`at\` and \`payload\`.
+Available filters are `type` (exact name, `prefix.*`, or `*`), `actor` (actor ID or `me`), `client`, `entry`, `changeset`, and `since` (inclusive). `limit` accepts 1 to 100 (default 20); pass the previous response's `next` value as `cursor`. Each item returns `id`, `type`, `retention`, `entry`, `changeset`, `actor`, `at`, and `payload`.
 
-A site-limited reader sees only events of changesets they can see and of entries in the sites they read (shared entries included); platform events naming neither are shown. Filtering happens in SQL before paging, so pages stay full. For a limited reader, entries they cannot read in a \`changeset.published\` payload keep only \`entry\` and \`type\`, and their places are dropped from \`changeset.failed\`. Legacy \`detail\` text in \`changeset.failed\` is removed for every reader.
+Site-limited readers see only events for accessible changesets and entries in their readable sites (including shared entries), plus platform events that name neither. Filtering runs in SQL before paging so pages stay full. For limited readers, unreadable entries in `changeset.published` payloads keep only `entry` and `type`, and their paths are omitted from `changeset.failed`. Legacy `detail` text in `changeset.failed` is stripped for all readers.
 
 ## The event record
 

@@ -74,7 +74,9 @@ With more than one site, the site switcher in the panel lists each site plus **A
 - Media, People, and System cover every site.
 - The page tree belongs to one site. Under **All sites**, the admin asks you to choose one. The panel still lists media and the types whose entries may be shared.
 
-Creating an entry of a type with `[AllowedIn]` sends its site: the only allowed site, the current site when the type is allowed there, or a site chosen in the create dialog when several are allowed and no site is current, such as under **All sites**. Uploading a file of an asset type with `[AllowedIn]` sends a site by the same rules: the media library asks above the upload list, and an asset field on a shared entry asks under the field. A shared entry's required reference can refer only to shared entries, so its **Create new…** offers only types that can be shared; an optional reference may point to a site's entry.
+When you create an entry of a type marked `[AllowedIn]`, the admin picks its site automatically if only one is allowed, uses the currently selected site if allowed, or prompts you to choose when multiple sites are allowed and none is selected (such as under **All sites**).
+
+Uploading a file of an asset type marked `[AllowedIn]` follows the same rules. The media library prompts above the upload list, and an asset field on a shared entry prompts below the field. A shared entry's required reference can target only shared entries, so **Create new…** lists only shareable types; an optional reference can point to a site-specific entry.
 
 A changeset can hold entries from several sites, and the admin's list of requests shows which sites each one touches. See [The admin UI](aronia:$admin).
 

@@ -164,21 +164,21 @@ A tree page can be published in a locale only where its parent is live in that l
 
 ### Translating in the admin
 
-The bar in the [admin](aronia:$admin) has a language menu while an entry is open. On a phone, it is in the "…" menu. It lists the variants the entry has, in site order, with each one's status, under a "Languages" heading. Under a separate "Not translated yet" heading, it offers **Add {language}** for any locale the entry has no variant in. The new variant starts as a copy of an existing locale or with empty fields (invariant fields keep their values). It is created in the draft or in the request you are working in.
+The bottom bar in the [admin](aronia:$admin) includes a language menu while an entry is open (on phones, inside the "…" menu). Existing variants appear in site order with their status under **Languages**; missing locales appear under **Not translated yet** with **Add {language}**. New variants start empty or copied from an existing locale (invariant fields stay shared) in your active draft or request.
 
-**Translate**, beside Browse and Edit in the bar, puts the form on the stage and shows another locale's value read-only next to each localized field. It is offered for a type with languages on a site with more than one. **Compare with** picks the other locale.
+**Translate** (beside Browse and Edit in the bar) opens the form on the stage with a reference locale displayed read-only beside each localized field. Use **Compare with** to change the reference locale. The admin remembers your last compare locale per tab if the entry has it (otherwise falling back to the site's default locale, the last locale opened for that entry, or the first other variant).
 
-It remembers the compare locale last used in this tab and reuses it when the editor opens, if the entry has a variant in that locale and it is not the locale being edited. Otherwise it uses the site's default locale, unless the form is already in it. In that case it uses the locale last opened for that entry, else the first other variant.
+Each field shows a **Copy** button to pull the reference value across, or displays "Same as current" or "Not in {language}". Components, plain objects, and lists align item by item; components inside rich text do not show a side-by-side reference, and invariant fields are not duplicated.
 
-Each value has a **Copy** button that sets it in the field being edited. It shows "Same as current" when the two agree, and "Not in {language}" when the other locale has no such item. Components, objects, and lists are matched item by item. A component embedded in rich text gets no translation aside. Invariant fields are not repeated.
+#### Matched lists and translator grants
 
-In a [matched list](aronia:$content-model#matched-lists), such as a form's inputs, adding or moving an item does the same in every language. An empty text shows what another language has as a hint, and the language menu marks a language with missing texts. Removing an item asks first when another language has text in it.
+In a [matched list](aronia:$content-model#matched-lists) (such as form inputs), adding or reordering an item updates every language. Empty text fields display another language's text as a hint, and the language menu flags languages with missing text. Removing an item prompts for confirmation if other languages have text in it.
 
-The removal's message has **Undo**, which puts the item and its text back in every language in one save. Text typed later in other items stays, and the message says which changes were kept. If a language's saved version is gone, the item comes back there without text and the message says so. Closing the message, removing another item, or leaving the field ends the chance to undo.
+The removal toast offers **Undo**, which restores the item and its texts across every language in one save while keeping later edits to other items. If a language's prior version is gone, the item restores empty there with a notice. Dismissing the toast, removing another item, or leaving the field clears the undo option.
 
-When you publish a matched list, choose the languages as for any entry; each that isn't ready says what is missing. Asking for approval or scheduling takes every language with a draft along, names what is missing in any incomplete one, and the request's page offers to take it out again.
+When publishing a matched list, pick languages as usual; incomplete languages note what is missing. Requesting approval or scheduling includes every language with a draft, flags incomplete ones, and lets you remove them on the request page.
 
-To keep a translator to their languages, limit their grant to locales (`--grant editor,locales=nb|nb-NO` with `dotnet aronia users set-roles`, or `Locales` under [`Aronia:Access:Grants`](aronia:$configuration)). The grant then lets them change those locales' variants only. A locale limit never covers the invariant part: shared fields, an entry's place in the tree, and deleting or moving it.
+To restrict a translator to specific languages, scope their grant with locales (`--grant editor,locales=nb|nb-NO` via `dotnet aronia users set-roles`, or `Locales` in [`Aronia:Access:Grants`](aronia:$configuration)). Locale-scoped grants allow editing only those variants and never cover the invariant part, tree placement, moves, or deletes.
 
 ## Fallback
 

@@ -103,13 +103,13 @@ A sort name uses the content field when it is `[Sortable]` with the same kind in
 
 ### Paging
 
-Cursors are the default and the best choice for "load more", exports and reading everything: follow `next` to continue exactly after the last row returned. `offset` with `count=exact` (typed reads `WithTotal()`, GraphQL `totalCount`) builds numbered pages such as "page 3 of 24".
+Cursor paging is the default and the best fit for "load more", exports, and full scans. Pass `next` to continue right after the last returned row. Combine `offset` with `count=exact` (`WithTotal()` in C#, `totalCount` in GraphQL) for numbered pages such as "page 3 of 24".
 
-- `offset` skips that many entries in the same order as a cursor walk, with the entry id last as the tie-breaker. Pages of an unchanged listing never overlap or leave a gap; when content changes between two reads, entries can move to another page.
-- An `offset` past the end returns `items: []` and `next: null`, with the real `total` when asked. The response still has `next`, so a cursor can continue from any page.
-- `offset` and `cursor` cannot be combined (even `offset=0`); that is refused with `usage`/`badInput` at `/offset`. An empty cursor counts as absent.
-- The largest offset is `Aronia:Query:MaxOffset` (`10 000` by default). A larger one returns `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond it, continue with `next` as `cursor`.
-- Cache tags and `ETag` rules do not change with an offset. Trees, routes and the change feed keep cursors only. Search uses the same offset rules, with its own `total`/`totalKind` (see [Search](#search)). See [Lists in pages](aronia:$headless#lists-in-pages) and [typed queries in Razor](aronia:$razor-sites#typed-queries) for complete examples.
+- `offset` skips that many entries using the same sort order and entry-ID tie-breaker as cursor paging. Pages over unchanged data never overlap or skip rows; if content changes between requests, entries may shift between pages.
+- An `offset` past the end returns `items: []`, `next: null`, and the true `total` when requested. Responses still include `next`, so you can switch to cursor paging from any page.
+- `offset` and `cursor` cannot be combined (even `offset=0`); sending both returns `usage`/`badInput` at `/offset`. An empty cursor is treated as omitted.
+- The maximum offset is `Aronia:Query:MaxOffset` (10,000 by default). Higher values return `usage`/`badInput` at `/offset`; set it to `0` to allow only offset `0`. Beyond the limit, continue with `next` as `cursor`.
+- Cache tags and `ETag` behavior are unchanged. Trees, routes, and the change feed support cursors only. Search follows the same offset rules with its own `total`/`totalKind` (see [Search](#search)). See [Lists in pages](aronia:$headless#lists-in-pages) and [typed queries in Razor](aronia:$razor-sites#typed-queries) for complete examples.
 
 ### Filtering (`where`)
 
@@ -212,9 +212,9 @@ An offset past the ranked hits returns `items: []`, `next: null` and the real to
 
 #### Reference titles
 
-- **What is indexed:** a `[Searchable]` `Ref<T>` or `Refs<T>` indexes the published title of its target, one level deep only, in the reader's locale by its fallback chain. Assets are refused at build time, shared components are not followed, and a self-reference is skipped. Each entry keeps at most 1,000 referenced titles and 10,000 characters of them, in document order. Referenced titles are not in snippets or embeddings: a hit found only by one shows the start of the entry's own text with no matches, and hybrid search finds it through full text.
-- **Visibility:** a referenced title is indexed only when the referrer's effective visibility implies the target's, so a restricted target is omitted for every reader, members included. Until the next indexer pass, a just-restricted target can still find an entry.
-- **Keeping current:** a target's new title, first publish, unpublish, delete, restore, visibility change, or a move above it refreshes its referrers. A target that only moves (its title unchanged) rewrites no referrer. Draft referrers are refreshed too.
+- **What is indexed:** A `[Searchable]` `Ref<T>` or `Refs<T>` indexes the target's published title one level deep in the reader's locale (following its fallback chain). Asset references are rejected at build time, shared components are not followed, and self-references are skipped. Each entry stores up to 1,000 referenced titles and 10,000 characters in document order. Referenced titles are excluded from snippets and embeddings: a match found only via a referenced title shows the start of the entry's own text without highlights, and hybrid search finds it through full-text matching.
+- **Visibility:** A referenced title is indexed only when the referrer's effective visibility is at least as restrictive as the target's, so restricted targets are omitted for all readers (including members). A newly restricted target can still match until the next indexer pass.
+- **Keeping current:** Updating a target's title, first publishing, unpublishing, deleting, restoring, changing visibility, or moving an ancestor refreshes referencing entries (including drafts). Moving a target without changing its title does not rewrite referrers.
 
 ### Filtering, ranking, and snippets
 
