@@ -3,7 +3,7 @@ Let editors build forms in the admin and put them on your pages. This guide crea
 For how forms work and what is stored, see [Forms](aronia:$forms).
 
 :::callout{tone=note title="Version"}
-Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`. TanStack Start and Astro sites draw them with `@aronia-cms/forms`.
+Forms require Aronia 0.1.0-preview.26 or later. Razor sites draw them with `Aronia.Forms.Razor`. TanStack Start and Astro sites draw them with `@aronia-cms/forms`, Astro sites from 0.1.0-preview.27.
 :::
 
 ## 1. Create the form

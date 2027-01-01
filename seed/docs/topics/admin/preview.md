@@ -58,7 +58,7 @@ A part of the page can belong to another entry, such as an author or a menu. Cli
 
 ### When someone else is editing
 
-If someone else is editing the page, a strip over the bar says who. You can read the page, or choose **Take over**. See [Edit leases](aronia:$admin-editor#edit-leases).
+If someone else is editing the page, the fields they have claimed cannot be edited in place on the page; the form shows who has them, with **Take over**, and the other fields stay editable. If they hold a lease on the whole entry, a strip over the bar says who. See [Editing together](aronia:$admin-together).
 
 ## What it needs
 

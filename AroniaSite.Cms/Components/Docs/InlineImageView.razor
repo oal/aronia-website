@@ -1,12 +1,14 @@
-@* An image embedded in a blog post (or guide), framed in the Midnight container with an optional caption. *@
+@* An image embedded in a blog post (or guide), framed in the Midnight container with an optional caption.
+   site.js adds an Expand button and opens the picture in a dialog with its caption under it, without the browser
+   window that the admin's screenshots use: these are screenshots of an app, not of a web page. *@
 @inherits ComponentView<InlineImage>
 
-<figure class="blog-inline-figure">
+<figure class="blog-inline-figure" data-preview="@(Request.Preview is not null)">
     <div class="blog-media-frame">
         <Picture Source="Value.Picture" Preset="blogInline" Sizes="(min-width: 960px) 840px, 92vw" />
     </div>
     @if (Value.Caption is { Length: > 0 } caption)
     {
-        <figcaption>@caption</figcaption>
+        <figcaption><span class="blog-inline-caption">@caption</span></figcaption>
     }
 </figure>

@@ -6,7 +6,7 @@ An entry's end time is not a changeset: it is set with the entry's published sta
 
 Routine edits go to the **shared draft**: a single draft per entry part shared across the team and published whenever it is ready. It fits quick, everyday updates.
 
-To keep editors from accidentally overwriting each other in the admin, editing an entry acquires a renewable **edit lease** that renews every 30 seconds and expires after 2 minutes. Leases are advisory by default: anyone can take over with one click. Set `Aronia:Leases:Blocking: true` to make them blocking.
+To keep editors from accidentally overwriting each other in the admin, open forms report **presence** and claim each field as it is changed. A field someone else has claimed is read-only for you until they leave it, with **Take over** available, while the other fields stay editable. Open screens read again as saves arrive. Whole-part **edit leases** remain for structural actions, API clients, and agents, and are advisory by default: set `Aronia:Leases:Blocking: true` to make them blocking. See [Editing together](aronia:$admin-together).
 
 ## Changesets
 
@@ -86,7 +86,7 @@ A changeset's move can be fine when you make it and still fail later. If the cha
 
 Publishing (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`, which the `dotnet aronia cs validate` command runs.
 
-In the admin, **What stops it** on a request's page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when this entry has no problems but others do. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
+In the admin, **Publishing blockers** on a request's page groups problems by entry and links each entry to its editor. Pages that would end up under each other are listed by title, each with a link. In the entry editor, **Check for problems** shows this entry's problems from the same check and links to the changeset when this entry has no problems but others do. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when capped at 100. See [Work a changeset](aronia:$work-a-changeset) for the steps.
 
 ## Field-level patches
 
@@ -117,7 +117,7 @@ When publishing requires approval, publishing or scheduling a changeset without 
 | `Required: true` | Enforce approval globally. |
 | `Sites`, `Types`, `Clients` | Enforce approval for specific sites, content types, or client kinds. |
 
-To take newer edits into a scheduled changeset, [update what is scheduled](aronia:$work-a-changeset#update-what-is-scheduled).
+To take newer edits into a scheduled changeset, [update the scheduled request](aronia:$work-a-changeset#update-a-scheduled-request).
 
 `changesets.get` names who can approve in `review.approvers`: at most three names, how many people there are besides you, and whether you can yourself. `entries.approvers` says the same of unpublished edits before a changeset has them. The admin shows the names where a writer asks for approval and while the request waits.
 

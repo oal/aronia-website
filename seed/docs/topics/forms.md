@@ -1,6 +1,6 @@
 Editors build forms in the admin, and visitors send them on the site. The optional package `Aronia.Forms` stores what they send and shows it in an inbox. This page explains how the parts work together, how long submissions are kept, and what happens to spam.
 
-To set it up, see [Add a contact form](aronia:$add-a-form).
+To set it up, see [Add a contact form](aronia:$add-a-form). Razor, TanStack Start, and Astro sites can draw and send the forms editors build.
 
 ## When to use a form from an editor
 

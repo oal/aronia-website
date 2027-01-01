@@ -16,9 +16,9 @@ If many requests are outside your grants, **Waiting for you** or the list may sh
 
 An agent's request has no title of its own, so the admin names it after the agent and its owner, such as "Claude's changes for Kari Nordmann".
 
-## Ask for approval
+## Request approval
 
-Ask from the entry you are editing with [Ask for approval…](aronia:$admin-editor#ask-for-approval), or from a request's own page. The dialog names up to three people who can approve it and how many others there are. It says so if nobody can.
+Ask from the entry you are editing with [Request approval…](aronia:$admin-editor#request-approval), or from a request's own page. The dialog names up to three people who can approve it and how many others there are. It says so if nobody can.
 
 While the request waits, those names stand in **Today**, on the entry, and on the request's page. You can go on editing the request. An edit after an approval means that it has to be approved again.
 
@@ -49,7 +49,7 @@ You must be able to read every site the request touches. A request with somethin
 
 ### After an earlier review
 
-When a request comes back to you, the panel says when it was last reviewed and what changed since. Choose **Only what changed** or **Everything**. If you gave the earlier review, it starts with only what changed.
+When a request comes back to you, the panel says when it was last reviewed and what changed since. Choose **Changed only** or **All**. If you gave the earlier review, it starts with only what changed.
 
 ### How changes are shown
 
@@ -66,7 +66,7 @@ Link titles and addresses are those the request gives them, so pages it creates 
 
 ### What stops a request
 
-**What stops it** in the panel lists each problem under its entry, with a link to the entry. It stops at the first 100. It is the same check as `dotnet aronia cs validate`. When something stops the request, the main action is **See what stops it**.
+**Publishing blockers** in the panel lists each problem under its entry, with a link to the entry. It stops at the first 100. It is the same check as `dotnet aronia cs validate`. When something stops the request, the main action is **View blockers**.
 
 A reference to something that won't be on the site is named too. It doesn't stop the request, but the reference won't show.
 
@@ -100,13 +100,15 @@ Choose the view in the bar:
 
 An entry with only text changes opens on its text, beside the page where there is room. A new page opens on the page alone. Anything else opens side by side. A view you choose stays as you go on. An entry that no page shows has its text.
 
-**Display options**, the button with a screen icon in the bar, sets the width of the pages to **Desktop** or **Phone**. It also turns **Outline changes** and **Scroll together** on and off. In a narrow window, it is in the "…" menu.
+**Display options**, the button with a screen icon in the bar, sets the width of the pages to **Desktop** or **Phone**. It also turns **Highlight changes** and **Sync scroll** on and off. In a narrow window, it is in the "…" menu.
 
 Changed parts are outlined, solid after and dashed before. The site can set the colors with `--aronia-compare-after-color` and `--aronia-compare-before-color`. In formatted text, each changed block or table row is outlined by itself. The two pages scroll together by the content they share, so one waits while the other scrolls through new text.
 
 ### Change by change
 
 The bar counts all the changes in the request, such as **Change 2 of 5**. Use the arrow buttons, or press **J** for the next and **K** for the previous. The keys do nothing while you type or a dialog is open.
+
+The pages follow the change you are on: both sides are shown in that change's language. If the language isn't on the site yet, such as a request that only adds a translation, it shows as a new page and **Live now** has nothing rather than showing another language's page.
 
 ### Pages that use an entry
 
@@ -118,11 +120,11 @@ Tick **Reviewed** on each entry as you go. The ticks are your own notes and stay
 
 ### Published requests
 
-**Published lately** in **Today** leads to requests that went live, including those published by `dotnet aronia seed` or `plans.apply`. You can compare them the same way. Both sides are today's site, with the entries as they were **Before this request** and as the **Published version**. Notes above the pages say more:
+**Recently published** in **Today** leads to requests that went live, including those published by `dotnet aronia seed` or `plans.apply`. You can compare them the same way. Both sides are today's site, with the entries as they were **Before this request** and as the **Published version**. Notes above the pages say more:
 
 | Note | What it means |
 |---|---|
-| **Changed again since** | Someone published the entry again after this request. Both sides still show the request's versions. |
+| **Updated since** | Someone published the entry again after this request. Both sides still show the request's versions. |
 | **Moved** | The request moved or renamed the page. Both sides open at today's address, and the note names the old one. |
 | The replaced version isn't in this database | Because of a sync or a restore, for example. Before shows the entry as it is published now. |
 
@@ -142,11 +144,11 @@ The bar's main action is the next step for the request that you may take:
 
 | The request | Main action |
 |---|---|
-| Has no entries | **Add an entry…** |
+| Has no entries | **Add entry…** |
 | Waits for approval, and you can approve it | **Approve…**, with **Send back…** beside it |
-| Can't be published as it is | **See what stops it** |
+| Can't be published as it is | **View blockers** |
 | Is open or approved, and you may publish | **Publish…**, with **Schedule…** beside it once the request is approved |
-| Is open, and you may not publish | **Ask for approval…** |
+| Is open, and you may not publish | **Request approval…** |
 | Couldn't be published at its scheduled time | **Unschedule** |
 
 The other steps are in the "…" menu, such as **Schedule…** before the request is approved.
@@ -157,13 +159,13 @@ The other steps are in the "…" menu, such as **Schedule…** before the reques
 
 A request whose scheduled publish failed keeps its changes. Unschedule it, fix what stopped it, and schedule it again.
 
-To take newer edits from the draft into a scheduled request, open the entry and choose [Update what is scheduled…](aronia:$admin-editor#update-what-is-scheduled).
+To take newer edits from the draft into a scheduled request, open the entry and choose [Update scheduled request…](aronia:$admin-editor#update-a-scheduled-request).
 
 ## Change what is in a request
 
-- **Add an entry…** asks how the entry comes in: a copy of the draft, the draft moved there, or what is published.
-- **Remove** takes an entry out. Its edits go to the draft, or you choose **Throw them away**. The dialog says what isn't kept, such as a new place in the page tree.
-- **Take out of the schedule** removes one entry from a scheduled request and schedules the rest again at the same time. Where approval is needed, the rest must be approved again first.
+- **Add entry…** asks how the entry comes in: a copy of the draft, the draft moved there, or what is published.
+- **Remove** takes an entry out. Its edits go to the draft, or you choose **Discard edits**. The dialog says what isn't kept, such as a new place in the page tree.
+- **Remove from schedule** removes one entry from a scheduled request and schedules the rest again at the same time. Where approval is needed, the rest must be approved again first.
 - **Edit title and description** and **Abandon…** are in the "…" menu. Abandoning throws away the request's edits for good.
 
 You can edit the title if you own the request or may write in one of its sites. A request with only shared entries needs a write grant that isn't limited to a site, unless you own it.

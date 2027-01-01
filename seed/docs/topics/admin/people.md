@@ -24,9 +24,9 @@ An invitation stops working once the person has signed in.
 
 The page shows how the person signs in, their roles, and their access. What you can do depends on their state:
 
-- **Set roles…** changes the roles given here. Roles from configuration or an identity provider can only change there. A **limited grant** gives a role for a part of the content: a site, a page and everything under it, some types, some languages, or only the person's own entries.
+- **Edit roles…** changes the roles given here. Roles from configuration or an identity provider can only change there. A **limited grant** gives a role for a part of the content: a site, a page and everything under it, some types, some languages, or only the person's own entries.
 - **Recovery link…** helps an active person who can't sign in, by email or as a link to share.
-- **Send the invitation again…** and **Revoke the invitation…** are for someone who hasn't signed in yet.
+- **Resend invitation…** and **Revoke invitation…** are for someone who hasn't signed in yet.
 - **Disable…** signs the person out everywhere until someone chooses **Enable…**. It also ends their unused links.
 - **Delete…** removes the person for good. The history keeps an anonymous ID.
 

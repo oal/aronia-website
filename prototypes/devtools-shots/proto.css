@@ -1,0 +1,127 @@
+/* Prototype-only styles. Site tokens, prose and docs styles come from AroniaSite.Cms/frontend/styles. */
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../../AroniaSite.Cms/wwwroot/fonts/figtree-latin-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../AroniaSite.Cms/wwwroot/fonts/jetbrains-mono-latin-400.woff2") format("woff2");
+}
+
+:root {
+  --proto-h: 84px;
+  --code-bg: #120f29;
+  --code-ink: #eceefa;
+}
+
+html { scroll-padding-top: calc(var(--proto-h) + 24px); }
+
+/* The prototype controls above the site header. */
+.proto-bar { position: sticky; top: 0; z-index: 100; padding: 10px var(--gutter) 9px; background: #0d0b25; border-bottom: 1px dashed var(--rule); }
+.proto-inner { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+.proto-label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.35; }
+.proto-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: rgb(195 201 242 / .12); color: var(--peri); font: 650 12.5px var(--text); }
+.proto-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.proto-switch button { appearance: none; padding: 7px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font: 600 13.5px var(--text); white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease); }
+.proto-switch button:hover { color: var(--ink); }
+.proto-switch button[aria-pressed="true"] { background: var(--ink); color: var(--night); box-shadow: none; }
+.proto-note { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 6px auto 0; color: var(--ink-3); font-size: 13px; line-height: 1.45; }
+
+/* Keep the docs' sticky rails clear of the prototype bar. */
+.docs { padding-top: 36px; }
+.docs-nav, .docs-toc { top: calc(var(--proto-h) + 20px); max-height: calc(100svh - var(--proto-h) - 44px); }
+@media (max-width: 860px) {
+  .proto-bar { position: static; }
+  .docs-nav { top: auto; max-height: none; }
+}
+
+/* The inline screenshot: the docs' own blog image frame, with the caption and an Expand button on one row. */
+.shot-figure { position: relative; }
+.shot-figure .blog-media-frame { overflow: hidden; }
+.shot-figure .shot-picture { display: block; cursor: zoom-in; }
+.shot-figure figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.shot-caption-text { flex: 1; min-width: 0; padding-top: 2px; }
+.shot-expand { flex: none; justify-self: auto; }
+.shot-expand svg, .shot-close svg { flex: none; }
+
+/* The expanded picture: one dialog, styled by direction. */
+.shot-dialog { padding: 0; border: 0; background: none; color: var(--ink); max-width: none; max-height: none; overflow: visible; }
+.shot-dialog::backdrop { background: rgb(5 4 16 / .88); }
+.shot-dialog img { display: block; width: auto; height: auto; }
+
+.shot-close { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; cursor: pointer; }
+.shot-close:hover { color: var(--night); background: var(--peri); }
+.shot-close:focus-visible { outline: 2px solid var(--peri); outline-offset: 3px; }
+
+/* A. Framed lightbox: the picture alone, rounded and shadowed on the dimmed page, its caption below it, and a round
+   close button over its top right corner. */
+body[data-direction="a"] .shot-dialog { width: fit-content; }
+body[data-direction="a"] .shot-viewer-bar { display: none; }
+body[data-direction="a"] .shot-stage { position: relative; }
+body[data-direction="a"] .shot-stage img {
+  max-width: min(1280px, 94vw);
+  max-height: calc(100dvh - 128px);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgb(195 201 242 / .14), 0 36px 110px rgb(0 0 0 / .78);
+}
+body[data-direction="a"] .shot-close-a {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--night-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule), 0 10px 28px rgb(0 0 0 / .55);
+  transition: color .2s var(--ease), background .2s var(--ease);
+}
+body[data-direction="a"] .shot-caption {
+  max-width: min(1280px, 94vw);
+  margin: 15px 2px 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* B. Full-screen viewer: the picture as large as the screen allows, with the caption in a slim bar above it and
+   the close button at the bar's right end. No window chrome. */
+body[data-direction="b"] .shot-dialog { width: 100vw; height: 100dvh; margin: 0; background: #050410; }
+body[data-direction="b"] .shot-dialog[open] { display: flex; flex-direction: column; }
+body[data-direction="b"] .shot-dialog::backdrop { background: #050410; }
+body[data-direction="b"] .shot-close-a, body[data-direction="b"] .shot-caption { display: none; }
+.shot-viewer-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 54px; padding: 6px 18px; border-bottom: 1px solid var(--line); }
+.shot-viewer-caption { min-width: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-direction="b"] .shot-close-b { flex: none; height: 32px; padding: 0 12px; border-radius: 7px; background: rgb(195 201 242 / .1); color: var(--ink); font: 600 13.5px/1 var(--text); transition: color .2s var(--ease), background .2s var(--ease); }
+body[data-direction="b"] .shot-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; }
+body[data-direction="b"] .shot-stage img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 0 0 1px rgb(195 201 242 / .12), 0 24px 80px rgb(0 0 0 / .6); }
+
+/* C. Inline zoom: no overlay. The figure breaks out of the docs column to the full window width, centered, with
+   the Expand button turned into Collapse. */
+body[data-direction="c"] .shot-figure.is-expanded {
+  z-index: 5;
+  width: min(1280px, calc(100vw - 48px));
+  margin-top: 12px;
+  margin-bottom: 36px;
+}
+body[data-direction="c"] .shot-figure.is-expanded .blog-media-frame { box-shadow: inset 0 0 0 1px var(--rule), 0 32px 80px -24px rgb(0 0 0 / .9); }
+body[data-direction="c"] .shot-dialog { display: none; }
+
+@media (max-width: 1000px) {
+  .shot-figure { margin-inline: 0; }
+  body[data-direction="c"] .shot-figure.is-expanded { width: calc(100vw - 24px); }
+}
+@media (max-width: 560px) {
+  .shot-figure figcaption { flex-direction: column; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proto-switch button, .shot-close { transition: none; }
+}

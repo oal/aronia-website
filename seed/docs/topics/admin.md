@@ -1,4 +1,4 @@
-Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), except previews, which read through the Query API under a preview token. Every click goes through the same permissions, validation, and approval checks.
+Aronia ships a built-in editorial interface at `/admin` via `Aronia.Admin` (`cms.AddAdmin()`). It uses the same [Authoring API](aronia:$apis) as the [CLI](aronia:$cli) and [MCP](aronia:$agents), except previews, which read through the Query API under a preview token. Every click goes through the same permissions, validation, and approval checks. Developers can use [Aronia DevTools](aronia:$devtools) against the same Authoring API from the desktop.
 
 The screenshots in these pages come from the admin running on demonstration content and are recaptured with every Aronia release. Hover over a number to see what it refers to, or expand a screenshot for a closer look.
 
@@ -39,12 +39,12 @@ People show only if you may manage them.
 
 | Section | What it lists |
 |---|---|
-| **Still on the site** | Pages that couldn't be taken off the site at their end time, if you may change that time. |
+| **Failed unpublishes** | Pages that couldn't be taken off the site at their end time, if you may change that time. |
 | **Sent back to you** | Your work that an editor sent back, with their comment. |
 | **Waiting for you** | Requests you can approve. Those that you or your agent wrote in, and those you asked for approval of, are not here. |
 | **With an editor** | Your own work that waits for approval or is approved, with the names of who can approve it. |
-| **Carry on writing** | Your unpublished edits and your open requests. |
-| **In progress**, **Scheduled**, **Published lately** | What you and others are working on, what goes live next, and what went live. |
+| **Continue writing** | Your unpublished edits and your open requests. |
+| **In progress**, **Scheduled**, **Recently published** | What you and others are working on, what goes live next, and what went live. |
 
 Below them are up to four [findings from Statistics](aronia:$admin-statistics#to-do), when the host has the module, and a link to all requests.
 
@@ -65,7 +65,7 @@ The admin uses two words of its own. The CLI, the API, and MCP use the other nam
 
 Once approval of the request has been asked for, only the entries already in it take your edits there. If you open another entry and edit it, those edits go to the draft. To bring another entry in, choose [Add an entry…](aronia:$admin-review#change-what-is-in-a-request) on the request's page.
 
-When a request you work in is scheduled or published, the tab goes back to the draft. If someone else closes it, a notice over the bar says what happened and offers **Back to the draft**.
+When a request you work in is scheduled or published, the tab goes back to the draft. If someone else closes it, a notice over the bar says what happened and offers **Back to draft**.
 
 ## Several sites
 
@@ -89,6 +89,7 @@ Your picture at the panel's foot opens **Settings** and **Sign out**. Settings h
 
 - [Pages and entries](aronia:$admin-content): the page tree, lists, and redirects.
 - [The entry editor](aronia:$admin-editor): writing, saving, publishing, and history.
+- [Editing together](aronia:$admin-together): presence, field claims, live updates, and edit leases.
 - [Browse and edit on the page](aronia:$admin-preview): work on the site's own page.
 - [Requests and review](aronia:$admin-review): ask for approval, review, and schedule.
 - [The media library](aronia:$admin-media): pictures and files.
@@ -97,4 +98,4 @@ Your picture at the panel's foot opens **Settings** and **Sign out**. Settings h
 
 ## Languages and accessibility
 
-The admin interface and sign-in/approval pages ship in **English** and **Norwegian Bokmål** (`nb`) and are checked against **WCAG 2.2 AA**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project; a computed value uses the same `{type}.{computed}` and `{type}.{computed}:description` keys. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.
+The admin interface and sign-in/approval pages ship in **English** (`en`), **Norwegian Bokmål** (`nb`), **Danish** (`da`), **Swedish** (`sv`), **German** (`de`), and **French** (`fr`) and are checked against **WCAG 2.2 AA**. You choose your language in **Settings**. Translate your own content model's `[Display]` labels by adding `Labels.{language}.resx` files to your model project; a computed value uses the same `{type}.{computed}` and `{type}.{computed}:description` keys. The source generator validates resource keys at compile time: an unknown key is `ARN0031` (an error), and a missing translation is the `ARN0032` warning.

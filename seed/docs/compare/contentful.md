@@ -16,7 +16,7 @@ Contentful's web editor includes rich text and Markdown editors, live preview, p
 
 Entries have drafts, published snapshots, and version history (on the `master` environment only), with snapshot comparison and restore. Scheduled publishing is included in Lite. Workflows depend on space type: Starter Spaces have none, and localized workflows and locale-based publishing are listed for Premium and Enterprise plans. Free includes two roles and a Starter Space with two environments; audit logs are a Premium feature.
 
-Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks), [editing on the page](aronia:$admin-preview), and typed section lists (`Components<T>`). It uses a shared draft and isolated [changesets](aronia:$changesets) with field-level patches, so publishing applies only the fields a writer changed. Changesets preview together and publish atomically, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
+Aronia's [entry editor](aronia:$admin-editor) includes [live preview with click-to-edit](aronia:$preview) (via stega marks), [editing on the page](aronia:$admin-preview), typed section lists (`Components<T>`), and live presence with field claims ([Editing together](aronia:$admin-together)). It uses a shared draft and isolated [changesets](aronia:$changesets) with field-level patches, so publishing applies only the fields a writer changed. Changesets preview together and publish atomically, and [approval](aronia:$admin-review) can be required (on by default for agent publishing in production). See [Work a changeset](aronia:$work-a-changeset).
 
 ## Agents, CLI and MCP
 

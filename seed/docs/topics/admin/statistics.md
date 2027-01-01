@@ -16,7 +16,7 @@ All numbers are for one site. On a host with several, choose the site in the sit
 
 | Finding | What it means | Suggested action |
 |---|---|---|
-| "…" finds nothing | Visitors searched for this term at least 3 times by default, and the most recent search returned 0 results. | **Create a page** covering the topic, or add the term to an existing page. |
+| "…" finds nothing | Visitors searched for this term at least 3 times by default, and the most recent search returned 0 results. | **Create page** covering the topic, or add the term to an existing page. |
 | "…" finds pages, but few open them | At least 10 searches occurred by default, with a click-through rate of 10% or less. Results may not look relevant. | **See results**, then review the titles and summaries of the matching pages. |
 | An address doesn't exist | Visitors hit this 404 URL at least 3 times, often from a broken link or a moved page. | **Create redirect**. Aronia suggests the closest existing page when available. |
 | AI search hasn't fetched a page since it changed | AI bots fetched the page at least 5 times in the last 28 days, and an AI search crawler fetched it before it was published more than a week ago, but none has returned since. Their answers may be stale. | Usually no action needed. **Open page** to verify the published content. |

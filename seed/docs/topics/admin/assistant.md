@@ -4,7 +4,7 @@ It is optional. You see an **Assistant** tab in the panel when the host has it c
 
 ## Ask for a change
 
-Choose the **Assistant** tab, or type your question in the search box (`Ctrl+K`, or `⌘K` on a Mac) and choose **Ask the assistant**. Then write what you want:
+Choose the **Assistant** tab, or type your question in the search box (`Ctrl+K`, or `⌘K` on a Mac) and choose **Ask assistant**. Then write what you want:
 
 > Make the summaries of the three newest articles shorter, at most 30 words each.
 
@@ -27,7 +27,7 @@ Here is the assistant after a turn, shown with sample content:
 
 Nothing the assistant does is live until a person publishes it.
 
-By default, the assistant makes a new request for each conversation on its first write, owned by you and named after what you asked for. A card at the top of the panel shows **Open** for its review. **Preview** for the site with its changes appears when you may create preview tokens and the request's sites have a preview address here. After its first write, the assistant offers **Work in it**. Choose it to see the changes on the page and in the form as they land. The admin never switches by itself.
+By default, the assistant makes a new request for each conversation on its first write, owned by you and named after what you asked for. A card at the top of the panel shows **Open** for its review. **Preview** for the site with its changes appears when you may create preview tokens and the request's sites have a preview address here. After its first write, the assistant offers **Switch to request**. Choose it to see the changes on the page and in the form as they land. The admin never switches by itself.
 
 Before you send the first message, **Work in** lets you pick an open request instead. The assistant then becomes one of its authors: the request requires the approvals configured for agent work.
 
@@ -59,7 +59,7 @@ If it expires, answer **Decline** first.
 | Read entry and site statistics, what people search for, and suggested improvements | |
 | List redirects and check where an address leads | |
 
-It never has more permissions than you. If you can't edit an entry, neither can the assistant, and it explains why the action was refused. If a colleague has the same entry open, your host configuration determines whether the assistant warns about it or is blocked, just like any other editor. Your own open form does not block it.
+It never has more permissions than you. If you can't edit an entry, neither can the assistant, and it explains why the action was refused. If a colleague has the same entry open, your host configuration determines whether the assistant warns about it or is blocked, just like any other editor. Your own open form does not block it. A successful write shows the assistant as present on the entry for a minute, with your name, `aronia-assistant`, and the request's changeset.
 
 ## Point at something on the page
 

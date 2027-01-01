@@ -48,13 +48,15 @@ A computed property takes `[Display]` with `Name`, `Description`, `Group`, and `
 
 To move a field into the main document flow, remove its `Group`; to move it to a chip, add a `Group`. Because `Group` also defines sections in the standard form view, both layouts follow the same grouping. In the example above, the lead image sits below the summary because `Hero` is declared after `Summary`.
 
+When a rich-text field begins with a heading, as a new article's starting content often does, the caret opens in a paragraph under that heading. Empty paragraphs that give headings room to write are editor-only and are not stored.
+
 :::callout{tone=warning title="ARN0039 needs an ungrouped writing field"}
 The build fails with `ARN0039` if a `[WriteMode]` type has no ungrouped writing field (a text, rich-text, or component-list field that is not grouped, hidden, or retired). It also fires when `[WriteMode]` is put on a component, asset, or plain-object type.
 :::
 
 ## Add placeholders
 
-`Placeholder` on `[Display]` sets the hint shown when a field is empty. You can declare it on any field except a computed property, with or without write mode. The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors (including their text areas) and in the empty first paragraph of rich text, except when the field is read-only, when the input editors drop the placeholder. Write-mode places use the same editors.
+`Placeholder` on `[Display]` sets the hint shown when a field is empty. Starting content holds real content only; use `Placeholder` for a hint in an empty field. You can declare it on any field except a computed property, with or without write mode. The admin shows it in text, number, decimal, color, date, time, instant, slug and JSON editors (including their text areas) and in the empty first paragraph of rich text, except when the field is read-only, when the input editors drop the placeholder. Write-mode places use the same editors.
 
 Other editors show no hint in the admin. An empty asset, component or component-list field can still surface its hint on the previewed page through `sys.hints`. Translate it in your labels files with the key `{type}.{field}:placeholder`; a plain-object field uses `{object}.{field}:placeholder`, with `{type}.{field}.{field}:placeholder` for one use of it looked up first:
 

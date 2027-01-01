@@ -162,7 +162,7 @@ Otherwise, running the command again starts a new changeset, unless the open cha
 An entry's ID is derived from the plan's `namespace` and the step's `key`. Changing a key in a plan creates a different entry, leaving the old entry behind.
 :::
 
-While an import is still an open changeset, remove the old entry with `changesets.removeEntry` (**Remove** on the request's page in the admin, with **Throw them away**). [Work a changeset](aronia:$work-a-changeset) explains how removal behaves and when it is refused. Then apply the fixed plan into the same changeset, or publish or abandon the changeset and apply again.
+While an import is still an open changeset, remove the old entry with `changesets.removeEntry` (**Remove** on the request's page in the admin, with **Discard edits**). [Work a changeset](aronia:$work-a-changeset) explains how removal behaves and when it is refused. Then apply the fixed plan into the same changeset, or publish or abandon the changeset and apply again.
 
 ## Check that it worked
 

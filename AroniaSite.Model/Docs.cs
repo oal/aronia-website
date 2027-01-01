@@ -70,7 +70,8 @@ public sealed partial record DocPage : IPage<DocPage>, IDocsText
     [MaxLength(300), MultiLine, Searchable(SearchWeight.B), Display("Summary", Description = "One or two sentences: in lists of guides, search engines and link previews.")]
     public string? Summary { get; init; }
 
-    [MaxLength(60), Display("Group", Description = "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\".")]
+    // Without stega marks: the navigation groups guides by comparing it, and a mark differs from page to page.
+    [Stega(false), MaxLength(60), Display("Group", Description = "Optional subgroup heading in the docs navigation, such as \"Content\" or \"Deploy and operate\".")]
     public string? Group { get; init; }
 
     // Not searchable: it repeats what the text says, and a match here would link to the page instead of the section that says it.
