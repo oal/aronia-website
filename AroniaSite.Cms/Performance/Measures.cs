@@ -45,7 +45,7 @@ public static partial class Measures
         ],
         [BenchmarkView.Editors] =
         [
-            Timed(BenchmarkMeasure.PublishMany, "Publish 50 pages", "One atomic changeset", "publish 50 pages"),
+            Timed(BenchmarkMeasure.PublishMany, "Publish 50 pages", "One changeset, all or nothing", "publish 50 pages"),
             Timed(BenchmarkMeasure.ContentList, "Open the content list", "50 entries", "admin: a list"),
             Timed(BenchmarkMeasure.OpenEditor, "Open an article to edit", "Entry and edit lease", "editor: open"),
             Timed(BenchmarkMeasure.Autosave, "Autosave an edit", "One field", "editor: autosave"),
@@ -56,7 +56,7 @@ public static partial class Measures
         [
             Timed(BenchmarkMeasure.CheckPlan, "Check a content plan", "About 100 steps, no changes", "seed, nothing changed"),
             Timed(BenchmarkMeasure.FirstSeed, "First seed", "Same plan on an empty database", "seed, first"),
-            Timed(BenchmarkMeasure.Export, "Export the site", "All content via aronia export", "export"),
+            Timed(BenchmarkMeasure.Export, "Export the site", "All content with aronia export", "export"),
             Timed(BenchmarkMeasure.Start, "Start the host", "Time until ready for traffic", "start"),
             Timed(BenchmarkMeasure.ResolvePage, "Resolve a page", "Query API lookup for a headless front end", "api: resolve a page"),
         ],

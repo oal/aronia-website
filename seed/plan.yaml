@@ -181,7 +181,7 @@ steps:
     fields:
       slug: performance
       heading: Performance across every release
-      summary: Every Aronia release runs the same benchmark suite on the same small 2015 server. Below are the timings, peak memory, and how they have changed over time.
+      summary: Every Aronia release runs the same benchmark suite on the same small 2015 server. Below are the timings, peak memory, and changes over time.
       sections:
         - type: benchmarks
           key: visitors
@@ -189,7 +189,7 @@ steps:
             heading: What visitors wait for
             anchor: visitors
             shows: visitors
-            text: "These timings measure uncached requests, rendered on the server. With the page cache enabled, an article takes {cachedArticle}."
+            text: "These timings measure uncached requests. With the page cache enabled, an article takes {cachedArticle}."
             changes:
               - { key: openartic-10, fields: { measure: openArticle, release: preview.10, text: "Links load only title and URL, not the full page" } }
               - { key: openartic-17, fields: { measure: openArticle, release: preview.17, text: "PostgreSQL unpacks less of each document", storage: postgres } }
@@ -205,9 +205,9 @@ steps:
               - { key: searchasy-21, fields: { measure: searchAsYouType, release: preview.21, text: "Text inside components became searchable", storage: postgres } }
             note:
               $markdown: |-
-                Each number is the median server-side time, excluding network latency. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run the suite yourself.
+                Each time is the median server-side time, excluding network latency. See [what each benchmark measures](https://github.com/oal/aronia/blob/main/docs/perf/actions.md) and how to run the suite yourself.
 
-                These benchmarks use the Razor front end, whose [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) is off until you configure a size. When enabled, only the first visitor after a publish triggers a fresh render. The TanStack Start and Astro adapters have their own in-memory page cache, enabled outside development when a revalidate secret is set.
+                These benchmarks use the Razor front end, whose [page cache](aronia:$configuration#razor-page-cache-aronia-pagecache) is off until you configure a size. When enabled, the first visitor after a publish gets a fresh render. The TanStack Start and Astro adapters have their own in-memory page cache, enabled outside development when a revalidate secret is set.
         - type: benchmarks
           key: editors
           fields:
@@ -216,7 +216,7 @@ steps:
             shows: editors
             text: "The content list opens in {contentList}, down from {contentList:preview.9} in preview.9. Autosaving a draft edit takes {autosave}."
             changes:
-              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL skips query compilation on short queries", storage: postgres } }
+              - { key: publishma-19, fields: { measure: publishMany, release: preview.19, text: "PostgreSQL no longer compiles queries that take only a few milliseconds", storage: postgres } }
               - { key: publishma-27, fields: { measure: publishMany, release: preview.27, text: "Publishing reads each value once" } }
               - { key: contentli-19, fields: { measure: contentList, release: preview.19, text: "Lists fetch only the fields they display" } }
               - { key: adminsear-11, fields: { measure: adminSearch, release: preview.11, text: "The sample site's article text became searchable" } }
