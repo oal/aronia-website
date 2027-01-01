@@ -4,7 +4,7 @@ The screenshots show demo content and are recaptured for each release. Hover ove
 
 ## Words in the admin
 
-The admin uses three core terms:
+The admin uses three terms:
 
 | In the admin | In the CLI, API, and MCP | Meaning |
 |---|---|---|
