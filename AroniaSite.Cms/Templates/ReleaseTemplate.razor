@@ -85,7 +85,7 @@
                         <NoteBlocks Blocks="_notes.Intro" />
                         @if (_notes.Breaking.Count > 0)
                         {
-                            <h3 id="@ReleaseNotes.BreakingId">Does it affect you?</h3>
+                            <h3 id="@ReleaseNotes.BreakingId">Breaking changes</h3>
                             <NoteBlocks Blocks="_notes.Section(ReleaseNotes.BreakingId)!.Blocks" />
                             <div class="note-rows">
                                 @foreach (var item in _notes.Breaking)
@@ -100,7 +100,7 @@
                         }
                         @if (_upgrade is not null)
                         {
-                            <h3>@(_upgrade.Heading.Id == "install" ? "Steps" : "What to do")</h3>
+                            <h3>@(_upgrade.Heading.Id == "install" ? "Install steps" : "Upgrade steps")</h3>
                             <NoteBlocks Blocks="All(_upgrade)" />
                         }
                     </div>
@@ -117,8 +117,8 @@
     @if (_before is not null || _after is not null)
     {
         <nav class="rn-wrap rn-pager" aria-label="Other releases">
-            @Neighbour(_before, "Before this", "rn-before")
-            @Neighbour(_after, "After this", "rn-after")
+            @Neighbour(_before, "Previous", "rn-before")
+            @Neighbour(_after, "Next", "rn-after")
         </nav>
     }
 </article>
@@ -175,7 +175,7 @@
     {
         if (release is not null)
         {
-            builder.AddContent(0, @<a class="@name" href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")"><span>@label, @release.Value.Name</span>@(release.Value.Headline ?? release.Value.Version)</a>);
+            builder.AddContent(0, @<a class="@name" href="@(Request.UrlOf(release.Url, release.UrlLocale) ?? "#")"><span>@label · @release.Value.Name</span>@(release.Value.Headline ?? release.Value.Version)</a>);
         }
     };
 }

@@ -4084,25 +4084,25 @@ steps:
     id: 230a458a-968b-54c7-90ad-b0b1eaaae337
     fields:
       blob: { $blob: "@files/rn-27-tree.webp" }
-      alt: "The page tree, with a round badge beside each page someone has open."
+      alt: "The page tree with badges next to pages that editors currently have open."
   - create: image
     key: rn-27-decorative
     id: 940f537b-0b06-50e2-b7f9-7761a62e8ea9
     fields:
       blob: { $blob: "@files/rn-27-decorative.webp" }
-      alt: "A photo large on the stage, and its fields beside it: the alt text and, under it, the Decorative switch."
+      alt: "A photo in the media library with its fields panel showing the alt text field and the Decorative toggle underneath."
   - create: image
     key: rn-27-media
     id: 38d7f8bb-2d38-5c4e-8c85-56b34d03f77c
     fields:
       blob: { $blob: "@files/rn-27-media.webp" }
-      alt: "The media library as a grid of pictures, a PDF, a video and a sound file."
+      alt: "The media library grid displaying images, a PDF, a video, and an audio file."
   - create: image
     key: rn-26-forms
     id: 439771fc-17dc-5dd9-8d17-291dbe1ce77b
     fields:
       blob: { $blob: "@files/rn-26-forms.webp" }
-      alt: "The Forms section: four forms, each with how many submissions nobody has handled yet."
+      alt: "The Forms section listing four forms with their unhandled submission counts."
   - create: image
     key: rn-26-editor
     id: be609601-e787-55f1-b76b-6099fecad3f1
@@ -4120,37 +4120,37 @@ steps:
     id: 2253105d-d9d7-53c7-b866-50d4ad2bf1b2
     fields:
       blob: { $blob: "@files/rn-21-compare.webp" }
-      alt: "A changeset compared on its page, with each changed word marked."
+      alt: "A changeset compared directly on the page with word-level changes highlighted."
   - create: image
     key: rn-20-redirects
     id: 7b484efe-1cc7-5d47-9e5d-793341fbf050
     fields:
       blob: { $blob: "@files/rn-20-redirects.webp" }
-      alt: "The Redirects view with an address looked up: each step on the way to the page it ends at."
+      alt: "The Redirects view showing each redirect hop from a looked-up URL to its final page."
   - create: image
     key: rn-19-home
     id: 49bdd8bb-f131-5326-907f-7f5ae31e427e
     fields:
       blob: { $blob: "@files/rn-19-home.webp" }
-      alt: "The admin's Home: what waits for review, scheduled publishes and recent edits."
+      alt: "The admin Home screen showing pending reviews, scheduled publishes, and recent edits."
   - create: image
     key: rn-17-statistics
     id: 3e4a098a-5cbb-55c2-83ac-154a835d889d
     fields:
       blob: { $blob: "@files/rn-17-statistics.webp" }
-      alt: "The Statistics section: searches that find nothing and addresses that don't exist, beside the number of views."
+      alt: "The Statistics section showing zero-result searches and 404 URLs alongside page view totals."
   - create: image
     key: rn-13-write
     id: 04d12403-3a50-5523-9e93-ebc1bd02e0bb
     fields:
       blob: { $blob: "@files/rn-13-write.webp" }
-      alt: "An article in write mode, with its heading, summary and text as one document beside the preview."
+      alt: "An article in write mode showing its heading, summary, and body as one document beside the live preview."
   - create: image
     key: rn-12-compare
     id: ecc3f406-fc86-562f-a016-dd48e032a31f
     fields:
       blob: { $blob: "@files/rn-12-compare.webp" }
-      alt: "Two versions of a page side by side: as it is live, and with the changeset applied."
+      alt: "Side-by-side comparison showing the live page next to the version with the changeset applied."
 
   # The release notes: the page releases are mounted under (the site settings point to it), then a release per version.
   # The page was /changelog before; moving its slug records the redirects from the old addresses.
@@ -4162,7 +4162,7 @@ steps:
     fields:
       slug: release-notes
       heading: Release notes
-      intro: Every new feature is listed under the people it is for.
+      intro: "Features are grouped by audience: editors, developers, and operations."
 
   - create: release
     key: release-0-1-0-preview-27
@@ -4172,9 +4172,9 @@ steps:
       slug: 0-1-0-preview-27
       version: 0.1.0-preview.27
       releasedOn: 2026-12-31
-      headline: Live editing together, chosen languages, and decorative pictures
+      headline: Live collaboration, per-language publishing, and decorative images
       summary: "See who is editing and claim fields as you write, publish only the languages you choose, mark pictures decorative, play video and audio in the admin, and draw forms on Astro. Stop older hosts before you upgrade."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.27.md" }
 
   - create: release
@@ -4185,9 +4185,9 @@ steps:
       slug: 0-1-0-preview-26
       version: 0.1.0-preview.26
       releasedOn: 2026-12-31
-      headline: Forms editors build, a redesigned admin, and matched lists in the admin
+      headline: Editor-built forms, a redesigned admin, and matched-list editing
       summary: "Let editors build forms and draw them on Razor and TanStack Start sites, work in the redesigned admin, and edit and publish matched lists across languages. Stop older hosts before you upgrade."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.26.md" }
 
   - create: release
@@ -4198,9 +4198,9 @@ steps:
       slug: 0-1-0-preview-25
       version: 0.1.0-preview.25
       releasedOn: 2026-12-30
-      headline: Content packages, matched lists, and publishing until a time
+      headline: Content packages, matched lists, and scheduled unpublishing
       summary: "Bring content types from NuGet packages into a site's model, keep a list's items in step across languages, and take entries down at a time you set. The release also cuts allocations across the host. Stop older hosts before you upgrade."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.25.md" }
 
   - create: release
@@ -4211,9 +4211,9 @@ steps:
       slug: 0-1-0-preview-24
       version: 0.1.0-preview.24
       releasedOn: 2026-12-27
-      headline: Check a deploy first, changesets by site, and exports that keep your plan
+      headline: Pre-deploy checks, site-scoped changesets, and plan-preserving exports
       summary: "A new command checks a build against the site's database before it starts. Changesets follow the sites a person can read, and exporting into a plan changes only what differs. Stop older hosts before you upgrade."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.24.md" }
 
   - create: release
@@ -4226,7 +4226,7 @@ steps:
       releasedOn: 2026-12-26
       headline: Cache limits, page time limits, and computed values in the admin
       summary: "A page can shorten how long caches keep it, every page view has one time limit, and computed values show in the admin with labels and groups. Jobs and event handlers can confirm operations, and the EF Core bridge reads more on SQLite. Stop older hosts before you upgrade."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.23.md" }
 
   - create: release
@@ -4239,7 +4239,7 @@ steps:
       releasedOn: 2026-12-25
       headline: Faster lists and searches, and EF Core on SQLite
       summary: "Lists, searches, and pages that many visitors ask for at once take less work, above all on sites with many pages. The EF Core bridge works on SQLite and has a package for each storage. On PostgreSQL, stop older hosts before you upgrade."
-      upgradeNote: On PostgreSQL, stop every older host before you start this version.
+      upgradeNote: On PostgreSQL, stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.22.md" }
 
   - create: release
@@ -4252,7 +4252,7 @@ steps:
       releasedOn: 2026-12-25
       headline: Sorting by language, and search inside components
       summary: "Lists sort by the alphabet of the content's language, and search finds text inside a page's components. Rich text takes HTML, redirects can say a page is gone, and front ends send protective headers. Stop older hosts before you upgrade, and check how people get their roles."
-      upgradeNote: Stop every older host before you start this version.
+      upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.21.md" }
 
   - create: release
@@ -4263,9 +4263,9 @@ steps:
       slug: 0-1-0-preview-20
       version: 0.1.0-preview.20
       releasedOn: 2026-12-24
-      headline: Filtered search, and a check before you give someone access
+      headline: Filtered search and identity checks before granting access
       summary: "Search takes the same filters as listings, and references follow the language being read. The admin asks you to verify your identity before you give someone access, and shared components have limits. A database must have been started on preview.19 first."
-      upgradeNote: A database must have been started on preview.19 before it can move to this version.
+      upgradeNote: Databases from preview.18 or earlier must start on preview.19 once first.
       body: { $markdown: "@changelog/0.1.0-preview.20.md" }
 
   - create: release
@@ -4278,7 +4278,7 @@ steps:
       releasedOn: 2026-12-23
       headline: A faster admin, and fewer trips to the database
       summary: "The admin's scripts are a quarter of the size to download, and its lists and pages read less from the database. Redirects that lead in circles are refused, and tokens with limited rights get back only what they may read. Every database must go through this version before a later one."
-      upgradeNote: Every PostgreSQL database must go through this version before a later one.
+      upgradeNote: Every PostgreSQL database must upgrade through this version before moving to a later release.
       body: { $markdown: "@changelog/0.1.0-preview.19.md" }
 
   - create: release
@@ -4304,7 +4304,7 @@ steps:
       releasedOn: 2026-12-22
       headline: Faster database reads and cookie-free statistics
       summary: "Pages and searches do less work in PostgreSQL, and the new optional statistics module tracks how visitors and bots use your site without cookies. On PostgreSQL, stop older hosts before upgrading because the migration rewrites the document tables."
-      upgradeNote: On PostgreSQL, stop every older host before you start this version.
+      upgradeNote: On PostgreSQL, stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.17.md" }
 
   - create: release
@@ -4315,7 +4315,7 @@ steps:
       slug: 0-1-0-preview-16
       version: 0.1.0-preview.16
       releasedOn: 2026-12-22
-      headline: Schema plans that look inside components, lasting old URLs, and easier imports
+      headline: Component-aware schema plans, lasting redirects, and easier imports
       summary: "Schema plans check fields inside components and plain objects, old URLs keep working through repeated moves, and an import can read its files from another folder. The host also refuses more mistakes, so read the breaking changes before you deploy."
       body: { $markdown: "@changelog/0.1.0-preview.16.md" }
 
@@ -4327,7 +4327,7 @@ steps:
       slug: 0-1-0-preview-15
       version: 0.1.0-preview.15
       releasedOn: 2026-12-21
-      headline: Anchors in rich-text links, fuller front-end adapters, and every validation problem
+      headline: Rich-text link anchors, expanded front-end adapters, and full validation reports
       summary: "Rich-text links can target an anchor or query, the front-end adapters add share images, component props and the current page, and changeset validation lists every problem. Events, webhooks, the change feed and aronia dev gain a few more tools."
       body: { $markdown: "@changelog/0.1.0-preview.15.md" }
 
@@ -4339,7 +4339,7 @@ steps:
       slug: 0-1-0-preview-14
       version: 0.1.0-preview.14
       releasedOn: 2026-12-20
-      headline: A clearer message when the admin demo can't do something
+      headline: Clearer messages for unavailable features in the admin demo
       summary: "The offline admin demonstration now explains that a feature isn't available there, instead of showing Not found."
       body: { $markdown: "@changelog/0.1.0-preview.14.md" }
 
@@ -4363,7 +4363,7 @@ steps:
       slug: 0-1-0-preview-12
       version: 0.1.0-preview.12
       releasedOn: 2026-12-20
-      headline: Compare changesets on the page, several sites in one install, and typed Select
+      headline: On-page changeset comparison, multi-site installs, and typed Select
       summary: "Review a changeset on the site's pages before and after, run several sites from one install, and project typed reads to only the fields you select. Approvals and tokens now follow what they were given for."
       body: { $markdown: "@changelog/0.1.0-preview.12.md" }
 
@@ -4387,7 +4387,7 @@ steps:
       slug: 0-1-0-preview-10
       version: 0.1.0-preview.10
       releasedOn: 2026-12-18
-      headline: Component lists, counts in GraphQL, and a site moved with its files
+      headline: Component lists, GraphQL counts, and moving a site with its files
       summary: "Render a page's components with one tag in React and Astro, count entries by a field in GraphQL, and bring a site's files along when you move it. Hosts also follow model changes during rolling deploys, and operations over very many entries work at any size."
       body: { $markdown: "@changelog/0.1.0-preview.10.md" }
 
@@ -4399,7 +4399,7 @@ steps:
       slug: 0-1-0-preview-9
       version: 0.1.0-preview.9
       releasedOn: 2026-12-17
-      headline: A blog to start from, and SQLite for small sites
+      headline: A blog starter and SQLite for small sites
       summary: "Start with a working blog in Razor, Astro, or TanStack Start, store a small site in SQLite without a separate database server, and edit any field directly in full-screen preview."
       body: { $markdown: "@changelog/0.1.0-preview.9.md" }
 
@@ -4411,7 +4411,7 @@ steps:
       slug: 0-1-0-preview-8
       version: 0.1.0-preview.8
       releasedOn: 2026-12-15
-      headline: An assistant in the admin, and your site in full screen
+      headline: An admin assistant and full-screen site preview
       summary: "Editors can request changes in plain language, point to elements on the page, and review the result in a changeset before publishing. The new full-screen preview lets them browse the site and edit text inline."
       body: { $markdown: "@changelog/0.1.0-preview.8.md" }
 
@@ -4435,7 +4435,7 @@ steps:
       slug: 0-1-0-preview-6
       version: 0.1.0-preview.6
       releasedOn: 2026-12-13
-      headline: Search as you type, and search in Razor templates
+      headline: Search-as-you-type and search in Razor templates
       summary: "Search now supports as-you-type prefix matching on the last query word, section headings on snippets, and typed search queries in Razor front ends. This site's own docs search is built on it."
       body: { $markdown: "@changelog/0.1.0-preview.6.md" }
 
@@ -4483,7 +4483,7 @@ steps:
       slug: 0-1-0-preview-2
       version: 0.1.0-preview.2
       releasedOn: 2026-12-10
-      headline: Click text in the preview to edit it, and new projects that build again
+      headline: Click-to-edit preview and a fix for new project builds
       summary: "Restores new projects after a December 10 security advisory broke 0.1.0-preview.1. Adds click-to-edit in the admin preview pane, EF Core joins against published content, and fixes for rough edges found while running the tutorial from scratch."
       body: { $markdown: "@changelog/0.1.0-preview.2.md" }
 
