@@ -212,7 +212,8 @@
     "how-the-form-is-made": "/docs/ref/field-types#field-attributes"
   },
   "/docs/editor-guide/together": {
-    "settings": "/docs/editor-guide/together#for-developers"
+    "settings": "/docs/ref/configuration#platform-surfaces",
+    "for-developers": "/docs/ref/configuration#platform-surfaces"
   },
   "/docs/topics/webhooks": {
     "revalidation-deliveries": "/docs/ref/webhook-deliveries#revalidate-webhooks",
