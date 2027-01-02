@@ -413,6 +413,82 @@ Without `AddAdmin()`, the registration has no effect.
 
 Use `SectionLink` for links inside the section, `useSectionNavigate()` for programmatic navigation (for example, after saving), and `EntryLink` to link to an entry in the admin. See [Routing inside a section](aronia:$js-admin-extensions#routing-inside-a-section) in the reference for all props and validation rules.
 
+## Follow the chosen site
+
+These hooks were added after `0.1.0-preview.29`. An extension that imports one does not load in an older admin.
+
+Ignore this part if your host has one site or your section covers them all. Otherwise, read the site switcher's choice with `useChosenSite()`, and use `useChangeCount()` to read again when content changes:
+
+```tsx
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, EntryLink, useAuthoring, useChangeCount, useChosenSite } from "@aronia-cms/admin-extensions";
+
+export function SiteArticles() {
+  const api = useAuthoring();
+  const client = useQueryClient();
+  const { ready, site, sites, choose } = useChosenSite();
+  const changes = useChangeCount();
+  const articles = useQuery({
+    queryKey: ["opening-hours", "articles", site],
+    queryFn: () => api.call("entries.find", { type: ["article"], site, limit: 5 }),
+    enabled: site !== null,
+  });
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ["opening-hours"] });
+  }, [client, changes]);
+
+  if (!ready) return null;
+  if (site === null) {
+    return sites.map((option) => (
+      <Button key={option.id} onPress={() => choose(option.id)}>
+        {option.label}
+      </Button>
+    ));
+  }
+  return articles.data?.items.map((item) => (
+    <EntryLink key={item.id} id={item.id}>
+      {item.title || item.id}
+    </EntryLink>
+  ));
+}
+```
+
+Render the component inside your `QueryClientProvider`, and add loading and error states as in `Overview`.
+
+`site` is `null` under **All sites**, so the example lets the user choose one. Choosing a site changes it for the whole admin in that tab.
+
+The admin does not change your section's URL when the site changes. If the URL names something that belongs to one site, such as an entry, remove it yourself. See [The chosen site](aronia:$js-admin-extensions#the-chosen-site) for an example.
+
+## Save where the user is working
+
+A user works either in the shared draft or in a changeset. Ask `layerFor` where a change goes right before each write, and pass its answer to the operation:
+
+```tsx
+import { useAuthoring, useRefreshAdmin, useWorkingIn } from "@aronia-cms/admin-extensions";
+
+export function useCreateArticle(site: string) {
+  const api = useAuthoring();
+  const { layerFor } = useWorkingIn();
+  const refreshAdmin = useRefreshAdmin();
+  return async (heading: string) => {
+    const changeset = await layerFor(null); // null: a new entry
+    const created = await api.call("entries.create", {
+      type: "article",
+      site,
+      ...(changeset ? { changeset } : { target: "shared" }),
+      fields: { heading },
+    });
+    refreshAdmin(changeset);
+    return { ...created, changeset };
+  };
+}
+```
+
+For an existing entry, pass its ID to `layerFor`. A changeset sent for approval takes changes only to entries already in it, so the answer can differ between entries.
+
+Tell the user where the change goes, because a section has no **Edits go to** switch. `refreshAdmin` makes the rest of the admin show the change. See [Where edits go](aronia:$js-admin-extensions#where-edits-go) in the reference.
+
 ## Data fetching, unsaved changes, and localization
 
 `useAuthoring()` returns a typed Authoring API client running with the signed-in user's permissions. `useMe()` returns the current actor (or `null` while loading), and `useActorName()` formats an actor's display name.
