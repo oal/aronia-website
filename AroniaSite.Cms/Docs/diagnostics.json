@@ -164,7 +164,7 @@
   "ARN0030": {
     "severity": "Error",
     "title": "Editor attribute doesn't apply",
-    "meaning": "An editor attribute ([Display], [MultiLine], [Format], [Hidden], [ReadOnly]) does not apply in its location, or a [Display] text is empty. On a site class, [Display] accepts only Name; on a computed property, only [Display] without Placeholder and [Hidden] apply.",
+    "meaning": "An editor attribute ([Display], [MultiLine], [Format], [Editor], [Hidden], [ReadOnly]) does not apply in its location, an [Editor] key is malformed, or a [Display] text is empty. On a site class, [Display] accepts only Name; on a computed property, only [Display] without Placeholder and [Hidden] apply.",
     "message": "[{0}] doesn't apply to '{1}': {2}"
   },
   "ARN0031": {
@@ -206,7 +206,7 @@
   "ARN0037": {
     "severity": "Info",
     "title": "Type has no title field",
-    "meaning": "A page, entry, or standalone component type has no [Title] field. Singletons and assets are not reported.",
+    "meaning": "A page, entry, or standalone component type has no [Title] field. Built-in types, singletons, assets, and embedded components are not reported.",
     "message": "{0}"
   },
   "ARN0038": {
@@ -248,55 +248,55 @@
   "ARN0044": {
     "severity": "Error",
     "title": "Content package error",
-    "meaning": "Content package error: a package type, member or constructor isn't public or is in a non-public containing type; a package type is a page, declares starting content, has a computed value with [Visibility], is generic or nested in a generic type, or implements IContentModel; a package declares a [VisibilityGroup] or [Site], or its type declares [AllowedIn<T>]; a key lacks the package prefix; a stored field isn't a public auto-property of the package, is inherited from another assembly, is redeclared, is abstract, has an accessor body or is partial; a checked type or package base declares an instance or primary constructor; a record has positional parameters that aren't properties; a field initializer isn't an accepted form, doesn't match what the site records or [Default], or a list lacks = [] or the values [Default] names; a site uses a package type outside the checked scope, redeclares or hides a property of a package base, or declares a field on an out-of-scope package type; a struct is used as a field; an error in a package's type reaches the site; or a package warning keeps its severity.",
+    "meaning": "Invalid content package declaration: non-public type/member/constructor, disallowed type kind (page, generic, IContentModel, starting content, [Visibility] on computed, [VisibilityGroup], [Site], [AllowedIn<T>]), missing package prefix, invalid stored field or initializer, explicit/primary constructor on a checked type, non-property positional parameter, struct field, or a site redeclaring/hiding a package property or using an out-of-scope package type.",
     "message": "'{0}' in assembly '{1}': {2}"
   },
   "ARN0045": {
     "severity": "Error",
     "title": "Default attribute doesn't fit the field",
-    "meaning": "[Default] doesn't fit the field: a value of the wrong kind, a required or nullable field with a default, a list of plain objects, Refs<T> or Components<T> with a [Default] or a getter other than its own backing field or base.X, a positional value that differs from the C# default (or any positional list of those three kinds), a null value or null array, a site type's constant initializer (constant collections included) or C# default without one differing from [Default], a backing-field getter whose own or inherited [Default] differs from its initializer or C# default, a base.X getter whose own [Default] differs from a base declaration's readable default, or any other getter without its own [Default].",
+    "meaning": "Invalid [Default] on a field: wrong type, null/required/nullable field, [Default] or non-backing getter on a list of objects/Refs<T>/Components<T>, positional value mismatch, constant initializer or C# default mismatching [Default], base.X getter mismatching base default, or custom getter missing [Default].",
     "message": "[Default] doesn't fit the field '{0}': {1}"
   },
   "ARN0046": {
     "severity": "Error",
     "title": "Matched attribute doesn't apply",
-    "meaning": "[Matched] doesn't apply: on a field that isn't a localized Components<T> field, on a type whose entries have no languages, or inside a component or plain object type that is only ever embedded.",
+    "meaning": "[Matched] doesn't apply: placed on a non-localized or non-Components<T> field, a non-localized type, or an embedded-only component/plain object.",
     "message": "[Matched] on '{0}' doesn't apply: {1}"
   },
   "ARN0047": {
     "severity": "Warning",
     "title": "An invariant item field is outside a matched list",
-    "meaning": "[Invariant] on an item field does nothing: a site's own component or plain object type is not an item of any matched list anywhere in the model. A type used in a matched list somewhere is not warned about, even when it is also used in an ordinary list. Never reported in a package's own build or about a type that comes from a package.",
+    "meaning": "[Invariant] on a component or plain object field has no effect because the type is never used in a matched list. Ignored inside content package builds and on package types.",
     "message": "[Invariant] on '{0}' does nothing outside a matched list: {1}"
   },
   "ARN0048": {
     "severity": "Error",
     "title": "Invalid content package setting",
-    "meaning": "Content package setting error: [AllowedIn(typeof(T), typeof(Site)…)] on the model class names no site, a component type, a type that isn't an included package's content type, or a site type not declared with [Site]; [ContentModel(Except = […])] names a type that isn't a component type, a type from an assembly that isn't a content package, a type from a package the model doesn't include, or a type that isn't public; a field names a left-out component type directly; leaving out component types leaves an interface field with no component types; or the non-generic [AllowedIn] is on a content type or site instead of the model class.",
+    "meaning": "Invalid content package setting on [ContentModel] or [AllowedIn]: missing/invalid site or component type, non-public or non-package type, type from an unincluded package, referencing an excluded component type, leaving an interface field with zero component types, or non-generic [AllowedIn] placed off the model class.",
     "message": "{0} doesn't apply: {1}"
   },
   "ARN0049": {
     "severity": "Warning",
     "title": "Content package labels aren't packed",
-    "meaning": "A package with Labels..resx files doesn't set <AroniaContentPackage>true</AroniaContentPackage> in its project, so its labels aren't packed.",
+    "meaning": "A package with Labels..resx files does not set <AroniaContentPackage>true</AroniaContentPackage> in its project, so its labels are not packed.",
     "message": "Content package '{0}' ships label files, but the project doesn't set AroniaContentPackage=true, so they won't be packed: add <AroniaContentPackage>true</AroniaContentPackage> to the package's project"
   },
   "ARN0050": {
     "severity": "Warning",
     "title": "A new field drops a base field's rule",
-    "meaning": "A new field hides a base field's [Visibility], [RequiresPermission<…>], or [PersonalData] without repeating it. Repeat the attribute with the same or another value, or add ARN0050 to NoWarn in the model project if losing the rule is meant.",
+    "meaning": "A new field hides a base field's [Visibility], [RequiresPermission<…>], or [PersonalData] without repeating it. Repeat the attribute, or add ARN0050 to NoWarn if intentional.",
     "message": "The field '{0}' hides '{1}.{2}', which has the attribute [{3}], but doesn't repeat it: repeat [{3}], or add ARN0050 to NoWarn in the model project if losing it is meant"
   },
   "ARN0051": {
     "severity": "Error",
     "title": "A derived declaration hides a base field",
-    "meaning": "A derived declaration that isn't a field hides or overrides a base field (a get-only override, a new, or a non-public or static new declaration). A field must be a public property with a getter and an init or set accessor, and the field is kept.",
+    "meaning": "A derived non-field declaration (get-only override, new, non-public, or static new) hides or overrides a base field. Fields must be public properties with a getter and an init or set accessor.",
     "message": "'{0}' hides or overrides the field '{1}' from a base type, but isn't a field itself: a field must be a public property with a getter and an init or set accessor"
   },
   "ARN0052": {
     "severity": "Warning",
     "title": "A constructor assigns a stored field",
-    "meaning": "A site type's constructor assigns a stored field, its own or an inherited one, with a value other than the manifest default, or through an init or set accessor that changes the value. In the second case, put the default in the initializer and remove the assignment. This includes a base record's constructor in the same compilation and base arguments passed to positional primary-constructor fields. A required field has no default, and an assignment that can't be told apart from a list or plain object's default doesn't warn. Add ARN0052 to NoWarn in the model project if a constructor value is meant.",
+    "meaning": "A site type's constructor (including base constructors and positional arguments) assigns a stored field to a value different from its manifest default, or via an accessor that mutates it. Move defaults to property initializers, or add ARN0052 to NoWarn if intentional.",
     "message": "A constructor of '{0}' assigns the stored field '{1}.{2}', {3}, or add ARN0052 to NoWarn in the model project if a constructor value is meant"
   },
   "ARN0053": {

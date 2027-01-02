@@ -180,7 +180,7 @@ steps:
             heading: Start a project
             anchor: start
             text: Pick your stack and run the commands. You get a working site, the admin UI, and sample content ready to edit.
-            templateVersion: 0.1.0-preview.28
+            templateVersion: 0.1.0-preview.29
             status: Aronia is a preview release, open source under MPL-2.0.
             primaryAction: { label: Follow the tutorial, target: { kind: internal, ref: { $key: tutorial } } }
             secondaryAction: { label: View on GitHub, target: { kind: external, href: "https://github.com/oal/aronia" } }
@@ -257,7 +257,7 @@ steps:
               - { key: peakmemor-10, fields: { measure: peakMemory, release: preview.10, text: "New projects use defaults that release unused memory" } }
             note:
               $markdown: |-
-                These are the numbers from the first preview to 0.1.0-preview.28, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
+                These are the numbers from the first preview to 0.1.0-preview.29, including releases that got slower. Rendered pages were first measured in preview.4, and SQLite in preview.9. Each release runs against its own version of the sample site, so sample site changes affect the numbers too.
 
                 Aronia and PostgreSQL may hit their peaks at different points in the run, and the OS file cache is excluded. See the [full results](https://github.com/oal/aronia/blob/main/docs/perf/releases.md) in the repository.
         - type: steps
@@ -5170,6 +5170,19 @@ steps:
       slug: release-notes
       heading: Release notes
       intro: "Each release lists what is new, what to do on upgrade, what was fixed, and breaking changes where there are any."
+
+  - create: release
+    key: release-0-1-0-preview-29
+    site: main
+    locale: en
+    fields:
+      slug: 0-1-0-preview-29
+      version: 0.1.0-preview.29
+      releasedOn: 2027-01-02
+      headline: Admin extension sections, Open Graph tags, and a lighter host
+      summary: "Give admin extensions a section of their own, write Open Graph tags and component structured data from every front end, read a video's duration and an asset's upload time, and run with much less memory. Adds one migration."
+      upgradeNote: Stop all older hosts before starting this version.
+      body: { $markdown: "@changelog/0.1.0-preview.29.md" }
 
   - create: release
     key: release-0-1-0-preview-28

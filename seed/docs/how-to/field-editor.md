@@ -44,7 +44,7 @@ In `admin/package.json`:
 Install the packages there. Use the version of `@aronia-cms/admin-extensions` that matches your Aronia packages:
 
 ```sh
-npm install -D @aronia-cms/admin-extensions@0.1.0-preview.28 @aronia-cms/client@0.1.0-preview.28 react@19 @types/react@19 typescript vite@8
+npm install -D @aronia-cms/admin-extensions@0.1.0-preview.29 @aronia-cms/client@0.1.0-preview.29 react@19 @types/react@19 typescript vite@8
 ```
 
 In `admin/tsconfig.json`:
