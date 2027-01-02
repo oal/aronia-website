@@ -413,6 +413,141 @@ Without `AddAdmin()`, the registration has no effect.
 
 Use `SectionLink` for links inside the section, `useSectionNavigate()` for programmatic navigation (for example, after saving), and `EntryLink` to link to an entry in the admin. See [Routing inside a section](aronia:$js-admin-extensions#routing-inside-a-section) in the reference for all props and validation rules.
 
+## Filter a list
+
+Use `ListPage` instead of `DocumentPage` for a page with a list that users search or filter. The admin draws the filters in its side panel, counts the ones that are set, and adds **Clear filters**. It needs a version after `0.1.0-preview.29`.
+
+```tsx
+import { FilterChoice, ListPage, NothingMatches, useSectionNavigate, type SectionProps } from "@aronia-cms/admin-extensions";
+
+const branches = [
+  { id: "central", label: "Central", open: true },
+  { id: "north", label: "North", open: false },
+];
+
+export function Branches({ path, search }: SectionProps) {
+  const navigate = useSectionNavigate();
+  const q = search["q"] ?? "";
+  const show = search["show"] === "open" ? "open" : "all";
+  const write = (nextQ: string, nextShow: "all" | "open") =>
+    navigate(path, { ...(nextQ ? { q: nextQ } : {}), ...(nextShow === "open" ? { show: nextShow } : {}) }, { replace: true });
+  const rows = branches.filter((branch) => (show === "all" || branch.open) && branch.label.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <ListPage
+      title="Branches"
+      filters={{
+        active: show === "open" ? 1 : 0,
+        onClear: () => write("", "all"),
+        count: { shown: rows.length },
+        search: { label: "Search", value: q, onChange: (next) => write(next, show) },
+        children: (
+          <FilterChoice
+            label="Show"
+            value={show}
+            onChange={(next) => write(q, next)}
+            options={[
+              { id: "all", label: "All" },
+              { id: "open", label: "Open today" },
+            ]}
+          />
+        ),
+      }}
+    >
+      {rows.length === 0 ? (
+        <NothingMatches icon="search" title="No branches match" />
+      ) : (
+        <ul>
+          {rows.map((branch) => (
+            <li key={branch.id}>{branch.label}</li>
+          ))}
+        </ul>
+      )}
+    </ListPage>
+  );
+}
+```
+
+The filters are in the URL, so they survive a reload. See [List pages](aronia:$js-admin-extensions#list-pages) in the reference for each property.
+
+## Follow the chosen site
+
+Ignore this part if your host has one site or your section covers them all. Otherwise, read the site switcher's choice with `useChosenSite()`, and use `useChangeCount()` to read again when content changes. Both need a version after `0.1.0-preview.29`. See [Hooks and helpers](aronia:$js-admin-extensions#hooks-and-helpers).
+
+```tsx
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, EntryLink, useAuthoring, useChangeCount, useChosenSite, useWorkingIn } from "@aronia-cms/admin-extensions";
+
+export function SiteArticles() {
+  const api = useAuthoring();
+  const client = useQueryClient();
+  const { ready, site, sites, choose } = useChosenSite();
+  const { changeset } = useWorkingIn();
+  const changes = useChangeCount();
+  const articles = useQuery({
+    queryKey: ["opening-hours", "articles", site, changeset],
+    queryFn: () => api.call("entries.find", { type: ["article"], site, changeset, limit: 5 }),
+    enabled: site !== null,
+  });
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ["opening-hours"] });
+  }, [client, changes]);
+
+  if (!ready) return null;
+  if (site === null) {
+    return sites.map((option) => (
+      <Button key={option.id} onPress={() => choose(option.id)}>
+        {option.label}
+      </Button>
+    ));
+  }
+  return articles.data?.items.map((item) => (
+    <EntryLink key={item.id} id={item.id} changeset={changeset ?? undefined}>
+      {item.title || item.id}
+    </EntryLink>
+  ));
+}
+```
+
+Render the component inside your `QueryClientProvider`, and add loading and error states as in `Overview`.
+
+`site` is `null` under **All sites**, so the example lets the user choose one. Choosing a site changes it for the whole admin in that tab.
+
+`changeset` from `useWorkingIn()` makes the list show the changeset the user works in. Without it, the list shows the shared draft and leaves out entries created in the changeset.
+
+The admin does not change your section's URL when the site changes. If the URL names something that belongs to one site, such as an entry, remove it yourself. See [The chosen site](aronia:$js-admin-extensions#the-chosen-site) for an example.
+
+## Save where the user is working
+
+A user works either in the shared draft or in a changeset. Ask `layerFor` where a change goes right before each write, and pass its answer to the operation. `useWorkingIn()` and `useRefreshAdmin()` need a version after `0.1.0-preview.29`. See [Hooks and helpers](aronia:$js-admin-extensions#hooks-and-helpers).
+
+```tsx
+import { useAuthoring, useRefreshAdmin, useWorkingIn } from "@aronia-cms/admin-extensions";
+
+export function useCreateArticle(site: string) {
+  const api = useAuthoring();
+  const { layerFor } = useWorkingIn();
+  const refreshAdmin = useRefreshAdmin();
+  return async (heading: string) => {
+    const changeset = await layerFor(null); // null: a new entry
+    const created = await api.call("entries.create", {
+      type: "article",
+      site,
+      ...(changeset ? { changeset } : { target: "shared" }),
+      fields: { heading },
+    });
+    refreshAdmin(changeset);
+    return { ...created, changeset };
+  };
+}
+```
+
+For an existing entry, pass its ID to `layerFor`. A changeset sent for approval takes changes only to entries already in it, so the answer can differ between entries.
+
+Tell the user where the change goes, because a section has no **Edits go to** switch. `refreshAdmin` makes the rest of the admin show the change. See [Where edits go](aronia:$js-admin-extensions#where-edits-go) in the reference.
+
+To let users create a page or redirect from your section, you can open the admin's own dialogs with values filled in. See [Creating entries and redirects](aronia:$js-admin-extensions#creating-entries-and-redirects).
+
 ## Data fetching, unsaved changes, and localization
 
 `useAuthoring()` returns a typed Authoring API client running with the signed-in user's permissions. `useMe()` returns the current actor (or `null` while loading), and `useActorName()` formats an actor's display name.

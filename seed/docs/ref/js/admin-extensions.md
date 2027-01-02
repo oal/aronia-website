@@ -96,7 +96,7 @@ Changes to `path` or `search` keep the section component mounted, preserving loc
 
 - `SectionLink` navigates to a `path` (default `[]`) and `search` (default `{}`) inside the current section. It accepts `className`, `aria-label`, `aria-current`, and `data-testid`. A segment equal to `.` or `..`, or containing `/` or `\`, throws `A section path can't leave the extension's own section.`.
 - Without `variant`, `SectionLink` renders as a plain link. With `variant` (`primary`, `secondary`, `danger`, or `quiet`), it renders as a button, supporting `size` (`md` or `sm`), `icon` (a section icon name), and `tip` (tooltip). Icon-only links must provide `tip` or `aria-label`.
-- `useSectionNavigate()` returns `(path, search) => void` for programmatic navigation (such as after saving). Navigation is handled by the section host, so the calling component can safely unmount.
+- `useSectionNavigate()` returns `(path, search?, options?) => void` for programmatic navigation (such as after saving). `{ replace: true }` replaces the current browser history entry instead of adding one. It was added after `0.1.0-preview.29`, and an older admin ignores it. Navigation is handled by the section host, so the calling component can safely unmount.
 - `EntryLink` links to an entry editor page at `/admin/entries/{id}`. It takes `id`, optional `locale` and `changeset`, and the same styling and accessibility props as `SectionLink` (`variant`, `size`, `icon`, `tip`, `className`, `aria-label`, `data-testid`).
 - `SectionTabs` accepts `label` and `tabs`. Each tab defines `label`, `path` (`[]` for the root page), and optional `search`, `count`, `exact`, and `testId`.
 - `SectionTabs` renders each tab with `SectionLink` and marks the tab whose `path` matches the URL (or is the longest prefix of the URL). Set `exact: true` to match only the exact path. Query parameters are ignored when matching active tabs, so filter changes keep the current tab active. Tabs must have distinct paths; tabs differing only by `search` cannot be distinguished, so the first match stays active.
@@ -108,6 +108,27 @@ Changes to `path` or `search` keep the section component mounted, preserving loc
 - `DocumentPage` prepends the section's title to the breadcrumb trail as a link to the section root (omitted on the root page itself). Each `trail` item takes `label` and optional `path` and `search`; items without `path` render as plain text.
 - `DocumentPart` renders a card section with `title`, `description`, `badge`, `tools`, and `children`. Set `bare` when the child already supplies its own card (such as a table). Set `id` only when something links to the heading.
 - `EmptyDocument` renders an empty state with `icon`, `title`, and optional `children`. It renders inside its own card unless placed inside a `DocumentPart`, and wraps `children` in a `div` so block elements are valid.
+
+### List pages
+
+`ListPage` is a `DocumentPage` whose search and filters are in the admin's side panel, as in the admin's own lists. Use it only in a section, and render one at a time. It accepts the `DocumentPage` props and `filters`:
+
+| `filters` property | Type | Description |
+|---|---|---|
+| `active` | `number` | How many filters are set. Leave out the sort order and the search. The admin adds one when the search has text. |
+| `onClear` | `() => void` | Clears the search and all filters in one navigation. |
+| `count` | `{ shown: number; more?: boolean } \| null` | How many rows are shown, and whether there are more. Omit it or pass `null` while loading. |
+| `search` | `{ label, value, onChange, testId? }` | The list's search field. `onChange` receives trimmed text when typing pauses or the user presses Enter. |
+| `children` | `ReactNode` | The other filters, such as `FilterChoice`, `SelectField`, and `CheckboxField`. Put the sort order last. |
+
+- `FilterChoice` shows every option of a filter at once. It accepts `label`, `value`, `options`, and `onChange`. Each option is `{ id, label, count? }`.
+- `NothingMatches` goes in place of an empty list and accepts `icon` and `title`. It has a **Clear filters** button when a search or filter is set. Otherwise it looks like `EmptyDocument`. It works only inside `ListPage`.
+
+On screens narrower than 1180 pixels the list comes first, and a button opens the panel.
+
+Your section keeps the filters in its URL. Write them to `search` with `{ replace: true }`, so the Back button leaves the list in one step. Do not put them in `path`: a new path is a new page, which moves the focus to the heading. Keep a search for personal data, such as names or email addresses, in component state, because URLs end up in browser history and logs.
+
+`ListPage`, `FilterChoice`, and `NothingMatches` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
 
 ## Components
 
@@ -237,13 +258,21 @@ Nested overlays such as select menus, toasts, or stacked dialogs manage their ow
 | `useAdminLanguage()` | Returns the active UI language code, such as `en` or `nb`. |
 | `useMessages(messages)` | Returns `t(key, params)`. See [Translations, plurals, and dates](#translations-plurals-and-dates). |
 | `useFormats()` | Returns `dateTime`, `relative`, `day`, `number`, and `languageName` formatters in the admin UI language. |
-| `useSectionNavigate()` | Returns `(path, search) => void` for programmatic navigation inside the section. |
+| `useSectionNavigate()` | Returns `(path, search?, options?) => void` for programmatic navigation inside the section. |
+| `useChosenSite()` | Returns the site switcher's choice. Sections only. See [The chosen site](#the-chosen-site). |
+| `useWorkingIn()` | Returns where the user's edits go. Sections only. See [Where edits go](#where-edits-go). |
+| `useChangeCount()` | Returns a number that goes up when content may have changed. Sections and field editors. See [Reading again after a change](#reading-again-after-a-change). |
+| `useRefreshAdmin()` | Returns `(changeset) => void`, which makes the admin read content again. Sections only. See [Reading again after a change](#reading-again-after-a-change). |
+| `useNewEntry(types)` | Returns a function that opens the admin's dialog for a new entry, or `null`. Sections only. See [Creating entries and redirects](#creating-entries-and-redirects). |
+| `useNewRedirect()` | Returns a function that opens the admin's dialog for a redirect, or `null`. Sections only. See [Creating entries and redirects](#creating-entries-and-redirects). |
 | `useLeaveQuestion(unsaved, texts)` | Prompts before leaving unsaved work. See [`useLeaveQuestion`](#useleavequestion). |
 | `dryRun(api, operation, input, options?)` | Runs a typed operation as a dry run and returns `{ result, token }`. |
 | `confirmed(token, options?)` | Returns call options with `confirmToken` attached when `token` is present. |
 | `dryRunOutdated(error)` | Returns `true` when a confirmed call failed because its dry run is stale (`badConfirmToken`, `approvalStale`, or `contentChanged`). |
 | `isSignInRequired(error)` | Returns `true` when a call failed because the user is signed out. Use in React Query's `retry` callback. |
 | `isAroniaError(error, code?)` | Admin-scoped `AroniaError` type guard. Import from this package, never from `@aronia-cms/client`. |
+
+`useChosenSite()`, `useWorkingIn()`, `useChangeCount()`, `useRefreshAdmin()`, `useNewEntry()`, and `useNewRedirect()` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
 
 ### Reading data with React Query
 
@@ -269,6 +298,115 @@ export function makeQueryClient() {
 ```
 
 Always import `isAroniaError` from `@aronia-cms/admin-extensions` and obtain the client from `useAuthoring()`. The Vite plugin rejects runtime imports from `@aronia-cms/client` because bundling a second copy causes `isAroniaError` to return `false` for errors thrown by the admin. Type-only imports (`import type { JsonValue } from "@aronia-cms/client"`) are allowed.
+
+### The chosen site
+
+`useChosenSite()` returns the site switcher's choice in the current browser tab:
+
+| Property | Type | Description |
+|---|---|---|
+| `ready` | `boolean` | `false` until the sites, the user's access, and the choice are known. Do not read content until it is `true`. |
+| `site` | `string \| null` | The chosen site's ID. `null` while not ready, under **All sites**, when the user cannot read the chosen site, and when there is no site. |
+| `allSites` | `boolean` | `true` when **All sites** is chosen. |
+| `sites` | `readonly SiteOption[]` | The sites the user can read, as `{ id, label }` in the host's order. Empty while not ready. |
+| `choose` | `(site: string) => void` | Chooses one of `sites` for the whole admin in this tab. Any other ID does nothing and logs an error to the browser console. Call it from a user action, never from an effect. |
+
+When `site` is `null` and `sites` is not empty, let the user choose a site.
+
+Changing the site keeps the section mounted and its URL unchanged. Remove whatever belonged to the previous site yourself. This example removes `entry`. Call it in the section's root component, which stays mounted between subpages:
+
+```tsx
+import { useEffect, useRef } from "react";
+import { useChosenSite, useSectionNavigate, type SectionProps } from "@aronia-cms/admin-extensions";
+
+export function useSiteAddress({ path, search }: SectionProps) {
+  const { site } = useChosenSite();
+  const navigate = useSectionNavigate();
+  const before = useRef<string | null>(null);
+  useEffect(() => {
+    if (site === null) return; // Under All sites, keep the last site to compare with the next.
+    const previous = before.current;
+    before.current = site;
+    if (previous === null || previous === site) return;
+    const { entry, ...rest } = search;
+    if (entry !== undefined) navigate(path, rest, { replace: true });
+  }, [site, path, search, navigate]);
+  return before;
+}
+```
+
+If one click both chooses a site and navigates, this effect can override the click's URL. `useSiteAddress` returns `before` for this case: set `before.current` to the new site in the click handler before you call `choose`.
+
+### Where edits go
+
+`useWorkingIn()` returns where the user's edits go in the current browser tab: the shared draft or a changeset.
+
+| Property | Type | Description |
+|---|---|---|
+| `changeset` | `string \| null` | The changeset the tab works in, or `null` for the shared draft. Use it for reading and for `EntryLink`, not for writing. |
+| `layerShown` | `(entry: string \| null) => string \| null` | Where a write would go, from what the admin last read. Use it to tell the user before the write. |
+| `layerFor` | `(entry: string \| null) => Promise<string \| null>` | Where a write goes, read fresh. Call it right before each write. |
+
+Pass an entry ID, or `null` for a new entry. The answer is a changeset ID, or `null` for the shared draft. A changeset sent for approval takes changes only to entries already in it, and other changes go to the shared draft.
+
+- Pass the answer of `layerFor` to the operation as `layer ? { changeset: layer } : { target: "shared" }`.
+- `layerFor` rejects when the changeset cannot be read. Write nothing and show the error.
+- `layerFor` does not check whether the user may write or whether the changeset is still open. The operation can still refuse the write. Show its error.
+- With a dry run, call `layerFor` before it and again before the real call. Start again if the answers differ.
+
+### Reading again after a change
+
+`useChangeCount()` returns a number that goes up when content, a changeset, or what is published may have changed. Use it as an effect dependency, or store it beside data you keep and compare. It starts at `0` on each page load.
+
+- Typing in a form does not raise it.
+- Without live updates, other users' changes, uploads to the library, and a new, empty changeset do not raise it. Read again on a timer or on window focus too.
+
+`useRefreshAdmin()` returns `(changeset: string | null) => void`. Call it after your section writes content, with the changeset it wrote to or `null` for the shared draft. It also raises the change count, so never call it because the count went up.
+
+### Creating entries and redirects
+
+`useNewEntry(types)` and `useNewRedirect()` each return a function that opens the admin's own dialog with values filled in. They return `null` until the admin knows what the user may do, when the user cannot create any of the types, and when no site is chosen. Hide your button then. `useNewRedirect()` also returns `null` when the content model has no redirect type.
+
+`types` is `"pages"` for every page type, or a list of type keys. Components, assets, singletons, redirect types, and types the user cannot create are left out of a list.
+
+```tsx
+import { Button, useNewEntry, useNewRedirect } from "@aronia-cms/admin-extensions";
+
+export function MissingPageActions({ term, path }: { term: string; path: string }) {
+  const newPage = useNewEntry("pages");
+  const newRedirect = useNewRedirect();
+  return (
+    <>
+      {newPage ? <Button onPress={() => void newPage({ heading: `New page for ${term}`, title: term })}>Create page</Button> : null}
+      {newRedirect ? <Button onPress={() => void newRedirect({ path })}>Create redirect</Button> : null}
+    </>
+  );
+}
+```
+
+The new entry dialog accepts:
+
+| Value | Type | Description |
+|---|---|---|
+| `heading` | `string` | The dialog's heading. Required. |
+| `title` | `string` | The entry's title to begin with. |
+| `locale` | `string \| null` | The language to begin with. The site's default is used if you omit it or the site does not have it. |
+
+The redirect dialog accepts:
+
+| Value | Type | Description |
+|---|---|---|
+| `path` | `string` | The path to redirect from, decoded and starting with `/`. Required. Do not encode it. The admin does. |
+| `locale` | `string \| null` | The language the path is in, if you know it. |
+| `suggestion` | `{ id, type, title, note? } \| null` | The page to redirect to, which the user can change. `note` says why you suggest it. |
+
+Both functions return a promise that resolves when the dialog closes:
+
+- It resolves to `{ id, type, locale, changeset }` for the created entry, or to `null` if nothing was created. `changeset` is `null` for the shared draft.
+- It also resolves to `null` if another of these dialogs is open.
+- `newRedirect` rejects with a `TypeError` if `path` does not start with `/`.
+
+The admin chooses where the entry is saved, refreshes itself, and opens the entry in its editor. Do not navigate or call `useRefreshAdmin()` yourself. If the operation is refused, the dialog shows the error and keeps what the user entered. The dialog closes when your section changes path.
 
 ### Dry runs and confirm tokens
 
@@ -415,4 +553,4 @@ The field's current value is preserved, the next form retries the extension, and
 
 ## Types
 
-In addition to functions and components, the package exports these public TypeScript types: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `LoadingProps`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NoticeProps`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`.
+In addition to functions and components, the package exports these public TypeScript types: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `ChosenSite`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `FilterChoiceProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `ListFilters`, `ListPageProps`, `LoadingProps`, `MadeEntry`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NewEntryValues`, `NewRedirectValues`, `NothingMatchesProps`, `NoticeProps`, `OpenNewEntry`, `OpenNewRedirect`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `SiteOption`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`, `WorkingIn`.
