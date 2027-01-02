@@ -413,6 +413,62 @@ Without `AddAdmin()`, the registration has no effect.
 
 Use `SectionLink` for links inside the section, `useSectionNavigate()` for programmatic navigation (for example, after saving), and `EntryLink` to link to an entry in the admin. See [Routing inside a section](aronia:$js-admin-extensions#routing-inside-a-section) in the reference for all props and validation rules.
 
+## Filter a list
+
+Use `ListPage` instead of `DocumentPage` for a page with a list that users search or filter. The admin draws the filters in its side panel, counts the ones that are set, and adds **Clear filters**. It needs a version after `0.1.0-preview.29`.
+
+```tsx
+import { FilterChoice, ListPage, NothingMatches, useSectionNavigate, type SectionProps } from "@aronia-cms/admin-extensions";
+
+const branches = [
+  { id: "central", label: "Central", open: true },
+  { id: "north", label: "North", open: false },
+];
+
+export function Branches({ path, search }: SectionProps) {
+  const navigate = useSectionNavigate();
+  const q = search["q"] ?? "";
+  const show = search["show"] === "open" ? "open" : "all";
+  const write = (nextQ: string, nextShow: "all" | "open") =>
+    navigate(path, { ...(nextQ ? { q: nextQ } : {}), ...(nextShow === "open" ? { show: nextShow } : {}) }, { replace: true });
+  const rows = branches.filter((branch) => (show === "all" || branch.open) && branch.label.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <ListPage
+      title="Branches"
+      filters={{
+        active: show === "open" ? 1 : 0,
+        onClear: () => write("", "all"),
+        count: { shown: rows.length },
+        search: { label: "Search", value: q, onChange: (next) => write(next, show) },
+        children: (
+          <FilterChoice
+            label="Show"
+            value={show}
+            onChange={(next) => write(q, next)}
+            options={[
+              { id: "all", label: "All" },
+              { id: "open", label: "Open today" },
+            ]}
+          />
+        ),
+      }}
+    >
+      {rows.length === 0 ? (
+        <NothingMatches icon="search" title="No branches match" />
+      ) : (
+        <ul>
+          {rows.map((branch) => (
+            <li key={branch.id}>{branch.label}</li>
+          ))}
+        </ul>
+      )}
+    </ListPage>
+  );
+}
+```
+
+The filters are in the URL, so they survive a reload. See [List pages](aronia:$js-admin-extensions#list-pages) in the reference for each property.
+
 ## Follow the chosen site
 
 Ignore this part if your host has one site or your section covers them all. Otherwise, read the site switcher's choice with `useChosenSite()`, and use `useChangeCount()` to read again when content changes. Both need a version after `0.1.0-preview.29`. See [Hooks and helpers](aronia:$js-admin-extensions#hooks-and-helpers).
@@ -489,6 +545,8 @@ export function useCreateArticle(site: string) {
 For an existing entry, pass its ID to `layerFor`. A changeset sent for approval takes changes only to entries already in it, so the answer can differ between entries.
 
 Tell the user where the change goes, because a section has no **Edits go to** switch. `refreshAdmin` makes the rest of the admin show the change. See [Where edits go](aronia:$js-admin-extensions#where-edits-go) in the reference.
+
+To let users create a page or redirect from your section, you can open the admin's own dialogs with values filled in. See [Creating entries and redirects](aronia:$js-admin-extensions#creating-entries-and-redirects).
 
 ## Data fetching, unsaved changes, and localization
 

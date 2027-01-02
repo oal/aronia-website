@@ -109,6 +109,27 @@ Changes to `path` or `search` keep the section component mounted, preserving loc
 - `DocumentPart` renders a card section with `title`, `description`, `badge`, `tools`, and `children`. Set `bare` when the child already supplies its own card (such as a table). Set `id` only when something links to the heading.
 - `EmptyDocument` renders an empty state with `icon`, `title`, and optional `children`. It renders inside its own card unless placed inside a `DocumentPart`, and wraps `children` in a `div` so block elements are valid.
 
+### List pages
+
+`ListPage` is a `DocumentPage` whose search and filters are in the admin's side panel, as in the admin's own lists. Use it only in a section, and render one at a time. It accepts the `DocumentPage` props and `filters`:
+
+| `filters` property | Type | Description |
+|---|---|---|
+| `active` | `number` | How many filters are set. Leave out the sort order and the search. The admin adds one when the search has text. |
+| `onClear` | `() => void` | Clears the search and all filters in one navigation. |
+| `count` | `{ shown: number; more?: boolean } \| null` | How many rows are shown, and whether there are more. Omit it or pass `null` while loading. |
+| `search` | `{ label, value, onChange, testId? }` | The list's search field. `onChange` receives trimmed text when typing pauses or the user presses Enter. |
+| `children` | `ReactNode` | The other filters, such as `FilterChoice`, `SelectField`, and `CheckboxField`. Put the sort order last. |
+
+- `FilterChoice` shows every option of a filter at once. It accepts `label`, `value`, `options`, and `onChange`. Each option is `{ id, label, count? }`.
+- `NothingMatches` goes in place of an empty list and accepts `icon` and `title`. It has a **Clear filters** button when a search or filter is set. Otherwise it looks like `EmptyDocument`. It works only inside `ListPage`.
+
+On screens narrower than 1180 pixels the list comes first, and a button opens the panel.
+
+Your section keeps the filters in its URL. Write them to `search` with `{ replace: true }`, so the Back button leaves the list in one step. Do not put them in `path`: a new path is a new page, which moves the focus to the heading. Keep a search for personal data, such as names or email addresses, in component state, because URLs end up in browser history and logs.
+
+`ListPage`, `FilterChoice`, and `NothingMatches` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
+
 ## Components
 
 | Component | Description |
@@ -242,6 +263,8 @@ Nested overlays such as select menus, toasts, or stacked dialogs manage their ow
 | `useWorkingIn()` | Returns where the user's edits go. Sections only. See [Where edits go](#where-edits-go). |
 | `useChangeCount()` | Returns a number that goes up when content may have changed. Sections and field editors. See [Reading again after a change](#reading-again-after-a-change). |
 | `useRefreshAdmin()` | Returns `(changeset) => void`, which makes the admin read content again. Sections only. See [Reading again after a change](#reading-again-after-a-change). |
+| `useNewEntry(types)` | Returns a function that opens the admin's dialog for a new entry, or `null`. Sections only. See [Creating entries and redirects](#creating-entries-and-redirects). |
+| `useNewRedirect()` | Returns a function that opens the admin's dialog for a redirect, or `null`. Sections only. See [Creating entries and redirects](#creating-entries-and-redirects). |
 | `useLeaveQuestion(unsaved, texts)` | Prompts before leaving unsaved work. See [`useLeaveQuestion`](#useleavequestion). |
 | `dryRun(api, operation, input, options?)` | Runs a typed operation as a dry run and returns `{ result, token }`. |
 | `confirmed(token, options?)` | Returns call options with `confirmToken` attached when `token` is present. |
@@ -249,7 +272,7 @@ Nested overlays such as select menus, toasts, or stacked dialogs manage their ow
 | `isSignInRequired(error)` | Returns `true` when a call failed because the user is signed out. Use in React Query's `retry` callback. |
 | `isAroniaError(error, code?)` | Admin-scoped `AroniaError` type guard. Import from this package, never from `@aronia-cms/client`. |
 
-`useChosenSite()`, `useWorkingIn()`, `useChangeCount()`, and `useRefreshAdmin()` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
+`useChosenSite()`, `useWorkingIn()`, `useChangeCount()`, `useRefreshAdmin()`, `useNewEntry()`, and `useNewRedirect()` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
 
 ### Reading data with React Query
 
@@ -339,6 +362,51 @@ Pass an entry ID, or `null` for a new entry. The answer is a changeset ID, or `n
 - Without live updates, other users' changes, uploads to the library, and a new, empty changeset do not raise it. Read again on a timer or on window focus too.
 
 `useRefreshAdmin()` returns `(changeset: string | null) => void`. Call it after your section writes content, with the changeset it wrote to or `null` for the shared draft. It also raises the change count, so never call it because the count went up.
+
+### Creating entries and redirects
+
+`useNewEntry(types)` and `useNewRedirect()` each return a function that opens the admin's own dialog with values filled in. They return `null` until the admin knows what the user may do, when the user cannot create any of the types, and when no site is chosen. Hide your button then. `useNewRedirect()` also returns `null` when the content model has no redirect type.
+
+`types` is `"pages"` for every page type, or a list of type keys. Components, assets, singletons, redirect types, and types the user cannot create are left out of a list.
+
+```tsx
+import { Button, useNewEntry, useNewRedirect } from "@aronia-cms/admin-extensions";
+
+export function MissingPageActions({ term, path }: { term: string; path: string }) {
+  const newPage = useNewEntry("pages");
+  const newRedirect = useNewRedirect();
+  return (
+    <>
+      {newPage ? <Button onPress={() => void newPage({ heading: `New page for ${term}`, title: term })}>Create page</Button> : null}
+      {newRedirect ? <Button onPress={() => void newRedirect({ path })}>Create redirect</Button> : null}
+    </>
+  );
+}
+```
+
+The new entry dialog accepts:
+
+| Value | Type | Description |
+|---|---|---|
+| `heading` | `string` | The dialog's heading. Required. |
+| `title` | `string` | The entry's title to begin with. |
+| `locale` | `string \| null` | The language to begin with. The site's default is used if you omit it or the site does not have it. |
+
+The redirect dialog accepts:
+
+| Value | Type | Description |
+|---|---|---|
+| `path` | `string` | The path to redirect from, decoded and starting with `/`. Required. Do not encode it. The admin does. |
+| `locale` | `string \| null` | The language the path is in, if you know it. |
+| `suggestion` | `{ id, type, title, note? } \| null` | The page to redirect to, which the user can change. `note` says why you suggest it. |
+
+Both functions return a promise that resolves when the dialog closes:
+
+- It resolves to `{ id, type, locale, changeset }` for the created entry, or to `null` if nothing was created. `changeset` is `null` for the shared draft.
+- It also resolves to `null` if another of these dialogs is open.
+- `newRedirect` rejects with a `TypeError` if `path` does not start with `/`.
+
+The admin chooses where the entry is saved, refreshes itself, and opens the entry in its editor. Do not navigate or call `useRefreshAdmin()` yourself. If the operation is refused, the dialog shows the error and keeps what the user entered. The dialog closes when your section changes path.
 
 ### Dry runs and confirm tokens
 
@@ -485,4 +553,4 @@ The field's current value is preserved, the next form retries the extension, and
 
 ## Types
 
-In addition to functions and components, the package exports these public TypeScript types: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `ChosenSite`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `LoadingProps`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NoticeProps`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `SiteOption`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`, `WorkingIn`.
+In addition to functions and components, the package exports these public TypeScript types: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `ChosenSite`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `FilterChoiceProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `ListFilters`, `ListPageProps`, `LoadingProps`, `MadeEntry`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NewEntryValues`, `NewRedirectValues`, `NothingMatchesProps`, `NoticeProps`, `OpenNewEntry`, `OpenNewRedirect`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `SiteOption`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`, `WorkingIn`.
