@@ -46,6 +46,10 @@ To set up a client, see [Connect an MCP client](aronia:$connect-an-mcp-client).
 
 A host that calls `AddAssistant()` provides an agent directly in the admin for editors who don't connect their own. It runs on a model you configure. By default it creates its own changeset on the first write, but the person can choose an existing open changeset when starting a conversation. Editors can read [The assistant](aronia:$admin-assistant); to set it up, see [Add the admin assistant](aronia:$add-assistant).
 
+## Comments as work items
+
+People can leave comments on content and hand them to an agent. The admin's **Comments** tab chooses comments for the built-in assistant or copies a prompt for an external MCP agent, and a site's own automation can start an agent from a `comment.created` webhook. Agents get three tools, `list_comments`, `reply_to_comment`, and `mark_comment_fixed`; only a person resolves or reopens a comment. A comment is a colleague's request about the entry and grants no extra rights. See [Let an agent work through comments](aronia:$agent-comments).
+
 ## Built-in guardrails
 
 By default, agent edits land in the agent's own [changeset](aronia:$changesets). They do not touch the shared draft or live content.

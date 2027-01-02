@@ -77,6 +77,21 @@ The Document column shows which document a delivery includes when its webhook ha
 | `changeset.rejected` | A reviewer asked for changes. | Audit | None | `ChangesetReviewPayload` |
 | `changeset.approvalDropped` | An approval stopped counting: the content changed, the approver's credentials were revoked, or the approval was given by the local developer and the host now runs outside development. | Audit | None | `ChangesetReviewPayload` |
 
+### Comments
+
+| Type | Emitted when | Retention | Document | Payload |
+|---|---|---|---|---|
+| `comment.created` | A comment was written. | Audit | None | `CommentPayload` |
+| `comment.replied` | A reply was written. | Audit | None | `CommentPayload` |
+| `comment.fixed` | A comment was marked fixed in a changeset. | Audit | None | `CommentPayload` |
+| `comment.resolved` | A comment was resolved by a person, or by the publish of the changeset it was fixed in. | Audit | None | `CommentPayload` |
+| `comment.reopened` | A comment was opened again: a person reopened a resolved comment or removed its fixed mark, or the changeset it was fixed in was abandoned or deleted empty by a run or sync. | Audit | None | `CommentPayload` |
+| `comment.deleted` | A comment was deleted, or one of its replies. | Audit | None | `CommentPayload` |
+
+Comment events are not entry events, so `include`, `where`, and `select` do not apply to them. The payload never holds the comment's text or quote, and deleting a comment leaves no copy in the log. A receiver reads the text with `comments.list` as somebody who may read the entry. For automation that starts an agent from `comment.created`, see [Let an agent work through comments](aronia:$agent-comments).
+
+A comment event of an entry that exists only in a changeset has that changeset as its event changeset, so event lists leave it out for a reader who does not see the changeset. Its `changeset` field is likewise removed from the event of a reader who does not see that changeset.
+
 ### Schema, environment and system
 
 | Type | Emitted when | Retention | Payload |
@@ -160,6 +175,16 @@ Fields are listed by their JSON names; the C# records use the same names in Pasc
 | `ChangesetPublishedPayload` | `Aronia.Events` | `title`, `contentHash`, `entries`, `kind`, `owner`. Each item of `entries` is `{ entry, type, published, unpublished, lifecycle, locales }`: the parts published (as in `entry.published`), unpublished locales, lifecycle (`active` or `deleted`), and currently live locales. In `events.list`, entries a limited reader cannot read are reduced to `entry` and `type`. |
 | `ChangesetFailedPayload` | `Aronia.Events` | `title`, `code`, `reason`, `places` (up to 100 `{ pointer, code, entry, locale }` objects), `kind`, `owner`. Legacy `detail` is stripped from webhook deliveries and from `events.list` for every reader; in `events.list`, places of entries a limited reader cannot read are dropped. |
 | `ChangesetReviewPayload` | `Aronia.Operations.Changesets` | `title`, `contentHash` (what was reviewed), `method` (how the approver stepped up), `comment`, `kind`, `owner` |
+
+### Comment payloads
+
+| Record | Namespace | Fields |
+|---|---|---|
+| `CommentPayload` | `Aronia.Events` | `comment` (the ID), `type` (the entry's content type), `site`, `locale`, `path`, `reply`, `changeset` |
+
+- `path` is the field's path, or `null` for a comment on an entry or a language.
+- `reply` is the reply written or deleted, or `null` when the event is about the comment itself.
+- `changeset` is the changeset the comment was marked fixed in, or whose publish resolved it, otherwise `null`. A reader who does not see that changeset gets the event without it.
 
 ### Schema, environment and system payloads
 

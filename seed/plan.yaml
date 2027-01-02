@@ -1278,6 +1278,26 @@ steps:
       body: { $markdown: "@docs/how-to/assistant.md" }
 
   - create: docPage
+    key: agent-comments
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: agent-comments
+      heading: Let an agent work through comments
+      summary: "Choose comments in the admin, hand them to the assistant or an MCP agent, or start your own automation from the comment.created event."
+      subject: toolsAndAgents
+      atAGlance:
+        $markdown: |
+          People leave comments on content, and an agent can answer them, make the fix in a changeset, and mark them fixed.
+
+          - Tick comments in the **Comments** tab. Every open comment starts ticked unless it is fixed in a request or an agent answered it without fixing ([Choose the comments](#choose-the-comments)).
+          - **Ask the assistant to fix 3** sends the prompt to the admin assistant's conversation when the host has it and you may use it ([Ask the assistant to fix them](#ask-the-assistant-to-fix-them)).
+          - **Copy 3 for an agent** gives an external MCP agent a prompt with the site and comment IDs, never their text ([Give them to an external agent over MCP](#give-them-to-an-external-agent-over-mcp)).
+          - A webhook on `comment.created` starts your own automation; the event has no text, so the receiver reads the comment with `comments.list` ([Start your own automation from a webhook](#start-your-own-automation-from-a-webhook)).
+      body: { $markdown: "@docs/how-to/agent-comments.md" }
+
+  - create: docPage
     key: run-devtools
     site: main
     parent: { $key: how-to }
@@ -2866,6 +2886,25 @@ steps:
           - Fields you edit are [claimed for you](#field-claims). Colleagues see them read-only with your name and **Take over**, while other fields remain editable.
           - [Whole-part edit leases](#edit-leases) cover structural actions, API clients, and agents, and warn by default unless your site is configured to block on leases.
       body: { $markdown: "@docs/editor-guide/together.md" }
+
+  - create: docPage
+    key: admin-comments
+    site: main
+    parent: { $key: admin }
+    locale: en
+    fields:
+      slug: comments
+      heading: Comments on content
+      summary: "Comment on words, a picture, or a whole page while browsing, follow threads and request status, and hand comments to an agent."
+      atAGlance:
+        $markdown: |
+          Comments are notes beside the content that ask for a change. They never change the entry, take no field claim or edit lease, and never appear on the live site.
+
+          - In **Browse**, select text or pick a picture to comment on it, or press `Ctrl+Alt+M` (`⌘⌥M` on macOS) for the whole page ([Comment on what you read](#comment-on-what-you-read)).
+          - The **Comments** tab lists open comments by entry, with ticks for what goes to an agent ([The Comments tab](#the-comments-tab)).
+          - **Fixed in …**, **The text has changed since:**, and **… needs you** show which comments wait for a request, which words have changed, and which ones an agent answered without a fix ([What the labels mean](#what-the-labels-mean)).
+          - Anyone who may read an entry reads its comments; writing takes `content.write` and reading the entry, and only a person resolves or reopens ([Who can see and do what](#who-can-see-and-do-what)).
+      body: { $markdown: "@docs/editor-guide/comments.md" }
 
   - create: docPage
     key: admin-preview
