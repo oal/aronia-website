@@ -99,6 +99,7 @@ Click your avatar at the bottom of the panel to open **Settings** or **Sign out*
 | [Pages and entries](aronia:$admin-content) | Navigate the page tree, browse entry lists, and manage redirects. |
 | [The entry editor](aronia:$admin-editor) | Write content, save drafts, publish, and inspect version history. |
 | [Editing together](aronia:$admin-together) | See who else is editing, claim fields, get live updates, and manage edit leases. |
+| [Comments on content](aronia:$admin-comments) | Comment on words, a picture, or a whole page, follow threads, and hand comments to an agent. |
 | [Browse and edit on the page](aronia:$admin-preview) | Edit fields directly on the live site preview. |
 | [Requests and review](aronia:$admin-review) | Request approval, compare changes, and schedule publishes. |
 | [The media library](aronia:$admin-media) | Upload and organize images and files. |

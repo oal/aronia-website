@@ -535,6 +535,58 @@ Pull newer edits from the shared draft into a scheduled changeset and reschedule
 | `entries` | uuid[] | No | Specific entry IDs to update. Defaults to all entries in the changeset. |
 | `locales` | string[] | No | Parts to pull in, including `invariant`. Defaults to the parts already in the changeset. |
 
+## Comment tools
+
+These three tools are available on both servers and in the admin assistant. A comment is a colleague's request about its entry and grants nothing. What the agent may change is decided by its own grant. [Authoring API](aronia:$authoring-api#comments) has the operations, returned fields, and limits, and [Permissions and scopes](aronia:$permissions#comments) has who may read, write, resolve, and delete.
+
+| Tool | Operation | Annotations | Needs | Servers |
+|---|---|---|---|---|
+| `list_comments` | `comments.list` | read | `content.read` | Both |
+| `reply_to_comment` | `comments.reply` | write | `content.read`, `content.write` | Both |
+| `mark_comment_fixed` | `comments.markFixed` | write | `content.read`, `content.write` | Both |
+
+An agent cannot resolve or reopen a comment. `comments.resolve` and `comments.reopen` are marked `NoAgents` and have no MCP tool.
+
+### `list_comments`
+
+Comments people left on entries, open ones unless `state` says otherwise, each with its entry, its field (`locale`, `path`), the words it quotes, and replies. `textChanged` is `false` when the quoted words are still there, `true` when they are gone, and `null` when the text was not compared. A deleted entry's comments are left out. A comment on an entry that exists only in a changeset needs that `changeset`. When you were asked to work through comments, pass their IDs in `ids`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `site` | string | No | Only comments on this site's entries, and on shared entries. |
+| `entries` | entry ref[] | No | Only comments on these entries, 1 to 200. An ID that is not there or not readable is left out. |
+| `ids` | uuid[] | No | Only these comments, at most 100. An ID that is not there or not readable is left out. |
+| `state` | string | No | `open` (the default), `resolved`, or `all`. |
+| `fixedIn` | uuid | No | Only comments marked as fixed in this changeset. |
+| `changeset` | uuid | No | Compare the text with this changeset's drafts, and include entries that exist only in it. Default: the shared drafts. |
+| `limit` | integer | No | Comments per page, 1 to 100. Default 50. |
+| `cursor` | string | No | The previous page's `next`. |
+
+It returns `items`, `total`, and `next`. Each item has the fields `CommentView` returns, including `entry`, `anchor`, `body`, `author`, `agent`, `state`, `textChanged`, `fixedIn`, `replies`, `resolvedBy`, `resolvedAt`, and `mayDelete`.
+
+### `reply_to_comment`
+
+Answer a comment, to ask a question or to say why you cannot make the change. The comment stays open; a person resolves it.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `comment` | uuid | Yes | The comment. |
+| `body` | string | Yes | The reply, 1 to 4,000 characters. |
+
+A comment takes at most 50 replies.
+
+### `mark_comment_fixed`
+
+Say that a comment is fixed in the changeset that holds your change, after making it, with an optional reply. Publishing the changeset resolves the comment. The comment can be on another entry than the one the changeset changes.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `comment` | uuid | Yes | The comment. |
+| `changeset` | uuid | Yes | The changeset that holds the fix. It must take edits, and your grants must let you write into it. The admin assistant may name only its conversation's changeset. |
+| `reply` | string | No | A reply to write with the mark, up to 4,000 characters. |
+
+If you cannot make the change, use `reply_to_comment` to say why and leave the comment open.
+
 ## Forms tools
 
 Available when [`Aronia.Forms`](aronia:$add-a-form) is registered. Agents can run `list_forms`, which returns submission counts without answers. Operations that read, export, triage, or delete submissions, or read and edit recipients, require `forms.readSubmissions` and are blocked for agents. See [Forms](aronia:$forms).

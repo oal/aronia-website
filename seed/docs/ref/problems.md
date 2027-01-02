@@ -139,6 +139,7 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `handlerFailure` | The event handler has no parked event (or failing one) with the ID. | List its parked events with `handlers.failures` (`aronia handlers failures`). |
 | `finding` | No active finding with that ID exists for the site. | List current findings with `statistics.findings`. Findings clear automatically once resolved. |
 | `submission` | No form submission has that ID, the submission has expired, or the actor's grant for `forms.readSubmissions` does not cover its site or form. | List a form's submissions with `forms.listSubmissions`. Submissions outside your grant return the same error as missing ones. |
+| `comment` | No comment (or reply of it) has the ID, its entry is deleted, or the actor cannot read the entry. | List an entry's comments with `comments.list`. |
 | `delivery` | There is no webhook delivery with the ID (deliveries are kept 30 days). | List a webhook's deliveries with `webhooks.deliveries`. |
 | `blob` | No uploaded file has the SHA-256. | Upload the file first (`POST /uploads`, `aronia upload`). |
 | `asset` | The asset is not published, has no file, or its file changed since the URL was made. | Read the asset again for its current URL, and publish it to serve it. |
@@ -175,6 +176,8 @@ The catalog documents each reason under its problem code. Some reasons belong on
 | `handlerNotBlocked` | The event handler is not waiting on a failing event, so there is nothing to skip. | Check its state with `handlers.list`. Replay parked events with `handlers.replay`. |
 | `changesetNotPublished` | The changeset is not published, so it has no versions for a version overlay. | Preview an open changeset with `changesets` (and `shared`), or name a published one. |
 | `previewOutdated` | The preview token reads a version overlay built for a model that is no longer applied. | Create a new preview token with the same `versions` to rebuild the overlay for the applied model. |
+| `commentResolved` | The comment is resolved, so there is nothing left to mark as fixed. | A person opens it again with `comments.reopen` if it still holds. |
+| `tooManyComments` | The entry has as many open comments as one may have (200), or the comment as many replies (50). | Resolve or delete comments that are dealt with, or write a new comment instead of another reply. |
 | `syncChangesetWaiting` | Another sync changeset is waiting here, with entries in sites the caller does not read, so this sync cannot continue or finish. | Someone with read access to those sites must publish, abandon, or sync it before you sync again. |
 | `tooManyRuns` | You have as many unfinished runs as one actor can have at once (`Aronia:Plans:MaxUnfinishedRuns`). | Wait until one ends (`runs.list`) or cancel one (`runs.cancel`), then start this one. |
 | `userExists` | The address belongs to a user who has already signed in, or to a disabled user. | Change their roles with `users.setRoles`, or enable them with `users.enable`. A user who lost their passkey can recover it by email. |

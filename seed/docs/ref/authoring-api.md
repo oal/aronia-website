@@ -411,6 +411,72 @@ Dry runs that publish or schedule, `entries.validate`, and `changesets.validate`
 
 `changesets.publish` (including dry runs) still fails on the first problem. For multi-entry changesets, the error hint points to `changesets.validate`. In the CLI, `dotnet aronia cs validate` prints one line per problem with the entry's ID and type, plus the total count when truncated at 100.
 
+### Comments
+
+Comments are stored beside content and never change it. Reading a comment needs read access to its entry. [Permissions and scopes](aronia:$permissions#comments) lists who may read, write, resolve, and delete comments, and [Events and webhook payloads](aronia:$events#comments) lists the events they emit.
+
+| Method and path | Operation | Scope | Purpose |
+|---|---|---|---|
+| `POST /comments/list` | `comments.list` | `content:read` | List comments on the entries the caller may read. Returns `items`, `total`, and `next`. See [Filter and page comments](#filter-and-page-comments) and [What a comment returns](#what-a-comment-returns). |
+| `POST /comments` | `comments.create` | `content:write` | Comment on an entry. `entry` and `body` are required. Optional: `locale`, `path`, `quote`, `before`, `after`, and `changeset`. Returns the comment with `201`. |
+| `POST /comments/{comment}/replies` | `comments.reply` | `content:write` | Answer an open or resolved comment with `body`. The comment's state stays as it is. |
+| `POST /comments/{comment}/fixed` | `comments.markFixed` | `content:write` | Mark an open comment fixed in `changeset`, with an optional `reply` in the same step. The changeset must take edits, and the caller must have the right to write into it. |
+| `POST /comments/{comment}/resolve` | `comments.resolve` | `content:write` | Resolve a comment as a person's decision that nothing more is to be done. Removes the mark of the changeset it was fixed in. Idempotent. Refused to agents and the assistant (`agentNotAllowed`). |
+| `POST /comments/{comment}/reopen` | `comments.reopen` | `content:write` | Open a resolved comment again, or take away the fixed mark of an open one. Idempotent. Refused to agents and the assistant (`agentNotAllowed`). |
+| `POST /comments/{comment}/delete` | `comments.delete` | `content:write` | Delete a comment with its replies, or only one `reply` of it. Destructive. The writer of the comment or reply may delete it, and whoever holds `users.manage`. Nothing of the text is kept. |
+
+Every comment write requires the `content.read` permission as well as the `content:write` scope. A comment gives no right over its entry, takes no edit lease or field claim, makes no draft, version, or checkpoint, and is not copied by environment sync.
+
+In `comments.create`, `quote` needs `path`, and `before` and `after` need `quote`. Without `locale`, a path on a localized type uses the site's default locale.
+
+The fix that `comments.markFixed` names may be in another entry than the comment's. Publishing the changeset, by hand, by a plan, or when it is due, resolves the comment in the same transaction. A failed publish resolves none. Abandoning the changeset removes the mark. Marking the comment in another changeset replaces the first mark.
+
+#### Filter and page comments
+
+The filters are fields of the JSON body, and all of them are optional.
+
+| Field | Meaning |
+|---|---|
+| `site` | Only that site's entries and shared entries. |
+| `entries` | Only these entries, 1 to 200 IDs. One the caller may not read is left out. |
+| `ids` | Only these comments, at most 100. One that is not there or not readable is left out. |
+| `state` | `open` (the default), `resolved`, or `all`. |
+| `fixedIn` | Only comments marked fixed in this changeset. |
+| `changeset` | Compare the text with this changeset's drafts, and include entries that exist only in it. Without it, the shared drafts are used. |
+| `limit` | 1 to 100, default 50. |
+| `cursor` | The previous page's `next`. |
+
+An entry's comments come together, oldest first. `total` counts every comment the filter finds. A page ends early, with `next`, when the entries it reads or the comments and replies it holds come to 4,000,000 characters.
+
+#### Limits
+
+| Limit | Value |
+|---|---|
+| Comment or reply text | 1 to 4,000 characters, after trimming |
+| Quote | Up to 2,000 characters |
+| Text before and after a quote (`before`, `after`) | Up to 200 characters each |
+| Field `path` | Up to 500 characters |
+| Replies on one comment | 50 |
+| Open comments on one entry | 200 |
+| Entries in one `entries` filter | 200 |
+| Comments in one `ids` filter | 100 |
+| Comments per `comments.list` page | 1 to 100, default 50 |
+| Text read or returned by one `comments.list` page | 4,000,000 characters |
+
+A comment, a reply, and a quote cannot be empty. No text may contain U+0000 or half of a surrogate pair. A create when the entry has 200 open comments, a reopen when it would bring the entry above 200 open comments, or a reply or fixed mark with a reply on a comment that has 50 replies, returns `conflict`/`tooManyComments`. A create for a path that names no field returns `usage`/`badPath`.
+
+#### What a comment returns
+
+- `id`, `body`, `author`, `agent`, and `createdAt`.
+- `entry`: `id`, `type`, `site`, `title`, `address`, and `changeset`.
+- `replies`: each with `id`, `body`, `author`, `agent`, `createdAt`, and `mayDelete`.
+- `anchor`: `locale`, `path`, `quote`, `before`, `after`, and `withheld`. It names the narrowest of the entry, a language, a field, or words in that field. `withheld` is `true` when the quote came from a personal-data field the reader does not get; then `quote`, `before`, and `after` are `null`, and `textChanged` is `null`. A reader who does not get personal data cannot name a path inside such a field, and `comments.create` returns `usage`/`badPath` whatever the value. A comment on the field itself is accepted.
+- `state`: `open` or `resolved`. A comment marked fixed stays `open` until the changeset publishes or a person resolves it.
+- `textChanged`: `false` when the quote is still in its field or list item, `true` when the quoted words or the field or component are gone, and `null` when it cannot be told. It is `null` when the entry's fields come to more than 4,000,000 stored characters, the reader does not get the field's value, the value is not text, or the field's own text never had the quote.
+- `fixedIn`: `{ changeset, title, state, owner, by, agent, at }` while a fix is marked, or the changeset whose publish resolved it. For a reader who cannot see that changeset, `changeset`, `title`, `state`, and `owner` are `null`.
+- `resolvedBy` and `resolvedAt`: who resolved it and when, `null` while it is open. A publish that resolves comments names whoever published.
+- `mayDelete`: whether the caller may delete the comment or reply.
+
 ### Schema, plans, and sites
 
 | Method and path | Operation | Scope | Purpose |

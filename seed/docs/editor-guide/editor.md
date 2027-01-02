@@ -13,6 +13,8 @@ Select an entry to open its page on the stage. You can edit directly on the page
 
 For on-page editing and modes, see [Browse and edit on the page](aronia:$admin-preview).
 
+To leave a note on what you read, reply to a thread, or hand comments to an agent, see [Comments on content](aronia:$admin-comments).
+
 ## The bar and its main action
 
 The bottom bar displays the active language, save status, **All fields**, and a "…" menu with secondary actions (**Check for problems**, **Save version**, **Duplicate**, **Unpublish**, **Discard edits**, and **Delete**).
