@@ -66,6 +66,18 @@ People appear in results only if you have permission to manage them.
 
 Below these sections, **Today** shows up to four [Statistics findings](aronia:$admin-statistics#to-do) when the module is enabled, plus a link to all requests.
 
+### Tips and help
+
+The first time a button in the bar matters, a line above the bar explains it, with an arrow pointing to the button:
+
+- **Edit**, when you open a page in Browse.
+- **Publish…** or **Request approval…**, after you save an edit and pause.
+- **Edits go to**, when you work in a request.
+
+Click **Got it** to dismiss a tip. Each tip stays dismissed in that browser.
+
+**Help** in the menu under your avatar links to this guide and to the chapter about the page you have open.
+
 ## Where your edits go
 
 **Edits go to** in the bottom bar shows where your changes save. It defaults to **Draft**. Select an open request or click **New request…** to save all edits in that browser tab, including moves and deletions, into that request. The bar shows a teal edge while you work inside a request.
@@ -90,7 +102,7 @@ Entries preview at their own site's preview URL. Shared entries preview on a pag
 
 ## Your settings
 
-Click your avatar at the bottom of the panel to open **Settings** or **Sign out**. Settings controls your language, passkeys, and connected apps. Your language applies to the admin UI, sign-in pages, and notification emails.
+Click your avatar at the bottom of the panel to open **Settings**, the **Help** links, or **Sign out**. Settings controls your language, passkeys, and connected apps. Your language applies to the admin UI, sign-in pages, and notification emails.
 
 ## The rest of the admin
 
