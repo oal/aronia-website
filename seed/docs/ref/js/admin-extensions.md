@@ -1,55 +1,55 @@
 ## `@aronia-cms/admin-extensions`
 
-An admin extension is a script that adds field editors and, at most, one section to the admin. This page covers the npm package, the section API, and the registration on the host. Follow [Give a field its own editor](aronia:$field-editor) to add an editor, and [Give the admin a section of its own](aronia:$admin-section) to add a section.
+An admin extension is a script that adds custom field editors and, optionally, one custom section to the admin UI. This reference covers the npm package, the section and editor APIs, and host registration. Follow [Give a field its own editor](aronia:$field-editor) to add a field editor, or [Give the admin a section of its own](aronia:$admin-section) to add a section.
 
-:::callout{tone=warning title="The API is experimental"}
-It may change in any release. Build against the oldest version of Aronia you support, since a name added in a later version doesn't exist in an older admin.
+:::callout{tone=warning title="Experimental API"}
+This API may change in any release. Build against the oldest version of Aronia you support, because exports added in newer releases do not exist in older admin builds.
 :::
 
-| Entry | For |
+| Entry point | Purpose |
 |---|---|
-| `@aronia-cms/admin-extensions` | `defineExtension`, the editor's and section's types, hooks, and components. They work only inside the admin. |
-| `@aronia-cms/admin-extensions/vite` | The build configuration. Needs `vite` 8 or later. |
+| `@aronia-cms/admin-extensions` | `defineExtension` plus editor and section types, hooks, and components. Works only inside the admin UI. |
+| `@aronia-cms/admin-extensions/vite` | Vite build helper (`adminExtensionViteConfig`). Requires `vite` 8 or later. |
 
 ### `defineExtension`
 
-The entry module's default export is `defineExtension({ editors, section })`.
+The entry module's default export must be `defineExtension({ editors, section })`.
 
-`editors` maps an editor's name to:
+`editors` maps each editor name to:
 
-- `component`: a React component that takes `EditorProps<V>`, where `V` is the value's type.
-- `labelling`: `"input"` for one control, which the field's label points at through `id`, or `"group"` for several. Without it, the built-in editor's is used.
+- `component`: a React component accepting `EditorProps<V>`, where `V` is the field value type.
+- `labelling`: `"input"` for a single control linked to the field's label via `id`, or `"group"` for multiple controls. Omit to inherit the built-in editor's labelling.
 
-`section` is `{ component }`: one React component that takes `SectionProps` and draws every page of the section. An extension has at most one section.
+`section` is `{ component }`: a single React component accepting `SectionProps` that renders every page of the section. An extension can declare at most one section.
 
 ## Field editors
 
-An extension adds a field editor under a name that a model field names with `[Editor("{extension}/{editor}")]`.
+An extension registers a field editor that model fields reference with `[Editor("{extension}/{editor}")]`.
 
 ### `EditorProps<V>`
 
-| Prop | Type | What it is |
+| Prop | Type | Description |
 |---|---|---|
-| `value` | `V \| null` | The field's value, `null` when it is empty |
-| `onChange` | `(value: V \| null) => void` | Gives back the whole value. `null` clears the field. A field that can't be empty goes back to having no value, so one with a default shows its default again. |
-| `readOnly` | `boolean` | The person can't change the field now. Changes are ignored. |
-| `id`, `label`, `describedBy` | `string` | The control's id, its label, and the ids of the texts that describe it (`describedBy` may be `undefined`) |
-| `placeholder` | `string \| null` | The hint for an empty field |
-| `invalid` | `boolean` | The core has a problem with the field or something in it |
-| `problems` | `EditorProblem[]` | The problems, each with `path` (relative to the field, `""` for the field itself), `code`, and `message` |
-| `field` | `EditorField` | The field's `key`, `kind`, and whether it is `required` |
+| `value` | `V \| null` | Current field value, or `null` when empty. |
+| `onChange` | `(value: V \| null) => void` | Updates the entire field value. Pass `null` to clear the field. A non-nullable field resets to unset, restoring its default if it has one. |
+| `readOnly` | `boolean` | When `true`, the user cannot edit the field and changes are ignored. |
+| `id`, `label`, `describedBy` | `string` | Control `id`, field label, and `aria-describedby` IDs (`describedBy` may be `undefined`). |
+| `placeholder` | `string \| null` | Placeholder hint for an empty field. |
+| `invalid` | `boolean` | `true` when validation reports a problem on the field or its nested values. |
+| `problems` | `EditorProblem[]` | Validation problems, each with `path` (relative to the field; `""` for the field itself), `code`, and `message`. |
+| `field` | `EditorField` | Field metadata: `key`, `kind`, and `required`. |
 
-An editor for a plain object draws the whole object. Show problems inside it with `FieldProblems`. `[ReadOnly]` and `[Hidden]` on the object's own fields aren't passed on.
+An editor for a plain object renders the entire object. Render nested validation errors with `FieldProblems`. `[ReadOnly]` and `[Hidden]` on the object's inner properties are not forwarded.
 
-`TextInputField`, `SelectField`, and `TimeField` take `id`, `hideLabel`, `describedBy`, `isReadOnly`, and `isInvalid`. With `labelling: "input"`, pass the editor's `id` and `hideLabel`.
+`TextInputField`, `SelectField`, and `TimeField` accept `id`, `hideLabel`, `describedBy`, `isReadOnly`, and `isInvalid`. When using `labelling: "input"`, forward the editor's `id` and set `hideLabel`.
 
 ## Sections
 
-A section is a place in the admin's panel with one or more pages of the extension's own, served at `/admin/{extension}`. Its script can do everything the signed-in person may do, including approving and publishing. None can be installed or uploaded in the admin.
+A section adds a top-level entry in the admin's left panel with one or more custom pages served under `/admin/{extension}`. Its script runs with the signed-in user's full permissions, including approving and publishing. Extensions cannot be installed or uploaded from the admin UI.
 
 ### Declaring a section
 
-Name the section in `.Section(...)` on the extension's registration:
+Configure the section via `.Section(...)` on `AddAdminExtension`:
 
 ```csharp
 cms.AddAdminExtension("opening-hours", extension => extension
@@ -61,81 +61,81 @@ cms.AddAdminExtension("opening-hours", extension => extension
         .ShownFor("entries.find")));
 ```
 
-| Call | What it sets | Rule |
+| Method | Sets | Rules |
 |---|---|---|
-| `Title(language, text)` | The section's name in one UI language | `language` is `en`, `nb`, `da`, `sv`, `de`, or `fr`. `Title("en", "...")` is required. A language without its own text shows English. Each language at most once, with non-empty text. |
-| `Icon(name)` | The icon beside the name in the panel, when its foot has fewer than four sections, and in Find | Required. One of [the section icons](#section-icons). |
-| `ShownFor(operations...)` | Who sees the section | Required. One or more operation names from the operation catalog. The section shows when the person may run any of them (`access.mine`). |
+| `Title(language, text)` | Section label for one UI language | `language` must be `en`, `nb`, `da`, `sv`, `de`, or `fr`. `Title("en", "...")` is required and acts as the fallback. Each language may be set at most once with non-empty text. |
+| `Icon(name)` | Icon shown in Find and in the panel footer (hidden when the footer has four or more sections) | Required. Must be one of [the section icons](#section-icons). |
+| `ShownFor(operations...)` | Visibility gate | Required. One or more operation names from the operation catalog. The section is shown when the user can run at least one of them (`access.mine`). |
 
-The extension's name is the first part of the address, and the name the host checks:
+Rules for the extension name and placement:
 
-- It starts with a lowercase letter and holds at most 64 characters: lowercase letters, digits, or hyphens.
-- A section can't take one of the admin's own top-level addresses: `assets`, `changesets`, `content`, `entries`, `people`, `preview`, `schema`, `settings`, `static`, `statistics`, or `system`.
-- No two extensions can have the same name. `AddForms()` registers `forms`.
-- In the panel, extension sections are in the foot before Statistics, in the order their extensions are registered. They are also in Find (`Ctrl+K`, or `⌘K` on a Mac) and in the bar's trail.
-- A person sees a section only with one of its operations. For others, it is hidden and its address is the admin's page not found.
+- Extension names must start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and be at most 64 characters long.
+- A section cannot use any reserved built-in admin route: `assets`, `changesets`, `content`, `entries`, `people`, `preview`, `schema`, `settings`, `static`, `statistics`, or `system`.
+- Extension names must be unique (`AddForms()` registers `forms`).
+- Extension sections appear at the bottom of the left panel above **Statistics**, in registration order, as well as in **Find** (`Ctrl+K`, or `⌘K` on macOS) and the breadcrumb trail.
+- Users without any operation listed in `ShownFor` do not see the section and get the admin's **Page not found** view if they visit its URL.
 
-The host refuses to start when a section has no English title, an empty or repeated title, a title in a language that isn't a UI language, no icon or an unknown one, no operation or an unknown one, is declared more than once, or has the name of one of the admin's own addresses. The error names the extension and what to correct.
+The host refuses to start if a section declaration is invalid: missing English title, empty or duplicate language title, unsupported UI language, missing or unknown icon, missing or unknown operation, duplicate `.Section(...)` call, or a reserved or duplicate extension name. The startup error names the extension and what to fix.
 
 ### Section icons
 
-`Icon(name)` on the section, and `Icon` in a component, take one of these names:
+Both `.Icon(name)` in C# and `<Icon name="..." />` in React accept these names:
 
 `home`, `inbox`, `folder`, `pencil`, `trash`, `restore`, `menu`, `filter`, `close`, `chevronDown`, `chevronUp`, `chevronRight`, `arrowLeft`, `arrowRight`, `check`, `plus`, `copy`, `more`, `history`, `arrowUp`, `arrowDown`, `upload`, `alert`, `clock`, `info`, `search`, `external`, `reload`, `link`, `globe`.
 
-### Addresses inside the section
+### Routing inside a section
 
-The admin serves every section at one route, `/$section/$`, under `/admin`. The extension's name is the first segment, and the rest is its own path. The component gets two props:
+The admin mounts every section at `/admin/$section/$`. The extension name is the first segment, and everything after it is passed to the section component via `SectionProps`:
 
-| Prop | Type | What it is |
+| Prop | Type | Description |
 |---|---|---|
-| `path` | `readonly string[]` | The decoded path segments after the section's name: `[]` at `/admin/opening-hours`, `["week"]` at `/admin/opening-hours/week`, `["my page"]` at `/admin/opening-hours/my%20page`. Empty segments are dropped. |
-| `search` | `Readonly<Record<string, string>>` | The address's search values as text: `?page=2` gives `"2"`, `?open=true` gives `"true"`, `?tag=a&tag=b` gives `'["a","b"]'`, and `?empty=` gives `""`. |
+| `path` | `readonly string[]` | Decoded path segments after the section name: `[]` at `/admin/opening-hours`, `["week"]` at `/admin/opening-hours/week`, `["my page"]` at `/admin/opening-hours/my%20page`. Empty segments are stripped. |
+| `search` | `Readonly<Record<string, string>>` | URL query parameters as strings: `?page=2` becomes `"2"`, `?open=true` becomes `"true"`, `?tag=a&tag=b` becomes `'["a","b"]'`, and `?empty=` becomes `""`. |
 
-A change to `path` or `search` keeps the section mounted, so its component keeps its state.
+Changes to `path` or `search` keep the section component mounted, preserving local state between subpages.
 
-- `SectionLink` links to a `path` and `search` inside the same section. `path` defaults to `[]` and `search` to `{}`. It takes `className`, `aria-label`, `aria-current`, and `data-testid`. A path segment that is `.` or `..`, or that contains `/` or `\`, throws `A section path can't leave the extension's own section.`.
-- `SectionLink` is a plain link without `variant`. With `variant` (`primary`, `secondary`, `danger`, or `quiet`) it has the button look, with `size` `md` or `sm`, `icon` before the words as one of the section icons, and `tip` as a tooltip. A link with only an icon needs `tip` or `aria-label`.
-- `useSectionNavigate()` returns `(path, search) => void` for the same target from code, such as after a save. The section host holds the target, so the component that called it may unmount.
-- `EntryLink` opens an entry's page in the admin, at `/admin/entries/{id}`. It takes the entry's `id`, an optional `locale` and `changeset`, and the same `variant`, `size`, `icon`, `tip`, `className`, `aria-label`, and `data-testid` as `SectionLink`.
-- `SectionTabs` takes the tabs' `label` and `tabs` and nothing else. Each tab has a `label`, a `path` (`[]` is the section's first page), and optional `search`, `count`, `exact`, and `testId`.
-- The admin draws each tab with `SectionLink` and marks only the tab whose `path` is the address, or the longest one the address is below. A tab with `exact: true` is current only when its `path` is the address itself. `search` never counts, so a filter keeps its tab. Tabs must differ in path: tabs that differ only in search can't be told apart, so the first one is current.
-- Counts are written in the admin's language. `0` shows; `null` and `undefined` do not. A tab's `testId` gives its count the same id with `-count` after it. Tabs that don't fit scroll sideways, and the current one is brought into view.
+- `SectionLink` navigates to a `path` (default `[]`) and `search` (default `{}`) inside the current section. It accepts `className`, `aria-label`, `aria-current`, and `data-testid`. A segment equal to `.` or `..`, or containing `/` or `\`, throws `A section path can't leave the extension's own section.`.
+- Without `variant`, `SectionLink` renders as a plain link. With `variant` (`primary`, `secondary`, `danger`, or `quiet`), it renders as a button, supporting `size` (`md` or `sm`), `icon` (a section icon name), and `tip` (tooltip). Icon-only links must provide `tip` or `aria-label`.
+- `useSectionNavigate()` returns `(path, search) => void` for programmatic navigation (such as after saving). Navigation is handled by the section host, so the calling component can safely unmount.
+- `EntryLink` links to an entry editor page at `/admin/entries/{id}`. It takes `id`, optional `locale` and `changeset`, and the same styling and accessibility props as `SectionLink` (`variant`, `size`, `icon`, `tip`, `className`, `aria-label`, `data-testid`).
+- `SectionTabs` accepts `label` and `tabs`. Each tab defines `label`, `path` (`[]` for the root page), and optional `search`, `count`, `exact`, and `testId`.
+- `SectionTabs` renders each tab with `SectionLink` and marks the tab whose `path` matches the URL (or is the longest prefix of the URL). Set `exact: true` to match only the exact path. Query parameters are ignored when matching active tabs, so filter changes keep the current tab active. Tabs must have distinct paths; tabs differing only by `search` cannot be distinguished, so the first match stays active.
+- Tab counts are formatted in the admin UI language. `0` is displayed; `null` and `undefined` are omitted. When `testId` is set on a tab, its count receives `{testId}-count`. Overflowing tab bars scroll horizontally and keep the active tab in view.
 
 ### Section components
 
-- `DocumentPage` takes the page's `title`, which is its heading and its last step in the bar, `trail` for the steps before it, `description` for a line under the heading, `badge` for its state beside the name, `tools` for the quieter buttons beside the heading, and `mainAction` for the one main action in the bar. Start every page with `DocumentPage` or an `h1`.
-- The section's own title is the first step of the `DocumentPage` trail, linked to the section's first page; on the first page it is not repeated. A trail step has a `label` and an optional `path` and `search`: without a `path` it is only words.
-- `DocumentPart` is a part of the document in a card, with `title`, `description`, `badge`, `tools`, and children. Set `bare` when what it holds has a card of its own, such as a table. Give it an `id` only when something points at its heading.
-- `EmptyDocument` says why there is nothing, with an `icon`, a `title`, and optional children. It draws a card, or uses the card of the `DocumentPart` it is in. Its children are drawn in a `div`, so they can be blocks.
+- `DocumentPage` renders a page's header and body. It accepts `title` (the `h1` heading and final breadcrumb), `trail` (preceding breadcrumb steps), `description` (subtitle), `badge`, `tools` (secondary header actions), and `mainAction` (primary top-bar action). Start every page with `DocumentPage` or an `h1`.
+- `DocumentPage` prepends the section's title to the breadcrumb trail as a link to the section root (omitted on the root page itself). Each `trail` item takes `label` and optional `path` and `search`; items without `path` render as plain text.
+- `DocumentPart` renders a card section with `title`, `description`, `badge`, `tools`, and `children`. Set `bare` when the child already supplies its own card (such as a table). Set `id` only when something links to the heading.
+- `EmptyDocument` renders an empty state with `icon`, `title`, and optional `children`. It renders inside its own card unless placed inside a `DocumentPart`, and wraps `children` in a `div` so block elements are valid.
 
 ## Components
 
-| Component | What it is |
+| Component | Description |
 |---|---|
-| `Button` | The admin's button, with `icon`, `tip`, `testId`, `variant` (`primary`, `secondary`, `danger`, `quiet`), `size` (`md`, `sm`), `isDisabled`, `isPending`, and `onPress`. `tip` also names a button that has only an icon. An icon-only button needs `tip` or `aria-label`. |
-| `TextInputField` | The admin's one-line text input, with `label`, `value`, `onChange`, `id`, `hideLabel`, `describedBy`, `placeholder`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isReadOnly`, `maxLength`, and `autoFocus`. |
-| `TextAreaField` | The admin's text area, with `label`, `value`, `onChange`, `description`, `errorMessage`, `isInvalid`, `isRequired`, `isDisabled`, `maxLength`, `rows`, and `autoFocus`. |
-| `SelectField<T>` | The admin's select, with `label`, `value`, `onChange`, `options` (`id`, `label`), `id`, `hideLabel`, `describedBy`, `isInvalid`, `isDisabled`, and `isReadOnly`. |
-| `CheckboxField` | The admin's checkbox, with `isSelected`, `onChange`, `children`, `isDisabled`, and `describedBy`. |
-| `TimeField` | The admin's time of day, with `label`, `value` as the core stores it (`09:00:00`) or `null`, `onChange`, `id`, `hideLabel`, `describedBy`, `isDisabled`, `isReadOnly`, and `isInvalid`. |
-| `FieldProblems` | The core's problems under a field, with `problems` and an optional `id` for `describedBy`. Nothing when there are none. |
-| `Notice` | The admin's notice, with `tone` (`success`, `warning`, `danger`, `info`), `title`, children, `role` (`alert` or `status`), and `testId`. |
-| `Badge` | A small label with a `tone` of `neutral`, `accent`, `changeset`, `success`, `warning`, or `danger`, and a `testId`. |
-| `Loading` | A quiet status line with a `label`, announced politely. |
-| `ProblemNotice` | An `error` drawn as the admin draws a problem, with optional children for what to do. |
-| `Icon` | One of the admin's stroke icons, by the same name as [the section icons](#section-icons). |
-| `SiteName` | A site's `site` id with its mark and name in the UI language. Nothing for `null` or before the sites are read. |
-| `Toast` | The admin's toast, in its place and announced. It takes a `ToastMessage` (`id`, `text`, optional `action` and `link`) or `null`, and `onClose`. |
-| `NotFound` | The admin's page not found. |
-| `Dialog` | The admin's dialog, drawn while mounted. See below. |
-| `Drawer` | The admin's drawer, drawn while mounted. See below. |
+| `Button` | Admin button with `onPress`, `variant` (`primary`, `secondary`, `danger`, `quiet`), `size` (`md`, `sm`), `icon`, `tip`, `testId`, `isDisabled`, and `isPending`. Icon-only buttons must set `tip` or `aria-label` (`tip` also provides the accessible name). |
+| `TextInputField` | Single-line text input with `label`, `value`, `onChange`, `id`, `hideLabel`, `describedBy`, `placeholder`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isReadOnly`, `maxLength`, and `autoFocus`. |
+| `TextAreaField` | Multi-line text input with `label`, `value`, `onChange`, `description`, `errorMessage`, `isInvalid`, `isRequired`, `isDisabled`, `maxLength`, `rows`, and `autoFocus`. |
+| `SelectField<T>` | Dropdown select with `label`, `value`, `onChange`, `options` (`id`, `label`), `id`, `hideLabel`, `describedBy`, `isInvalid`, `isDisabled`, and `isReadOnly`. |
+| `CheckboxField` | Checkbox with `isSelected`, `onChange`, `children`, `isDisabled`, and `describedBy`. |
+| `TimeField` | Time-of-day input with `label`, `value` (`09:00:00` or `null`), `onChange`, `id`, `hideLabel`, `describedBy`, `isDisabled`, `isReadOnly`, and `isInvalid`. |
+| `FieldProblems` | Renders validation problems below a field (`problems` and optional `id` for `describedBy`). Renders nothing when empty. |
+| `Notice` | Inline callout with `tone` (`success`, `warning`, `danger`, `info`), `title`, `children`, `role` (`alert` or `status`), and `testId`. |
+| `Badge` | Compact status pill with `tone` (`neutral`, `accent`, `changeset`, `success`, `warning`, `danger`) and `testId`. |
+| `Loading` | Polite status line with `label` for loading states. |
+| `ProblemNotice` | Renders an `error` using the admin's problem layout, with optional `children` for recovery instructions. |
+| `Icon` | Renders one of the admin's stroke icons by name ([Section icons](#section-icons)). |
+| `SiteName` | Displays a site's mark and localized name for a `site` ID. Renders nothing for `null` or while sites are loading. |
+| `Toast` | Renders and announces a `ToastMessage` (`id`, `text`, optional `action` and `link`) or `null`, with `onClose`. |
+| `NotFound` | Renders the admin's **Page not found** view. |
+| `Dialog` | Modal dialog, open while mounted. See [Dialogs and drawers](#dialogs-and-drawers). |
+| `Drawer` | Slide-over drawer, open while mounted. See [Dialogs and drawers](#dialogs-and-drawers). |
 
-Draw `Toast` once in the section. The page's live region stays mounted and is empty while a `Drawer` is open; the toast is then also drawn in the drawer, so its button can be reached and a toast said as the drawer closes is announced. A toast with an action takes the focus instead of the opener when nothing else has the focus.
+Render `Toast` once at the top level of your section. While a `Drawer` is open, the page's live region stays mounted but empty and the toast also renders inside the drawer, keeping its action reachable and ensuring toasts triggered as the drawer closes are still announced. A toast with an action receives focus when nothing else is focused.
 
 ### Dialogs and drawers
 
-`Dialog` and `Drawer` wrap the admin's own React Aria dialogs. Never import `react-aria-components` in an extension. Both are drawn while they are mounted, and call `onClose` when Escape or a press outside dismisses them, unless `isDismissable` is false.
+`Dialog` and `Drawer` wrap the admin's internal React Aria overlays. Never import `react-aria-components` directly in an extension. Both stay open while mounted and invoke `onClose` on Escape or outside click unless `isDismissable` is `false`.
 
 ```tsx
 import { useState } from "react";
@@ -210,46 +210,46 @@ export function SubmissionDrawer() {
 
 | Prop | `Dialog` | `Drawer` |
 |---|---|---|
-| `title` | The heading, always | The heading, beside the drawer's own close button |
-| `description` | | A line under the title |
-| `actions` | The buttons at the foot | The buttons at the foot |
-| `labelledBy` | | The id of a heading in the children, in place of `title` |
-| `onClose` | Called by Escape or a press outside | Called by Escape, a press outside or the close button |
-| `isDismissable` | `false` while something runs that must not be left | The same, and the close button is off |
-| `role` | `alertdialog` for a question that must be answered | |
-| `testId` | The dialog's test id | The drawer's. The close button has it with `-close` after it |
+| `title` | Heading (required) | Heading beside the drawer's close button |
+| `description` | | Subtitle under the title |
+| `actions` | Footer action buttons | Footer action buttons |
+| `labelledBy` | | ID of an existing heading inside `children`, replacing `title` |
+| `onClose` | Called on Escape or outside click | Called on Escape, outside click, or the close button |
+| `isDismissable` | Set `false` while a blocking operation is running | Same, and also disables the close button |
+| `role` | Set `alertdialog` for prompts requiring a response | |
+| `testId` | Dialog test ID | Drawer test ID (close button uses `{testId}-close`) |
 
-Put the way out first in `actions` and the main button last. The title and the buttons stay in reach while a long body scrolls.
+Place the cancel or dismiss button first in `actions` and the primary action last. The header and footer stay fixed while a tall body scrolls.
 
-Use `labelledBy` only for content that has its heading, close button and padding already, such as a panel that stands on the page where there is room and in a drawer where there isn't. The drawer then adds nothing of its own, and `title`, `description`, and `actions` are type errors.
+Use `labelledBy` only when the inner content already provides its own heading, close button, and padding (for example, a panel shown inline on wide screens and in a drawer on narrow screens). In that mode the drawer renders no chrome of its own, and passing `title`, `description`, or `actions` is a type error.
 
-Focus moves into the dialog or drawer when it opens and goes back to what opened it when it closes. When something else closes or the focus is lost, it goes back to the control that had it, or to the dialog or drawer itself when that control is disabled or gone, never to `body`, so Escape and the keyboard keep working.
+Focus moves into the dialog or drawer on open and returns to the trigger on close. If focus is lost while open, it returns to the previously focused control inside the overlay (or to the overlay itself if that control is disabled or removed), never to `body`, so Escape and keyboard navigation keep working.
 
-A select's list, a toast, or another dialog over it keeps its own focus. When dialogs are stacked, Escape closes the topmost one first. When a dialog's opener is removed, the extension gives the focus a place itself, such as a heading on its page.
+Nested overlays such as select menus, toasts, or stacked dialogs manage their own focus, and Escape closes the topmost dialog first. If the trigger element is removed while a dialog is open, move focus explicitly (for example, to a page heading) after closing.
 
 ## Hooks and helpers
 
-| Name | What it does |
+| Name | Description |
 |---|---|
-| `useAuthoring()` | The whole Authoring API client (`@aronia-cms/client/authoring`) at the Authoring API's version, not this package's. It can do everything the signed-in person may. |
-| `useMe()` | The signed-in person as an actor (`access.mine`'s actor), or `null` while the admin has not read them. |
-| `useActorName()` | Returns `(actor) => string`, naming an actor the way the admin does: a known person's name, `Local developer`, `Aronia`, a service's client, or the id. |
-| `useAdminLanguage()` | The UI language's code, such as `en` or `nb`. |
-| `useMessages(messages)` | Returns `t(key, params)`, described under [Translations, plurals, and dates](#translations-plurals-and-dates). |
-| `useFormats()` | Returns `dateTime`, `relative`, `day`, `number`, and `languageName`, all in the admin's UI language. |
-| `useSectionNavigate()` | Returns `(path, search) => void` that goes to that place inside the section. |
-| `useLeaveQuestion(unsaved, texts)` | Asks before leaving unsaved work. See below. |
-| `dryRun(api, operation, input, options?)` | Runs a typed call as a dry run and returns `{ result, token }`. |
-| `confirmed(token, options?)` | Gives the real call's options with the dry run's `confirmToken` when there was one. |
-| `dryRunOutdated(error)` | Whether a confirmed call was refused because its dry run was out of date (`badConfirmToken`, `approvalStale`, or `contentChanged`). |
-| `isSignInRequired(error)` | Whether a call failed because the person is signed out, the same way the admin's own queries decide it. Use it in React Query's `retry`. |
-| `isAroniaError(error, code?)` | The admin's own copy of the client's check. Import it from this package, never from `@aronia-cms/client`. |
+| `useAuthoring()` | Returns the Authoring API client (`@aronia-cms/client/authoring`), versioned with the Authoring API rather than this package. Runs with the signed-in user's permissions. |
+| `useMe()` | Returns the signed-in user as an actor (from `access.mine`), or `null` while loading. |
+| `useActorName()` | Returns `(actor) => string` using the admin's display conventions: user name, `Local developer`, `Aronia`, a service's client, or actor ID. |
+| `useAdminLanguage()` | Returns the active UI language code, such as `en` or `nb`. |
+| `useMessages(messages)` | Returns `t(key, params)`. See [Translations, plurals, and dates](#translations-plurals-and-dates). |
+| `useFormats()` | Returns `dateTime`, `relative`, `day`, `number`, and `languageName` formatters in the admin UI language. |
+| `useSectionNavigate()` | Returns `(path, search) => void` for programmatic navigation inside the section. |
+| `useLeaveQuestion(unsaved, texts)` | Prompts before leaving unsaved work. See [`useLeaveQuestion`](#useleavequestion). |
+| `dryRun(api, operation, input, options?)` | Runs a typed operation as a dry run and returns `{ result, token }`. |
+| `confirmed(token, options?)` | Returns call options with `confirmToken` attached when `token` is present. |
+| `dryRunOutdated(error)` | Returns `true` when a confirmed call failed because its dry run is stale (`badConfirmToken`, `approvalStale`, or `contentChanged`). |
+| `isSignInRequired(error)` | Returns `true` when a call failed because the user is signed out. Use in React Query's `retry` callback. |
+| `isAroniaError(error, code?)` | Admin-scoped `AroniaError` type guard. Import from this package, never from `@aronia-cms/client`. |
 
 ### Reading data with React Query
 
-The admin shares only `react`, `react-dom`, `react/jsx-runtime`, and `@aronia-cms/admin-extensions`. It does not share React Query, the router, or React Aria. Install `@tanstack/react-query` in the extension's npm project, and Vite bundles it into the extension.
+The admin shares only `react`, `react-dom`, `react/jsx-runtime`, and `@aronia-cms/admin-extensions`. It does not share React Query, the router, or React Aria. Install `@tanstack/react-query` in the extension's npm project so Vite bundles it.
 
-Create a `QueryClient` in the section component and wrap the pages in `QueryClientProvider`. Use `useAuthoring()` as the API client. Do not retry a call that failed because the person is signed out:
+Create a `QueryClient` in your section component, wrap your views in `QueryClientProvider`, and call operations through `useAuthoring()`. Do not retry requests that fail because the user is signed out:
 
 ```tsx
 import { QueryClient } from "@tanstack/react-query";
@@ -268,11 +268,11 @@ export function makeQueryClient() {
 }
 ```
 
-`isAroniaError(error, code?)` checks an error's code with the admin's copy of the class. Import it from `@aronia-cms/admin-extensions`, never from `@aronia-cms/client`, and get the client from `useAuthoring()`: the build refuses a runtime import of `@aronia-cms/client` because bundling a second copy makes `isAroniaError` answer `false` for the admin's errors. Use `import type { JsonValue } from "@aronia-cms/client"` for types only.
+Always import `isAroniaError` from `@aronia-cms/admin-extensions` and obtain the client from `useAuthoring()`. The Vite plugin rejects runtime imports from `@aronia-cms/client` because bundling a second copy causes `isAroniaError` to return `false` for errors thrown by the admin. Type-only imports (`import type { JsonValue } from "@aronia-cms/client"`) are allowed.
 
 ### Dry runs and confirm tokens
 
-Operations that publish, destroy, or reach outside Aronia ask for a confirmation. Run the call as a dry run, show what it would change, then send its confirm token with the real call:
+Operations that publish, destroy data, or contact external services require a dry run and confirmation token. Run `dryRun` first, display what will change, and pass the returned token to the real call:
 
 ```tsx
 import { confirmed, dryRun, dryRunOutdated, type AuthoringClient } from "@aronia-cms/admin-extensions";
@@ -290,23 +290,23 @@ export async function publish(api: AuthoringClient, entry: string) {
 }
 ```
 
-`dryRun` passes `dryRun: true` and captures the `Aronia-Confirm-Token` header the call returned. `confirmed(token)` adds `confirmToken` when there was one and leaves the other options alone. `dryRunOutdated(error)` is true for `badConfirmToken`, `approvalStale`, and `contentChanged`. The full rules for tokens, their expiry, and when they are required are in [Dry runs and confirm tokens](aronia:$authoring-api#dry-runs-and-confirm-tokens).
+`dryRun` sends `dryRun: true` and captures the `Aronia-Confirm-Token` response header. `confirmed(token)` attaches `confirmToken` if present while preserving any other options. `dryRunOutdated(error)` matches `badConfirmToken`, `approvalStale`, and `contentChanged`. See [Dry runs and confirm tokens](aronia:$authoring-api#dry-runs-and-confirm-tokens) for token rules and expiry.
 
-### useLeaveQuestion
+### `useLeaveQuestion`
 
-`useLeaveQuestion(unsaved, texts)` asks in the admin's own dialog before the person moves to another page, and asks the browser before closing or reloading the tab. `texts` is `{ title, text, stay, leave }`. It does not ask when only the search changes. Nothing happens while `unsaved` is false.
+`useLeaveQuestion(unsaved, texts)` opens the admin's leave dialog when navigating to another page and triggers the browser prompt when closing or reloading the tab. `texts` takes `{ title, text, stay, leave }`. Query-only URL changes do not trigger the prompt, and nothing happens while `unsaved` is `false`.
 
 ### Translations, plurals, and dates
 
-`useMessages(messages)` gives `t(key, params)`. The catalogs are keyed by UI language code (`en`, `nb`, `da`, `sv`, `de`, `fr`). English is the type's basis:
+`useMessages(messages)` returns `t(key, params)`. Catalogs are keyed by UI language code (`en`, `nb`, `da`, `sv`, `de`, `fr`), with English as the required base:
 
-- A text missing in the admin's language shows in English.
-- A key missing in English is a type error.
-- Keys chosen at run time need a literal type, such as `"open" | "closed"`, not `string`.
-- Write a placeholder as `{name}`. Numbers in `params` are written in the admin's language.
-- Write the catalog beside the call with `as const`, or inline in `useMessages(...)`, so TypeScript keeps the literal texts and checks placeholders.
+- Missing translations fall back to English.
+- A key missing from `en` is a compile-time type error.
+- Dynamic keys must be typed as a literal union (such as `"open" | "closed"`), not `string`.
+- Placeholders use `{name}` syntax, and numeric values in `params` are formatted in the active UI language.
+- Declare the catalog `as const` (or inline in `useMessages(...)`) so TypeScript preserves literal strings and checks placeholder names.
 
-A message is text or its plural forms. `other` is required, and `zero`, `one`, `two`, `few`, and `many` are optional. `Intl.PluralRules` picks the form in the language of the catalog the text came from, from `count`. A plural message requires `count: number`:
+A message value can be a string or a plural map with a required `other` form and optional `zero`, `one`, `two`, `few`, and `many` forms. `Intl.PluralRules` selects the form using `count` (`count: number` is required for plural messages) in the language of the catalog that supplied the text:
 
 ```tsx
 import { useMessages } from "@aronia-cms/admin-extensions";
@@ -329,51 +329,51 @@ export function SubmissionCount({ count }: { count: number }) {
 }
 ```
 
-`useFormats()` uses the admin's UI language for all of these:
+`useFormats()` formats values in the admin UI language:
 
-| Method | What it returns |
+| Method | Output |
 |---|---|
-| `dateTime(value)` | A date and time, medium length (`5 Dec 2026, 14:30`), or a dash for `null` or `undefined`. |
-| `relative(value, now?)` | How long ago or until (`3 minutes ago`, `in 2 days`). |
-| `day(value, style?)` | A day alone, in UTC: `short` in tables, `long` in a sentence. |
-| `number(value)` | A number in the admin's language. |
-| `languageName(code)` | A language's name in the admin's language (`Norwegian Bokmål` for `nb`). |
+| `dateTime(value)` | Medium-length date and time (`5 Dec 2026, 14:30`), or a dash for `null` or `undefined`. |
+| `relative(value, now?)` | Relative time (`3 minutes ago`, `in 2 days`). |
+| `day(value, style?)` | Date in UTC without a time: `short` for tables, `long` for prose. |
+| `number(value)` | Locale-formatted number. |
+| `languageName(code)` | Localized language name (`Norwegian Bokmål` for `nb`). |
 
-`useAdminLanguage()` is the language code for any other formatting with `Intl`, such as `Intl.DateTimeFormat`.
+Use `useAdminLanguage()` when calling `Intl` APIs directly, such as `Intl.DateTimeFormat`.
 
 ## Styling
 
-Import a CSS module. TypeScript needs `"types": ["vite/client"]` in `tsconfig.json` for it. The admin's content security policy allows no `style` attributes and no inline `<style>`, and refuses requests to other origins.
+Style extensions with CSS modules (include `"types": ["vite/client"]` in `tsconfig.json` for `.module.css` types). The admin's Content Security Policy blocks inline `style` attributes, inline `<style>` tags, and cross-origin network requests.
 
-Use the admin's public custom properties, which follow its light and dark mode: `--text`, `--text-2`, `--text-3`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--control-border`, `--hover`, `--accent`, `--accent-soft`, `--accent-soft-text`, `--attn` (a warning), `--focus`, `--danger`, `--success`, `--radius`, `--radius-sm`, `--radius-lg`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`, `--text-xl`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--space-1` to `--space-5`, and `--shadow`.
+Use the admin's CSS custom properties so your UI follows light and dark themes automatically: `--text`, `--text-2`, `--text-3`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--control-border`, `--hover`, `--accent`, `--accent-soft`, `--accent-soft-text`, `--attn` (warning), `--focus`, `--danger`, `--success`, `--radius`, `--radius-sm`, `--radius-lg`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`, `--text-xl`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--space-1` to `--space-5`, and `--shadow`.
 
-An editor is as wide as its form, which can be 320 px: use container queries. A section's page also has to fit a phone.
+Field editors can be as narrow as 320 px inside a form, so use container queries. Section pages must also fit phone screens.
 
 ## Loading and failure
 
-While a section's script loads (up to 10 seconds), the admin shows the section's title as the page heading and focuses it; after 400 ms it also shows a quiet loading line. When the extension draws its page, focus moves to its `h1` unless the person moved it meanwhile. A section has no built-in page to fall back to.
+While a section's bundle loads (up to 10 seconds), the admin displays the section title as the page heading and focuses it, adding a loading indicator after 400 ms. When the section renders, focus moves to its `h1` unless the user has already moved focus elsewhere. Unlike field editors, sections have no built-in fallback.
 
-| Cause | Notice title and text | Buttons |
+| Cause | Notice title and message | Actions |
 |---|---|---|
-| The script failed to load, took more than 10 seconds, or still failed after the automatic reload | **Couldn't load this section**. The CMS may have been updated since you opened this tab, or it can't be reached right now. Reload to try again. If that doesn't help, tell an administrator. | **Reload**; **Go to {section title}** on a page other than the first |
-| The section threw while drawing or in an effect | **This section stopped working**. Changes you hadn't saved here may be lost. Reload to open it again. If it keeps happening, tell an administrator what you were doing. | **Reload**; **Go to {section title}** on a page other than the first |
-| The script was built for another API version | **This section can't be opened**. It was made for another version of the CMS, and reloading won't help. Ask an administrator to update it. | None |
-| The host declared a section that the script does not export | **This section can't be opened**. It isn't set up correctly, and reloading won't help. Tell an administrator. | None |
+| Bundle failed to load, timed out after 10 seconds, or still failed after one automatic reload | **Couldn't load this section**. The CMS may have been updated since you opened this tab, or it can't be reached right now. Reload to try again. If that doesn't help, tell an administrator. | **Reload**; **Go to {section title}** on subpages |
+| Section threw during render or in an effect | **This section stopped working**. Changes you hadn't saved here may be lost. Reload to open it again. If it keeps happening, tell an administrator what you were doing. | **Reload**; **Go to {section title}** on subpages |
+| Bundle targets a different API version | **This section can't be opened**. It was made for another version of the CMS, and reloading won't help. Ask an administrator to update it. | None |
+| Host declared a section that the bundle does not export | **This section can't be opened**. It isn't set up correctly, and reloading won't help. Tell an administrator. | None |
 
-A missing script after an upgrade makes the admin reload itself once for that build. A throw in an event handler goes only to the console and leaves the page as it is. The technical reason for a failure is written only to the browser's console. An unknown section, or one whose operations the person lacks, is the admin's page not found. If `access.mine` fails, the admin shows the problem with a way to try again.
+If a script is missing after a deploy, the admin reloads once automatically for that build before showing the error page. Errors thrown in event handlers are logged to the console and leave the current view intact. Technical error details are written only to the browser console. Visiting an unregistered section or one whose operations you lack shows the admin's **Page not found** view. If `access.mine` fails, the admin shows a retryable error notice.
 
 ## `adminExtensionViteConfig(options)`
 
-| Option | Default | What it is |
+| Option | Default | Description |
 |---|---|---|
-| `entry` | `src/index.tsx` | The entry module |
-| `outDir` | `dist` | Where the files are written |
-| `root` | The current folder | The folder the others are relative to |
-| `sourcemap` | `false` | Whether to write source maps |
+| `entry` | `src/index.tsx` | Entry module path. |
+| `outDir` | `dist` | Output directory. |
+| `root` | Current directory | Base directory for relative paths. |
+| `sourcemap` | `false` | Emit source maps when `true`. |
 
-The build writes the script, its styles, and `extension.json`, which names them and the version of the API. React and this package come from the admin. Every other dependency is bundled.
+The build outputs the bundle script, stylesheet, and `extension.json` (which lists those assets and the extension API version). React and `@aronia-cms/admin-extensions` are externalized and supplied by the admin; all other dependencies are bundled.
 
-`extensionManifest(script, styles)` makes the manifest object. The build refuses a runtime import of `@aronia-cms/client` or any of its paths: import `isAroniaError` from `@aronia-cms/admin-extensions`, get the Authoring API client from `useAuthoring()`, and use `import type` for types from `@aronia-cms/client`.
+`extensionManifest(script, styles)` builds the manifest object. The plugin rejects runtime imports from `@aronia-cms/client` (or any subpath): import `isAroniaError` from `@aronia-cms/admin-extensions`, get the client from `useAuthoring()`, and use `import type` for client types.
 
 ## `AddAdminExtension`
 
@@ -387,32 +387,32 @@ cms.AddAdminExtension("rating", extension => extension
         .ShownFor("entries.find")));
 ```
 
-- The name has lowercase letters, digits, and hyphens, and starts with a letter. At most 64 characters.
-- `Files(assembly, prefix)` takes the embedded resources whose logical names start with `{prefix}/`. `extension.json` must be at the root.
-- `Editor(name)` adds an editor, which a field names as `[Editor("rating/stars")]`. Letters and digits, starting with a lowercase letter. At most 64 characters.
-- `Section(configure)` adds the extension's one section. See [Declaring a section](#declaring-a-section).
+- Extension names must start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and be at most 64 characters long.
+- `Files(assembly, prefix)` embeds resources whose logical names start with `{prefix}/`, with `extension.json` at the root.
+- `Editor(name)` registers a field editor referenced as `[Editor("rating/stars")]`. Editor names must start with a lowercase letter, contain only letters and digits, and be at most 64 characters long.
+- `Section(configure)` registers the extension's single section. See [Declaring a section](#declaring-a-section).
 
-Without `AddAdmin()`, it does nothing.
+Without `AddAdmin()`, `AddAdminExtension` has no effect.
 
-| At startup | What the host does |
+| Startup condition | Host behavior |
 |---|---|
-| A name or an editor registered twice, or an invalid name | Doesn't start |
-| A section with an invalid declaration, or with the name of one of the admin's own addresses | Doesn't start |
-| No files, no valid `extension.json`, or a file it names is missing | Doesn't start |
-| An extension built for another version of the API | Logs a warning. The admin uses the built-in editor, or shows a failure page for a section. |
-| A field names an editor that no extension has | Logs a warning. The admin uses the built-in editor. |
+| Duplicate extension or editor name, or invalid name | Refuses to start. |
+| Invalid section declaration, or name collides with a built-in admin route | Refuses to start. |
+| Missing files, invalid `extension.json`, or missing referenced asset | Refuses to start. |
+| Extension built for another API version | Logs a warning; falls back to the built-in field editor or shows a section error page. |
+| Model field references an unregistered editor | Logs a warning; uses the built-in field editor. |
 
-## When the built-in editor takes over
+## Field editor fallback
 
-The admin loads an extension the first time a form shows one of its editors. It uses the built-in editor, with a line above it that says so, when the script:
+The admin loads an extension the first time a form renders one of its field editors. It falls back to the built-in editor (with a notice above the field) if the script:
 
-- was built for another version of the API
-- can't be loaded, or takes more than 10 seconds
-- has no editor of that name
-- throws while it draws
+- targets a different API version
+- fails to load or times out after 10 seconds
+- does not export an editor with that name
+- throws while rendering
 
-The value is kept. The next form tries the extension again. The reason is in the browser's console.
+The field's current value is preserved, the next form retries the extension, and details are logged to the browser console.
 
 ## Types
 
-The package exports these public types beside the functions and components: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `LoadingProps`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NoticeProps`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`.
+In addition to functions and components, the package exports these public TypeScript types: `AdminExtension`, `AdminExtensionsApiVersion`, `AdminIconName`, `AdminActor`, `ActorLike`, `AuthoringCallOptions`, `AuthoringClient`, `AuthoringInput`, `AuthoringOperationName`, `AuthoringResult`, `BadgeProps`, `BadgeTone`, `ButtonProps`, `CheckboxFieldProps`, `DialogProps`, `DocumentCrumb`, `DocumentPageProps`, `DocumentPartProps`, `DrawerProps`, `DryRun`, `EditorField`, `EditorProblem`, `EditorProps`, `EmptyDocumentProps`, `EntryLinkProps`, `ExtensionComponent`, `ExtensionEditor`, `ExtensionSection`, `FieldProblemsProps`, `Formats`, `IconProps`, `LeaveQuestionTexts`, `LoadingProps`, `Message`, `MessageCatalogs`, `MessageKeyOf`, `NoticeProps`, `Plural`, `ProblemNoticeProps`, `SectionLinkProps`, `SectionNavigate`, `SectionProps`, `SectionTab`, `SectionTabsProps`, `SectionTarget`, `SelectFieldProps`, `SelectOption`, `SiteNameProps`, `TextAreaFieldProps`, `TextInputFieldProps`, `TimeFieldProps`, `ToastMessage`, `ToastProps`, `Translate`.

@@ -165,7 +165,7 @@ All configured limits on a grant apply together, and limited grants confer only 
 |---|---|---|
 | `Aronia:ForwardedHeaders:KnownProxies` | `[]` | Exact IP addresses of trusted reverse proxies allowed to supply `X-Forwarded-For` and `X-Forwarded-Proto`. |
 | `Aronia:ForwardedHeaders:KnownNetworks` | `[]` | Trusted proxy CIDR ranges (for example `10.0.2.0/24` or `172.20.0.0/14`). |
-| `Aronia:ForwardedHeaders:ForwardHost` | `false` | Also apply `X-Forwarded-Host` from those proxies. Turn it on only when every proxy in front overwrites it with the public host. |
+| `Aronia:ForwardedHeaders:ForwardHost` | `false` | Also trust `X-Forwarded-Host` from those proxies. Enable only when every proxy in front overwrites `X-Forwarded-Host` with the public hostname. |
 | `Aronia:RateLimits:Enabled` | `false` in `development`, `true` elsewhere | Enable per-actor, per-client, and per-network rate limiting. |
 | `Aronia:RateLimits:Window` | `00:01:00` | Fixed rate-limit window duration. |
 | `Aronia:RateLimits:ExemptLoopback` | `true` in `development`, `false` elsewhere | Exempt direct loopback calls (requests with unapplied forwarding headers are never exempt). |
@@ -183,9 +183,9 @@ Aronia__ForwardedHeaders__KnownProxies__0=10.0.0.10
 Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ```
 
-With either list set, the host applies `X-Forwarded-For` and `X-Forwarded-Proto` only from those addresses, and `X-Forwarded-Host` too when `ForwardHost` is on. An entry that isn't an IP address or CIDR network fails the startup configuration report. Do not use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts forwarding headers from any caller. [Deploy Aronia to production](aronia:$deploy#3-trust-your-reverse-proxy) covers proxy setup.
+With either list set, the host applies `X-Forwarded-For` and `X-Forwarded-Proto` only from those addresses, and `X-Forwarded-Host` as well when `ForwardHost` is `true`. An entry that isn't an IP address or CIDR network fails the startup configuration report. Do not use `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which trusts forwarding headers from any caller. [Deploy Aronia to production](aronia:$deploy#3-trust-your-reverse-proxy) covers proxy setup.
 
-Outside development, the first request carrying an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender's address and `Aronia:ForwardedHeaders:KnownProxies` with an example. `X-Forwarded-Host` is named only when `ForwardHost` is on; otherwise it is ignored silently. This runs on every endpoint, whether or not rate limits are enabled, and is not repeated, so a visitor can't fill the log. A request from a known proxy has its headers applied and removed, so it logs nothing. Development hosts log no warning.
+Outside development, the first request carrying an unapplied `X-Forwarded-For`, `X-Forwarded-Proto`, or `Forwarded` header logs one warning naming the sender's address and `Aronia:ForwardedHeaders:KnownProxies` with an example. `X-Forwarded-Host` is named in the warning only when `ForwardHost` is `true`; otherwise it is ignored silently. This runs on every endpoint, whether or not rate limits are enabled, and is not repeated, so a visitor can't fill the log. A request from a known proxy has its headers applied and removed, so it logs nothing. Development hosts log no warning.
 
 A loopback request that still carries `X-Forwarded-For` or `Forwarded` is never exempt from rate limits. When the limiter first refuses an anonymous Query API reader, the host logs one warning naming the address and how to fix a front end's server-side rendering: add its CIDR range to `Aronia:RateLimits:ExemptNetworks`, or give it a read token. The warning isn't repeated. Invalid `ExemptNetworks` entries and non-positive `Window`, `MaxKeys`, `OverflowBuckets`, or `PrefixFactor` values are reported at startup (a per-policy limit at or below zero means no limit).
 

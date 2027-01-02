@@ -799,7 +799,7 @@ steps:
     fields:
       slug: admin-section
       heading: Give the admin a section of its own
-      summary: "Add a section to the admin from an admin extension: declare it in C#, draw its pages in React, and link them with SectionTabs and SectionLink."
+      summary: "Add a custom section to the admin UI from an extension: declare it in C#, render its pages in React, and navigate with SectionTabs and SectionLink."
       subject: contentModel
       body: { $markdown: "@docs/how-to/admin-section.md" }
 
@@ -5180,7 +5180,7 @@ steps:
       version: 0.1.0-preview.29
       releasedOn: 2027-01-02
       headline: Admin extension sections, Open Graph tags, and a lighter host
-      summary: "Give admin extensions a section of their own, write Open Graph tags and component structured data from every front end, read a video's duration and an asset's upload time, and run with much less memory. Adds one migration."
+      summary: "Add custom admin sections from extensions, emit Open Graph tags and component structured data across every front end, read asset duration and upload time, and run with lower memory usage. Adds one database migration."
       upgradeNote: Stop all older hosts before starting this version.
       body: { $markdown: "@changelog/0.1.0-preview.29.md" }
 

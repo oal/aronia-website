@@ -260,7 +260,7 @@ The admin picks an input from a field's type. A field can name another editor wi
 - **Some fields keep their own editors.** Rich text, references, files, and lists of components carry rules about translation and access that an extension can't replace.
 - **Its script can do everything the signed-in person may**, including approving and publishing. Use only extensions you trust, as with any package that runs in your host. Nothing can be installed from the admin.
 
-Extensions are experimental. An extension can add field editors and one section of its own to the admin, and it can't call other origins. See [Give a field its own editor](aronia:$field-editor) and [Give the admin a section of its own](aronia:$admin-section).
+Extensions are experimental. An extension can register custom field editors and at most one admin section, and cannot make cross-origin requests. See [Give a field its own editor](aronia:$field-editor) and [Give the admin a section of its own](aronia:$admin-section).
 
 ## Publish checks in code
 

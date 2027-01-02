@@ -234,7 +234,7 @@ On `<PageHead>`, `Canonical` replaces the page's own URL. A query string such as
 
 Structured data is on by default. Every entry page with an absolute canonical URL gets a JSON-LD graph of the site and page. A canonical URL is absolute when a configured origin makes it so, or when the page's own canonical URL is already absolute. Without an absolute canonical URL, no graph is emitted. A template adds what the page is about by overriding `JsonLd(JsonLdContext context)` with schema.org nodes, placing the main node first.
 
-Component views add nodes to the same graph by overriding `JsonLd(JsonLdContext context)` on `ComponentView<T>`. Their nodes follow the template's in document order: a view's own nodes, then its nested views in render order, then the next sibling's. A view that isn't rendered adds nothing, and a component view's nodes never become what the page is about. Nodes with the same `@id` merge, later winning. Null and empty values are omitted. The breadcrumb list ends with the entry's title, and its root uses `SiteName` when set; `WebPage.name` is the page's title.
+Component views add nodes to the same graph by overriding `JsonLd(JsonLdContext context)` on `ComponentView<T>`. Their nodes follow the template's in document order: a view's own nodes, then its nested views in render order, then the next sibling. Unrendered views add nothing, and component nodes never become the page's main entity. Nodes sharing an `@id` merge, with later nodes winning. Null and empty values are omitted. The breadcrumb list ends with the entry's title, its root uses `SiteName` when set, and `WebPage.name` uses the page's title.
 
 ### Share images
 
@@ -248,7 +248,9 @@ Component views add nodes to the same graph by overriding `JsonLd(JsonLdContext 
 
 It returns `null` (and `<PageHead>` writes no share image tags) when the field is empty, when the file is an SVG or another type the host does not transform, or when the preset allows neither JPEG nor PNG. Passing a preset name not in the model throws.
 
-`<PageHead>` writes `og:title`, `og:description`, `og:type` (default `website`), `og:url`, and `og:site_name` (when `SiteName` is set) on every page; `ShareTitle` replaces the document title in `og:title`, and `Type=""` omits `og:type`. With an image it also writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the content locale's origin (`Page.Page.Locale`, falling back to the request locale). That origin comes from `Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{content-locale}:Origin` with a host per locale. A site with no configured origin gets no share image tags, even in development. When `Image` is not set or has no URL, the site's `DefaultShareImage` is used.
+`<PageHead>` writes `og:title`, `og:description`, `og:type` (default `website`), `og:url`, and `og:site_name` (when `SiteName` is set) on every page. `ShareTitle` overrides `og:title`, and `Type=""` omits `og:type`.
+
+When an image is available (either `Image` or the site's `DefaultShareImage` fallback when `Image` is unset or has no URL), `<PageHead>` also writes `og:image`, `og:image:alt`, `og:image:width`, `og:image:height`, and `twitter:card` using an absolute URL on the content locale's origin (`Page.Page.Locale`, falling back to the request locale). That origin comes from `Aronia:Sites:{site}:Origin`, or `Aronia:Sites:{site}:Locales:{content-locale}:Origin` for per-locale hosts. A site with no configured origin omits share image tags, even in development.
 
 Templates and component views inherit `ShareImageOf`, while other components call it on an injected `SiteRequest`. For an image outside the CMS, pass `new ShareImage("/share.jpg", "A jar of jam", 1200, 630)`. JavaScript front ends have the matching helper [`shareImageOf`](aronia:$js-client).
 

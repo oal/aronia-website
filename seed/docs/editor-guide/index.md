@@ -33,7 +33,7 @@ The admin window has three fixed regions:
 Navigation shows only sections your role can access:
 
 - **Assistant** appears when [the assistant](aronia:$admin-assistant) is enabled.
-- [Forms](aronia:$forms) appears when the forms package is installed, as a section from its admin extension.
+- [Forms](aronia:$forms) appears when the forms package is installed.
 - [Statistics](aronia:$admin-statistics) appears when the statistics module is enabled.
 - [People](aronia:$admin-people) requires the [`users.manage` or `tokens.manage`](aronia:$permissions#permissions) permission.
 - [System](aronia:$admin-system) requires `webhooks.manage`, `jobs.run`, `handlers.manage`, or `audit.read`.

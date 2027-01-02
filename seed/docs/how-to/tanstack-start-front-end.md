@@ -125,7 +125,7 @@ import { PageTemplate } from "./PageTemplate";
 export const templates = defineTemplates<Schema>()({ page: PageTemplate });
 ```
 
-A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, `image`, `type`, and `shareTitle`), `jsonLd`, and `componentJsonLd` to `seoHead`. A view gets a `jsonLd` of its own with `defineComponentView`, and `componentJsonLd` or `richTextComponentJsonLd` collects its components' nodes in render order; see [JavaScript packages](aronia:$js-core#aronia-cms-react). The template and head helpers are described in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
+A missing template for a page type is a TypeScript error unless the registry has a `fallback`. `pageHead` forwards the template's `head` fields (`title`, `description`, `noIndex`, `canonical`, `image`, `type`, and `shareTitle`), `jsonLd`, and `componentJsonLd` to `seoHead`. Attach a `jsonLd` function to a component view with `defineComponentView`, and collect component nodes in render order with `componentJsonLd` or `richTextComponentJsonLd`. The template, head, and structured-data helpers are documented in [TanStack Start package](aronia:$js-tanstack-start#components) and [JavaScript packages reference](aronia:$js-core#aronia-cms-react).
 
 ## Lists and menus
 
