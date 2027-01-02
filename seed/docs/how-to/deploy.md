@@ -72,11 +72,13 @@ Aronia__ForwardedHeaders__KnownProxies__0=10.0.0.10
 Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ```
 
+To also apply the proxy's `X-Forwarded-Host`, set `Aronia:ForwardedHeaders:ForwardHost` to `true`. Leave it off unless every proxy in front overwrites that header with the public host; otherwise a client could choose the host name.
+
 :::callout{tone=warning title="Do not use ASPNETCORE_FORWARDEDHEADERS_ENABLED=true"}
 ASP.NET Core's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies and trusts `X-Forwarded-For` from any caller, allowing clients that can reach the container to spoof IP addresses and bypass rate limits. Configure `Aronia:ForwardedHeaders` instead.
 :::
 
-Your proxy must also overwrite `Host` and `X-Forwarded-Host` with the public hostname, because site selection, preview routes, and page cache keys depend on `Host`.
+Your proxy must overwrite `Host` with the public hostname, because site selection, preview routes, and page cache keys depend on `Host`.
 
 On a headless front end, asset URLs are relative by default (`/api/query/v1/assets/…`), so share images (`og:image`) use the site's origin. Either forward `/api/query/v1/assets/…` to the CMS in your reverse proxy, or set `Aronia:Media:BaseUrl` to a publicly reachable URL (`aronia dev` and Aspire set it to the CMS's local address). A Razor host serves assets under `/__aronia`, so it needs neither.
 
