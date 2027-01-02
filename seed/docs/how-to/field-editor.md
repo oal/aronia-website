@@ -184,4 +184,4 @@ Start the host and open an entry of the type. The field shows the stars, and a c
 - **It shows a number input without that line.** The host has no extension with that name. The host's log warns about it at startup.
 - **The host doesn't start.** The message names the extension and what to correct.
 
-To share the editor with other sites, pack the class library as a NuGet package. Tell its users that the script [can do everything the signed-in person may](aronia:$content-model#editors-of-your-own).
+To share the editor with other sites, pack the class library as a NuGet package. Tell its users that the script [can do everything the signed-in person may](aronia:$content-model#editors-of-your-own). To add a section of its own to the admin from the same extension, see [Give the admin a section of its own](aronia:$admin-section).

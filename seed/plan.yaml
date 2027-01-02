@@ -792,6 +792,18 @@ steps:
       body: { $markdown: "@docs/how-to/field-editor.md" }
 
   - create: docPage
+    key: admin-section
+    site: main
+    parent: { $key: how-to }
+    locale: en
+    fields:
+      slug: admin-section
+      heading: Give the admin a section of its own
+      summary: "Add a section to the admin from an admin extension: declare it in C#, draw its pages in React, and link them with SectionTabs and SectionLink."
+      subject: contentModel
+      body: { $markdown: "@docs/how-to/admin-section.md" }
+
+  - create: docPage
     key: field-placeholders
     site: main
     parent: { $key: how-to }
