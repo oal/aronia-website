@@ -1,18 +1,20 @@
-Add a section to the admin from an admin extension. This guide adds an opening hours section with two pages, tabs, a link, and a list read through the Authoring API. You need Node 22.13 or later beside the .NET SDK.
+Add a custom section to the admin UI from an admin extension. This guide builds an **Opening hours** section with two pages, tabs, internal navigation, and a list fetched through the Authoring API.
 
-:::callout{tone=warning title="The API is experimental"}
-An extension built for one version of Aronia may need changes for the next. Build against the oldest version of Aronia you support, since a name added in a later version doesn't exist in an older admin. A section has no built-in page to fall back to, so when it fails the admin shows a failure page with what to do.
+You need Node 22.13 or later alongside the .NET 10 SDK.
+
+:::callout{tone=warning title="Experimental API"}
+The admin extensions API may change between releases. Build against the oldest version of Aronia you support, because exports added in newer releases do not exist in older admin builds. Unlike field editors, a section has no built-in fallback: if it fails to load or throws, the admin shows an error page.
 :::
 
 ## What a section is
 
-A section is a place in the admin's panel with one or more pages of your own, drawn by your extension. Use one when people who work in the admin need a view or a workflow that the admin does not have, such as a summary over entries or a tool for one content type. An extension has at most one section, and its pages live under `/admin/{extension}`, where `{extension}` is the name you register it under.
+A section adds a top-level destination in the admin's left panel with one or more custom pages rendered by your extension. Use a section when editors need a view or workflow the built-in admin does not cover, such as a cross-entry summary or a dedicated tool for a specific content type. Each extension can register at most one section, mounted under `/admin/{extension}`.
 
-The section's script runs with everything the signed-in person may do, including approving and publishing. Register only extensions you trust, and never install one from the admin.
+A section runs with the signed-in user's full permissions, including approving and publishing. Register only extensions you trust; extensions cannot be installed or uploaded from the admin UI.
 
 ## 1. Declare the section in C#
 
-An admin extension is a script that your host, or a NuGet package it uses, registers with `AddAdminExtension`. Call `.Section(...)` on the registration:
+An admin extension is a script that your host (or a NuGet package) registers with `AddAdminExtension`. Call `.Section(...)` on the builder:
 
 ```csharp
 using Aronia.AspNetCore;
@@ -33,19 +35,25 @@ public static class OpeningHoursExtensions
 }
 ```
 
-`opening-hours` is the extension's name. It gives the section the address `/admin/opening-hours` and prefixes its editor keys. A name starts with a lowercase letter and holds at most 64 characters: lowercase letters, digits, or hyphens.
+`opening-hours` is the extension name. It determines the section's base URL (`/admin/opening-hours`) and prefixes any field editor keys the extension registers. Extension names must start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and be at most 64 characters long.
 
-- `Title(language, text)` names the section in one UI language. The admin's UI languages are `en`, `nb`, `da`, `sv`, `de`, and `fr`. English is required; a language without its own title shows English.
-- `Icon(name)` is one of the admin's icon names, shown beside the section's name in the panel and in Find. The panel leaves the icons out when its foot has four sections or more.
-- `ShownFor(operations...)` names one or more operations from the operation catalog. The section shows only to a person who may run any of them. `entries.find` shows it to everyone who can read entries.
+- `Title(language, text)` sets the section label for a UI language (`en`, `nb`, `da`, `sv`, `de`, or `fr`). English (`en`) is required and is used as the fallback for any language without a translation.
+- `Icon(name)` sets one of the [admin icon names](aronia:$js-admin-extensions#section-icons), shown beside the section label in the panel and in Find. When the bottom of the panel has four or more sections, icons are hidden.
+- `ShownFor(operations...)` lists one or more operations from the operation catalog. The section is visible only to users allowed to run at least one of them (`entries.find` shows it to anyone who can read entries).
 
-The host checks the declaration at startup. It does not start when the English title, the icon, or an operation is missing or unknown, when `Section` is called more than once, or when a section's extension has the name of one of the admin's own addresses: `assets`, `changesets`, `content`, `entries`, `people`, `preview`, `schema`, `settings`, `static`, `statistics`, or `system`. It also refuses a name registered twice, including `forms`, which `AddForms()` registers. The error names the extension and what to correct.
+The host validates every section declaration at startup and refuses to start if any of these are true:
 
-In the panel, extension sections sit in the foot before Statistics, in the order their extensions are registered. They are also offered in Find (`Ctrl+K`, or `⌘K` on a Mac) and in the bar's trail.
+- The English title is missing or empty, a title is repeated or uses an unsupported UI language, the icon is missing or unknown, or the operations list is empty or names an unknown operation.
+- `.Section(...)` is called more than once on the same extension.
+- The extension name is already registered (for example, `forms` is reserved by `AddForms()`), or collides with a built-in admin route (`assets`, `changesets`, `content`, `entries`, `people`, `preview`, `schema`, `settings`, `static`, `statistics`, or `system`).
+
+Startup errors name the offending extension and what to fix.
+
+In the admin UI, extension sections appear at the bottom of the left panel above **Statistics**, in registration order. They also appear in **Find** (`Ctrl+K`, or `⌘K` on macOS) and in the breadcrumb trail.
 
 ## 2. Write the section
 
-Make a class library with the extension's npm project in a folder named `admin`, as for a field editor ([Give a field its own editor](aronia:$field-editor)):
+Create a class library containing an `admin` folder for the extension's npm project, following the same layout as a field editor ([Give a field its own editor](aronia:$field-editor)):
 
 ```text
 Example.OpeningHours/
@@ -72,7 +80,7 @@ In `admin/package.json`:
 }
 ```
 
-Install the packages there. Use the version of the Aronia packages that matches your Aronia packages:
+Install the dependencies in `admin/`, matching the `@aronia-cms/*` versions to your host's Aronia version:
 
 ```sh
 npm install -D @aronia-cms/admin-extensions@0.1.0-preview.29 @aronia-cms/client@0.1.0-preview.29 @tanstack/react-query@5 react@19 @types/react@19 typescript vite@8
@@ -106,7 +114,7 @@ import { defineConfig } from "vite";
 export default defineConfig(adminExtensionViteConfig());
 ```
 
-In `admin/src/index.tsx`, the default export names the component that draws every page of the section:
+In `admin/src/index.tsx`, export the root component that renders every page in the section:
 
 ```tsx
 import { defineExtension } from "@aronia-cms/admin-extensions";
@@ -117,7 +125,7 @@ export default defineExtension({
 });
 ```
 
-In `admin/src/Section.tsx`, one component routes on `path` and draws the pages:
+In `admin/src/Section.tsx`, route on `path` and render each view:
 
 ```tsx
 import { useState } from "react";
@@ -333,23 +341,23 @@ In `admin/src/Section.module.css`:
 }
 ```
 
-`OpeningHoursSection` is the only component the extension exports. The admin gives it `path` and `search`, and `Pages` chooses what to draw: the overview at `/admin/opening-hours` and the usual week at `/admin/opening-hours/week`.
+`OpeningHoursSection` is the single component the extension exports. The admin passes it `path` and `search`, and `Pages` selects which view to render: the overview at `/admin/opening-hours` or the usual week at `/admin/opening-hours/week`.
 
-- `SectionTabs` draws the two tabs. `path: []` is the section's first page, and the current tab follows the address.
-- `Overview` reads article entries with `useAuthoring()` and React Query. `EntryLink` opens an entry's page in the admin. The button uses `useSectionNavigate()` to go to the week with `?open=true`.
-- `UsualWeek` reads `search["open"]`. The `SectionLink` changes the search on the same path, so the page stays and only the filter changes. `Intl.DateTimeFormat` with `useAdminLanguage()` writes the day names, and `useMessages` writes the texts and the plural.
-- The note is unsaved work, so `useLeaveQuestion` asks before the person leaves it.
-- `Section.module.css` is a CSS module. It uses the admin's custom properties so light and dark mode follow.
+- `SectionTabs` renders the section's tabs. `path: []` points to the section's root page, and the active tab tracks the current URL.
+- `Overview` queries article entries with `useAuthoring()` and React Query. `EntryLink` links to an entry's editor page in the admin, and the primary button uses `useSectionNavigate()` to open the week view with `?open=true`.
+- `UsualWeek` reads `search["open"]`. `SectionLink` updates the query string on the same path without leaving the page. `Intl.DateTimeFormat` with `useAdminLanguage()` formats the weekday names, and `useMessages` handles labels and pluralization.
+- `useLeaveQuestion` prompts before leaving while `note` has unsaved text.
+- `Section.module.css` uses the admin's CSS custom properties so light and dark themes match automatically.
 
-## 3. Build and embed it
+## 3. Build and embed the extension
 
-Build the section with the class library, and embed the files it makes. In a project made from the template, add the version to `Directory.Packages.props` unless it is there already:
+Build the front-end bundle with the class library and embed the output as resources. In a project created from the template, add `Aronia.AspNetCore` to `Directory.Packages.props` if it is not already listed:
 
 ```xml
 <PackageVersion Include="Aronia.AspNetCore" Version="$(AroniaVersion)" />
 ```
 
-In a project without central package versions, put `Version` on the `PackageReference` instead. In `Example.OpeningHours.csproj`:
+If you do not use central package management, specify `Version` directly on the `PackageReference`. In `Example.OpeningHours.csproj`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -373,11 +381,11 @@ In a project without central package versions, put `Version` on the `PackageRefe
 </Project>
 ```
 
-The logical name starts with `opening-hours/`, the prefix given to `Files` in the registration. The build output's `extension.json` must be at the root of that prefix.
+Each embedded resource's logical name must start with `opening-hours/`, matching the prefix passed to `.Files(...)`, with `extension.json` at the root of that prefix.
 
-## 4. Register it on the host
+## 4. Register the extension on the host
 
-In `OpeningHoursExtensions.cs`, the registration you wrote in step 1 returns the builder. Reference the class library from the host, and call the method beside `AddAdmin()`:
+Reference the class library from your host project and call `AddOpeningHours()` beside `AddAdmin()`:
 
 ```csharp
 using Example.OpeningHours;
@@ -388,119 +396,57 @@ builder.AddAronia(cms => cms
     .AddOpeningHours());
 ```
 
-Without `AddAdmin()`, the registration does nothing.
+Without `AddAdmin()`, the registration has no effect.
 
-## Addresses inside the section
+## Routing inside a section
 
-`SectionProps` gives the component the address after the section's name:
+`SectionProps` passes the URL segments and query parameters after `/admin/{extension}`:
 
-| Address | `path` | `search` |
+| URL | `path` | `search` |
 |---|---|---|
 | `/admin/opening-hours` | `[]` | `{}` |
 | `/admin/opening-hours/week` | `["week"]` | `{}` |
 | `/admin/opening-hours/week?open=true` | `["week"]` | `{ open: "true" }` |
 | `/admin/opening-hours/my%20page?tag=a&tag=b` | `["my page"]` | `{ tag: '["a","b"]' }` |
 
-`path` holds the decoded segments, and `search` holds each value as text. `?page=2` gives `"2"`, not a number, and a key written twice gives its values as a JSON list. A section that only changes its path or search stays mounted, so state in the component is kept while the person moves between its pages.
+`path` contains decoded path segments, and `search` stores every query parameter as a string (`?page=2` produces `"2"`, and repeated keys are JSON-encoded arrays). Navigating within the same section keeps the section component mounted so local state persists across subpages.
 
-- `SectionLink` links to a `path` and `search` inside the same section. Its `path` defaults to `[]` and its `search` to `{}`. Without `variant` it is a plain link. With `variant` (`primary`, `secondary`, `danger`, or `quiet`) it has the button look, with `size` `md` or `sm`, `icon` before the words, and `tip` as a tooltip. A link with only an icon needs `tip` or `aria-label`. A path segment that is `.` or `..`, or that contains `/` or `\`, throws.
-- `useSectionNavigate()` returns `(path, search) => void` for the same move from code, such as after a save. The section host holds the target, so the component that called it may unmount.
-- `EntryLink` opens an entry's page in the admin. It takes the entry's `id` and an optional `locale` and `changeset`, plus the same look props as `SectionLink`.
+Use `SectionLink` for links inside the section, `useSectionNavigate()` for programmatic navigation (for example, after saving), and `EntryLink` to link to an entry in the admin. See [Routing inside a section](aronia:$js-admin-extensions#routing-inside-a-section) in the reference for all props and validation rules.
 
-## Read data, ask before leaving, and translate
+## Data fetching, unsaved changes, and localization
 
-`useAuthoring()` returns the Authoring API client at the Authoring API's version, so `api.call(operation, input)` can do everything the signed-in person may do. The type of each call comes from the operation catalog. `useMe()` returns the signed-in person as an actor, or `null` while the admin reads them, and `useActorName()` names an actor in the admin's language.
+`useAuthoring()` returns a typed Authoring API client running with the signed-in user's permissions. `useMe()` returns the current actor (or `null` while loading), and `useActorName()` formats an actor's display name.
 
-React Query is not shared with the admin: install `@tanstack/react-query` in the extension's npm project and wrap the section in `QueryClientProvider`, as the example does. Vite bundles it into the extension. Give the queries the admin's habits, and do not retry a signed-out call: set `retry: (failureCount, error) => !isSignInRequired(error) && failureCount < 1`.
+The admin does not share `@tanstack/react-query` with extensions. Install it in `admin/package.json` and wrap your section in a `QueryClientProvider` so Vite bundles it. Do not retry signed-out requests: set `retry: (failureCount, error) => !isSignInRequired(error) && failureCount < 1`. Import `isAroniaError` from `@aronia-cms/admin-extensions`, never from `@aronia-cms/client`.
 
-Writes that publish, destroy, or reach outside Aronia need a dry run and its confirm token. `dryRun(api, operation, input)` runs the call and returns `{ result, token }`, `confirmed(token)` gives the options for the real call, and `dryRunOutdated(error)` is true when the dry run no longer matches the state. The [admin extensions reference](aronia:$js-admin-extensions#dry-runs-and-confirm-tokens) has the helpers and an example, and [Dry runs and confirm tokens](aronia:$authoring-api#dry-runs-and-confirm-tokens) has the rules.
+Destructive, publishing, or external operations require a dry run and its confirm token. Use `dryRun(api, operation, input)`, `confirmed(token)`, and `dryRunOutdated(error)`. See [Dry runs and confirm tokens](aronia:$js-admin-extensions#dry-runs-and-confirm-tokens) for an example and [Authoring API](aronia:$authoring-api#dry-runs-and-confirm-tokens) for the rules.
 
-`useMessages(messages)` returns `t(key, params)`. English is required, and a language without a text shows English. Keep the catalog in a variable with `as const` so TypeScript checks keys and placeholders. Numbers in `params` are written in the admin's language. A plural message uses the forms `zero`, `one`, `two`, `few`, `many`, and `other` (required) and picks one with `Intl.PluralRules` from the `count` number:
+`useMessages(messages)` returns `t(key, params)` with English as the required base catalog (declare the object `as const` so TypeScript checks keys and `{name}` placeholders, and use `Intl.PluralRules` keys such as `one` and `other` with `count: number`). `useFormats()` provides `dateTime`, `relative`, `day`, `number`, and `languageName` in the admin UI language, and `useAdminLanguage()` returns the language code for custom `Intl` formatters. See [Translations, plurals, and dates](aronia:$js-admin-extensions#translations-plurals-and-dates).
 
-```tsx
-import { useMessages } from "@aronia-cms/admin-extensions";
+`useLeaveQuestion(unsaved, texts)` opens the admin's confirmation dialog when navigating to another page and triggers the browser prompt on tab close or reload; query-only changes do not trigger it. See [`useLeaveQuestion`](aronia:$js-admin-extensions#useleavequestion).
 
-const messages = {
-  en: { days: { one: "{count} open day", other: "{count} open days" } },
-  nb: { days: { one: "{count} åpen dag", other: "{count} åpne dager" } },
-} as const;
-
-function OpenDays({ count }: { count: number }) {
-  const t = useMessages(messages);
-  return <p>{t("days", { count })}</p>;
-}
-```
-
-`useFormats()` gives `dateTime`, `relative`, `day`, `number`, and `languageName`, all in the admin's UI language. `useAdminLanguage()` returns the language code for any other formatting, such as `Intl.DateTimeFormat`.
-
-`useLeaveQuestion(unsaved, texts)` asks in the admin's dialog before the person leaves unsaved work, and asks the browser on closing or reloading the tab. `texts` has `title`, `text`, `stay`, and `leave`. A change of search alone does not ask. The example calls it with `note.length > 0`; without unsaved work, it does nothing.
-
-## The public components and hooks
-
-These are the components and hooks an extension's section draws with. The [reference](aronia:$js-admin-extensions) has their props and behavior.
-
-| Name | For |
-|---|---|
-| `DocumentPage` | The page: its heading, its place in the trail, its description, badge, tools, main action, and body. |
-| `DocumentPart` | One part of the page in a card, with a title, description, badge, tools, and optional bare layout. |
-| `EmptyDocument` | What a page says when it has nothing to show. |
-| `SectionTabs` | The section's tabs, linked inside the section and current by the address. |
-| `SectionLink` | A link to a path and search inside the section. |
-| `useSectionNavigate` | A function that goes to a path and search inside the section. |
-| `EntryLink` | A link to an entry's page in the admin, with an optional locale and changeset. |
-| `NotFound` | The admin's page not found. |
-| `Loading` | A quiet loading line with a label. |
-| `ProblemNotice` | An error drawn as the admin draws a problem, with what to do under it. |
-| `Badge` | A small label with a tone: `neutral`, `accent`, `changeset`, `success`, `warning`, or `danger`. |
-| `Icon` | One of the admin's icons, by the same name a section's `Icon` takes. |
-| `SiteName` | A site's name with its mark. |
-| `Toast` | The admin's toast, announced once it is drawn. |
-| `Button` | The admin's button, with `onPress`, `variant`, `size`, `icon`, `tip`, `isDisabled`, and `isPending`. |
-| `TextInputField`, `TextAreaField`, `SelectField`, `CheckboxField`, `TimeField`, `FieldProblems` | The admin's form controls and the core's problems under a field. |
-| `Notice` | The admin's notice, with a `tone` of `success`, `warning`, `danger`, or `info`. |
-| `Dialog`, `Drawer` | The admin's dialog and drawer, drawn while they are mounted. |
-| `useAuthoring` | The Authoring API client for the signed-in person. |
-| `useMe`, `useActorName` | The signed-in person and the admin's names for actors. |
-| `useMessages` | `t(key, params)` from your message catalogs, in the admin's language. |
-| `useFormats` | Dates, relative times, days, numbers, and language names in the admin's language. |
-| `useAdminLanguage` | The admin's language code, such as `en` or `nb`. |
-| `useLeaveQuestion` | Ask before leaving unsaved work. |
-| `isSignInRequired` | Whether a call failed because the person is signed out, for React Query's `retry`. |
-| `dryRun`, `confirmed`, `dryRunOutdated` | Run a write as a dry run, use its confirm token, and detect an outdated one. |
-| `isAroniaError` | The admin's check for an `AroniaError` by code. Import it here, never from `@aronia-cms/client`. |
+For the full catalog of layout components (`DocumentPage`, `DocumentPart`, `EmptyDocument`, `SectionTabs`), UI controls (`Button`, form fields, `Dialog`, `Drawer`, `Toast`, `Notice`, `Badge`, `ProblemNotice`), hooks, and helpers, see the [Admin extensions package reference](aronia:$js-admin-extensions).
 
 ## Styling
 
-Import a CSS module for the extension's styles. TypeScript needs `"types": ["vite/client"]` in `tsconfig.json` to read `.module.css` imports. The admin's content security policy allows no `style` attributes, no inline `<style>`, and no requests to other origins: style with classes, and call another service through an endpoint on your host.
+Use CSS modules for extension styles, with `"types": ["vite/client"]` in `tsconfig.json` so TypeScript recognizes `.module.css` imports. The admin's Content Security Policy forbids inline `style` attributes, inline `<style>` tags, and cross-origin network requests: style with classes, and proxy any external service through an endpoint on your host.
 
-Use the admin's public custom properties, which follow light and dark mode: `--text`, `--text-2`, `--text-3`, `--surface`, `--surface-2`, `--surface-3`, `--border`, `--border-strong`, `--control-border`, `--hover`, `--accent`, `--accent-soft`, `--accent-soft-text`, `--attn` (a warning), `--focus`, `--danger`, `--success`, `--radius`, `--radius-sm`, `--radius-lg`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`, `--text-xl`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--space-1` to `--space-5`, and `--shadow`.
+Use the admin's CSS custom properties (such as `--surface`, `--text`, `--accent`, and `--space-2`) so your section follows light and dark themes, and make sure layouts work on narrow phone screens. See [Styling](aronia:$js-admin-extensions#styling) in the reference for the full list of tokens.
 
-An editor is as wide as its form, which can be 320 px: use container queries. A section's page also has to fit a phone.
+## Loading and error states
 
-## What the person sees while it loads and when it fails
+While a section's bundle loads, the admin renders the section title as the page heading and focuses it, adding a loading indicator after 400 ms. Once your section renders, focus moves to its `h1` unless the user has already moved focus elsewhere, so start every page with `DocumentPage` or an `h1`.
 
-While the section's script loads, the admin shows the section's title as the page heading and focuses it. After 400 ms it also shows a quiet loading line. When your page draws, the admin moves focus to its `h1` unless the person moved the focus meanwhile, so start every page with `DocumentPage` or an `h1`.
-
-A section has no built-in page to fall back to. When it fails, the admin shows a failure page, and the technical reason goes only to the browser's console:
-
-| What happened | What the person sees | What they can do |
-|---|---|---|
-| The script failed to load, took more than 10 seconds, or still failed after the admin's one automatic reload | **Couldn't load this section**: "The CMS may have been updated since you opened this tab, or it can't be reached right now. Reload to try again. If that doesn't help, tell an administrator." | **Reload**, and **Go to {section title}** on a page other than the first |
-| The section threw while drawing or in an effect | **This section stopped working**: "Changes you hadn't saved here may be lost. Reload to open it again. If it keeps happening, tell an administrator what you were doing." | **Reload**, and **Go to {section title}** on a page other than the first |
-| The script was built for another API version | **This section can't be opened**: "It was made for another version of the CMS, and reloading won't help. Ask an administrator to update it." | Nothing |
-| The host declared a section that the script does not export | **This section can't be opened**: "It isn't set up correctly, and reloading won't help. Tell an administrator." | Nothing |
-| The section is not registered, or the person lacks its operations | The admin's **Page not found** | Nothing |
-
-A missing script after an upgrade makes the admin reload itself once for that build before it gives up. A throw in an event handler goes only to the console and leaves the page as it is.
+If the bundle fails to load, times out after 10 seconds, targets an incompatible API version, or throws during rendering or in an effect, the admin displays an error page (with a **Reload** action when recovery is possible) and logs technical details to the browser console. See [Loading and failure](aronia:$js-admin-extensions#loading-and-failure) in the reference for the exact states and messages.
 
 ## Check that it worked
 
-Start the host and open `/admin`.
+Start the host and open `/admin`:
 
-1. **Opening hours** appears in the panel's foot before Statistics, with the clock icon when the foot has fewer than four sections. Open it.
-2. The overview shows the tabs and the articles, or the text **No articles yet.**
-3. Click **The usual week**. The address is `/admin/opening-hours/week`. Click **Show open days only**: the address gains `?open=true` and the list keeps only the open days.
-4. Type in the note and click **Opening hours** in the panel or the other tab. The admin asks before leaving unsaved work, and **Keep editing** stays on the page.
-5. When a section fails, the admin shows a failure page with **Reload** instead of a blank page, and the reason is in the browser's console.
+1. Confirm **Opening hours** appears at the bottom of the left panel above **Statistics** (with the clock icon if the footer has fewer than four sections) and open it.
+2. Check that the overview renders the tabs and either the article list or **No articles yet.**
+3. Click **The usual week**. The URL changes to `/admin/opening-hours/week`. Click **Show open days only**: `?open=true` is added and only open days remain in the list.
+4. Type into the **Note** field and click **Opening hours** in the panel or tab bar. Confirm the leave prompt appears and **Keep editing** keeps you on the page.
+5. Verify that a thrown render error shows the admin's error page with **Reload** and logs the error to the browser console.
 
-For a complete extension with an editor and a section together, see `samples/Example.OpeningHoursEditor` in the Aronia repository. To share a section with other sites, pack the class library as a NuGet package. Tell its users that the script [can do everything the signed-in person may](aronia:$content-model#editors-of-your-own).
+For a complete extension combining a field editor and a section, see `samples/Example.OpeningHoursEditor` in the Aronia repository. To distribute a section across projects, pack the class library as a NuGet package and note that the script [runs with the signed-in user's full permissions](aronia:$content-model#editors-of-your-own).

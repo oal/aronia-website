@@ -72,7 +72,7 @@ Aronia__ForwardedHeaders__KnownProxies__0=10.0.0.10
 Aronia__ForwardedHeaders__KnownNetworks__0=172.20.0.0/14
 ```
 
-To also apply the proxy's `X-Forwarded-Host`, set `Aronia:ForwardedHeaders:ForwardHost` to `true`. Leave it off unless every proxy in front overwrites that header with the public host; otherwise a client could choose the host name.
+To also trust `X-Forwarded-Host` from those proxies, set `Aronia:ForwardedHeaders:ForwardHost` to `true`. Leave it disabled unless every proxy in front overwrites `X-Forwarded-Host` with the public hostname; otherwise a client can spoof the host.
 
 :::callout{tone=warning title="Do not use ASPNETCORE_FORWARDEDHEADERS_ENABLED=true"}
 ASP.NET Core's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` clears known proxies and trusts `X-Forwarded-For` from any caller, allowing clients that can reach the container to spoof IP addresses and bypass rate limits. Configure `Aronia:ForwardedHeaders` instead.

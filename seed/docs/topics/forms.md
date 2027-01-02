@@ -68,7 +68,7 @@ Outside development, each visitor IP address can submit 10 times per minute by d
 
 ## The inbox
 
-**Forms** is a section in the admin's panel, added by `Aronia.Forms` as an admin extension at `/admin/forms`. It appears for people who can run `forms.list`. It lists every form and its count of unhandled submissions. Open a form to read submissions, mark them as handled, delete them, or export them as CSV.
+**Forms** is an admin section registered by `Aronia.Forms` at `/admin/forms`. It appears in the left panel for users with the `forms.list` permission, listing every form and its count of unhandled submissions. Open a form to read submissions, mark them as handled, delete them, or export them as CSV.
 
 The inbox is for reading and triaging submissions, not replying or assigning tickets. To handle workflows elsewhere, [forward submissions](aronia:$pass-on-form-submissions) to another system.
 

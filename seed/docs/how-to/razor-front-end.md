@@ -268,7 +268,7 @@ A view can add nodes to the page's structured data by overriding `JsonLd(JsonLdC
 }
 ```
 
-Its nodes come after the template's, in document order, and never become the page's main entity. A view that isn't rendered adds nothing. The graph's rules are in [Razor reference](aronia:$razor-reference#built-in-components).
+Component nodes appear after the template's nodes in document order and never become the page's main entity. Unrendered views add nothing. See [Razor reference](aronia:$razor-reference#built-in-components) for the full graph rules.
 
 A package can register component views from its own builder method with `cms.AddComponentViews(assembly)`. The site needs no extra registration, and a site view for the same model type overrides a package view. Two views for one type, whether both are in the site or in two packages without a site override, stop the host at startup. Any page template in a package assembly also stops the host at startup.
 
