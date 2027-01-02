@@ -36,7 +36,7 @@ public static class OpeningHoursExtensions
 `opening-hours` is the extension's name. It gives the section the address `/admin/opening-hours` and prefixes its editor keys. A name starts with a lowercase letter and holds at most 64 characters: lowercase letters, digits, or hyphens.
 
 - `Title(language, text)` names the section in one UI language. The admin's UI languages are `en`, `nb`, `da`, `sv`, `de`, and `fr`. English is required; a language without its own title shows English.
-- `Icon(name)` is one of the admin's icon names, shown beside the section's name in the panel, in Find, and on the loading page.
+- `Icon(name)` is one of the admin's icon names, shown beside the section's name in the panel and in Find. The panel leaves the icons out when its foot has four sections or more.
 - `ShownFor(operations...)` names one or more operations from the operation catalog. The section shows only to a person who may run any of them. `entries.find` shows it to everyone who can read entries.
 
 The host checks the declaration at startup. It does not start when the English title, the icon, or an operation is missing or unknown, when `Section` is called more than once, or when a section's extension has the name of one of the admin's own addresses: `assets`, `changesets`, `content`, `entries`, `people`, `preview`, `schema`, `settings`, `static`, `statistics`, or `system`. It also refuses a name registered twice, including `forms`, which `AddForms()` registers. The error names the extension and what to correct.
@@ -133,8 +133,8 @@ import {
   SectionTabs,
   TextAreaField,
   isSignInRequired,
+  useAdminLanguage,
   useAuthoring,
-  useFormats,
   useLeaveQuestion,
   useMessages,
   useSectionNavigate,
@@ -149,9 +149,9 @@ const messages = {
     openWeek: "Open the usual week",
     openDays: "Show open days only",
     allDays: "Show all days",
-    pages: "Recent pages",
+    articles: "Articles",
     loading: "Loading…",
-    empty: "No pages yet.",
+    empty: "No articles yet.",
     note: "Note",
     leaveTitle: "Leave without saving?",
     leaveText: "Your note is not saved.",
@@ -168,9 +168,9 @@ const messages = {
     openWeek: "Åpne den vanlige uken",
     openDays: "Vis bare åpne dager",
     allDays: "Vis alle dager",
-    pages: "Siste sider",
+    articles: "Artikler",
     loading: "Laster…",
-    empty: "Ingen sider ennå.",
+    empty: "Ingen artikler ennå.",
     note: "Notat",
     leaveTitle: "Forlate uten å lagre?",
     leaveText: "Notatet ditt er ikke lagret.",
@@ -238,8 +238,8 @@ function Overview() {
   const t = useMessages(messages);
   const navigate = useSectionNavigate();
   const api = useAuthoring();
-  const pages = useQuery({
-    queryKey: ["opening-hours", "pages"],
+  const articles = useQuery({
+    queryKey: ["opening-hours", "articles"],
     queryFn: () => api.call("entries.find", { type: ["article"], limit: 5 }),
   });
   return (
@@ -250,16 +250,16 @@ function Overview() {
           {t("openWeek")}
         </Button>
       </DocumentPart>
-      <DocumentPart title={t("pages")}>
-        {pages.isPending ? (
+      <DocumentPart title={t("articles")}>
+        {articles.isPending ? (
           <Loading label={t("loading")} />
-        ) : pages.isError ? (
-          <ProblemNotice error={pages.error} />
-        ) : pages.data.items.length === 0 ? (
+        ) : articles.isError ? (
+          <ProblemNotice error={articles.error} />
+        ) : articles.data.items.length === 0 ? (
           <p>{t("empty")}</p>
         ) : (
           <ul className={styles.list}>
-            {pages.data.items.map((item) => (
+            {articles.data.items.map((item) => (
               <li key={item.id}>
                 <EntryLink id={item.id}>{item.title || item.id}</EntryLink>
               </li>
@@ -273,7 +273,8 @@ function Overview() {
 
 function UsualWeek({ openOnly }: { openOnly: boolean }) {
   const t = useMessages(messages);
-  const formats = useFormats();
+  const language = useAdminLanguage();
+  const weekday = new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" });
   const [note, setNote] = useState("");
   useLeaveQuestion(note.length > 0, {
     title: t("leaveTitle"),
@@ -281,16 +282,17 @@ function UsualWeek({ openOnly }: { openOnly: boolean }) {
     stay: t("stay"),
     leave: t("leave"),
   });
-  const days = openOnly ? WEEK.filter((day) => day.open) : WEEK;
+  const openDays = WEEK.filter((day) => day.open);
+  const days = openOnly ? openDays : WEEK;
   return (
-    <DocumentPage title={t("week")} description={formats.day(new Date())}>
+    <DocumentPage title={t("week")}>
       <Tabs />
       <DocumentPart title={t("week")}>
-        <p>{t("days", { count: days.length })}</p>
+        <p>{t("days", { count: openDays.length })}</p>
         <ul className={styles.list}>
           {days.map((day) => (
-            <li key={day.date.toISOString()}>
-              {formats.day(day.date)}: {t(day.open ? "open" : "closed")}
+            <li key={day.date.toISOString()} className={styles.day}>
+              {weekday.format(day.date)}: {t(day.open ? "open" : "closed")}
             </li>
           ))}
         </ul>
@@ -323,6 +325,9 @@ In `admin/src/Section.module.css`:
   padding: 0;
   list-style: none;
 }
+.day::first-letter {
+  text-transform: uppercase;
+}
 .link {
   color: var(--accent);
 }
@@ -332,7 +337,7 @@ In `admin/src/Section.module.css`:
 
 - `SectionTabs` draws the two tabs. `path: []` is the section's first page, and the current tab follows the address.
 - `Overview` reads article entries with `useAuthoring()` and React Query. `EntryLink` opens an entry's page in the admin. The button uses `useSectionNavigate()` to go to the week with `?open=true`.
-- `UsualWeek` reads `search["open"]`. The `SectionLink` changes the search on the same path, so the page stays and only the filter changes. `useFormats()` writes the day names, and `useMessages` writes the texts and the plural.
+- `UsualWeek` reads `search["open"]`. The `SectionLink` changes the search on the same path, so the page stays and only the filter changes. `Intl.DateTimeFormat` with `useAdminLanguage()` writes the day names, and `useMessages` writes the texts and the plural.
 - The note is unsaved work, so `useLeaveQuestion` asks before the person leaves it.
 - `Section.module.css` is a CSS module. It uses the admin's custom properties so light and dark mode follow.
 
@@ -492,8 +497,8 @@ A missing script after an upgrade makes the admin reload itself once for that bu
 
 Start the host and open `/admin`.
 
-1. **Opening hours** appears in the panel's foot before Statistics, with the clock icon. Open it.
-2. The overview shows the tabs and the recent pages, or **No pages yet.**.
+1. **Opening hours** appears in the panel's foot before Statistics, with the clock icon when the foot has fewer than four sections. Open it.
+2. The overview shows the tabs and the articles, or the text **No articles yet.**
 3. Click **The usual week**. The address is `/admin/opening-hours/week`. Click **Show open days only**: the address gains `?open=true` and the list keeps only the open days.
 4. Type in the note and click **Opening hours** in the panel or the other tab. The admin asks before leaving unsaved work, and **Keep editing** stays on the page.
 5. When a section fails, the admin shows a failure page with **Reload** instead of a blank page, and the reason is in the browser's console.

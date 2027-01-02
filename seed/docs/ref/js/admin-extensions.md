@@ -64,7 +64,7 @@ cms.AddAdminExtension("opening-hours", extension => extension
 | Call | What it sets | Rule |
 |---|---|---|
 | `Title(language, text)` | The section's name in one UI language | `language` is `en`, `nb`, `da`, `sv`, `de`, or `fr`. `Title("en", "...")` is required. A language without its own text shows English. Each language at most once, with non-empty text. |
-| `Icon(name)` | The icon beside the name in the panel, Find, and the loading page | Required. One of [the section icons](#section-icons). |
+| `Icon(name)` | The icon beside the name in the panel, when its foot has fewer than four sections, and in Find | Required. One of [the section icons](#section-icons). |
 | `ShownFor(operations...)` | Who sees the section | Required. One or more operation names from the operation catalog. The section shows when the person may run any of them (`access.mine`). |
 
 The extension's name is the first part of the address, and the name the host checks:
