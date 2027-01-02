@@ -415,23 +415,22 @@ Use `SectionLink` for links inside the section, `useSectionNavigate()` for progr
 
 ## Follow the chosen site
 
-These hooks were added after `0.1.0-preview.29`. An extension that imports one does not load in an older admin.
-
-Ignore this part if your host has one site or your section covers them all. Otherwise, read the site switcher's choice with `useChosenSite()`, and use `useChangeCount()` to read again when content changes:
+Ignore this part if your host has one site or your section covers them all. Otherwise, read the site switcher's choice with `useChosenSite()`, and use `useChangeCount()` to read again when content changes. Both need a version after `0.1.0-preview.29`. See [Hooks and helpers](aronia:$js-admin-extensions#hooks-and-helpers).
 
 ```tsx
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, EntryLink, useAuthoring, useChangeCount, useChosenSite } from "@aronia-cms/admin-extensions";
+import { Button, EntryLink, useAuthoring, useChangeCount, useChosenSite, useWorkingIn } from "@aronia-cms/admin-extensions";
 
 export function SiteArticles() {
   const api = useAuthoring();
   const client = useQueryClient();
   const { ready, site, sites, choose } = useChosenSite();
+  const { changeset } = useWorkingIn();
   const changes = useChangeCount();
   const articles = useQuery({
-    queryKey: ["opening-hours", "articles", site],
-    queryFn: () => api.call("entries.find", { type: ["article"], site, limit: 5 }),
+    queryKey: ["opening-hours", "articles", site, changeset],
+    queryFn: () => api.call("entries.find", { type: ["article"], site, changeset, limit: 5 }),
     enabled: site !== null,
   });
   useEffect(() => {
@@ -447,7 +446,7 @@ export function SiteArticles() {
     ));
   }
   return articles.data?.items.map((item) => (
-    <EntryLink key={item.id} id={item.id}>
+    <EntryLink key={item.id} id={item.id} changeset={changeset ?? undefined}>
       {item.title || item.id}
     </EntryLink>
   ));
@@ -458,11 +457,13 @@ Render the component inside your `QueryClientProvider`, and add loading and erro
 
 `site` is `null` under **All sites**, so the example lets the user choose one. Choosing a site changes it for the whole admin in that tab.
 
+`changeset` from `useWorkingIn()` makes the list show the changeset the user works in. Without it, the list shows the shared draft and leaves out entries created in the changeset.
+
 The admin does not change your section's URL when the site changes. If the URL names something that belongs to one site, such as an entry, remove it yourself. See [The chosen site](aronia:$js-admin-extensions#the-chosen-site) for an example.
 
 ## Save where the user is working
 
-A user works either in the shared draft or in a changeset. Ask `layerFor` where a change goes right before each write, and pass its answer to the operation:
+A user works either in the shared draft or in a changeset. Ask `layerFor` where a change goes right before each write, and pass its answer to the operation. `useWorkingIn()` and `useRefreshAdmin()` need a version after `0.1.0-preview.29`. See [Hooks and helpers](aronia:$js-admin-extensions#hooks-and-helpers).
 
 ```tsx
 import { useAuthoring, useRefreshAdmin, useWorkingIn } from "@aronia-cms/admin-extensions";

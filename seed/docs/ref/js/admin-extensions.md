@@ -249,6 +249,8 @@ Nested overlays such as select menus, toasts, or stacked dialogs manage their ow
 | `isSignInRequired(error)` | Returns `true` when a call failed because the user is signed out. Use in React Query's `retry` callback. |
 | `isAroniaError(error, code?)` | Admin-scoped `AroniaError` type guard. Import from this package, never from `@aronia-cms/client`. |
 
+`useChosenSite()`, `useWorkingIn()`, `useChangeCount()`, and `useRefreshAdmin()` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
+
 ### Reading data with React Query
 
 The admin shares only `react`, `react-dom`, `react/jsx-runtime`, and `@aronia-cms/admin-extensions`. It does not share React Query, the router, or React Aria. Install `@tanstack/react-query` in the extension's npm project so Vite bundles it.
@@ -276,8 +278,6 @@ Always import `isAroniaError` from `@aronia-cms/admin-extensions` and obtain the
 
 ### The chosen site
 
-`useChosenSite()`, `useWorkingIn()`, `useChangeCount()`, and `useRefreshAdmin()` were added after `0.1.0-preview.29`. An extension that imports one of them does not load in an older admin.
-
 `useChosenSite()` returns the site switcher's choice in the current browser tab:
 
 | Property | Type | Description |
@@ -290,7 +290,7 @@ Always import `isAroniaError` from `@aronia-cms/admin-extensions` and obtain the
 
 When `site` is `null` and `sites` is not empty, let the user choose a site.
 
-Changing the site keeps the section mounted and its URL unchanged. Remove whatever belonged to the previous site yourself. This example removes `entry`:
+Changing the site keeps the section mounted and its URL unchanged. Remove whatever belonged to the previous site yourself. This example removes `entry`. Call it in the section's root component, which stays mounted between subpages:
 
 ```tsx
 import { useEffect, useRef } from "react";
@@ -312,7 +312,7 @@ export function useSiteAddress({ path, search }: SectionProps) {
 }
 ```
 
-If one click both chooses a site and navigates, this effect overrides the click's URL. Set `before.current` to the new site in the click handler before you call `choose`.
+If one click both chooses a site and navigates, this effect can override the click's URL. `useSiteAddress` returns `before` for this case: set `before.current` to the new site in the click handler before you call `choose`.
 
 ### Where edits go
 
@@ -328,6 +328,7 @@ Pass an entry ID, or `null` for a new entry. The answer is a changeset ID, or `n
 
 - Pass the answer of `layerFor` to the operation as `layer ? { changeset: layer } : { target: "shared" }`.
 - `layerFor` rejects when the changeset cannot be read. Write nothing and show the error.
+- `layerFor` does not check whether the user may write or whether the changeset is still open. The operation can still refuse the write. Show its error.
 - With a dry run, call `layerFor` before it and again before the real call. Start again if the answers differ.
 
 ### Reading again after a change
